@@ -18,6 +18,11 @@ const WORK: Record<string, string> = {
   audio: 'Audio generation',
   object: '3D object generation',
   world: 'World generation',
+  'gen.image': 'Image generation',
+  'gen.video': 'Video generation',
+  'gen.audio': 'Audio generation',
+  'gen.mesh': '3D object generation',
+  'gen.splat': 'World generation',
 };
 
 export const jobToastKey = (id: string): string => `job:${id}`;

@@ -144,6 +144,7 @@ export class PromptBox {
   private busyOff: Disposer | null = null;
   private hostOk = true;
   private hostReason = '';
+  private blankOk = false;
   private cost: PromptCost | null = null;
   private hintText = '';
   private hintKind: HintKind = 'info';
@@ -244,6 +245,14 @@ export class PromptBox {
     this.attempt(() => {
       this.hostOk = ok;
       this.hostReason = ok ? '' : reason ?? '';
+      this.paint();
+    });
+  }
+
+  setBlankOk(ok: boolean): void {
+    this.attempt(() => {
+      if (this.blankOk === ok) return;
+      this.blankOk = ok;
       this.paint();
     });
   }
@@ -454,7 +463,7 @@ export class PromptBox {
 
   private blocker(): Blocker {
     if (this.busy) return 'busy';
-    if (this.value.trim() === '') return 'blank';
+    if (this.value.trim() === '' && !this.blankOk) return 'blank';
     if (this.over() > 0) return 'limit';
     if (!this.hostOk) return 'host';
     return null;

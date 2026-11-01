@@ -1,8 +1,11 @@
 import '../styles/prefs.css';
+import { promptStore } from '../engine/prompt-store';
+import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
 import { VERSION } from '../version';
 import { checkRow, colorRow, selectRow, sliderRow } from './controls';
 import { Dialog, confirmAction } from './dialogs';
-import { el, q, setAttr, setClass, setHidden, setText } from './dom';
+import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from './dom';
+import { toast } from './toasts';
 import { ICONS, icon } from './icons';
 import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
@@ -25,6 +28,33 @@ import {
 } from './prefs';
 import { SOUND_EVENTS, sounds, type SoundEvent } from './sounds';
 import { THEMES, onThemeChange, readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml } from './themes';
+
+const STRATEGY_CHOICES: ReadonlyArray<readonly [string, string]> = [
+  ['upgrade', 'Use the next higher value'],
+  ['downgrade', 'Use the next lower value'],
+  ['strict', 'Stop and tell me'],
+];
+const PICKER_STYLES: ReadonlyArray<readonly [string, string]> = [
+  ['grouped', 'By family'],
+  ['flat', 'Flat'],
+];
+const PICKER_STYLE_KEY = 'formcraft.pickerStyle';
+
+function readPickerStyle(): string {
+  try {
+    return localStorage.getItem(PICKER_STYLE_KEY) === 'flat' ? 'flat' : 'grouped';
+  } catch {
+    return 'grouped';
+  }
+}
+
+function writePickerStyle(style: string): void {
+  try {
+    localStorage.setItem(PICKER_STYLE_KEY, style === 'flat' ? 'flat' : 'grouped');
+  } catch {
+    return;
+  }
+}
 
 const svg = (inner: string): string => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 
@@ -159,6 +189,11 @@ class PreferencesDialog extends Dialog {
 
   private readonly countRow = sliderRow('Images per run', 1, 4, 1, (v) => this.change({ defaultImageCount: Math.round(v) }), { def: 1 });
   private readonly costRow = checkRow('Confirm before costly runs', (v) => this.change({ confirmCostly: v }));
+  private readonly strategyRow = selectRow('When a model does not offer your choice', STRATEGY_CHOICES, (v) => void this.saveStrategy(v as Strategy));
+  private readonly strategyNote = el('<p class="cv-note" role="status" hidden></p>');
+  private readonly styleRow = selectRow('Model picker layout', PICKER_STYLES, (v) => writePickerStyle(v));
+  private strategy: Strategy = 'upgrade';
+  private strategySeq = 0;
 
   private readonly connections = new ConnectionsPanel((patch) => this.change(patch));
   private readonly library = new LibraryFilesPanel();
@@ -200,8 +235,8 @@ class PreferencesDialog extends Dialog {
     this.add('General',
       grp('Startup', this.homeRow.el, this.reopenRow.el,
         nt('The Home screen shows when formcraft starts. The brand mark at the top left opens it at any time. With the second choice on, formcraft opens in the studio you last used.')),
-      grp('Behavior',
-        nt('Choosing whether Enter starts a run arrives with the Create studio.')),
+      grp('Behavior', this.enterRow.el,
+        nt('With this on, Enter starts a run and Shift and Enter adds a new line. With it off, Enter adds a new line and the Generate button starts the run. Touch screens always add a new line.')),
       grp('Reset', reset,
         nt('Puts every preference, the theme, the shortcuts and the sound settings back to how formcraft comes, then reloads the window. Your library and projects are kept.')));
 
@@ -226,8 +261,14 @@ class PreferencesDialog extends Dialog {
         nt('Choosing whether projects open as tabs arrives with projects.')));
 
     this.add('Generation',
-      grp('Defaults',
-        nt('Images per run, the check before a costly run, and the models and sizes for each kind of generation arrive with the Create studio.')));
+      grp('Defaults', this.countRow.el,
+        nt('How many images the Image page makes per run until you choose a number there. Each model keeps its own limit.'),
+        this.costRow.el,
+        nt('Asks first when a run is estimated at one dollar or more. The final charge is set by the provider.'),
+        this.strategyRow.el, this.strategyNote,
+        nt('Applies when you ask for a size, length or quality that the chosen model does not offer. Stop and tell me never swaps a value: the Generate button waits until you pick one the model offers.'),
+        this.styleRow.el,
+        nt('How the model picker lists models. The picker reads this the next time it opens.')));
 
     this.add('Connections',
       grp('Provider keys', this.connections.keys),
@@ -350,6 +391,7 @@ class PreferencesDialog extends Dialog {
     this.connections.set(this.prefs);
     void this.connections.refresh();
     void this.library.refresh();
+    void this.loadStrategy();
     const target = resolveSection(section) ?? (this.current || 'General');
     this.open(this.tabOf(target));
     this.markSection(target);
@@ -429,10 +471,58 @@ class PreferencesDialog extends Dialog {
     this.tabsRow.set(p.openAsTabs);
     this.countRow.set(p.defaultImageCount);
     this.costRow.set(p.confirmCostly);
+    this.styleRow.set(readPickerStyle());
     this.gpuRow.set(p.preferWebGpu);
     this.qualityRow.set(p.previewQuality);
     this.holdRow.set(p.cheatsheetHoldSec);
     this.syncDependent();
+  }
+
+  private strategySelect(): HTMLSelectElement {
+    return q<HTMLSelectElement>(this.strategyRow.el, 'select');
+  }
+
+  private noteStrategy(english: string): void {
+    setHidden(this.strategyNote, english === '');
+    setAttr(this.strategyNote, 'data-en', english);
+    setText(this.strategyNote, english === '' ? '' : t(english));
+  }
+
+  private async loadStrategy(): Promise<void> {
+    const mine = ++this.strategySeq;
+    const select = this.strategySelect();
+    try {
+      const s = await getSettings();
+      if (mine !== this.strategySeq) return;
+      this.strategy = s.strategy;
+      this.strategyRow.set(s.strategy);
+      setDisabled(select, false);
+      this.noteStrategy('');
+    } catch {
+      if (mine !== this.strategySeq) return;
+      setDisabled(select, true);
+      this.noteStrategy('The engine did not answer, so this choice cannot be read or changed right now.');
+    }
+  }
+
+  private async saveStrategy(next: Strategy): Promise<void> {
+    const mine = ++this.strategySeq;
+    const select = this.strategySelect();
+    setDisabled(select, true);
+    try {
+      const s = await putSettings({ strategy: next });
+      if (mine !== this.strategySeq) return;
+      this.strategy = s.strategy;
+      this.strategyRow.set(s.strategy);
+      this.noteStrategy('');
+      promptStore.replan();
+    } catch (err) {
+      if (mine !== this.strategySeq) return;
+      this.strategyRow.set(this.strategy);
+      toast(err instanceof ApiError ? err.message : t('The choice could not be saved.'), 'error', { key: 'pref-strategy' });
+    } finally {
+      if (mine === this.strategySeq) setDisabled(select, false);
+    }
   }
 
   private syncDependent(): void {

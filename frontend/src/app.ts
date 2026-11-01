@@ -19,6 +19,7 @@ import { wireSounds } from './ui/sounds';
 import { mountStatusBar } from './ui/status';
 import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
 import { mountTitleBar } from './ui/titlebar';
+import { mountCreatePages } from './ui/create';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -357,6 +358,7 @@ export function startApp(): void {
   const prefs = mountPreferences();
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
+  mountCreatePages(m);
   onFilesDropped((files) => void importMediaFiles(files));
   mountCheatsheet();
   wireSounds();
