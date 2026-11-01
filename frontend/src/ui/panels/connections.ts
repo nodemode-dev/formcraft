@@ -1,4 +1,5 @@
-import { ApiError, deleteKey, getKeys, putKey, type KeyStore, type KeysState, type Provider } from '../../io/api';
+import { models } from '../../engine/models';
+import { ApiError, checkKey, deleteKey, getKeys, putKey, type KeyStore, type KeysState, type Provider } from '../../io/api';
 import { passwordRow, textRow } from '../controls';
 import { el, pendingClass, q, setClass, setDisabled, setHidden, setText } from '../dom';
 import { onLanguage, t } from '../i18n';
@@ -28,6 +29,7 @@ class KeyRow {
   readonly input: HTMLInputElement;
   private readonly save: HTMLButtonElement;
   private readonly forget: HTMLButtonElement;
+  private readonly test: HTMLButtonElement;
   private readonly state: HTMLElement;
   private readonly link: HTMLElement;
   private status: { set: boolean; last4: string | null } | null = null;
@@ -46,6 +48,7 @@ class KeyRow {
       `<div class="fc-key" data-provider="${def.provider}"><div class="fc-key-bar">` +
         `<button class="cv-btn" type="button" data-save></button>` +
         `<button class="cv-btn cv-btn-ghost" type="button" data-forget></button>` +
+        `<button class="cv-btn cv-btn-ghost" type="button" data-test></button>` +
         `<button class="cv-btn cv-btn-ghost" type="button" data-get>${icon('external', 14)}<span class="fc-lbl"></span></button>` +
         `<span class="fc-key-state" role="status"></span></div>` +
         `<p class="cv-note fc-key-url" hidden></p></div>`,
@@ -53,9 +56,10 @@ class KeyRow {
     this.el.prepend(field.el);
     this.save = q(this.el, '[data-save]');
     this.forget = q(this.el, '[data-forget]');
+    this.test = q(this.el, '[data-test]');
     this.state = q(this.el, '.fc-key-state');
     this.link = q(this.el, '.fc-key-url');
-    for (const [btn, english] of [[this.save, 'Save'], [this.forget, 'Forget']] as const) {
+    for (const [btn, english] of [[this.save, 'Save'], [this.forget, 'Forget'], [this.test, 'Test']] as const) {
       btn.dataset.en = english;
       setText(btn, t(english));
     }
@@ -66,6 +70,7 @@ class KeyRow {
     setText(this.link, def.url);
     this.save.addEventListener('click', () => void this.submit());
     this.forget.addEventListener('click', () => void this.remove());
+    this.test.addEventListener('click', () => void this.check());
     get.addEventListener('click', () => void this.open());
     this.input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -98,6 +103,7 @@ class KeyRow {
   private syncButtons(): void {
     setDisabled(this.save, this.busy || !this.input.value.trim());
     setDisabled(this.forget, this.busy || !this.status?.set);
+    setDisabled(this.test, this.busy || !this.status?.set);
   }
 
   private async open(): Promise<void> {
@@ -126,6 +132,7 @@ class KeyRow {
       this.input.value = '';
       this.onState(state);
       this.say(`${this.def.name} key saved.`);
+      void models.refresh();
     });
   }
 
@@ -136,17 +143,27 @@ class KeyRow {
       this.input.value = '';
       this.onState(state);
       this.say(`${this.def.name} key forgotten.`);
+      void models.refresh();
     });
   }
 
-  private async run(job: () => Promise<void>): Promise<void> {
+  private async check(): Promise<void> {
+    if (this.busy) return;
+    await this.run(async () => {
+      const res = await checkKey(this.def.provider);
+      const fallback = res.ok ? `${this.def.name} accepted the key.` : `${this.def.name} did not accept the key.`;
+      this.say(res.message.trim() || fallback);
+    }, 'The key could not be tested.');
+  }
+
+  private async run(job: () => Promise<void>, failure = 'The key could not be saved.'): Promise<void> {
     this.busy = true;
     this.syncButtons();
     const done = pendingClass(this.el);
     try {
       await job();
     } catch (err) {
-      this.say(err instanceof ApiError ? err.message : 'The key could not be saved.');
+      this.say(err instanceof ApiError ? err.message : failure);
     } finally {
       this.busy = false;
       this.syncButtons();

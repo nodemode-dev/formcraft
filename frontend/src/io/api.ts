@@ -14,7 +14,9 @@ export interface Capabilities {
   providers: Record<Provider, { configured: boolean }>;
 }
 
-export interface Settings { downloadDir: string; namingScheme: string; autoDownload: boolean; askLocation: boolean }
+export type Strategy = 'upgrade' | 'downgrade' | 'strict';
+
+export interface Settings { downloadDir: string; namingScheme: string; autoDownload: boolean; askLocation: boolean; strategy: Strategy }
 
 export interface KeyStatus { set: boolean; last4: string | null }
 export type KeysState = Record<Provider, KeyStatus> & { store: KeyStore };
@@ -67,7 +69,7 @@ export interface Media {
   prompt: string | null;
 }
 
-export interface MediaQuery { kind?: MediaKind; q?: string; offset?: number; limit?: number }
+export interface MediaQuery { kind?: MediaKind; q?: string; offset?: number; limit?: number; source?: 'import' | 'generated'; jobId?: string }
 export interface MediaPage { items: Media[]; total: number }
 
 export interface DownloadOptions { dir?: string | null; path?: string | null; overwrite?: boolean }
@@ -76,7 +78,124 @@ export interface FailedFile { id: string; message: string }
 export type BatchDownload = { saved: SavedFile[]; failed: FailedFile[]; jobId?: undefined } | { jobId: string; saved?: undefined; failed?: undefined };
 
 export interface CostRequest { provider: string; model: string; kind: string; options?: Record<string, unknown> }
-export interface CostEstimate { usd: number | null; exact: boolean; basis: string }
+export interface Cost { usd: number | null; exact: boolean; basis: string; perJob: number | null }
+export type CostEstimate = Cost;
+
+export type InputName =
+  | 'referenceImages'
+  | 'startFrame'
+  | 'endFrame'
+  | 'sourceImage'
+  | 'mask'
+  | 'referenceVideos'
+  | 'sourceVideo'
+  | 'referenceAudios'
+  | 'sourceAudio'
+  | 'sourceMesh'
+  | 'views'
+  | 'panorama';
+
+export interface InputLimit {
+  min: number;
+  max: number;
+  maxSec?: number;
+  totalSec?: number;
+  maxMB?: number;
+  types?: string[];
+  requiredWithout?: string;
+}
+
+export type ModelInputs = Partial<Record<InputName, InputLimit>>;
+
+export type OptionValue = string | number | boolean;
+
+export interface ModelOption {
+  key: string;
+  type: 'enum' | 'int' | 'number' | 'bool' | 'string';
+  label?: string;
+  custom?: boolean;
+  values?: OptionValue[];
+  labels?: Record<string, string>;
+  min?: number;
+  max?: number;
+  step?: number;
+  default?: OptionValue;
+  advanced?: boolean;
+  required?: boolean;
+  requires?: Record<string, OptionValue[]>;
+}
+
+export interface ModelPriceRule { when: Record<string, unknown>; usd: number; per?: 'unit' | 'request' }
+
+export interface ModelPrice {
+  unit: string;
+  usd: number | null;
+  by?: ModelPriceRule[];
+  add?: ModelPriceRule[];
+  multiply?: string[];
+  minimum?: number;
+  megapixels?: Record<string, number>;
+  note?: string;
+  source?: string;
+  checked?: string;
+}
+
+export interface WindowModel {
+  id: string;
+  label: string;
+  family: string;
+  maker: string;
+  blurb: string;
+  kind: 'image' | 'video' | 'audio' | 'mesh' | 'splat';
+  pages: string[];
+  provider: Provider;
+  tier: 'current' | 'older';
+  released?: string;
+  docs: string;
+  prompt: { field?: string | null; required: boolean; maxChars: number | null };
+  inputs: ModelInputs;
+  routes: Array<{ when: Record<string, unknown>; prompt?: boolean }>;
+  options: ModelOption[];
+  outputs?: { kind: string };
+  price: ModelPrice;
+  expectedSec: number;
+  note?: string;
+  available: boolean;
+}
+
+export interface ModelsResponse {
+  schema: number;
+  checked: string;
+  providers: Record<Provider, { configured: boolean }>;
+  defaults: Record<string, string>;
+  models: WindowModel[];
+}
+
+export interface GenerateRequest {
+  model: string;
+  page: string;
+  prompt: string;
+  options?: Record<string, unknown>;
+  media?: Record<string, string | string[]>;
+  strategy?: Strategy | null;
+  subscriberId?: string | null;
+  clientRequestId?: string;
+}
+
+export interface PlanError { field: string | null; code: string; message: string }
+
+export interface Plan {
+  ok: boolean;
+  model: string;
+  provider: Provider;
+  available: boolean;
+  route: string | null;
+  jobs: number;
+  options: Record<string, unknown>;
+  cost: Cost;
+  warnings: string[];
+  errors: PlanError[];
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -192,7 +311,7 @@ export const dismissJob = (id: string): Promise<Job> => request('POST', `/jobs/$
 export const dismissFinishedJobs = (): Promise<{ dismissed: number }> => request('POST', '/jobs/dismiss-finished');
 
 export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<MediaPage> =>
-  request('GET', `/media${query({ kind: q.kind, q: q.q, offset: q.offset, limit: q.limit })}`, undefined, opts);
+  request('GET', `/media${query({ kind: q.kind, q: q.q, offset: q.offset, limit: q.limit, source: q.source, jobId: q.jobId })}`, undefined, opts);
 export const importMediaFiles = (files: Iterable<File>): Promise<{ items: Media[] }> => {
   const form = new FormData();
   for (const f of files) form.append('file', f, f.name);
@@ -208,7 +327,12 @@ export const downloadBatch = (ids: string[], dir: string | null = null): Promise
 export const mediaFileUrl = (id: string): string => `${BASE}/media/${encodeURIComponent(id)}/file`;
 export const mediaThumbUrl = (id: string, width = 256): string => `${BASE}/media/${encodeURIComponent(id)}/thumb${query({ w: width })}`;
 
-export const estimateCost = (req: CostRequest): Promise<CostEstimate> =>
+export const estimateCost = (req: CostRequest): Promise<Cost> =>
   request('POST', '/costs/estimate', { provider: req.provider, model: req.model, kind: req.kind, options: req.options ?? {} });
+
+export const listModels = (page?: string): Promise<ModelsResponse> => request('GET', `/models${query({ page })}`);
+export const planRequest = (req: GenerateRequest, opts?: RequestOptions): Promise<Plan> => request('POST', '/plan', req, opts);
+export const generate = (req: GenerateRequest): Promise<{ jobs: Job[]; cost: Cost; warnings: string[] }> => request('POST', '/generate', req);
+export const checkKey = (provider: Provider): Promise<{ ok: boolean; message: string }> => request('POST', `/keys/${provider}/check`);
 
 export const EVENTS_PATH = `${BASE}/events`;

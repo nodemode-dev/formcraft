@@ -104,6 +104,17 @@
   --danger-fill: #dc2626;
   --danger-fill-hover: #b91c1c;
 
+  --fc-mn-image-1: #60a5fa;
+  --fc-mn-image-2: #a78bfa;
+  --fc-mn-image-3: #2dd4bf;
+  --fc-mn-image-4: #f472b6;
+  --fc-mn-image-5: #a3e635;
+  --fc-mn-video-1: #fb923c;
+  --fc-mn-video-2: #f87171;
+  --fc-mn-video-3: #facc15;
+  --fc-mn-audio-1: #4ade80;
+  --fc-mn-audio-2: #22d3ee;
+
   --z-base: 0;
   --z-raised: 8;
   --z-selected: 9;
