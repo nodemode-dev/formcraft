@@ -14,10 +14,21 @@ its version, licence, where it ships and what the licence asks of us. These obli
 travel with the app.
 
 MPL-2.0, unmodified. The Rust crates cssparser, cssparser-macros, dtoa-short, option-ext and
-selectors (linked into the desktop binary) and the Python package certifi with its cacert.pem
-(part of the engine) are licensed under the Mozilla Public License 2.0. They are distributed
-unmodified; their source is the published package of the same name and version (crates.io for
-the crates, PyPI for certifi).
+selectors (linked into the desktop binary), the Python package certifi with its cacert.pem
+(part of the engine) and the npm package mediabunny 1.61.6 (part of the window, in a lazily
+loaded chunk that is fetched only when a scene is recorded to video) are licensed under the
+Mozilla Public License 2.0. They are distributed unmodified; their source is the published
+package of the same name and version (crates.io for the crates, PyPI for certifi, npm for
+mediabunny). The source of mediabunny is also public at https://github.com/Vanilagy/mediabunny
+and is available from there to anyone who receives formcraft. The full licence text of
+mediabunny is the LICENSE file of its package; the copyright line from its source files
+follows, and the build does not keep the header comments of the bundled files, so it is
+repeated here.
+
+  mediabunny: Copyright (c) 2026-present, Vanilagy and contributors
+  This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+  of the MPL was not distributed with this file, You can obtain one at
+  https://mozilla.org/MPL/2.0/.
 
 httpx and httpcore. The engine uses httpx 0.28.1 and httpcore 1.0.9 as its HTTP client for the
 fal and World Labs APIs. Both are licensed under the BSD 3-Clause licence and are bundled
@@ -58,17 +69,21 @@ https://github.com/JetBrains/JetBrainsMono) ship unmodified in the app under the
 License 1.1. The copyright lines and the licence text (LICENSES.md) travel with the app, and
 the fonts are never sold on their own.
 
-three, Spark, fflate and the Meshopt decoder. The window's lazily loaded viewer chunks (stage,
-model-core and splat-core, fetched only when a 3D model, a scene or a Gaussian splat is opened)
-contain three 0.186.1, @sparkjsdev/spark 2.3.1 and fflate 0.8.3, and three's add-ons include
-the Meshopt decoder (a WebAssembly build of meshoptimizer 1.1). All four are licensed under the
-MIT licence. They are installed from npm as published and bundled by the build. Their copyright
-lines follow, and the permission notice below applies to each of them; the full licence text
-of each is repeated per package in LICENSES.md (section 13).
+three, Spark, fflate and the Meshopt decoder. The window's lazily loaded viewer and Scene studio
+chunks (stage, model-core, splat-core, studio, FBXLoader and GLTFExporter, fetched only when a
+3D model, a scene or a Gaussian splat is opened) contain three 0.186.1, @sparkjsdev/spark 2.3.1
+and fflate 0.8.3. Three's add-ons used are OrbitControls, RoomEnvironment, GLTFLoader and the
+Meshopt decoder (a WebAssembly build of meshoptimizer 1.1), and, for the Scene studio,
+TransformControls, RoundedBoxGeometry, SkeletonUtils, BufferGeometryUtils, FBXLoader (with
+NURBSCurve and NURBSUtils) and GLTFExporter. FBXLoader brings a second copy of fflate that is
+part of three (examples/jsm/libs/fflate.module.js, version 0.8.2 by its header). All of them
+are licensed under the MIT licence. They are installed from npm as published and bundled by the
+build, without changes. Their copyright lines follow, and the permission notice below applies to
+each of them; the full licence text of each is repeated per package in LICENSES.md (section 13).
 
-  three: Copyright © 2010-2026 three.js authors
+  three (and its add-ons): Copyright © 2010-2026 three.js authors
   @sparkjsdev/spark: Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
-  fflate: Copyright (c) 2026 Arjun Barrett
+  fflate: Copyright (c) 2026 Arjun Barrett (the copy inside three has the same author and licence)
   Meshopt decoder (inside three): Copyright (C) 2016-2026, by Arseny Kapoulkine
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software
@@ -91,8 +106,14 @@ The WebAssembly module inside Spark is built from Rust crates whose licences are
 section 11, lists the audit.
 
 Build time only, not part of the app: @types/three and the five packages it brings in (one of
-them, @dimforge/rapier3d-compat, is Apache-2.0). None of them is in the window bundle, so no
-notice for them travels with the app; LICENSES.md, section 4, lists them.
+them, @dimforge/rapier3d-compat, is Apache-2.0), and @types/dom-webcodecs and
+@types/dom-mediacapture-transform, the two type-declaration packages that mediabunny depends on
+(MIT, Copyright (c) Microsoft Corporation). None of them is in the window bundle, so no notice
+for them travels with the app; LICENSES.md, section 4, lists them.
+
+Scene starter kit. The mannequins, creatures, objects, sets, shapes, skies, motions and poses
+of the Scene studio are formcraft's own procedural code under the Apache License 2.0. No model,
+image, texture, audio or font file from anyone else ships with them.
 
 Linux system libraries. On Linux, WebKitGTK and GTK (with libsoup) are LGPL-2.1-or-later
 shared libraries. The deb and rpm packages load them from the system and the AppImage carries

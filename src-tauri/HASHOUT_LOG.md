@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed or not-ported code for the Tauri shell (`src-tauri/`, `frontend/public/splash.html`, `assets/formcraft_icon.*`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
-Current build version: v0.3.0
-Last updated: 2026-11-01 · v0.3.0 (W8): pick_open_path, the native open dialog behind Ctrl+O and the project import, and its three wiring places (ten app commands). Before that, F2: Tauri npm pins aligned with the crate (D-01), `FORMCRAFT_PARENT_PID` and the failure dialog that stayed on screen (D-02). Before that, E1: pick_save_path (native save dialog). Before that, wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
+Current build version: v0.4.0
+Last updated: 2026-11-01 · v0.4.0: the `core:window:allow-destroy` permission in `capabilities/default.json` for the window close guard (the Scene studio's unsaved prompt). Before that, v0.3.0 (W8): pick_open_path, the native open dialog behind Ctrl+O and the project import, and its three wiring places (ten app commands). Before that, F2: Tauri npm pins aligned with the crate (D-01), `FORMCRAFT_PARENT_PID` and the failure dialog that stayed on screen (D-02). Before that, E1: pick_save_path (native save dialog). Before that, wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
 
 Origin: the shell files below are ported and adapted from the owner's formvis shell (`src-tauri/`, Apache-2.0, same owner, Copyright 2026 NodeAgentc, Inc.). Only the parts formcraft needs were taken; the rest is listed under "Not ported" in `src/main.rs`.
 
@@ -20,7 +20,7 @@ src-tauri/
 ├── tauri.macos.conf.json         macOS bundle override: engine folder as a resource
 ├── entitlements.plist            macOS hardened-runtime entitlements for the frozen engine
 ├── capabilities/
-│   └── default.json              window permissions and app command permissions
+│   └── default.json              window permissions and app command permissions; v0.4.0 adds core:window:allow-destroy (close guard)
 ├── linux/
 │   ├── formcraft-project.xml     shared-mime-info definition of *.fcrft (deb, rpm and AppImage ship it)
 │   └── formcraft.desktop         desktop entry template (Exec with %F) for the deb, rpm and AppImage
@@ -198,6 +198,13 @@ The engine is a PyInstaller build: Python's native libraries are not always sign
 - logged: v0.1.0 · 2026-11-01
 
 `remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The ten `allow-*` entries are the app commands (v0.3.0 added `allow-pick-open-path`, see the wiring entry under build.rs; wave 2 added `allow-open-url`, `allow-pick-folder`, `allow-take-open-paths`; E1 added `allow-pick-save-path`, granted to the engine origin like `pick_folder`, still with no `dialog:*` permission for the page). formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (the failure message, and `pick_folder`), so `dialog:allow-open` stays ungranted and a page cannot reach the plugin's own open command; there is no shell-open permission either, `open_url` is the only way out to a browser. `single-instance` has no commands and so no permission. The `open-paths` event needs no grant to send; listening to it uses `core:event:default`, already in `core:default`.
+
+### capabilities/default.json · core:window:allow-destroy (close guard)
+- refers-to: capabilities/default.json :: permissions ("core:window:allow-destroy"); frontend/src/app.ts :: guardClose
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The Scene studio can hold unsaved work, so the window registers a close-requested handler (`getCurrentWindow().onCloseRequested` in `frontend/src/app.ts :: guardClose`) that asks the scene whether it may close (`sceneReadyToClose`: a clean or never-loaded scene answers at once, a dirty one shows Save, Discard changes and Cancel). In `@tauri-apps/api` 2.12.4 (`window.js`, `onCloseRequested`) the wrapper awaits the handler and then calls `this.destroy()` unless the handler called `preventDefault()`. So when nothing is unsaved, or the person chose to discard, the page itself destroys the window, and that command needs its own permission: `core:window:allow-close` only asks the window to close (which raises the close-requested event again) and does not cover `destroy`. `core:window:allow-destroy` was added to the permission list next to `allow-close`, granted to the engine origin like the other window permissions. Without it the destroy call would be refused for the remote origin and the window would stay open after the person had agreed to close (reasoned from the capability model, not run). `window_state.rs` still flushes the window memory on `CloseRequested` and on `Destroyed`, so the saved size and place are written on both paths. Not run: a real Tauri window with an unsaved scene on any platform; the close flow was driven only in the page.
 
 ---
 
