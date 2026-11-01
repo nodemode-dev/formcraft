@@ -379,8 +379,8 @@ class Pass:
                         )
                     raise _error(problem, self.pid) from None
                 wait = problem.retry_after if problem.retry_after else RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
-                self.show(stage="sending", sendAttempt=attempt + 1, sendAttempts=SUBMIT_TRIES)
                 await asyncio.sleep(min(max(wait, 0.0), MAX_WAIT))
+                self.show(stage="sending", sendAttempt=attempt + 1, sendAttempts=SUBMIT_TRIES)
 
     async def submit(self, body: dict) -> Submission:
         self.remote["phase"] = "submitting"
