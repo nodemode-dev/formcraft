@@ -1,0 +1,129 @@
+import type { ShortcutDef } from '../shortcuts';
+import type { CanvasTool } from './types';
+
+export type CanvasGate = 'editor' | 'selection' | 'can-undo' | 'can-redo' | 'mask-model' | 'sized-tool' | 'edit3d' | 'not-busy';
+export type CanvasGateTerm = CanvasGate | `!${CanvasGate}`;
+export type CanvasGroup = 'Tools' | 'Edit' | 'View';
+
+export interface CanvasAction {
+  id: string;
+  label: string;
+  group: CanvasGroup;
+  keys: readonly string[];
+  blender?: readonly string[];
+  gate: readonly CanvasGateTerm[];
+  tool?: CanvasTool;
+  allowWhileTyping?: boolean;
+}
+
+export interface CanvasGateFacts {
+  editor: boolean;
+  hasSelection: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  maskModel: boolean;
+  tool: CanvasTool;
+  edit3dOpen: boolean;
+  busy: boolean;
+}
+
+export interface CanvasGateSource {
+  hasSelection: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+export interface CanvasUiFacts {
+  editor: boolean;
+  maskModel: boolean;
+  tool: CanvasTool;
+  edit3dOpen: boolean;
+  busy: boolean;
+}
+
+export function canvasFacts(store: CanvasGateSource, ui: CanvasUiFacts): CanvasGateFacts {
+  return { ...ui, hasSelection: store.hasSelection, canUndo: store.canUndo, canRedo: store.canRedo };
+}
+
+function holds(gate: CanvasGate, f: CanvasGateFacts): boolean {
+  switch (gate) {
+    case 'editor':
+      return f.editor;
+    case 'selection':
+      return f.hasSelection;
+    case 'can-undo':
+      return f.canUndo;
+    case 'can-redo':
+      return f.canRedo;
+    case 'mask-model':
+      return f.maskModel;
+    case 'sized-tool':
+      return f.tool === 'brush' || f.tool === 'eraser' || f.tool === 'mask';
+    case 'edit3d':
+      return f.edit3dOpen;
+    case 'not-busy':
+      return !f.busy;
+  }
+}
+
+export function canvasGateOpen(term: CanvasGateTerm, facts: CanvasGateFacts): boolean {
+  return term.startsWith('!') ? !holds(term.slice(1) as CanvasGate, facts) : holds(term as CanvasGate, facts);
+}
+
+const EDIT: readonly CanvasGateTerm[] = ['editor', 'not-busy'];
+
+const act = (
+  id: string, label: string, group: CanvasGroup, keys: readonly string[], gate: readonly CanvasGateTerm[],
+  extra: { tool?: CanvasTool; allowWhileTyping?: boolean } = {},
+): CanvasAction => ({ id: `canvas.${id}`, label, group, keys, blender: keys, gate, ...extra });
+
+export const CANVAS_ACTIONS: readonly CanvasAction[] = [
+  act('toolSelect', 'Select tool', 'Tools', ['Digit1'], EDIT, { tool: 'select' }),
+  act('toolShape', 'Shape tool (repeat to cycle)', 'Tools', ['Digit2'], EDIT, { tool: 'shape' }),
+  act('toolBrush', 'Brush tool', 'Tools', ['Digit3'], EDIT, { tool: 'brush' }),
+  act('toolMask', 'Mask tool', 'Tools', ['Digit4'], [...EDIT, 'mask-model'], { tool: 'mask' }),
+  act('toolEraser', 'Eraser tool', 'Tools', ['Digit5'], EDIT, { tool: 'eraser' }),
+  act('sizeUp', 'Size up', 'Tools', ['Mod+Equal', 'Mod+NumpadAdd'], [...EDIT, 'sized-tool']),
+  act('sizeDown', 'Size down', 'Tools', ['Mod+Minus', 'Mod+NumpadSubtract'], [...EDIT, 'sized-tool']),
+  act('delete', 'Delete selection', 'Edit', ['Delete', 'Backspace'], [...EDIT, 'selection']),
+  act('copy', 'Copy', 'Edit', ['Mod+KeyC'], [...EDIT, 'selection']),
+  act('paste', 'Paste', 'Edit', ['Mod+KeyV'], EDIT),
+  act('undo', 'Undo', 'Edit', ['Mod+KeyZ'], [...EDIT, 'can-undo']),
+  act('redo', 'Redo', 'Edit', ['Mod+Shift+KeyZ', 'Mod+KeyY'], [...EDIT, 'can-redo']),
+  act('commit3d', 'Commit Edit 3D', 'View', ['Escape'], ['editor', 'edit3d'], { allowWhileTyping: true }),
+];
+
+const BY_ID = new Map(CANVAS_ACTIONS.map((a) => [a.id, a]));
+
+export const canvasAction = (id: string): CanvasAction | undefined => BY_ID.get(id);
+
+export function canvasActionOpen(action: CanvasAction | string, facts: CanvasGateFacts): boolean {
+  const def = typeof action === 'string' ? canvasAction(action) : action;
+  return !!def && def.gate.every((t) => canvasGateOpen(t, facts));
+}
+
+export function canvasBindings(action: CanvasAction, preset: 'standard' | 'blender'): readonly string[] {
+  return preset === 'blender' && action.blender && action.blender.length ? action.blender : action.keys;
+}
+
+export interface CanvasShortcutRegistry {
+  define(def: ShortcutDef | readonly ShortcutDef[]): void;
+  has(action: string): boolean;
+}
+
+export function defineCanvasShortcuts(registry: CanvasShortcutRegistry): string[] {
+  const fresh: ShortcutDef[] = [];
+  for (const a of CANVAS_ACTIONS) {
+    if (registry.has(a.id)) continue;
+    fresh.push({
+      action: a.id,
+      surface: 'canvas',
+      keys: [...a.keys],
+      blender: a.blender ? [...a.blender] : undefined,
+      group: a.group,
+      allowWhileTyping: a.allowWhileTyping === true,
+    });
+  }
+  if (fresh.length) registry.define(fresh);
+  return fresh.map((d) => d.action);
+}
