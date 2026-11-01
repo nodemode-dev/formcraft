@@ -29,6 +29,8 @@ import { mountStoryboard } from './ui/tools/storyboard';
 import { mountMeshTools } from './ui/tools/mesh-tools';
 import { mountLibraryStudio } from './ui/library/library-studio';
 import { mountScene } from './ui/scene';
+import { dropFilesInScene, sceneReadyToClose } from './ui/scene/bridge';
+import { openUploadDialog } from './ui/upload/upload-dialog';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -84,14 +86,22 @@ export interface ShellMounts {
 }
 
 let shell: ShellMounts | null = null;
-const dropped = new Emitter<{ files: [files: File[]] }>();
+const dropped = new Emitter<{ files: [files: File[], x: number, y: number] }>();
+const MODEL_FILE = /\.(glb|gltf|fbx|obj|stl|usdz|dae)$/i;
 
 export function mounts(): ShellMounts {
   if (!shell) throw new Error('the shell is not built yet; call startApp first');
   return shell;
 }
 
-export const onFilesDropped = (fn: (files: File[]) => void): (() => void) => dropped.on('files', fn);
+export const onFilesDropped = (fn: (files: File[], x: number, y: number) => void): (() => void) => dropped.on('files', fn);
+
+function importDropped(files: File[]): void {
+  const models = files.filter((f) => MODEL_FILE.test(f.name));
+  const rest = files.filter((f) => !MODEL_FILE.test(f.name));
+  if (models.length) void openUploadDialog({ files: models });
+  if (rest.length) void importMediaFiles(rest);
+}
 
 function placeholderHtml(s: Studio): string {
   const label = escapeHtml(s.label);
@@ -306,7 +316,7 @@ function wireDrop(drop: HTMLElement): void {
     depth = 0;
     setHidden(drop, true);
     const files = Array.from(e.dataTransfer?.files ?? []).filter((f) => f.size > 0 || f.type !== '');
-    if (files.length) dropped.emit('files', files);
+    if (files.length) dropped.emit('files', files, e.clientX, e.clientY);
   });
 }
 
@@ -325,6 +335,24 @@ async function listenOpenPaths(): Promise<void> {
   try {
     const { listen } = await import('@tauri-apps/api/event');
     await listen<string[]>('open-paths', (e) => openPaths(Array.isArray(e.payload) ? e.payload : []));
+  } catch {
+    return;
+  }
+}
+
+async function guardClose(): Promise<void> {
+  if (!('__TAURI_INTERNALS__' in window)) return;
+  try {
+    const win = await import('@tauri-apps/api/window');
+    await win.getCurrentWindow().onCloseRequested(async (e) => {
+      let ready = true;
+      try {
+        ready = await sceneReadyToClose();
+      } catch {
+        ready = true;
+      }
+      if (!ready) e.preventDefault();
+    });
   } catch {
     return;
   }
@@ -380,9 +408,11 @@ export function startApp(): void {
   mountTool(m, 'scene', mountScene);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
-  onFilesDropped((files) => {
+  onFilesDropped((files, x, y) => {
     const rest = openDroppedProjects(files);
-    if (rest.length) void importMediaFiles(rest);
+    if (!rest.length) return;
+    if (studios.activeRoot === 'scene') void dropFilesInScene(rest, x, y);
+    else importDropped(rest);
   });
   mountCheatsheet();
   wireSounds();
@@ -415,5 +445,6 @@ export function startApp(): void {
   jobs.start();
   onWarning((w) => toast(w.message, 'warning', { key: `engine-warning:${w.message}` }));
 
+  void guardClose();
   void Promise.all([fontsReady(), listenOpenPaths()]).then(revealApp);
 }
