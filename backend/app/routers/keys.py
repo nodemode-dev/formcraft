@@ -1,6 +1,9 @@
+import asyncio
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app import providers
 from app.core.errors import ApiError
 from app.services import secrets
 
@@ -36,3 +39,17 @@ def put_key(provider: str, body: KeyBody):
 def delete_key(provider: str):
     secrets.delete(_provider(provider))
     return secrets.status()
+
+
+@router.post("/keys/{provider}/check")
+async def check_key(provider: str):
+    client = providers.get(_provider(provider))
+    if not await asyncio.to_thread(client.configured):
+        return {"ok": False, "message": f"No {client.name} key is saved yet. Add it in Preferences, Connections."}
+    try:
+        ok, message = await asyncio.wait_for(client.check_key(), 30)
+    except asyncio.TimeoutError:
+        return {"ok": False, "message": f"{client.name} did not answer in time. Try again."}
+    except Exception:
+        return {"ok": False, "message": f"formcraft could not test the {client.name} key just now. Try again."}
+    return {"ok": bool(ok), "message": str(message)}
