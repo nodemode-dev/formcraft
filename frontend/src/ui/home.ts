@@ -10,6 +10,9 @@ import { HomeFiles } from './home-files';
 import { onLanguage, t } from './i18n';
 import { icon } from './icons';
 import { registerImportCommand } from './importer';
+import { RecentProjects } from './projects/recent';
+import { onProjectShown } from './projects/session';
+import { LATER, tileBadge } from './projects/tiles';
 
 export type HomePage = 'start' | 'recent' | 'library' | 'outputs';
 
@@ -37,7 +40,7 @@ const CREATE: ReadonlyArray<{ cmd: string; icon: string; label: string }> = [
 ];
 
 const HEADS: Record<Exclude<HomePage, 'start'>, { title: string; sub: string }> = {
-  recent: { title: 'Recent', sub: 'Files you added or generated in the last 30 days, newest first.' },
+  recent: { title: 'Recent', sub: 'Your projects, then files you added or generated in the last 30 days, newest first.' },
   library: { title: 'Library', sub: 'Everything kept in your local library.' },
   outputs: { title: 'Outputs', sub: 'Pictures, video, audio and models you generated.' },
 };
@@ -93,9 +96,11 @@ function cmdItem(cmd: string, ic: string, label: string): string {
 }
 
 function tile(s: Studio, cmd: string): string {
+  const later = LATER[s.id];
+  const chip = later ? `<span class="fc-home-badge" data-tone="muted" ${en(later)}>${tx(later)}</span>` : '<span class="fc-home-badge" hidden></span>';
   return (
-    `<button class="fc-home-tile" type="button" data-cmd="${escapeHtml(cmd)}"><span class="fc-home-tile-icon">${icon(s.icon, 20)}</span>` +
-    `<span class="fc-home-tile-text">${text(s.label, 'fc-home-tile-title')}${text(BLURB[s.id] ?? '', 'fc-home-tile-sub')}</span>` +
+    `<button class="fc-home-tile${later ? ' is-later' : ''}" type="button" data-cmd="${escapeHtml(cmd)}" data-tile="${escapeHtml(s.id)}"${later ? ' disabled' : ''}><span class="fc-home-tile-icon">${icon(s.icon, 20)}</span>` +
+    `<span class="fc-home-tile-text"><span class="fc-home-tile-head">${text(s.label, 'fc-home-tile-title')}${chip}</span>${text(BLURB[s.id] ?? '', 'fc-home-tile-sub')}</span>` +
     `<span class="fc-home-tile-go">${icon('chevronRight', 14)}</span></button>`
   );
 }
@@ -103,6 +108,13 @@ function tile(s: Studio, cmd: string): string {
 function pageHead(p: Exclude<HomePage, 'start'>): string {
   const h = HEADS[p];
   return `<div class="cv-home-head"><div>${text(h.title, 'cv-home-title', 'h1')}${text(h.sub, 'cv-home-sub', 'p')}</div></div>`;
+}
+
+function recentProjectsBlock(): string {
+  return (
+    `<section class="cv-home-section fc-home-first"><div class="cv-home-section-head">${text('Projects', 'cv-home-section-title', 'h2')}</div><div class="cv-home-slot" data-slot="projects-recent"></div></section>` +
+    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Files', 'cv-home-section-title', 'h2')}</div></section>`
+  );
 }
 
 function homeHtml(open: boolean): string {
@@ -131,12 +143,13 @@ function homeHtml(open: boolean): string {
     `<button class="cv-home-action is-primary" type="button" data-cmd="new">${icon('newFile', 16)}${text('New project', 'cv-home-label')}<kbd class="cv-key" data-keys="new" hidden></kbd></button>` +
     `<button class="cv-home-action" type="button" data-cmd="import">${icon('upload', 16)}${text('Import...', 'cv-home-label')}<kbd class="cv-key" data-keys="import" hidden></kbd></button>` +
     `</div></div>` +
+    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Projects', 'cv-home-section-title', 'h2')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot" data-slot="projects-start"></div></section>` +
     `<section class="cv-home-section"><div class="cv-home-section-head">${text('Studios', 'cv-home-section-title', 'h2')}</div><div class="fc-home-tiles is-studios">${studioTiles}</div></section>` +
     `<section class="cv-home-section"><div class="cv-home-section-head">${text('Tools', 'cv-home-section-title', 'h2')}</div><div class="fc-home-tiles is-tools">${toolTiles}</div></section>` +
-    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Recent', 'cv-home-section-title', 'h2')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot" data-slot="start"></div></section>` +
+    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Recent files', 'cv-home-section-title', 'h2')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot" data-slot="start"></div></section>` +
     `</div>` +
     (['recent', 'library', 'outputs'] as const)
-      .map((p) => `<div class="cv-home-page" data-page="${p}" hidden>${pageHead(p)}<div class="cv-home-slot" data-slot="${p}"></div></div>`)
+      .map((p) => `<div class="cv-home-page" data-page="${p}" hidden>${pageHead(p)}${p === 'recent' ? recentProjectsBlock() : ''}<div class="cv-home-slot" data-slot="${p}"></div></div>`)
       .join('') +
     `</div>` +
     `<div class="fc-home-drop" hidden>${text('Drop files to add them to the library')}</div>` +
@@ -169,6 +182,10 @@ export function mountHome(m: ShellMounts): HomeApi {
     outputs: new HomeFiles('outputs', { onCount: count('outputs') }),
   };
   for (const p of PAGES) q(root, `[data-slot="${p}"]`).appendChild(files[p].root);
+  const startProjects = new RecentProjects({ limit: 8, compact: true });
+  const recentProjects = new RecentProjects({ limit: 60 });
+  q(root, '[data-slot="projects-start"]').appendChild(startProjects.root);
+  q(root, '[data-slot="projects-recent"]').appendChild(recentProjects.root);
 
   const paintKeys = (): void => {
     for (const k of Array.from(root.querySelectorAll<HTMLElement>('[data-keys]'))) {
@@ -188,9 +205,22 @@ export function mountHome(m: ShellMounts): HomeApi {
     setText(title, greeting());
   };
 
+  const paintTiles = (): void => {
+    for (const n of Array.from(root.querySelectorAll<HTMLElement>('[data-tile]'))) {
+      const badge = tileBadge(n.dataset.tile ?? '', m.hosts);
+      const chip = q(n, '.fc-home-badge');
+      setAttr(chip, 'data-en', badge);
+      setAttr(chip, 'data-tone', badge && badge !== 'New' ? 'muted' : null);
+      setText(chip, badge ? t(badge) : '');
+      setHidden(chip, !badge);
+    }
+  };
+
   const activate = (): void => {
     paint();
     for (const p of PAGES) files[p].setActive(open && p === page);
+    startProjects.setActive(open && page === 'start');
+    recentProjects.setActive(open && page === 'recent');
   };
 
   const apply = (): void => {
@@ -220,6 +250,7 @@ export function mountHome(m: ShellMounts): HomeApi {
       if (main.scrollTop !== 0) main.scrollTop = 0;
     }
     open = true;
+    paintTiles();
     apply();
     activate();
     root.querySelector<HTMLElement>('.cv-home-nav .cv-home-nav-item.is-active')?.focus({ preventScroll: true });
@@ -267,19 +298,25 @@ export function mountHome(m: ShellMounts): HomeApi {
   });
 
   studios.on('active', () => hide());
+  onProjectShown(() => hide());
   shortcuts.on('change', paintKeys);
   onLanguage(() => {
     root.setAttribute('aria-label', t('Home'));
     q(root, '.cv-home-nav').setAttribute('aria-label', t('Home'));
     setText(title, greeting());
     paintKeys();
+    paintTiles();
     for (const p of PAGES) files[p].rerender();
+    startProjects.rerender();
+    recentProjects.rerender();
   });
 
   new MutationObserver(sync).observe(m.tabs, { childList: true, subtree: true });
   new MutationObserver(() => setHidden(drop, !!m.drop.hidden || !open)).observe(m.drop, { attributes: true, attributeFilter: ['hidden'] });
 
   paintKeys();
+  paintTiles();
+  queueMicrotask(paintTiles);
   apply();
   activate();
 

@@ -18,7 +18,11 @@ const URL_LIMIT: usize = 2048;
 const TITLE_LIMIT: usize = 120;
 const TITLE_DEFAULT: &str = "Choose a folder";
 const SAVE_TITLE_DEFAULT: &str = "Save file";
+const OPEN_TITLE_DEFAULT: &str = "Open file";
 const NAME_LIMIT: usize = 200;
+const FILTER_LIMIT: usize = 8;
+const EXTENSION_LIMIT: usize = 16;
+const EXTENSION_LEN: usize = 12;
 
 fn checked(raw: &str) -> Result<Url, String> {
     if raw.len() > URL_LIMIT {
@@ -120,4 +124,59 @@ pub async fn pick_save_path(app: tauri::AppHandle, window: WebviewWindow, title:
     })
     .await
     .map_err(|_| "The save dialog stopped unexpectedly.".to_string())?
+}
+
+#[derive(serde::Deserialize)]
+pub struct OpenFilter {
+    name: String,
+    extensions: Vec<String>,
+}
+
+fn clean_filters(raw: Vec<OpenFilter>) -> Vec<(String, Vec<String>)> {
+    raw.into_iter()
+        .take(FILTER_LIMIT)
+        .filter_map(|filter| {
+            let mut extensions: Vec<String> = Vec::new();
+            for raw in filter.extensions.iter().take(EXTENSION_LIMIT) {
+                let plain = raw.trim().trim_start_matches('.');
+                if plain.is_empty() || plain.len() > EXTENSION_LEN || !plain.chars().all(|c| c.is_ascii_alphanumeric()) {
+                    continue;
+                }
+                for variant in [plain.to_ascii_lowercase(), plain.to_ascii_uppercase()] {
+                    if !extensions.contains(&variant) {
+                        extensions.push(variant);
+                    }
+                }
+            }
+            if extensions.is_empty() {
+                return None;
+            }
+            let name: String = filter.name.chars().filter(|c| !c.is_control()).take(TITLE_LIMIT).collect();
+            let name = name.trim();
+            Some((if name.is_empty() { "Files".to_string() } else { name.to_string() }, extensions))
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn pick_open_path(app: tauri::AppHandle, window: WebviewWindow, title: String, filters: Vec<OpenFilter>) -> Result<Option<String>, String> {
+    let title = dialog_title(&title);
+    let title = if title == TITLE_DEFAULT { OPEN_TITLE_DEFAULT.to_string() } else { title };
+    let filters = clean_filters(filters);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app.dialog().file().set_title(title).set_parent(&window);
+        for (name, extensions) in &filters {
+            let list: Vec<&str> = extensions.iter().map(String::as_str).collect();
+            dialog = dialog.add_filter(name.as_str(), &list);
+        }
+        match dialog.blocking_pick_file() {
+            None => Ok(None),
+            Some(file) => file
+                .into_path()
+                .map(|path| Some(path.to_string_lossy().into_owned()))
+                .map_err(|_| "That file could not be read.".to_string()),
+        }
+    })
+    .await
+    .map_err(|_| "The open dialog stopped unexpectedly.".to_string())?
 }

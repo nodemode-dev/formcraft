@@ -20,6 +20,7 @@ import { mountStatusBar } from './ui/status';
 import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
 import { mountTitleBar } from './ui/titlebar';
 import { mountCreatePages } from './ui/create';
+import { newProject, openDroppedProjects, openProject, openProjectPaths } from './ui/projects';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -302,11 +303,7 @@ function wireDrop(drop: HTMLElement): void {
 
 function openPaths(paths: readonly string[]): void {
   if (!paths.length) return;
-  if (hooks.openProject) {
-    void hooks.openProject();
-    return;
-  }
-  toast(t('Opening project files arrives with projects in a later phase.'), 'info', { key: 'open-paths' });
+  void openProjectPaths(paths);
 }
 
 async function listenOpenPaths(): Promise<void> {
@@ -359,7 +356,12 @@ export function startApp(): void {
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
   mountCreatePages(m);
-  onFilesDropped((files) => void importMediaFiles(files));
+  hooks.newProject = newProject;
+  hooks.openProject = openProject;
+  onFilesDropped((files) => {
+    const rest = openDroppedProjects(files);
+    if (rest.length) void importMediaFiles(rest);
+  });
   mountCheatsheet();
   wireSounds();
   wireJobToasts();

@@ -6,6 +6,7 @@ import { t } from './i18n';
 import { openLibraryBrowser } from './library/library-modal';
 import type { MenuDef, MenuItem } from './menu';
 import { MENUS_IN_WINDOW_KEY, inTauri, menusInWindow, runTextEdit, textFieldFocused } from './native-menu';
+import { softenLaterTools } from './projects/tiles';
 import { toast } from './toasts';
 import { openUploadDialog } from './upload/upload-dialog';
 
@@ -70,6 +71,7 @@ const toolIds = (): string[] => studios.all().filter((s) => s.kind === 'tool').m
 
 export function buildMenus(native = false): MenuDef[] {
   registerLibraryCommands();
+  softenLaterTools();
   const file = (): MenuItem[] => ['new', 'open', '-', 'import', 'upload-files', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
   return [
     { label: 'File', items: file },

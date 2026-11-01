@@ -275,7 +275,7 @@ function kindText(m: Media): string {
   return detail ? `${t(KIND_LABEL[m.kind] ?? 'File')} · ${detail}` : t(KIND_LABEL[m.kind] ?? 'File');
 }
 
-function whenText(ts: number): string {
+export function whenText(ts: number): string {
   if (!ts) return '';
   const s = (Date.now() - ts) / 1000;
   if (s < 60) return t('Just now');

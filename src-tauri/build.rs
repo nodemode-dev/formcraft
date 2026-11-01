@@ -7,6 +7,7 @@ const APP_COMMANDS: &[&str] = &[
     "open_url",
     "pick_folder",
     "pick_save_path",
+    "pick_open_path",
     "take_open_paths",
 ];
 
