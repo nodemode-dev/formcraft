@@ -1,7 +1,7 @@
 import { jobs } from '../../engine/jobs';
 import { acceptsInput, models } from '../../engine/models';
-import { mediaFileUrl, mediaThumbUrl, type GenerateRequest, type Job, type Media, type WindowModel } from '../../io/api';
-import { anyDialogOpen } from '../dialogs';
+import { mediaFileUrl, mediaThumbUrl, planRequest, request as apiRequest, type GenerateRequest, type Job, type Media, type WindowModel } from '../../io/api';
+import { anyDialogOpen, confirmAction } from '../dialogs';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from '../dom';
 import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
@@ -11,7 +11,10 @@ import { toast } from '../toasts';
 import { importBlob } from './hidden-import';
 import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, MaskPainter, type EditColour, type PaintTool, type PainterState } from './mask-painter';
 import { PlanLoop, RunBar, ToolShell, runGenerate, runHint, toolButton, trackJob, untrackJob, type StripItem } from './tool-shell';
+import { scaleCost } from './background-change/prompt-box';
+import { VideoCompare } from './video-compare';
 import '../../styles/tools-region.css';
+import '../../styles/tools-vfx.css';
 
 const PAGE = 'remove-region';
 const SIZE_KEY = 'formcraft.removeRegion.brush';
@@ -20,9 +23,27 @@ const SOURCE_KEY = 'source';
 const BLACK_EDITS = /\bmask is black where\b|\bblack (?:marks|is) the (?:edit|erase|erased|removed) (?:area|region)\b/i;
 
 export function editColour(model: WindowModel | null): EditColour {
-  const declared = model?.inputs.mask?.edit;
+  const declared = model?.inputs.mask?.edit ?? (model?.inputs as Record<string, { edit?: string } | undefined> | undefined)?.maskVideo?.edit;
   if (declared === 'white' || declared === 'black') return declared;
   return model && BLACK_EDITS.test(model.note ?? '') ? 'black' : 'white';
+}
+
+const FRAME_STEP = 0.04;
+const REMOVE_PROMPT = 'Remove the masked object and fill the area with the matching background.';
+
+export function frameUrl(id: string, sec: number): string {
+  return `${mediaFileUrl(id).replace(/\/file$/, '/frame')}?t=${encodeURIComponent(sec.toFixed(3))}`;
+}
+
+const isVideo = (media: Media | null | undefined): boolean => media?.kind === 'video';
+
+function maskIsVideo(model: WindowModel): boolean {
+  return acceptsInput(model, 'maskVideo');
+}
+
+function fits(model: WindowModel, media: Media | null | undefined): boolean {
+  if (!media) return true;
+  return isVideo(media) ? acceptsInput(model, 'sourceVideo') : acceptsInput(model, 'sourceImage') || acceptsInput(model, 'referenceImages');
 }
 
 function readSize(): number {
@@ -67,6 +88,12 @@ class RemoveRegion {
   private readonly invertBtn: HTMLButtonElement;
   private readonly overlayBtn: HTMLButtonElement;
   private readonly compareBtn: HTMLButtonElement;
+  private readonly frameBox: HTMLElement;
+  private readonly frameRange: HTMLInputElement;
+  private readonly frameOut: HTMLElement;
+  private readonly vcompare = new VideoCompare();
+  private frameT = 0;
+  private frameTimer = 0;
   private readonly prompt: HTMLInputElement;
   private readonly options: OptionsBar;
   private readonly runBar = new RunBar('Remove');
@@ -85,9 +112,9 @@ class RemoveRegion {
     this.shell = new ToolShell({
       id: PAGE,
       title: 'Remove a region',
-      description: 'Paint over anything you want gone and a model fills the gap in.',
+      description: 'Paint over anything you want gone, in a picture or a video, and a model fills the gap in.',
       icon: 'removeRegion',
-      kinds: ['image'],
+      kinds: ['image', 'video'],
       page: PAGE,
       history: 'bottom',
       change: true,
@@ -112,6 +139,8 @@ class RemoveRegion {
         `<button class="fc-mr-ib" type="button" data-act="clear" data-en-title="Clear the mask">${icon('trash', 16)}</button>` +
         `<button class="fc-mr-ib" type="button" data-act="invert" data-en-title="Invert the mask">${icon('maskInvert', 16)}</button>` +
         `<button class="fc-mr-ib" type="button" data-act="overlay" aria-pressed="true" data-en-title="Show the mask">${icon('eye', 16)}</button>` +
+        `<label class="fc-mr-frame" hidden><span class="fc-mr-size-lab" data-en="Frame">Frame</span>` +
+        `<input type="range" min="0" max="1000" step="1" value="0" data-en-title="Choose the frame to paint on"><output class="fc-mr-frame-out"></output></label>` +
         `<span class="fc-mr-fill"></span>` +
         `<button class="cv-btn fc-mr-cmp-btn" type="button" data-act="compare" data-en-title="Hold to see the image before this change (C)">${icon('maskCompare', 14)}<span data-en="Hold to compare">Hold to compare</span></button>` +
         `</div><div class="fc-mr-stage"></div></div>`,
@@ -125,8 +154,13 @@ class RemoveRegion {
     this.invertBtn = q(this.root, '[data-act="invert"]');
     this.overlayBtn = q(this.root, '[data-act="overlay"]');
     this.compareBtn = q(this.root, '[data-act="compare"]');
+    this.frameBox = q(this.root, '.fc-mr-frame');
+    this.frameRange = q(this.frameBox, 'input');
+    this.frameOut = q(this.frameBox, '.fc-mr-frame-out');
     this.shell.work.append(this.root);
     this.painter = new MaskPainter(q(this.root, '.fc-mr-stage'), (state) => this.onPainter(state));
+    q(this.root, '.fc-mr-stage').append(this.vcompare.el);
+    this.vcompare.onError = (message) => toast(message, 'error', { key: 'mr-video' });
 
     const dock = el(
       `<div class="fc-mr-dock"><div class="fc-mr-dock-l"><input class="cv-input fc-mr-prompt" type="text" maxlength="2000" hidden data-en-ph="Describe what should fill the gap (optional)"></div>` +
@@ -205,6 +239,10 @@ class RemoveRegion {
     });
     this.compareBtn.addEventListener('blur', release);
     this.prompt.addEventListener('input', () => this.loop.schedule());
+    this.frameRange.addEventListener('input', () => {
+      setText(this.frameOut, this.frameLabel(this.rangeSec()));
+    });
+    this.frameRange.addEventListener('change', () => void this.moveFrame(this.rangeSec()));
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
       if (e.key.toLowerCase() === 'c' && this.comparing) this.holdCompare(false);
@@ -245,11 +283,49 @@ class RemoveRegion {
     e.preventDefault();
   }
 
+  private sourceMedia(): Media | null {
+    return this.entries.find((e) => e.key === SOURCE_KEY)?.media ?? null;
+  }
+
+  private rangeSec(): number {
+    const d = this.sourceMedia()?.durationSec ?? 0;
+    return Math.max(0, Math.min(d, (Number(this.frameRange.value) / 1000) * d));
+  }
+
+  private frameLabel(sec: number): string {
+    const d = this.sourceMedia()?.durationSec ?? 0;
+    return `${sec.toFixed(2)} / ${d.toFixed(2)} s`;
+  }
+
+  private async moveFrame(sec: number): Promise<void> {
+    const source = this.entries.find((e) => e.key === SOURCE_KEY);
+    if (!source?.media || this.running || this.preparing) return;
+    const next = Math.round(sec * 100) / 100;
+    if (Math.abs(next - this.frameT) < FRAME_STEP / 2) return;
+    if (this.painter.state().filled) {
+      const ok = await confirmAction('Use a different frame?', 'The mask you painted is on the current frame. Moving to another frame clears it.', 'Use this frame');
+      if (!ok) {
+        this.syncRange();
+        return;
+      }
+    }
+    this.frameT = next;
+    await this.show(source);
+  }
+
+  private syncRange(): void {
+    const d = this.sourceMedia()?.durationSec ?? 0;
+    this.frameRange.value = d > 0 ? String(Math.round((this.frameT / d) * 1000)) : '0';
+    setText(this.frameOut, this.frameLabel(this.frameT));
+  }
+
   private holdCompare(on: boolean): void {
     if (on === this.comparing) return;
-    if (on && (this.compareBtn.disabled || !this.painter.comparable || this.running || this.preparing)) return;
+    const clip = this.vcompare.shown;
+    if (on && (this.compareBtn.disabled || !(clip || this.painter.comparable) || this.running || this.preparing)) return;
     this.comparing = on;
-    this.painter.showCompare(on);
+    if (clip) this.vcompare.compare(on);
+    else this.painter.showCompare(on);
     setClass(this.compareBtn, 'is-held', on);
   }
 
@@ -263,7 +339,12 @@ class RemoveRegion {
     this.active = SOURCE_KEY;
     this.running = null;
     this.preparing = false;
+    this.frameT = 0;
     this.painter.setBusy(false);
+    if (!fits(this.shell.model() ?? ({ inputs: {} } as WindowModel), media)) {
+      const fit = models.list(PAGE).find((m) => fits(m, media) && m.available) ?? models.list(PAGE).find((m) => fits(m, media));
+      if (fit) models.select(PAGE, fit.id);
+    }
     void this.show(this.entries[0]);
     this.paintStrip();
     this.paintBar();
@@ -280,6 +361,8 @@ class RemoveRegion {
     this.holdCompare(false);
     this.painter.setBusy(false);
     this.painter.unload();
+    this.vcompare.hide();
+    setHidden(this.frameBox, true);
     this.paintStrip();
     this.loop.schedule();
   }
@@ -289,13 +372,23 @@ class RemoveRegion {
     const media = entry.media;
     if (!media) return;
     const parent = entry.parent ? this.entries.find((e) => e.key === entry.parent)?.media : null;
+    const clip = isVideo(media);
     try {
-      await this.painter.load(mediaFileUrl(media.id), parent ? mediaFileUrl(parent.id) : null);
+      if (clip && entry.parent && parent) {
+        this.painter.unload();
+        this.vcompare.show(parent.id, media.id);
+      } else {
+        this.vcompare.hide();
+        await this.painter.load(clip ? frameUrl(media.id, this.frameT) : mediaFileUrl(media.id), parent && !clip ? mediaFileUrl(parent.id) : null);
+      }
     } catch (err) {
-      if (token === this.loadSeq) toast(err instanceof Error && err.message ? err.message : t('The image could not be opened.'), 'error', { key: 'mr-open' });
+      if (token === this.loadSeq) toast(err instanceof Error && err.message ? err.message : t(clip ? 'The video frame could not be opened.' : 'The image could not be opened.'), 'error', { key: 'mr-open' });
       return;
     }
     if (token !== this.loadSeq) return;
+    setHidden(this.frameBox, !clip);
+    setClass(this.frameBox, 'is-away', clip && entry.parent !== null);
+    if (clip && !entry.parent) this.syncRange();
     this.active = entry.key;
     this.paintStrip();
     this.paintBar();
@@ -381,16 +474,27 @@ class RemoveRegion {
     return acceptsInput(model, 'sourceImage') || !acceptsInput(model, 'referenceImages') ? 'sourceImage' : 'referenceImages';
   }
 
+  private runOptions(model: WindowModel, media: Media): Record<string, unknown> {
+    const values = this.options.values();
+    const count = model.options.find((o) => o.key === 'frameCount');
+    if (!isVideo(media) || !count || !model.options.some((o) => o.key === 'frameRate') || !media.durationSec) return values;
+    const fps = Number(values.frameRate) || 24;
+    values.frameRate = fps;
+    values.frameCount = Math.max(count.min ?? 9, Math.min(count.max ?? 481, Math.round(media.durationSec * fps)));
+    return values;
+  }
+
   private request(maskId: string | null): GenerateRequest | null {
     const model = this.shell.model();
     const entry = this.current();
     if (!model || !entry?.media) return null;
+    const clip = isVideo(entry.media);
     return {
       model: model.id,
       page: PAGE,
-      prompt: model.prompt.field === null ? '' : this.prompt.value.trim(),
-      options: this.options.values(),
-      media: { [this.sourceKey(model)]: entry.media.id, mask: maskId ?? entry.media.id },
+      prompt: model.prompt.field === null ? '' : this.prompt.value.trim() || (model.prompt.required ? REMOVE_PROMPT : ''),
+      options: this.runOptions(model, entry.media),
+      media: { [clip ? 'sourceVideo' : this.sourceKey(model)]: entry.media.id, [clip && maskIsVideo(model) ? 'maskVideo' : 'mask']: maskId ?? entry.media.id },
       strategy: null,
       subscriberId: `tool:${PAGE}`,
     };
@@ -401,10 +505,13 @@ class RemoveRegion {
     const state = this.painter.state();
     const busy = this.running !== null || this.preparing;
     let gate: string | null = null;
+    const entry = this.current();
     if (this.shell.editing && !state.busy && !state.filled) gate = t('Paint over the area you want removed.');
+    if (this.shell.editing && entry?.media && model && !fits(model, entry.media)) gate = t(isVideo(entry.media) ? 'Choose a model that works on video.' : 'Choose a model that works on pictures.');
+    else if (this.shell.editing && this.vcompare.shown) gate = t('Pick the original in the history to paint another region.');
     let h = runHint(model, this.loop.plan, this.loop.error);
     if (!h.blocked && gate) h = { blocked: gate, hint: gate, hintKind: 'info' };
-    this.runBar.paint({ model, plan: this.loop.plan, blocked: this.shell.editing ? h.blocked : null, hint: this.shell.editing ? h.hint : null, hintKind: h.hintKind, busy });
+    this.runBar.paint({ model, plan: scaleCost(this.loop.plan, model, isVideo(entry?.media) ? (entry?.media?.durationSec ?? null) : null), blocked: this.shell.editing ? h.blocked : null, hint: this.shell.editing ? h.hint : null, hintKind: h.hintKind, busy });
     setHidden(this.cancelBtn, this.running === null);
     setDisabled(this.cancelBtn, this.running === null);
   }
@@ -420,15 +527,24 @@ class RemoveRegion {
     this.paintRun();
     let started = false;
     try {
-      const mask = await this.painter.exportMask(editColour(model));
+      const clip = isVideo(entry.media);
+      const asVideo = clip && maskIsVideo(model);
+      const mask = await this.painter.exportMask(asVideo ? 'white' : editColour(model));
       if (mask.edited === 0) {
         toast(t('Paint over the area you want removed first.'), 'warning', { key: 'mr-empty' });
         return;
       }
       const item = await importBlob(mask.blob, 'region-mask.png', { hidden: true });
-      const req = this.request(item.id);
+      let maskRef = item.id;
+      if (asVideo) {
+        this.painter.setBusy(true, t('Rendering the mask video'));
+        const video = await apiRequest<Media>('POST', '/media/mask-video', { videoId: entry.media.id, maskId: item.id, invert: editColour(model) === 'black' });
+        maskRef = video.id;
+      }
+      const req = this.request(maskRef);
       if (!req) return;
-      const created = await runGenerate(model, req, null);
+      const known = clip ? scaleCost(await planRequest(req).catch(() => null), model, entry.media.durationSec) : null;
+      const created = await runGenerate(model, req, known);
       const job = created?.[0];
       if (!job) return;
       this.running = { job: job.id };

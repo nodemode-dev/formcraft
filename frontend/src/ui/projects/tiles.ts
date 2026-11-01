@@ -3,7 +3,7 @@ import { commands } from '../../engine/commands';
 import { VERSION } from '../../version';
 import { t } from '../i18n';
 
-export const LATER: Readonly<Record<string, string>> = { 'background-change': 'Coming later' };
+export const LATER: Readonly<Record<string, string>> = {};
 
 const NEW_THROUGH: Readonly<Record<string, number>> = {
   angles: 3,
@@ -12,6 +12,7 @@ const NEW_THROUGH: Readonly<Record<string, number>> = {
   'frame-extractor': 3,
   storyboard: 3,
   'mesh-tools': 4,
+  'background-change': 5,
 };
 
 const softened = new Set<string>();
