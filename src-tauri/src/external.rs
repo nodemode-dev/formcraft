@@ -17,6 +17,8 @@ const HOSTS: [&str; 7] = [
 const URL_LIMIT: usize = 2048;
 const TITLE_LIMIT: usize = 120;
 const TITLE_DEFAULT: &str = "Choose a folder";
+const SAVE_TITLE_DEFAULT: &str = "Save file";
+const NAME_LIMIT: usize = 200;
 
 fn checked(raw: &str) -> Result<Url, String> {
     if raw.len() > URL_LIMIT {
@@ -90,4 +92,32 @@ pub async fn pick_folder(app: tauri::AppHandle, window: WebviewWindow, title: St
     })
     .await
     .map_err(|_| "The folder dialog stopped unexpectedly.".to_string())?
+}
+
+fn suggested_name(raw: &str) -> String {
+    let last = raw.rsplit(['/', '\\']).next().unwrap_or("");
+    let name: String = last.chars().filter(|c| !c.is_control()).take(NAME_LIMIT).collect();
+    name.trim().to_string()
+}
+
+#[tauri::command]
+pub async fn pick_save_path(app: tauri::AppHandle, window: WebviewWindow, title: String, default_name: String) -> Result<Option<String>, String> {
+    let title = dialog_title(&title);
+    let title = if title == TITLE_DEFAULT { SAVE_TITLE_DEFAULT.to_string() } else { title };
+    let name = suggested_name(&default_name);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app.dialog().file().set_title(title).set_parent(&window).set_can_create_directories(true);
+        if !name.is_empty() {
+            dialog = dialog.set_file_name(name);
+        }
+        match dialog.blocking_save_file() {
+            None => Ok(None),
+            Some(file) => file
+                .into_path()
+                .map(|path| Some(path.to_string_lossy().into_owned()))
+                .map_err(|_| "That location could not be read.".to_string()),
+        }
+    })
+    .await
+    .map_err(|_| "The save dialog stopped unexpectedly.".to_string())?
 }

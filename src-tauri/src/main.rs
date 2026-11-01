@@ -118,6 +118,7 @@ fn main() {
             file_manager::reveal_path,
             external::open_url,
             external::pick_folder,
+            external::pick_save_path,
             opens::take_open_paths
         ])
         .plugin(tauri_plugin_dialog::init())

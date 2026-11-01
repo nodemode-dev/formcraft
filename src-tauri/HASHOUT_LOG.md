@@ -3,7 +3,7 @@
 Living log of all comment content, explainers, rationale, TODOs, and removed or not-ported code for the Tauri shell (`src-tauri/`, `frontend/public/splash.html`, `assets/formcraft_icon.*`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
+Last updated: 2026-11-01 · E1: pick_save_path (native save dialog). Before that, wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
 
 Origin: the shell files below are ported and adapted from the owner's formvis shell (`src-tauri/`, Apache-2.0, same owner, Copyright 2026 NodeAgentc, Inc.). Only the parts formcraft needs were taken; the rest is listed under "Not ported" in `src/main.rs`.
 
@@ -15,7 +15,7 @@ Origin: the shell files below are ported and adapted from the owner's formvis sh
 src-tauri/
 ├── Cargo.toml                    crate manifest, exact pins, per-OS native crates
 ├── Cargo.lock                    generated lock, commit it
-├── build.rs                      app command allow list (remote origin needs allow-<name>), eight commands
+├── build.rs                      app command allow list (remote origin needs allow-<name>), nine commands
 ├── tauri.conf.json               splash window, CSP, asset scope, bundle, file association
 ├── tauri.macos.conf.json         macOS bundle override: engine folder as a resource
 ├── entitlements.plist            macOS hardened-runtime entitlements for the frozen engine
@@ -27,7 +27,7 @@ src-tauri/
 └── src/
     ├── main.rs                   builder, boot thread, main window build, exit hook
     ├── engine.rs                 engine attach, spawn, port read, stop, engine_info
-    ├── external.rs               open_url (https, allow-listed hosts) and pick_folder (native folder dialog)
+    ├── external.rs               open_url (https, allow-listed hosts), pick_folder and pick_save_path (native dialogs)
     ├── instance.rs               single-instance plugin, one running window per data folder
     ├── opens.rs                  .fcrft open queue, open-paths event, take_open_paths, bring_forward
     ├── packaged.rs               where the frozen engine sits in a bundle
@@ -120,7 +120,7 @@ Copied from formvis. Not stripped: on the owner's Mac (rustc 1.97.1) the release
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-The window shows the page the engine serves on 127.0.0.1, which Tauri treats as a remote origin: commands reach it only through a capability with a remote URL list, and an app command needs a generated `allow-<name>` permission. Adding a command means: the name here, the `allow-` permission in `capabilities/default.json`, the function in `generate_handler!`. Eight commands now: `app_ready`, `set_window_title`, `text_edit`, `engine_info`, `reveal_path`, and from wave 2 `open_url`, `pick_folder`, `take_open_paths`. A check from the page (origin `http://127.0.0.1:8290`): all eight answer; `plugin:dialog|open` is refused with "not allowed" (no dialog permission is granted), and `plugin:shell|open` with "Plugin not found".
+The window shows the page the engine serves on 127.0.0.1, which Tauri treats as a remote origin: commands reach it only through a capability with a remote URL list, and an app command needs a generated `allow-<name>` permission. Adding a command means: the name here, the `allow-` permission in `capabilities/default.json`, the function in `generate_handler!`. Nine commands now: `app_ready`, `set_window_title`, `text_edit`, `engine_info`, `reveal_path`, and from wave 2 `open_url`, `pick_folder`, `take_open_paths`, and from E1 `pick_save_path` (name in `APP_COMMANDS`, `allow-pick-save-path` in the capability, the function in `generate_handler!`). A check from the page (origin `http://127.0.0.1:8290`): all eight answer; `plugin:dialog|open` is refused with "not allowed" (no dialog permission is granted), and `plugin:shell|open` with "Plugin not found".
 
 ---
 
@@ -138,7 +138,7 @@ Exactly formvis' splash window: 360 by 200, no decorations, centred, transparent
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-This CSP applies to pages Tauri serves itself (the splash and the embedded build); the main window loads a remote origin, so the engine's own response headers govern that page. No `unsafe-eval`, no `unsafe-inline`: Tauri adds hashes for the inline `<style>` and `<script>` of embedded HTML at build time, which is what lets the splash keep its inline style and hook. `connect-src` is `'self'`, the Tauri IPC schemes and `http://127.0.0.1:*` (the engine on a random port); `img-src` and `media-src` also allow blob, data and the asset protocol. `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'none'`.
+This CSP applies to pages Tauri serves itself (the splash and the embedded build); the main window loads a remote origin, so the engine's own response headers govern that page (since E1 the engine sends a Content-Security-Policy on every HTML response, see `backend/HASHOUT_LOG.md` app/core/window.py; its `connect-src` is `'self'` only, so the first IPC call from the window falls back from Tauri's custom protocol to `postMessage` with one console warning, and every command still works). No `unsafe-eval`, no `unsafe-inline`: Tauri adds hashes for the inline `<style>` and `<script>` of embedded HTML at build time, which is what lets the splash keep its inline style and hook. `connect-src` is `'self'`, the Tauri IPC schemes and `http://127.0.0.1:*` (the engine on a random port); `img-src` and `media-src` also allow blob, data and the asset protocol. `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'none'`.
 
 ### tauri.conf.json · app.security.assetProtocol
 - refers-to: tauri.conf.json :: app.security.assetProtocol.scope
@@ -185,7 +185,7 @@ The engine is a PyInstaller build: Python's native libraries are not always sign
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-`remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The eight `allow-*` entries are the app commands (wave 2 added `allow-open-url`, `allow-pick-folder`, `allow-take-open-paths`). formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (the failure message, and `pick_folder`), so `dialog:allow-open` stays ungranted and a page cannot reach the plugin's own open command; there is no shell-open permission either, `open_url` is the only way out to a browser. `single-instance` has no commands and so no permission. The `open-paths` event needs no grant to send; listening to it uses `core:event:default`, already in `core:default`.
+`remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The nine `allow-*` entries are the app commands (wave 2 added `allow-open-url`, `allow-pick-folder`, `allow-take-open-paths`; E1 added `allow-pick-save-path`, granted to the engine origin like `pick_folder`, still with no `dialog:*` permission for the page). formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (the failure message, and `pick_folder`), so `dialog:allow-open` stays ungranted and a page cannot reach the plugin's own open command; there is no shell-open permission either, `open_url` is the only way out to a browser. `single-instance` has no commands and so no permission. The `open-paths` event needs no grant to send; listening to it uses `core:event:default`, already in `core:default`.
 
 ---
 
@@ -293,6 +293,15 @@ Verified on Linux under Xvfb, called from a page served at the engine origin thr
 Returns the chosen folder as an absolute path, or null when the person cancels. It uses the dialog plugin's Rust API (`blocking_pick_folder`), so the page is granted no `dialog:*` permission. The command is async and the blocking call runs on the runtime's blocking pool (`spawn_blocking`): never on the main thread (the dialog needs the main loop free) and without holding an async worker for the length of the dialog. `set_parent(main window)` makes it modal on macOS and Windows; rfd documents parent support as Windows, macOS and Linux with the XDG portal only, so with the GTK backend (the Linux default here) the dialog is a separate top-level window and not modal. `set_can_create_directories(true)` lets the person make a folder. The title is the page's text with control characters removed, cut to 120 characters, "Choose a folder" when nothing is left. A path that is not UTF-8 comes back with replacement characters. formvis' "the dialog closed at once, show a report" fallback (`dialog_report`) is not ported.
 
 Verified under Xvfb with openbox, driving the real GTK dialog with xdotool: Escape returned `null`; a title of only control characters opened a dialog named "Choose a folder"; Home, the location bar with `<folder>/`, then Open returned `<folder>`. GTK's file chooser starts in its Recent view, where Open stays disabled until a real folder is current; that is GTK's behaviour. Screenshots: `/home/claude/work/build/shots/C7_pick_folder_cancel.png`, `C7_pick_folder_choose.png`.
+
+### src/external.rs · pick_save_path, suggested_name
+- refers-to: src/external.rs :: pick_save_path, suggested_name, SAVE_TITLE_DEFAULT, NAME_LIMIT
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`pick_save_path(title, default_name)` shows the native save dialog and returns the chosen file as an absolute path, or null when the person cancels. Built exactly like `pick_folder` (dialog plugin's Rust API, no `dialog:*` permission for the page, `spawn_blocking` so the main loop stays free, parent window set, `set_can_create_directories(true)`). The engine, not the shell, writes the file: the dialog only picks a path, and the page sends it to `POST /api/media/{id}/download` as `path`, with `overwrite` true because the system dialog has already asked the person about replacing a file (rfd 0.17.2 turns GTK's replace confirmation on; the macOS and Windows save panels ask by themselves). Whether the page really sends `overwrite: true` is the frontend's call. `default_name` is the page's suggestion: only the part after the last `/` or `\`, control characters removed, 200 characters at most, trimmed; when nothing is left the dialog opens with no name. The title goes through the same `dialog_title` clean-up (control characters out, 120 characters), and "Save file" replaces the folder dialog's default text when nothing is left. The dialog adds no file-type filter, so an extension typed by the person is kept; GTK does append the suggested extension when the typed name is only a stem. A path that is not UTF-8 comes back with replacement characters.
+
+Verified under Xvfb with openbox and a debug build, with a one-page scratch window served by a scratch engine (outside the repo) that called `__TAURI_INTERNALS__.invoke('pick_save_path', {title: 'Probe save', defaultName: '../probe_name.png'})`: the dialog opened titled "Probe save" with the name `probe_name.png` (the `../` dropped, the stem pre-selected); typing a full path and pressing Enter returned that absolute path; Escape returned `null`. The call was accepted through `allow-pick-save-path`. `cargo check --locked`, `cargo clippy --locked -- -D warnings` and `cargo build --locked` (debug) finished with no warning, run with `CARGO_TARGET_DIR` in a scratch folder and an empty sidecar placeholder that was removed afterwards, so the repo gained no `target`, `gen` or `permissions` folder. Not run: macOS, Windows.
 
 ---
 

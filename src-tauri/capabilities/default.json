@@ -25,6 +25,7 @@
     "allow-reveal-path",
     "allow-open-url",
     "allow-pick-folder",
+    "allow-pick-save-path",
     "allow-take-open-paths"
   ]
 }
