@@ -23,6 +23,9 @@ import { mountCreatePages } from './ui/create';
 import { newProject, openDroppedProjects, openProject, openProjectPaths } from './ui/projects';
 import { mountAngles } from './ui/tools/angles';
 import { mountRemoveBackground } from './ui/tools/remove-background';
+import { mountRemoveRegion } from './ui/tools/remove-region';
+import { mountFrameExtractor } from './ui/tools/frame-extractor';
+import { mountStoryboard } from './ui/tools/storyboard';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -365,6 +368,9 @@ export function startApp(): void {
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);
   mountTool(m, 'remove-background', mountRemoveBackground);
+  mountTool(m, 'remove-region', mountRemoveRegion);
+  mountTool(m, 'frame-extractor', mountFrameExtractor);
+  mountTool(m, 'storyboard', mountStoryboard);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
   onFilesDropped((files) => {
