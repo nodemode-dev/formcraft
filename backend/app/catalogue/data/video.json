@@ -2,7 +2,7 @@
   "schema": 1,
   "group": "video",
   "checked": "2026-11-01",
-  "defaults": {"video": "seedance-2-5"},
+  "defaults": {"video": "seedance-2-5", "background-change": "pixverse-swap"},
   "models": [
     {
       "id": "seedance-2-5",
@@ -3347,6 +3347,421 @@
       },
       "expectedSec": 75,
       "note": "The prompt limit is 2048 UTF-8 bytes, so accented or emoji characters count more than one. The reference route (named subject and background images) is not modelled because it needs named objects, not plain image lists. Start-frame clips take their shape from the image."
+    },
+    {
+      "id": "pixverse-swap",
+      "label": "PixVerse Swap",
+      "family": "PixVerse",
+      "maker": "PixVerse",
+      "blurb": "Swaps a video's background for a reference image, no prompt needed.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-11",
+      "docs": "https://fal.ai/models/fal-ai/pixverse/swap",
+      "prompt": {"field": null, "required": false, "maxChars": null},
+      "inputs": {"sourceVideo": {"min": 1, "max": 1}, "referenceImages": {"min": 1, "max": 1}},
+      "routes": [
+        {
+          "endpoint": "fal-ai/pixverse/swap",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "image_url", "list": false}
+          },
+          "fixed": {"mode": "background"}
+        }
+      ],
+      "options": [
+        {
+          "key": "resolution",
+          "field": "resolution",
+          "type": "enum",
+          "values": ["360p", "540p", "720p"],
+          "default": "720p"
+        },
+        {"key": "audio", "field": "original_sound_switch", "type": "bool", "default": true},
+        {"key": "seed", "field": "seed", "type": "int", "advanced": true}
+      ],
+      "fixed": {"enable_safety_checker": true},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "video",
+        "usd": 0.15,
+        "by": [{"when": {"resolution": "720p"}, "usd": 0.2}],
+        "note": "Quoted for a source of up to 5 s; fal says the price doubles for a longer source. 1080p is listed at 0.40 on the page but the endpoint does not accept it.",
+        "source": "https://fal.ai/models/fal-ai/pixverse/swap/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "Sends mode background, which fal describes as swapping the background of the video for the image. fal states no clip length, size or file limit for this endpoint; the sound switch means keep the original audio. expectedSec is a typical figure, fal publishes none."
+    },
+    {
+      "id": "wan-2-7-edit-video",
+      "label": "Wan 2.7 Edit Video",
+      "family": "Wan",
+      "maker": "Alibaba",
+      "blurb": "Edits a 2 to 10 s clip from a text instruction and one reference image.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-03",
+      "docs": "https://fal.ai/models/fal-ai/wan/v2.7/edit-video",
+      "prompt": {"field": "prompt", "required": true, "maxChars": null},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 10, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
+        "referenceImages": {"min": 0, "max": 1}
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/wan/v2.7/edit-video",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "reference_image_url", "list": false}
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "resolution",
+          "field": "resolution",
+          "type": "enum",
+          "values": ["720p", "1080p"],
+          "default": "1080p"
+        },
+        {
+          "key": "aspectRatio",
+          "field": "aspect_ratio",
+          "type": "enum",
+          "values": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+        },
+        {
+          "key": "audioSetting",
+          "custom": true,
+          "label": "Audio",
+          "field": "audio_setting",
+          "type": "enum",
+          "values": ["auto", "origin"],
+          "labels": {"auto": "Let the model decide", "origin": "Keep the original sound"},
+          "default": "auto"
+        },
+        {"key": "seed", "field": "seed", "type": "int", "min": 0, "max": 2147483647, "advanced": true}
+      ],
+      "fixed": {"enable_safety_checker": true},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": null,
+        "by": [{"when": {"resolution": "720p"}, "usd": 0.1}, {"when": {"resolution": "1080p"}, "usd": 0.15}],
+        "note": "Per second of output, which matches the source length because the duration option is left at its default. The estimate quotes one second; multiply by the clip length. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/fal-ai/wan/v2.7/edit-video/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 120,
+      "note": "The source must be 2 to 10 s (fal states a 2 s minimum, which the catalogue cannot express). The aspect ratio follows the source unless one is chosen. The prompt is required even with a reference image."
+    },
+    {
+      "id": "happy-horse-video-edit",
+      "label": "Happy Horse Video Edit",
+      "family": "Happy Horse",
+      "maker": "Alibaba",
+      "blurb": "Edits a clip from a text instruction and up to five reference images.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-04",
+      "docs": "https://fal.ai/models/alibaba/happy-horse/video-edit",
+      "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
+        "referenceImages": {"min": 0, "max": 5, "maxMB": 10, "types": ["image/jpeg", "image/png", "image/webp"]}
+      },
+      "routes": [
+        {
+          "endpoint": "alibaba/happy-horse/video-edit",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "reference_image_urls", "list": true}
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "resolution",
+          "field": "resolution",
+          "type": "enum",
+          "values": ["720p", "1080p"],
+          "default": "1080p"
+        },
+        {
+          "key": "audioSetting",
+          "custom": true,
+          "label": "Audio",
+          "field": "audio_setting",
+          "type": "enum",
+          "values": ["auto", "origin"],
+          "labels": {"auto": "Let the model decide", "origin": "Keep the original sound"},
+          "default": "auto"
+        },
+        {"key": "seed", "field": "seed", "type": "int", "min": 0, "max": 2147483647, "advanced": true}
+      ],
+      "fixed": {"enable_safety_checker": true},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": null,
+        "by": [{"when": {"resolution": "720p"}, "usd": 0.28}, {"when": {"resolution": "1080p"}, "usd": 0.56}],
+        "note": "Per second of clip: 0.14 for the input second plus 0.14 for the output second at 720p, 0.56 in all at 1080p. The estimate quotes one second; multiply by the clip length. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/alibaba/happy-horse/video-edit/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 150,
+      "note": "fal accepts sources of 3 to 60 s but keeps only the first 15 s, so the limit here is 15 s; the 3 s minimum, 320 px minimum short side and 2160 px maximum long side cannot be expressed. Name the images @Image1 to @Image5 in the prompt."
+    },
+    {
+      "id": "kling-4-0-edit-video",
+      "label": "Kling 4.0 Video Editing",
+      "family": "Kling",
+      "maker": "Kuaishou",
+      "blurb": "Edits a 3 to 30 s clip from a text instruction and up to ten reference images.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/kling/v4/video-to-video/edit",
+      "prompt": {"field": "prompt", "required": true, "maxChars": 26000},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 30, "maxMB": 300},
+        "referenceImages": {"min": 0, "max": 10, "maxMB": 30}
+      },
+      "routes": [
+        {
+          "endpoint": "kling/v4/video-to-video/edit",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "image_urls", "list": true}
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "resolution",
+          "field": "resolution",
+          "type": "enum",
+          "values": ["720p", "1080p"],
+          "default": "1080p"
+        }
+      ],
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": null,
+        "by": [{"when": {"resolution": "720p"}, "usd": 0.094}, {"when": {"resolution": "1080p"}, "usd": 0.141}],
+        "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate quotes one second at the published rate; multiply by the clip length and by two. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/kling/v4/video-to-video/edit/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 180,
+      "note": "The source must be 3 to 30 s, at least 700 px on both sides, 23.9 to 60 fps, aspect ratio 0.4 to 2.5 (the catalogue cannot express these). Refer to the source as @Video1 and the images as @Image1, @Image2 and so on in the prompt. The output length defaults to the source length."
+    },
+    {
+      "id": "kling-o3-edit-pro",
+      "label": "Kling O3 Edit Video [Pro]",
+      "family": "Kling",
+      "maker": "Kuaishou",
+      "blurb": "Top tier of Kling O3 editing for a 3 to 15 s clip with reference images.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-02",
+      "docs": "https://fal.ai/models/fal-ai/kling-video/o3/pro/video-to-video/edit",
+      "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
+        "referenceImages": {"min": 0, "max": 4, "maxMB": 50}
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/kling-video/o3/pro/video-to-video/edit",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "image_urls", "list": true}
+          }
+        }
+      ],
+      "options": [{"key": "audio", "field": "keep_audio", "type": "bool", "default": true}],
+      "fixed": {"enable_safety_checker": true},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": 0.168,
+        "note": "Per second of output video. The estimate quotes one second; multiply by the clip length. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/fal-ai/kling-video/o3/pro/video-to-video/edit/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 150,
+      "note": "The source must be 3 to 15 s, mp4 or mov, 720 to 3840 px, 23 to 60 fps. The sound switch means keep the original audio. Refer to the source as @Video1 and the images as @Image1 and so on. fal allows four reference images in all (elements are not modelled here)."
+    },
+    {
+      "id": "kling-o3-edit-standard",
+      "label": "Kling O3 Edit Video [Standard]",
+      "family": "Kling",
+      "maker": "Kuaishou",
+      "blurb": "Lower-cost Kling O3 editing for a 3 to 15 s clip with reference images.",
+      "kind": "video",
+      "pages": ["background-change"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-02",
+      "docs": "https://fal.ai/models/fal-ai/kling-video/o3/standard/video-to-video/edit",
+      "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
+        "referenceImages": {"min": 0, "max": 4, "maxMB": 50}
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/kling-video/o3/standard/video-to-video/edit",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "referenceImages": {"field": "image_urls", "list": true}
+          }
+        }
+      ],
+      "options": [{"key": "audio", "field": "keep_audio", "type": "bool", "default": true}],
+      "fixed": {"enable_safety_checker": true},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": 0.126,
+        "note": "Per second of output video. The estimate quotes one second; multiply by the clip length. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/fal-ai/kling-video/o3/standard/video-to-video/edit/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 150,
+      "note": "The source must be 3 to 15 s, mp4 or mov, 720 to 3840 px, 23 to 60 fps. The sound switch means keep the original audio. Refer to the source as @Video1 and the images as @Image1 and so on. fal allows four reference images in all (elements are not modelled here)."
+    },
+    {
+      "id": "bria-video-eraser",
+      "label": "Bria Video Eraser",
+      "family": "Bria",
+      "maker": "Bria",
+      "blurb": "Erases an object from a clip up to 5 s, from a mask video or a short text.",
+      "kind": "video",
+      "pages": ["remove-region"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/bria/video/erase/mask",
+      "prompt": {"field": "prompt", "required": false, "maxChars": null},
+      "inputs": {
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 5},
+        "maskVideo": {"min": 0, "max": 1, "requiredWithout": "prompt", "maxSec": 5}
+      },
+      "routes": [
+        {
+          "endpoint": "bria/video/erase/mask",
+          "when": {"maskVideo": true},
+          "prompt": false,
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "maskVideo": {"field": "mask_video_url", "list": false}
+          }
+        },
+        {
+          "endpoint": "bria/video/erase/prompt",
+          "when": {},
+          "media": {"sourceVideo": {"field": "video_url", "list": false}}
+        }
+      ],
+      "options": [{"key": "audio", "field": "preserve_audio", "type": "bool", "default": true}],
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "second",
+        "usd": 0.14,
+        "note": "Page text: 0.14 per second, same on both routes. The estimate quotes one second; multiply by the clip length (5 s at most). expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/bria/video/erase/mask/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "The mask route takes a mask video as long as the source; the prompt route (no mask) takes a short name of the thing to erase, such as women. fal does not say which colour marks the area to erase in the mask video, so none is stated here. Sources longer than 5 s are cut to 5 s by fal unless auto_trim is off; formcraft refuses them instead. A second endpoint, bria/bria_video_eraser/erase/mask, takes the same input and has the same price."
+    },
+    {
+      "id": "ltx-2-3-inpaint",
+      "label": "LTX 2.3 Quality Inpaint",
+      "family": "LTX",
+      "maker": "Lightricks",
+      "blurb": "Regenerates the masked part of a clip from a prompt, keeping the rest.",
+      "kind": "video",
+      "pages": ["remove-region"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-06",
+      "docs": "https://fal.ai/models/fal-ai/ltx-2.3-quality/inpaint",
+      "prompt": {"field": "prompt", "required": true, "maxChars": null},
+      "inputs": {"sourceVideo": {"min": 1, "max": 1}, "maskVideo": {"min": 1, "max": 1, "edit": "white"}},
+      "routes": [
+        {
+          "endpoint": "fal-ai/ltx-2.3-quality/inpaint",
+          "when": {},
+          "media": {
+            "sourceVideo": {"field": "video_url", "list": false},
+            "maskVideo": {"field": "mask_video_url", "list": false}
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "quality",
+          "field": "video_quality",
+          "type": "enum",
+          "values": ["low", "medium", "high", "maximum"],
+          "default": "high"
+        },
+        {"key": "audio", "field": "generate_audio", "type": "bool", "default": true},
+        {
+          "key": "frameCount",
+          "custom": true,
+          "label": "Frames to generate",
+          "field": "num_frames",
+          "type": "int",
+          "min": 9,
+          "max": 481,
+          "default": 121
+        },
+        {
+          "key": "frameRate",
+          "custom": true,
+          "label": "Frames per second",
+          "field": "frames_per_second",
+          "type": "number",
+          "min": 1,
+          "max": 60,
+          "default": 24
+        },
+        {"key": "seed", "field": "seed", "type": "int", "advanced": true}
+      ],
+      "fixed": {"enable_safety_checker": true, "sync_mode": false},
+      "outputs": {"kind": "video", "paths": ["video.url"]},
+      "price": {
+        "unit": "megapixel",
+        "usd": 0.0024075,
+        "note": "Page text: 0.0024075 per megapixel. fal does not say how the megapixels are counted (per frame or for the whole clip), so no estimate is made. expectedSec is a typical figure, fal publishes none.",
+        "source": "https://fal.ai/models/fal-ai/ltx-2.3-quality/inpaint/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 120,
+      "note": "White in the mask video is regenerated, black is kept. The result is as long as the frames to generate divided by the frame rate (121 frames at 24 fps by default, about 5 s), not as long as the source: set both to match the clip. The prompt says what to put in the masked area; to remove an object, ask for the matching background."
     }
   ]
 }

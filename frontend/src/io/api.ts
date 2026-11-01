@@ -106,6 +106,7 @@ export type InputName =
   | 'endFrame'
   | 'sourceImage'
   | 'mask'
+  | 'maskVideo'
   | 'referenceVideos'
   | 'sourceVideo'
   | 'referenceAudios'

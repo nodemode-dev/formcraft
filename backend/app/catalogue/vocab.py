@@ -7,7 +7,7 @@ PROVIDERS = ("fal", "worldlabs")
 TIERS = ("current", "older")
 MASK_EDITS = ("white", "black")
 STRATEGIES = ("upgrade", "downgrade", "strict")
-PAGES = ("image", "video", "audio", "object", "world", "angles", "remove-background", "remove-region", "upscale", "mesh-tools")
+PAGES = ("image", "video", "audio", "object", "world", "angles", "remove-background", "remove-region", "upscale", "mesh-tools", "background-change")
 OPTION_TYPES = ("enum", "int", "number", "bool", "string")
 PRICE_UNITS = ("image", "video", "second", "megapixel", "request", "minute", "1k-characters", "world", "mesh")
 MULTIPLY_KEYS = ("count", "durationSec")
@@ -18,6 +18,7 @@ INPUTS = {
     "endFrame": {"media": "image", "one": "end frame", "many": "end frames"},
     "sourceImage": {"media": "image", "one": "source image", "many": "source images"},
     "mask": {"media": "image", "one": "mask", "many": "masks"},
+    "maskVideo": {"media": "video", "one": "mask video", "many": "mask videos"},
     "referenceVideos": {"media": "video", "one": "reference video", "many": "reference videos"},
     "sourceVideo": {"media": "video", "one": "source video", "many": "source videos"},
     "referenceAudios": {"media": "audio", "one": "reference audio clip", "many": "reference audio clips"},
