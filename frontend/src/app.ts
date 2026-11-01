@@ -31,7 +31,8 @@ import { mountMeshTools } from './ui/tools/mesh-tools';
 import { mountLibraryStudio } from './ui/library/library-studio';
 import { mountScene } from './ui/scene';
 import { mountCanvas } from './ui/canvas';
-import { dropFilesInBoard, mountBoard } from './ui/board';
+import { boardReadyToClose, dropFilesInBoard, mountBoard } from './ui/board';
+import { canvasReadyToClose } from './ui/canvas/base/bridge';
 import { dropFilesInScene, sceneReadyToClose } from './ui/scene/bridge';
 import { openUploadDialog } from './ui/upload/upload-dialog';
 import { toast } from './ui/toasts';
@@ -350,7 +351,7 @@ async function guardClose(): Promise<void> {
     await win.getCurrentWindow().onCloseRequested(async (e) => {
       let ready = true;
       try {
-        ready = await sceneReadyToClose();
+        ready = (await sceneReadyToClose()) && (await canvasReadyToClose()) && (await boardReadyToClose());
       } catch {
         ready = true;
       }
