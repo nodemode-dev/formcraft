@@ -379,17 +379,19 @@ class Pass:
                         )
                     raise _error(problem, self.pid) from None
                 wait = problem.retry_after if problem.retry_after else RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
+                self.show(stage="sending", sendAttempt=attempt + 1, sendAttempts=SUBMIT_TRIES)
                 await asyncio.sleep(min(max(wait, 0.0), MAX_WAIT))
 
     async def submit(self, body: dict) -> Submission:
         self.remote["phase"] = "submitting"
         self.remote["submitStartedAt"] = time.time()
         self.save()
-        self.show(stage="queued", queuePosition=None)
+        self.show(stage="sending", queuePosition=None, sendAttempt=1, sendAttempts=SUBMIT_TRIES)
         self.pending = asyncio.ensure_future(self.send(body))
         self.pending.add_done_callback(lambda future: future.cancelled() or future.exception())
         sub = await asyncio.shield(self.pending)
         self.record_handles(sub)
+        self.show(stage="queued", queuePosition=None, sendAttempt=None, sendAttempts=None)
         return sub
 
     def record_handles(self, sub: Submission) -> None:
@@ -487,7 +489,9 @@ class Pass:
             name = _file_name(str(self.call.get("label") or ""), str(self.ctx.payload.get("request", {}).get("prompt") or ""), url, self.kind)
             prompt = str(self.ctx.payload.get("request", {}).get("prompt") or "") or None
             try:
-                item, _ = await asyncio.to_thread(media.add_generated, dest, name, job_id=self.ctx.job_id, prompt=prompt, cancel=self.flag)
+                item, created = await asyncio.to_thread(media.add_generated, dest, name, job_id=self.ctx.job_id, prompt=prompt, cancel=self.flag)
+                if not created and item.get("jobId") != self.ctx.job_id:
+                    events.warn(f"{self.call.get('label') or self.name} returned a file that is already in your library, so no second copy was made. It is shown under the earlier run.")
             except media.ImportCancelled:
                 raise asyncio.CancelledError() from None
             except ApiError as err:
