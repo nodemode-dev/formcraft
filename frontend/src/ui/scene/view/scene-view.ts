@@ -1,0 +1,1017 @@
+import * as THREE from 'three';
+import type { SparkRenderer } from '@sparkjsdev/spark';
+import { Emitter } from '../../../engine/emitter';
+import { studios } from '../../../engine/studios';
+import type { EditorState } from '../../../engine/scene/editor-state';
+import { OUTPUT_SIZES, type SceneObject, type SceneSource } from '../../../engine/scene/types';
+import { anyDialogOpen } from '../../dialogs';
+import { el } from '../../dom';
+import { t } from '../../i18n';
+import { toast } from '../../toasts';
+import { rootZoom } from '../../viewers/stage';
+import { type Built, type Builder, type KitApi } from '../contract';
+import { MESSAGES, SELECTION_ONLY, isAbort } from '../objects/common';
+import { Environment } from './environment';
+import { Floor } from './floor';
+import { FrameOverlay } from './frame-overlay';
+import { Keys, WHEEL_UNIT, typing } from './fly';
+import type { Rect } from './framing';
+import { Gizmo } from './gizmo';
+import { Grab, type GrabState } from './grab';
+import { ObjectSync, type OptionalBuilt } from './objects';
+import { Outline } from './outline';
+import { OutputSession, type OutputFrame, type OutputHost } from './output';
+import { Picker, type Hit } from './pick';
+import type { ViewPort } from './port';
+import { CameraRig, docWorld } from './rig';
+import { Stats } from './stats';
+import { readTheme, watchTheme, type SceneTheme } from './theme';
+
+export interface SceneViewOptions {
+  stage: HTMLElement;
+  frame: HTMLElement;
+  overlay: HTMLElement;
+  top: HTMLElement | null;
+  source: SceneSource;
+  editor: EditorState;
+  port: ViewPort;
+  builders: readonly Builder[];
+  kit: KitApi;
+  mediaUrl(id: string): string;
+}
+
+export type ViewEvents = {
+  frame: [dt: number, time: number];
+  size: [width: number, height: number];
+  built: [id: string, built: Built];
+  gone: [id: string];
+  settled: [];
+  grab: [state: GrabState & { active: boolean }];
+  output: [active: boolean];
+};
+
+const FRAME_MS = 1000 / 60;
+const CLICK_PX = 4;
+const TOP_GAP = 16;
+const PULSE_MS = 50;
+const IDLE_GAP_MS = 250;
+const MAX_NOTCHES = 3;
+const LINE_PX = 16;
+
+interface Press {
+  id: number;
+  button: number;
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  travel: number;
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+function capture(canvas: HTMLElement, id: number, on: boolean): void {
+  try {
+    if (on) canvas.setPointerCapture(id);
+    else canvas.releasePointerCapture(id);
+  } catch {
+    return;
+  }
+}
+
+function reducedQuery(): MediaQueryList | null {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)');
+  } catch {
+    return null;
+  }
+}
+
+export class SceneView {
+  readonly canvas: HTMLCanvasElement;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly events = new Emitter<ViewEvents>();
+  readonly rig: CameraRig;
+  readonly sync: ObjectSync;
+  readonly source: SceneSource;
+  readonly editor: EditorState;
+  readonly stats: Stats;
+
+  private readonly stage: HTMLElement;
+  private readonly top: HTMLElement | null;
+  private readonly port: ViewPort;
+  private readonly still: MediaQueryList | null;
+  private pulseTimer = 0;
+  private pulsing = false;
+  private readonly env: Environment;
+  private readonly floor: Floor;
+  private readonly outline = new Outline();
+  private readonly gizmo: Gizmo;
+  private readonly grabber: Grab;
+  private readonly picker: Picker;
+  private readonly keys: Keys;
+  private readonly frameBox: FrameOverlay;
+  private readonly watchers: ResizeObserver[] = [];
+  private readonly offs: Array<() => void> = [];
+  private readonly holds = new Set<symbol>();
+  private theme: SceneTheme;
+  private raf = 0;
+  private lastAt = 0;
+  private dirty = true;
+  private visible = false;
+  private active = false;
+  private sizeW = 0;
+  private sizeH = 0;
+  private pixelRatio = 0;
+  private press: Press | null = null;
+  private pointer: { x: number; y: number } | null = null;
+  private grabState: GrabState = { axis: null, exclude: false };
+  private session: OutputSession | null = null;
+  private spark: SparkRenderer | null = null;
+  private sparkReady: Promise<void> | null = null;
+  private sparkDirty = 0;
+  private paused = 0;
+  private selectedShown: string | null = null;
+  private disposed = false;
+  private revealed = false;
+
+  constructor(opts: SceneViewOptions) {
+    this.stage = opts.stage;
+    this.top = opts.top;
+    this.still = reducedQuery();
+    this.source = opts.source;
+    this.editor = opts.editor;
+    this.port = opts.port;
+    this.canvas = el<HTMLCanvasElement>('<canvas class="fc-sc-canvas" tabindex="-1"></canvas>');
+    this.stage.prepend(this.canvas);
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (err) {
+      this.canvas.remove();
+      throw err;
+    }
+    this.renderer.setClearColor(0x000000, 1);
+    this.canvas.addEventListener('webglcontextlost', this.onLost);
+    this.canvas.addEventListener('webglcontextrestored', this.onRestored);
+
+    this.theme = readTheme(this.stage);
+    this.env = new Environment(this.scene);
+    this.floor = new Floor(this.scene);
+    this.frameBox = new FrameOverlay(opts.frame);
+    this.stats = new Stats(opts.overlay);
+
+    this.sync = new ObjectSync({
+      source: this.source,
+      builders: opts.builders,
+      kit: opts.kit,
+      mediaUrl: opts.mediaUrl,
+      requestRender: () => this.requestRender(),
+      failed: (obj, err) => this.failed(obj, err),
+      shown: (obj) => obj.visible && !(this.rig.inCameraView && obj.id === this.source.doc.activeCamera && obj.kind === 'camera'),
+      prepare: (obj) => (obj.kind === 'splat' ? this.ensureSpark() : undefined),
+    });
+    this.scene.add(this.sync.content);
+
+    this.rig = new CameraRig({
+      source: this.source,
+      editor: this.editor,
+      sync: this.sync,
+      gestures: this.port,
+      persistView: (pose) => this.port.persistView(pose),
+      size: () => ({ width: this.stage.clientWidth, height: this.stage.clientHeight }),
+    });
+    this.rig.loadView(this.source.doc.view);
+
+    this.keys = new Keys(
+      {
+        allowed: (e) => this.keysOpen(e),
+        looks: () => !this.editor.timelineOpen,
+      },
+      () => this.requestRender(),
+    );
+
+    this.gizmo = new Gizmo(this.rig.camera, this.canvas, this.scene, {
+      gestures: this.port,
+      grab: (id) => this.sync.hold(id),
+      changed: () => this.requestRender(),
+      dragging: (on) => {
+        this.canvas.classList.toggle('is-gizmo', on);
+        this.requestRender();
+      },
+    });
+    this.picker = new Picker(this.rig.camera, this.canvas, this.sync, this.source, this.floor.ground);
+    this.grabber = new Grab({
+      canvas: this.canvas,
+      camera: this.rig.camera,
+      gestures: this.port,
+      snapping: () => this.editor.snapping,
+      nodeOf: (id) => this.sync.rootOf(id),
+      transformOf: (id) => {
+        const node = this.sync.rootOf(id);
+        const obj = this.source.object(id);
+        return node && obj ? { position: [node.position.x, node.position.y, node.position.z], rotation: obj.transform.rotation, scale: obj.transform.scale } : null;
+      },
+      hold: (id) => this.sync.hold(id),
+      changed: () => this.requestRender(),
+      active: (on) => {
+        this.canvas.classList.toggle('is-grab', on);
+        if (on) this.gizmo.detach();
+        else this.refreshGizmo();
+        this.events.emit('grab', { ...this.grabState, active: on });
+      },
+      state: (state) => {
+        this.grabState = state;
+        this.events.emit('grab', { ...state, active: this.grabber.running });
+      },
+    });
+
+    this.wire();
+    this.applyEnvironment();
+    this.paintLook();
+    this.syncGizmo();
+    this.refreshGizmo();
+    if (this.editor.cameraView) this.applyCameraView(true);
+    this.stats.set(this.editor.stats);
+    this.evaluate();
+    this.measure();
+    this.resize();
+    this.requestRender();
+  }
+
+  private wire(): void {
+    const canvas = this.canvas;
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    canvas.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('pointercancel', this.onCancel);
+    canvas.addEventListener('dblclick', this.onDouble);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', this.onMenu);
+    window.addEventListener('pointermove', this.onTrack, true);
+
+    const size = new ResizeObserver(() => this.resize());
+    size.observe(this.stage);
+    this.watchers.push(size);
+
+    const on = this.offs;
+    const source = this.source;
+    const editor = this.editor;
+    on.push(
+      source.on('reset', () => this.onReset()),
+      source.on('selection', () => this.onSelection()),
+      source.on('changed', (id, keys) => this.onChanged(id, keys)),
+      source.on('env', (keys) => this.onEnv(keys)),
+      source.on('added', () => this.requestRender()),
+      source.on('removed', () => this.onRemoved()),
+      source.on('order', () => this.requestRender()),
+      editor.on('cameraView', (on) => this.applyCameraView(on)),
+      editor.on('mode', (mode) => this.onMode(mode)),
+      editor.on('grid', () => this.paintLook()),
+      editor.on('gizmo', () => {
+        this.syncGizmo();
+        this.refreshGizmo();
+      }),
+      editor.on('pose', () => this.refreshGizmo()),
+      editor.on('busy', () => this.refreshGizmo()),
+      editor.on('playhead', () => this.requestRender()),
+      editor.on('playing', () => this.requestRender()),
+      editor.on('panels', () => {
+        this.syncStats();
+        this.rig.reserve({});
+        this.requestRender();
+      }),
+      this.sync.events.on('built', (id, built) => this.onBuilt(id, built)),
+      this.sync.events.on('gone', (id) => this.events.emit('gone', id)),
+      this.sync.events.on('settled', () => this.events.emit('settled')),
+      studios.on('active', () => this.evaluate()),
+    );
+    const theme = watchTheme(this.stage, (next) => {
+      this.theme = next;
+      this.outline.pale.copy(next.outline);
+      this.outline.deep.copy(next.outlineDeep);
+      this.paintLook();
+    });
+    this.offs.push(theme);
+    document.addEventListener('visibilitychange', this.evaluate);
+    this.offs.push(() => document.removeEventListener('visibilitychange', this.evaluate));
+  }
+
+  private measure(): void {
+    const top = this.top;
+    if (!top) return;
+    const watcher = new ResizeObserver(() => this.reserveTop());
+    watcher.observe(top);
+    this.watchers.push(watcher);
+    this.reserveTop();
+  }
+
+  private reserveTop(): void {
+    const top = this.top;
+    if (!top) return;
+    const used = top.offsetHeight > 0 ? top.offsetTop + top.offsetHeight + TOP_GAP : 0;
+    this.rig.reserve({ top: used });
+    this.requestRender();
+  }
+
+  get camera(): THREE.PerspectiveCamera {
+    return this.rig.camera;
+  }
+
+  get content(): THREE.Group {
+    return this.sync.content;
+  }
+
+  get running(): boolean {
+    return this.active && this.visible && !this.disposed;
+  }
+
+  get grabbing(): boolean {
+    return this.grabber.running;
+  }
+
+  get gizmoDragging(): boolean {
+    return this.gizmo.dragging;
+  }
+
+  get inCameraView(): boolean {
+    return this.rig.inCameraView;
+  }
+
+  get frameRect(): Rect | null {
+    return this.rig.frame;
+  }
+
+  get outputActive(): boolean {
+    return this.session !== null;
+  }
+
+  get pointerAt(): { x: number; y: number } | null {
+    return this.pointer;
+  }
+
+  private readonly evaluate = (): void => {
+    const was = this.active;
+    this.active = studios.activeRoot === 'scene' && document.visibilityState === 'visible';
+    if (this.active && !was) {
+      this.lastAt = 0;
+      this.requestRender();
+    }
+    if (!this.active) this.keys.clear();
+  };
+
+  requestRender(): void {
+    this.dirty = true;
+    this.schedule();
+  }
+
+  private schedule(): void {
+    if (this.raf || !this.running || this.paused > 0) return;
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
+  hold(): () => void {
+    const token = Symbol('hold');
+    this.holds.add(token);
+    this.schedule();
+    return () => {
+      this.holds.delete(token);
+    };
+  }
+
+  onFrame(fn: (dt: number, time: number) => void): () => void {
+    return this.events.on('frame', fn);
+  }
+
+  private readonly tick = (now: number): void => {
+    this.raf = 0;
+    if (!this.running || this.paused > 0) return;
+    if (this.lastAt !== 0 && now - this.lastAt < FRAME_MS - 1.5) {
+      this.schedule();
+      return;
+    }
+    const gap = this.lastAt === 0 ? 0 : now - this.lastAt;
+    const dt = gap === 0 || gap > IDLE_GAP_MS ? 1 / 60 : Math.min(0.1, gap / 1000);
+    this.lastAt = now;
+    this.dirty = false;
+    const started = performance.now();
+    const more = this.step(dt);
+    this.paint();
+    this.stats.sample(now, performance.now() - started);
+    if (more || this.dirty || this.holds.size > 0 || this.stats.on) this.schedule();
+    else {
+      this.lastAt = 0;
+      if (this.pulsing) this.armPulse();
+    }
+  };
+
+  private step(dt: number): boolean {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    if (ratio !== this.pixelRatio && this.sizeW > 0) this.resize();
+    let more = this.rig.update(dt, this.keys, this.editor.mode !== 'record' && !this.grabber.running);
+    if (this.keys.any || this.editor.playing) more = true;
+    this.events.emit('frame', dt, this.editor.playhead);
+    if (this.sync.tick(dt, this.editor.playhead)) more = true;
+    return more;
+  }
+
+  private paint(): void {
+    const rig = this.rig;
+    rig.project();
+    this.frameBox.setRecord(this.editor.mode === 'record');
+    this.frameBox.show(rig.inCameraView ? rig.frame : null, rig.focal);
+    this.renderer.render(this.scene, rig.camera);
+    if (!this.revealed) {
+      this.revealed = true;
+      this.stage.classList.add('is-ready');
+    }
+    const id = this.source.selected;
+    const marked = !!id && !rig.inCameraView && this.editor.mode === 'build' && this.outlined(id);
+    this.pulsing = marked;
+    if (marked && id) {
+      const seconds = this.still?.matches ? 0 : performance.now() / 1000;
+      this.outline.render(this.renderer, this.scene, rig.camera, this.sync.rootOf(id), this.sync.content, this.sync.version, seconds);
+    } else {
+      this.outline.release();
+    }
+  }
+
+  private armPulse(): void {
+    if (this.pulseTimer || this.still?.matches) return;
+    this.pulseTimer = window.setTimeout(() => {
+      this.pulseTimer = 0;
+      if (this.pulsing) this.requestRender();
+    }, PULSE_MS);
+  }
+
+  private outlined(id: string | null): boolean {
+    if (!id) return false;
+    const obj = this.source.object(id);
+    return !!obj && obj.kind !== 'camera' && obj.kind !== 'splat' && obj.visible;
+  }
+
+  private resize(): void {
+    const z = rootZoom();
+    const w = Math.round(this.stage.clientWidth * z);
+    const h = Math.round(this.stage.clientHeight * z);
+    const shown = w > 1 && h > 1;
+    if (shown !== this.visible) {
+      this.visible = shown;
+      this.evaluate();
+      if (shown) this.requestRender();
+    }
+    if (!shown) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === this.sizeW && h === this.sizeH && ratio === this.pixelRatio) return;
+    this.sizeW = w;
+    this.sizeH = h;
+    this.pixelRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(w, h, false);
+    this.rig.project();
+    this.events.emit('size', this.stage.clientWidth, this.stage.clientHeight);
+    if (this.paused === 0 && !this.disposed) {
+      this.paint();
+      this.requestRender();
+    }
+  }
+
+  private keysOpen(e: KeyboardEvent): boolean {
+    if (!this.running || studios.activeRoot !== 'scene') return false;
+    if (this.editor.mode === 'record' || this.grabber.running) return false;
+    if (typing(e.target) || anyDialogOpen()) return false;
+    if (document.querySelector('.cv-home:not([hidden])')) return false;
+    return true;
+  }
+
+  private canMouse(): boolean {
+    return this.running && this.editor.mode !== 'record' && !this.grabber.running;
+  }
+
+  private readonly onTrack = (e: PointerEvent): void => {
+    this.pointer = { x: e.clientX, y: e.clientY };
+  };
+
+  private readonly onDown = (e: PointerEvent): void => {
+    if (this.canvas !== document.activeElement) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) active.blur();
+      this.canvas.focus({ preventScroll: true });
+    }
+    if (!this.canMouse() || this.gizmo.dragging || this.press) return;
+    if (this.gizmo.hovering && e.button === 0) return;
+    this.press = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, travel: 0 };
+    capture(this.canvas, e.pointerId, true);
+  };
+
+  private readonly onMove = (e: PointerEvent): void => {
+    const press = this.press;
+    if (!press || press.id !== e.pointerId) {
+      this.canvas.classList.toggle('is-over-gizmo', this.gizmo.hovering);
+      return;
+    }
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+    press.x = e.clientX;
+    press.y = e.clientY;
+    press.travel = Math.hypot(e.clientX - press.startX, e.clientY - press.startY);
+    if (press.travel < CLICK_PX && press.button !== 2) return;
+    this.canvas.classList.add('is-drag');
+    if (press.button === 2) {
+      this.rig.pan(dx, dy);
+    } else if (press.button === 0 || press.button === 1) {
+      this.rig.look(dx, dy);
+    }
+    this.requestRender();
+  };
+
+  private readonly onUp = (e: PointerEvent): void => {
+    const press = this.press;
+    if (!press || press.id !== e.pointerId) return;
+    this.press = null;
+    this.canvas.classList.remove('is-drag');
+    capture(this.canvas, e.pointerId, false);
+    if (press.button !== 0 || press.travel >= CLICK_PX) return;
+    if (this.rig.inCameraView || this.editor.mode !== 'build') return;
+    const id = this.picker.pick(e.clientX, e.clientY);
+    if (id !== this.source.selected) this.port.select(id);
+  };
+
+  private readonly onCancel = (e: PointerEvent): void => {
+    if (this.press && this.press.id === e.pointerId) this.press = null;
+    this.canvas.classList.remove('is-drag');
+  };
+
+  private readonly onDouble = (e: MouseEvent): void => {
+    if (!this.canMouse()) return;
+    if (this.rig.inCameraView) {
+      this.port.cameraView(false);
+      return;
+    }
+    const id = this.picker.pick(e.clientX, e.clientY);
+    if (!id) return;
+    if (this.source.object(id)?.kind === 'camera') {
+      if (this.source.selected !== id) this.port.select(id);
+      this.port.cameraView(true);
+      return;
+    }
+    if (this.source.selected !== id) this.port.select(id);
+    this.focus(id);
+  };
+
+  private readonly onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    if (!this.canMouse() || this.press) return;
+    const unit = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? 400 : 1;
+    const notches = Math.max(-MAX_NOTCHES, Math.min(MAX_NOTCHES, (-e.deltaY * unit) / WHEEL_UNIT));
+    if (notches === 0) return;
+    this.rig.dolly(notches);
+    this.requestRender();
+  };
+
+  private readonly onMenu = (e: Event): void => {
+    e.preventDefault();
+  };
+
+  private readonly onLost = (e: Event): void => {
+    e.preventDefault();
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.paused++;
+  };
+
+  private readonly onRestored = (): void => {
+    this.paused = Math.max(0, this.paused - 1);
+    this.requestRender();
+  };
+
+  private onReset(): void {
+    this.selectedShown = null;
+    if (this.editor.cameraView) this.port.cameraView(false);
+    this.applyEnvironment();
+    this.refreshGizmo();
+    this.requestRender();
+  }
+
+  private onRemoved(): void {
+    this.refreshGizmo();
+    this.requestRender();
+  }
+
+  private onBuilt(id: string, built: Built): void {
+    if (this.source.selected === id) this.paintSelection(id);
+    this.events.emit('built', id, built);
+    if (this.source.selected === id) this.refreshGizmo();
+  }
+
+  private onSelection(): void {
+    this.paintSelection(this.source.selected);
+    this.refreshGizmo();
+    this.requestRender();
+  }
+
+  private paintSelection(next: string | null): void {
+    const mark = (id: string | null, on: boolean): void => {
+      if (!id) return;
+      const root = this.sync.rootOf(id);
+      root?.traverse((node) => {
+        if (node.userData[SELECTION_ONLY] === true) node.visible = on;
+      });
+    };
+    if (this.selectedShown && this.selectedShown !== next) mark(this.selectedShown, false);
+    mark(next, true);
+    this.selectedShown = next;
+  }
+
+  private onChanged(id: string, keys: readonly (keyof SceneObject)[]): void {
+    if (this.source.selected === id && keys.some((k) => k === 'locked' || k === 'visible' || k === 'parent')) this.refreshGizmo();
+    if (id === this.source.doc.activeCamera && keys.some((k) => k === 'camera' || k === 'transform')) this.rig.reserve({});
+    this.requestRender();
+  }
+
+  private onEnv(keys: readonly string[]): void {
+    const has = (k: string): boolean => keys.includes(k);
+    if (has('skybox') || has('sun')) this.applyEnvironment();
+    if (has('view')) this.rig.loadView(this.source.doc.view);
+    if (has('activeCamera')) {
+      this.sync.setActiveCamera(this.source.doc.activeCamera);
+      this.sync.refreshVisibility();
+      this.rig.reserve({});
+    }
+    if (has('aspect')) this.rig.reserve({});
+    this.requestRender();
+  }
+
+  private applyEnvironment(): void {
+    const doc = this.source.doc;
+    this.env.setSky(doc.skybox);
+    this.env.setSun(doc.sun);
+    this.sync.setActiveCamera(doc.activeCamera);
+    this.rig.loadView(doc.view);
+    this.paintLook();
+  }
+
+  private lookLight(): boolean {
+    return this.theme.light && !this.rig.inCameraView && this.editor.mode !== 'record' && this.session === null;
+  }
+
+  private paintLook(): void {
+    const light = this.lookLight();
+    this.env.setEditorLook(light, this.theme.lightSky);
+    this.floor.setLook(light && this.source.doc.skybox === 'empty');
+    this.floor.setVisible(this.editor.grid && this.editor.mode !== 'record');
+    this.requestRender();
+  }
+
+  private syncGizmo(): void {
+    this.gizmo.setMode(this.editor.gizmoMode, this.editor.gizmoSpace);
+    this.gizmo.setSnapping(this.editor.snapping);
+  }
+
+  private refreshGizmo(): void {
+    const id = this.source.selected;
+    const obj = id ? this.source.object(id) : undefined;
+    const node = id ? this.sync.rootOf(id) : null;
+    const ok =
+      !!id &&
+      !!obj &&
+      !!node &&
+      obj.visible &&
+      !obj.locked &&
+      this.editor.mode === 'build' &&
+      !this.rig.inCameraView &&
+      !this.grabber.running &&
+      this.editor.poseTarget === null &&
+      !this.editor.busy &&
+      !(obj.kind === 'camera' && this.editor.gizmoMode === 'scale');
+    if (ok && id && node) this.gizmo.attach(id, node);
+    else this.gizmo.detach();
+    this.requestRender();
+  }
+
+  private onMode(mode: 'build' | 'record'): void {
+    if (mode === 'record') {
+      this.grabber.finish(false);
+      this.gizmo.detach();
+    }
+    this.rig.reserve({});
+    this.paintLook();
+    this.refreshGizmo();
+  }
+
+  private applyCameraView(on: boolean): void {
+    if (on) {
+      this.grabber.finish(false);
+      if (!this.rig.enter()) {
+        this.port.cameraView(false);
+        return;
+      }
+      this.gizmo.detach();
+      const cam = this.source.doc.activeCamera;
+      if (this.source.selected !== cam) this.port.select(cam);
+    } else {
+      this.rig.exit();
+    }
+    this.sync.refreshVisibility();
+    this.paintLook();
+    this.refreshGizmo();
+    this.requestRender();
+  }
+
+  enterCameraView(): void {
+    if (!this.editor.cameraView) this.port.cameraView(true);
+  }
+
+  exitCameraView(): void {
+    if (this.editor.cameraView && this.editor.mode !== 'record') this.port.cameraView(false);
+  }
+
+  toggleCameraView(): void {
+    if (this.editor.cameraView) this.exitCameraView();
+    else this.enterCameraView();
+  }
+
+  setInsets(next: { top?: number; right?: number; bottom?: number; left?: number } | null): void {
+    this.rig.reserve(next);
+    this.requestRender();
+  }
+
+  focus(id?: string | null): boolean {
+    const target = id ?? this.source.selected;
+    if (!target || this.editor.mode === 'record') return false;
+    const box = this.sync.boundsOf(target);
+    const at = new THREE.Vector3().setFromMatrixPosition(docWorld(this.source, target));
+    const ok = this.rig.focus(box, at);
+    if (ok) this.requestRender();
+    return ok;
+  }
+
+  beginGrab(): boolean {
+    const id = this.source.selected;
+    const obj = id ? this.source.object(id) : undefined;
+    if (!id || !obj || obj.locked || !obj.visible || this.editor.mode !== 'build' || this.rig.inCameraView) return false;
+    this.gizmo.detach();
+    const ok = this.grabber.begin(id);
+    if (!ok) this.refreshGizmo();
+    return ok;
+  }
+
+  cancelGrab(): void {
+    this.grabber.finish(false);
+  }
+
+  confirmGrab(): void {
+    this.grabber.finish(true);
+  }
+
+  objectFor(id: string): THREE.Object3D | null {
+    return this.sync.rootOf(id);
+  }
+
+  builtFor(id: string): OptionalBuilt | null {
+    return this.sync.builtOf(id);
+  }
+
+  boundsOf(id: string): THREE.Box3 | null {
+    return this.sync.boundsOf(id);
+  }
+
+  get pending(): ReadonlySet<string> {
+    return this.sync.pending;
+  }
+
+  whenBuilt(id: string, limitMs = 30000): Promise<OptionalBuilt | null> {
+    const have = this.sync.builtOf(id);
+    if (have) return Promise.resolve(have);
+    return new Promise((resolve) => {
+      const done = (value: OptionalBuilt | null): void => {
+        offBuilt();
+        offGone();
+        window.clearTimeout(timer);
+        resolve(value);
+      };
+      const offBuilt = this.sync.events.on('built', (builtId) => {
+        if (builtId === id) done(this.sync.builtOf(id));
+      });
+      const offGone = this.sync.events.on('gone', (goneId) => {
+        if (goneId === id) done(null);
+      });
+      const timer = window.setTimeout(() => done(this.sync.builtOf(id)), limitMs);
+    });
+  }
+
+  seek(time: number): void {
+    this.sync.seek(time);
+    this.requestRender();
+  }
+
+  settled(): Promise<void> {
+    return this.sync.settled();
+  }
+
+  pickAt(clientX: number, clientY: number): string | null {
+    return this.picker.pick(clientX, clientY);
+  }
+
+  hitAt(clientX: number, clientY: number): Hit {
+    this.rig.project();
+    return this.picker.hitAt(clientX, clientY);
+  }
+
+  floorInFront(distance = 4): THREE.Vector3 {
+    this.rig.camera.updateMatrixWorld();
+    return this.picker.lookPoint(distance);
+  }
+
+  toggleStats(): boolean {
+    this.editor.setStats(!this.editor.stats);
+    return this.editor.stats;
+  }
+
+  private syncStats(): void {
+    if (this.stats.on === this.editor.stats) return;
+    this.stats.set(this.editor.stats);
+    this.requestRender();
+  }
+
+  stillSize(): readonly [number, number] {
+    return OUTPUT_SIZES[this.source.doc.aspect].still;
+  }
+
+  videoSize(): readonly [number, number] {
+    return OUTPUT_SIZES[this.source.doc.aspect].video;
+  }
+
+  coverSize(long = 512): readonly [number, number] {
+    const [w, h] = this.stillSize();
+    const scale = long / Math.max(w, h);
+    return [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
+  }
+
+  private ensureSpark(): Promise<void> {
+    if (this.sparkReady) return this.sparkReady;
+    this.sparkReady = import('@sparkjsdev/spark').then(
+      (mod) => {
+        if (this.disposed) return;
+        const spark = new mod.SparkRenderer({
+          renderer: this.renderer,
+          onDirty: () => {
+            this.sparkDirty++;
+            this.requestRender();
+          },
+        });
+        spark.name = 'spark';
+        this.scene.add(spark);
+        this.spark = spark;
+        this.requestRender();
+      },
+      (err: unknown) => {
+        console.error('[scene] spark', err);
+        this.sparkReady = null;
+        throw new Error(MESSAGES.world);
+      },
+    );
+    return this.sparkReady;
+  }
+
+  private hostFor(): OutputHost {
+    return {
+      renderer: this.renderer,
+      scene: this.scene,
+      source: this.source,
+      sync: this.sync,
+      enter: () => {
+        this.paused++;
+        if (this.raf) {
+          cancelAnimationFrame(this.raf);
+          this.raf = 0;
+        }
+        this.events.emit('output', true);
+        let ended = false;
+        return () => {
+          if (ended) return;
+          ended = true;
+          this.paused = Math.max(0, this.paused - 1);
+          this.session = null;
+          this.paintLook();
+          this.events.emit('output', false);
+          this.requestRender();
+        };
+      },
+      around: (draw) => {
+        const grid = this.floor.grid.visible;
+        const gizmoShown = this.gizmo.helper.visible;
+        this.floor.grid.visible = false;
+        this.gizmo.helper.visible = false;
+        this.env.setEditorLook(false, this.theme.lightSky);
+        try {
+          draw();
+        } finally {
+          this.floor.grid.visible = grid;
+          this.gizmo.helper.visible = gizmoShown;
+          this.env.setEditorLook(this.lookLight(), this.theme.lightSky);
+        }
+      },
+      hasSplats: () => this.spark !== null && this.source.doc.objects.some((o) => o.kind === 'splat' && o.visible),
+      settleSplats: async (draw, limitMs) => {
+        const spark = this.spark;
+        if (!spark) return;
+        const until = performance.now() + limitMs;
+        let quiet = 0;
+        let seen = this.sparkDirty;
+        while (performance.now() < until && quiet < 4) {
+          await sleep(60);
+          draw();
+          if (this.sparkDirty !== seen) {
+            seen = this.sparkDirty;
+            quiet = 0;
+          } else if (!spark.sorting && spark.activeSplats > 0) {
+            quiet++;
+          }
+        }
+      },
+    };
+  }
+
+  beginOutput(width: number, height: number): OutputSession {
+    if (this.session) throw new Error('Another capture is running.');
+    const w = Math.max(2, Math.round(width));
+    const h = Math.max(2, Math.round(height));
+    this.grabber.finish(false);
+    const session = new OutputSession(this.hostFor(), w, h);
+    this.session = session;
+    return session;
+  }
+
+  async renderFrame(time?: number): Promise<OutputFrame> {
+    if (!this.session) throw new Error('No capture is running.');
+    if (time !== undefined) this.sync.seek(time);
+    return await this.session.renderFrame();
+  }
+
+  endOutput(): void {
+    this.session?.end();
+  }
+
+  async renderStill(width: number, height: number): Promise<Blob> {
+    await this.sync.settled();
+    const session = this.beginOutput(width, height);
+    try {
+      this.sync.seek(this.editor.playhead);
+      await session.renderFrame(true);
+      return await session.blob();
+    } finally {
+      session.end();
+    }
+  }
+
+  private failed(obj: Readonly<SceneObject>, err: unknown): void {
+    if (isAbort(err)) return;
+    const message = err instanceof Error && err.message && !/^no builder/.test(err.message) ? err.message : t('Could not load this object.');
+    console.error('[scene] build', obj.id, err);
+    toast(message, 'error', { key: `scene-load:${obj.id}` });
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    window.clearTimeout(this.pulseTimer);
+    this.pulseTimer = 0;
+    this.session?.end();
+    for (const off of this.offs) off();
+    this.offs.length = 0;
+    for (const w of this.watchers) w.disconnect();
+    const canvas = this.canvas;
+    canvas.removeEventListener('pointerdown', this.onDown);
+    canvas.removeEventListener('pointermove', this.onMove);
+    canvas.removeEventListener('pointerup', this.onUp);
+    canvas.removeEventListener('pointercancel', this.onCancel);
+    canvas.removeEventListener('dblclick', this.onDouble);
+    canvas.removeEventListener('wheel', this.onWheel);
+    canvas.removeEventListener('contextmenu', this.onMenu);
+    canvas.removeEventListener('webglcontextlost', this.onLost);
+    canvas.removeEventListener('webglcontextrestored', this.onRestored);
+    window.removeEventListener('pointermove', this.onTrack, true);
+    this.grabber.dispose();
+    this.gizmo.dispose();
+    this.keys.dispose();
+    this.rig.dispose();
+    this.sync.dispose();
+    this.outline.dispose();
+    this.floor.dispose();
+    this.env.dispose();
+    this.frameBox.dispose();
+    this.stats.dispose();
+    const spark = this.spark;
+    this.spark = null;
+    if (spark) {
+      this.scene.remove(spark);
+      spark.dispose();
+    }
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    canvas.remove();
+  }
+}

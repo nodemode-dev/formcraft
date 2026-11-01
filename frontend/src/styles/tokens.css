@@ -125,6 +125,12 @@
   --fc-folder-6: #60a5fa;
   --fc-folder-7: #a78bfa;
   --fc-folder-8: #f472b6;
+  --scene-outline: #fdba74;
+  --scene-outline-deep: #c2410c;
+  --scene-matte: rgba(0, 0, 0, 0.6);
+  --scene-frame-line: rgba(255, 255, 255, 0.85);
+  --scene-frame-guide: rgba(255, 255, 255, 0.15);
+  --scene-light-sky: #f5f6f8;
 
   --z-base: 0;
   --z-raised: 8;
