@@ -1,12 +1,18 @@
 import '../../styles/library-modal.css';
-import { ApiError, getMedia, listMedia, mediaThumbUrl, type Media, type MediaKind, type MediaQuery } from '../../io/api';
+import { ApiError, getMedia, mediaThumbUrl, type Media, type MediaKind } from '../../io/api';
 import { onConnection, onLibrary, type LibraryEvent } from '../../io/events';
 import { confirmAndDelete } from '../delete-media';
 import { Dialog } from '../dialogs';
-import { el, escapeHtml, isMac, patchList, pendingClass, q, setAttr, setChecked, setClass, setHidden, setStyleVar, setText, setTitle, swapMedia } from '../dom';
+import { el, isMac, patchList, pendingClass, q, setAttr, setChecked, setClass, setHidden, setStyleVar, setText, setTitle, swapMedia } from '../dom';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
+import { coverKey, ensureCover, onCover } from '../viewers/cover';
+import { library } from './library-store';
+import {
+  COL_MAX, COL_MIN, DRAG_PX, EDGE_PX, FADE_MS, FLUSH_MAX, FLUSH_MS, GLIDE_MS, KIND_ICON, MORE_MARGIN, NARROW_PX, PAGE, Pager, SCROLL_MAX, SEARCH_MS, WIDE_PX,
+  attr, badgeText, ease, groupFor, label, newer, readColumns, readPref, stillMotion, word, writePref,
+} from './grid-shared';
 
 export interface PickerOptions { kinds: MediaKind[]; max: number; exclude?: string[]; title?: string }
 
@@ -15,7 +21,6 @@ type TabId = 'all' | 'image' | 'video' | 'audio' | '3d';
 interface TabDef { id: TabId; label: string; kinds: MediaKind[] | null }
 interface Entry { m: Media; ts: number }
 interface Group { key: string; label: string; rows: Entry[] }
-interface Stream { kind: MediaKind | undefined; offset: number; total: number; buf: Media[]; done: boolean }
 interface Cell { id: string; l: number; t: number; r: number; b: number }
 interface Drag { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; cells: Cell[]; raf: number; k: number }
 
@@ -27,145 +32,10 @@ const TABS: TabDef[] = [
   { id: '3d', label: '3D', kinds: ['model', 'splat'] },
 ];
 
-const KIND_ICON: Record<MediaKind, string> = { image: 'image', video: 'video', audio: 'audio', model: 'cube', splat: 'globe', other: 'newFile' };
 const KEY_UPLOADS = 'formcraft.library.showUploads';
 const KEY_COLUMNS = 'formcraft.library.columns';
 const KEY_FIT = 'formcraft.library.fit';
-const PAGE = 100;
-const COL_MIN = 3;
-const COL_MAX = 12;
-const COL_DEFAULT = 5;
-const DAY = 86400000;
-const MORE_MARGIN = 800;
-const SEARCH_MS = 250;
-const FLUSH_MS = 120;
-const FLUSH_MAX = 40;
-const DRAG_PX = 5;
-const EDGE_PX = 48;
-const SCROLL_MAX = 22;
-const GLIDE_MS = 220;
-const FADE_MS = 180;
-const WIDE_PX = 384;
-const NARROW_PX = 256;
 const UNLIMITED = 9999;
-
-const attr = (english: string): string => `data-en="${escapeHtml(english)}"`;
-const word = (english: string): string => escapeHtml(t(english));
-const label = (english: string, name: string): string => `data-en-${name}="${escapeHtml(english)}" ${name}="${word(english)}"`;
-
-function readPref(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writePref(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-function readColumns(): number {
-  const n = Number(readPref(KEY_COLUMNS));
-  return Number.isFinite(n) && n >= COL_MIN && n <= COL_MAX ? Math.round(n) : COL_DEFAULT;
-}
-
-function stillMotion(): boolean {
-  return document.body.classList.contains('animations-disabled') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
-let easing = '';
-
-function ease(): string {
-  if (!easing) easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-glass').trim() || 'ease';
-  return easing;
-}
-
-function clock(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
-}
-
-function badgeText(m: Media): string {
-  if ((m.kind === 'video' || m.kind === 'audio') && m.durationSec && m.durationSec > 0) return clock(m.durationSec);
-  if (m.kind === 'model' || m.kind === 'splat' || m.kind === 'other') {
-    const dot = m.name.lastIndexOf('.');
-    return dot > 0 && m.name.length - dot <= 6 ? m.name.slice(dot + 1).toUpperCase() : '';
-  }
-  return '';
-}
-
-function groupFor(ts: number, sod: number): { key: string; label: string } {
-  if (ts >= sod) return { key: 'today', label: 'Today' };
-  if (ts >= sod - DAY) return { key: 'yesterday', label: 'Yesterday' };
-  if (ts >= sod - 6 * DAY) return { key: 'week', label: 'This week' };
-  const d = new Date(ts);
-  return { key: `m${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) };
-}
-
-function newer(a: Media, b: Media): boolean {
-  const x = Date.parse(a.createdAt) || 0;
-  const y = Date.parse(b.createdAt) || 0;
-  return x > y || (x === y && a.id > b.id);
-}
-
-class Pager {
-  private readonly streams: Stream[];
-  private readonly abort = new AbortController();
-
-  constructor(kinds: Array<MediaKind | undefined>, private readonly term: string, private readonly generatedOnly: boolean) {
-    this.streams = kinds.map((kind) => ({ kind, offset: 0, total: 0, buf: [], done: false }));
-  }
-
-  get exhausted(): boolean {
-    return this.streams.every((s) => s.done && s.buf.length === 0);
-  }
-
-  cancel(): void {
-    this.abort.abort();
-  }
-
-  drop(m: Media, loaded: boolean): void {
-    for (const s of this.streams) {
-      if (s.kind !== undefined && s.kind !== m.kind) continue;
-      const at = s.buf.findIndex((x) => x.id === m.id);
-      if (at >= 0) s.buf.splice(at, 1);
-      if (at >= 0 || loaded) s.offset = Math.max(0, s.offset - 1);
-    }
-  }
-
-  async next(count: number): Promise<Media[]> {
-    const out: Media[] = [];
-    while (out.length < count) {
-      await Promise.all(this.streams.filter((s) => !s.done && s.buf.length === 0).map((s) => this.fill(s)));
-      let best: Stream | null = null;
-      for (const s of this.streams) {
-        if (s.buf.length && (!best || newer(s.buf[0], best.buf[0]))) best = s;
-      }
-      if (!best) break;
-      const m = best.buf.shift() as Media;
-      if (!(this.generatedOnly && m.source === 'import')) out.push(m);
-    }
-    return out;
-  }
-
-  private async fill(s: Stream): Promise<void> {
-    const params: MediaQuery = { kind: s.kind, q: this.term || undefined, source: this.generatedOnly ? 'generated' : undefined, offset: s.offset, limit: PAGE };
-    const page = await listMedia(params, { signal: this.abort.signal });
-    s.total = page.total;
-    s.offset += page.items.length;
-    s.buf = page.items;
-    if (!page.items.length || s.offset >= page.total) s.done = true;
-  }
-}
 
 class LibraryModal extends Dialog {
   private mode: Mode = 'browse';
@@ -174,8 +44,10 @@ class LibraryModal extends Dialog {
   private exclude = new Set<string>();
   private tab: TabId = 'all';
   private term = '';
+  private folderId = '';
+  private tagName = '';
   private showUploads = readPref(KEY_UPLOADS) !== '0';
-  private columns = readColumns();
+  private columns = readColumns(KEY_COLUMNS);
   private contain = readPref(KEY_FIT) === 'contain';
   private entries: Entry[] = [];
   private readonly byId = new Map<string, Entry>();
@@ -202,6 +74,8 @@ class LibraryModal extends Dialog {
   private readonly root: HTMLElement;
   private readonly tabBtns: HTMLButtonElement[];
   private readonly qInput: HTMLInputElement;
+  private readonly folderSel: HTMLSelectElement;
+  private readonly tagSel: HTMLSelectElement;
   private readonly uploadsInput: HTMLInputElement;
   private readonly colsInput: HTMLInputElement;
   private readonly colsNum: HTMLElement;
@@ -236,6 +110,8 @@ class LibraryModal extends Dialog {
         TABS.map((d) => `<button class="fc-lib-tab" type="button" role="tab" data-tab="${d.id}" ${attr(d.label)}>${word(d.label)}</button>`).join('') +
         `</div>` +
         `<label class="fc-lib-search">${icon('search', 14)}<input class="fc-lib-q" type="search" spellcheck="false" autocomplete="off" data-en-ph="Search" placeholder="${word('Search')}" ${label('Search the library', 'aria-label')}></label>` +
+        `<select class="cv-input fc-lib-fsel fc-lib-fsel-folder" ${label('Folder', 'aria-label')}></select>` +
+        `<select class="cv-input fc-lib-fsel fc-lib-fsel-tag" ${label('Tag', 'aria-label')}></select>` +
         `<label class="fc-lib-uploads"><input class="fc-lib-uploads-in" type="checkbox"><span ${attr('Show uploads')}>${word('Show uploads')}</span></label>` +
         `<div class="fc-lib-view">` +
         `<input class="fc-lib-cols" type="range" min="${COL_MIN}" max="${COL_MAX}" step="1" ${label('Columns', 'title')} aria-label="${word('Columns')}">` +
@@ -262,6 +138,8 @@ class LibraryModal extends Dialog {
     this.body.append(this.root);
     this.tabBtns = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.fc-lib-tab'));
     this.qInput = q<HTMLInputElement>(this.root, '.fc-lib-q');
+    this.folderSel = q<HTMLSelectElement>(this.root, '.fc-lib-fsel-folder');
+    this.tagSel = q<HTMLSelectElement>(this.root, '.fc-lib-fsel-tag');
     this.uploadsInput = q<HTMLInputElement>(this.root, '.fc-lib-uploads-in');
     this.colsInput = q<HTMLInputElement>(this.root, '.fc-lib-cols');
     this.colsNum = q(this.root, '.fc-lib-colsnum');
@@ -337,6 +215,8 @@ class LibraryModal extends Dialog {
   private present(): void {
     this.teardown();
     this.term = '';
+    this.folderId = '';
+    this.tagName = '';
     this.anchor = '';
     this.selected.clear();
     this.held.clear();
@@ -347,7 +227,7 @@ class LibraryModal extends Dialog {
     setHidden(this.useBtn, this.mode !== 'pick');
     setHidden(this.closeBtn, this.mode === 'pick');
     this.syncControls();
-    const sig = JSON.stringify([this.mode, this.allowed, this.tab, this.term, this.showUploads]);
+    const sig = JSON.stringify([this.mode, this.allowed, this.tab, this.term, this.showUploads, this.folderId, this.tagName]);
     if (sig !== this.signature) {
       this.signature = sig;
       this.setEntries([]);
@@ -359,6 +239,9 @@ class LibraryModal extends Dialog {
     this.open(this.scroll);
     this.scroll.scrollTop = 0;
     this.unsub.push(onLibrary((ev) => this.onEvent(ev)));
+    this.unsub.push(onCover((id) => this.coverReady(id)));
+    this.unsub.push(library.on('change', () => this.libraryChanged()));
+    void library.ensure();
     this.unsub.push(
       onConnection((s) => {
         if (s === 'retrying') this.lost = true;
@@ -460,6 +343,8 @@ class LibraryModal extends Dialog {
       this.reload(true);
     });
     this.colsInput.addEventListener('input', () => this.setColumns(Number(this.colsInput.value)));
+    this.folderSel.addEventListener('change', () => this.setFilter(this.folderSel.value, this.tagName));
+    this.tagSel.addEventListener('change', () => this.setFilter(this.folderId, this.tagSel.value));
     this.root.querySelector('.fc-lib-tabs')?.addEventListener('keydown', (e) => this.onTabKey(e as KeyboardEvent));
     this.root.addEventListener('focusout', (e) => {
       if (e.relatedTarget) return;
@@ -505,6 +390,61 @@ class LibraryModal extends Dialog {
     setStyleVar(this.root, '--fc-lib-cols', String(this.columns));
     setClass(this.root, 'is-contain', this.contain);
     setAttr(this.fitBtn, 'aria-pressed', String(this.contain));
+    this.paintFilters();
+  }
+
+  private paintFilters(): void {
+    const folders: Array<{ id: string; text: string; en?: string }> = [
+      { id: '', text: t('All folders'), en: 'All folders' },
+      { id: 'none', text: t('No folder'), en: 'No folder' },
+      ...library.flat().map(({ folder, depth }) => ({ id: folder.id, text: '  '.repeat(depth) + folder.name })),
+    ];
+    const tags: Array<{ id: string; text: string; en?: string }> = [
+      { id: '', text: t('All tags'), en: 'All tags' },
+      ...library.tags.map((x) => ({ id: x.name, text: `${x.name} (${x.count})` })),
+    ];
+    this.fillSelect(this.folderSel, folders, this.folderId, 'f:');
+    this.fillSelect(this.tagSel, tags, this.tagName, 't:');
+  }
+
+  private fillSelect(sel: HTMLSelectElement, rows: Array<{ id: string; text: string; en?: string }>, value: string, prefix: string): void {
+    patchList(sel, rows, {
+      key: (r) => prefix + r.id.normalize('NFC').toLowerCase(),
+      create: (r) => {
+        const n = document.createElement('option');
+        n.value = r.id;
+        if (r.en) n.dataset.en = r.en;
+        n.textContent = r.text;
+        return n;
+      },
+      update: (n, r) => {
+        const o = n as HTMLOptionElement;
+        if (o.value !== r.id) o.value = r.id;
+        setText(o, r.text);
+      },
+    });
+    if (sel.value !== value) sel.value = value;
+  }
+
+  private libraryChanged(): void {
+    const folderGone = !!this.folderId && this.folderId !== 'none' && !library.folder(this.folderId);
+    const tagGone = !!this.tagName && library.ready && !library.tagExists(this.tagName);
+    if (folderGone || tagGone) {
+      this.setFilter(folderGone ? '' : this.folderId, tagGone ? '' : this.tagName);
+      return;
+    }
+    this.paintFilters();
+  }
+
+  private setFilter(folder: string, tag: string): void {
+    if (folder === this.folderId && tag === this.tagName) {
+      this.paintFilters();
+      return;
+    }
+    this.folderId = folder;
+    this.tagName = tag;
+    this.paintFilters();
+    this.reload(true);
   }
 
   private tabVisible(id: TabId): boolean {
@@ -524,6 +464,8 @@ class LibraryModal extends Dialog {
     const kinds = this.kindsFor(this.tab);
     if (kinds && !kinds.includes(m.kind)) return false;
     if (!this.showUploads && m.source === 'import') return false;
+    if (this.folderId === 'none' ? m.folders.length > 0 : !!this.folderId && !m.folders.includes(this.folderId)) return false;
+    if (this.tagName && !m.tags.some((x) => x.toLowerCase() === this.tagName.toLowerCase())) return false;
     const term = this.term.trim().toLowerCase();
     return !term || m.name.toLowerCase().includes(term) || (m.prompt ?? '').toLowerCase().includes(term);
   }
@@ -576,8 +518,8 @@ class LibraryModal extends Dialog {
   private reload(resetScroll: boolean): void {
     this.pager?.cancel();
     const kinds = this.kindsFor(this.tab);
-    this.pager = new Pager(kinds ? kinds : [undefined], this.term.trim(), !this.showUploads);
-    this.signature = JSON.stringify([this.mode, this.allowed, this.tab, this.term, this.showUploads]);
+    this.pager = new Pager(kinds ? kinds : [undefined], this.term.trim(), !this.showUploads, { folder: this.folderId || undefined, tag: this.tagName || undefined });
+    this.signature = JSON.stringify([this.mode, this.allowed, this.tab, this.term, this.showUploads, this.folderId, this.tagName]);
     this.failed = '';
     this.held.clear();
     this.paintNew();
@@ -698,6 +640,7 @@ class LibraryModal extends Dialog {
     const kept = this.tiles.get(e.m.id);
     if (kept) {
       this.fillTile(kept, e);
+      if (!kept.dataset.thumb && (e.m.kind === 'model' || e.m.kind === 'splat')) this.watch?.observe(kept);
       return kept;
     }
     const node = el(
@@ -711,7 +654,7 @@ class LibraryModal extends Dialog {
     setClass(node, 'has-thumb', e.m.kind === 'image' || e.m.kind === 'video');
     this.fillTile(node, e);
     this.tiles.set(e.m.id, node);
-    if (e.m.kind === 'image' || e.m.kind === 'video') {
+    if (e.m.kind === 'image' || e.m.kind === 'video' || e.m.kind === 'model' || e.m.kind === 'splat') {
       if (this.watch) this.watch.observe(node);
       else this.loadThumb(node);
     }
@@ -739,12 +682,21 @@ class LibraryModal extends Dialog {
   private loadThumb(node: HTMLElement): void {
     const id = node.dataset.key;
     if (!id || node.dataset.thumb) return;
+    const m = this.byId.get(id)?.m;
+    const solid = m !== undefined && (m.kind === 'model' || m.kind === 'splat');
+    const cover = m && solid ? coverKey(m) : '';
+    if (m && solid && !cover) {
+      void ensureCover(m, { still: () => node.isConnected && this.isOpen });
+      return;
+    }
     node.dataset.thumb = 'loading';
     const img = q<HTMLImageElement>(node, '.fc-lib-img');
-    swapMedia(img, mediaThumbUrl(id, this.columns <= 5 ? WIDE_PX : NARROW_PX))
+    const base = mediaThumbUrl(id, this.columns <= 5 ? WIDE_PX : NARROW_PX);
+    swapMedia(img, cover ? `${base}&c=${encodeURIComponent(cover)}` : base)
       .then(() => {
         node.dataset.thumb = 'done';
         node.classList.add('is-loaded');
+        if (solid) node.classList.add('has-thumb');
       })
       .catch(() => {
         const tries = Number(node.dataset.tries ?? '0') + 1;
@@ -758,6 +710,14 @@ class LibraryModal extends Dialog {
       });
   }
 
+  private coverReady(id: string): void {
+    const node = this.tiles.get(id);
+    if (!node) return;
+    node.dataset.thumb = '';
+    if (this.watch) this.watch.observe(node);
+    else this.loadThumb(node);
+  }
+
   private paintStatus(): void {
     const has = this.entries.length > 0;
     setClass(this.root, 'has-items', has);
@@ -767,7 +727,7 @@ class LibraryModal extends Dialog {
     if (showEmpty) {
       let msg = this.failed;
       if (!msg) {
-        if (this.term.trim() || !this.showUploads || this.tab !== 'all') msg = t('No files match.');
+        if (this.term.trim() || this.folderId || this.tagName || !this.showUploads || this.tab !== 'all') msg = t('No files match.');
         else msg = t(this.mode === 'pick' ? 'Nothing to choose from yet. Add files to the library first.' : 'Your library is empty. Import files, or drop them on the window.');
       }
       setText(this.emptyText, msg);

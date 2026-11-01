@@ -26,6 +26,7 @@ import { mountRemoveBackground } from './ui/tools/remove-background';
 import { mountRemoveRegion } from './ui/tools/remove-region';
 import { mountFrameExtractor } from './ui/tools/frame-extractor';
 import { mountStoryboard } from './ui/tools/storyboard';
+import { mountLibraryStudio } from './ui/library/library-studio';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -371,6 +372,7 @@ export function startApp(): void {
   mountTool(m, 'remove-region', mountRemoveRegion);
   mountTool(m, 'frame-extractor', mountFrameExtractor);
   mountTool(m, 'storyboard', mountStoryboard);
+  mountTool(m, 'library', mountLibraryStudio);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
   onFilesDropped((files) => {

@@ -16,6 +16,8 @@
 .fc-lib-q { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-12); }
 .fc-lib-q::-webkit-search-cancel-button { appearance: none; }
 
+.fc-lib-fsel { flex: none; width: 96px; max-width: 100%; }
+
 .fc-lib-uploads { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-12); cursor: pointer; }
 .fc-lib-uploads input { margin: 0; accent-color: var(--accent-color); }
 

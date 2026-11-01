@@ -67,9 +67,28 @@ export interface Media {
   source: 'import' | 'generated';
   jobId: string | null;
   prompt: string | null;
+  favorite: boolean;
+  hidden: boolean;
+  coverId: string | null;
+  folders: string[];
+  tags: string[];
 }
 
-export interface MediaQuery { kind?: MediaKind; q?: string; offset?: number; limit?: number; source?: 'import' | 'generated'; jobId?: string }
+export type MediaSort = 'new' | 'old' | 'name' | 'size';
+
+export interface MediaQuery {
+  kind?: MediaKind;
+  q?: string;
+  offset?: number;
+  limit?: number;
+  source?: 'import' | 'generated';
+  jobId?: string;
+  folder?: string;
+  tag?: string;
+  favorite?: boolean;
+  hidden?: boolean;
+  sort?: MediaSort;
+}
 export interface MediaPage { items: Media[]; total: number }
 
 export interface DownloadOptions { dir?: string | null; path?: string | null; overwrite?: boolean }
@@ -311,7 +330,12 @@ export const dismissJob = (id: string): Promise<Job> => request('POST', `/jobs/$
 export const dismissFinishedJobs = (): Promise<{ dismissed: number }> => request('POST', '/jobs/dismiss-finished');
 
 export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<MediaPage> =>
-  request('GET', `/media${query({ kind: q.kind, q: q.q, offset: q.offset, limit: q.limit, source: q.source, jobId: q.jobId })}`, undefined, opts);
+  request(
+    'GET',
+    `/media${query({ kind: q.kind, q: q.q, offset: q.offset, limit: q.limit, source: q.source, jobId: q.jobId, folder: q.folder, tag: q.tag, favorite: q.favorite ? true : undefined, hidden: q.hidden ? true : undefined, sort: q.sort })}`,
+    undefined,
+    opts,
+  );
 export const importMediaFiles = (files: Iterable<File>): Promise<{ items: Media[] }> => {
   const form = new FormData();
   for (const f of files) form.append('file', f, f.name);

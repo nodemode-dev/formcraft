@@ -4,12 +4,14 @@ import { Emitter } from '../engine/emitter';
 export type ConnectionState = 'connecting' | 'open' | 'retrying' | 'closed';
 
 export interface LibraryEvent { op: 'added' | 'removed' | 'changed'; id: string }
+export interface CollectionEvent { kind: 'folder' | 'tag' | 'character' | 'project'; op: 'added' | 'changed' | 'removed'; id: string }
 export interface HelloEvent { version: string }
 export interface WarningEvent { message: string }
 
 type StreamEvents = {
   job: [job: Job];
   library: [event: LibraryEvent];
+  collection: [event: CollectionEvent];
   warning: [event: WarningEvent];
   hello: [event: HelloEvent];
   connection: [state: ConnectionState];
@@ -60,6 +62,10 @@ function open(): void {
     const data = parse<LibraryEvent>(e as MessageEvent);
     if (data) emitter.emit('library', data);
   });
+  es.addEventListener('collection', (e) => {
+    const data = parse<CollectionEvent>(e as MessageEvent);
+    if (data) emitter.emit('collection', data);
+  });
   es.addEventListener('warning', (e) => {
     const data = parse<WarningEvent>(e as MessageEvent);
     if (data) emitter.emit('warning', data);
@@ -97,6 +103,7 @@ export function connectionState(): ConnectionState {
 
 export const onJob = (fn: (job: Job) => void): (() => void) => emitter.on('job', fn);
 export const onLibrary = (fn: (event: LibraryEvent) => void): (() => void) => emitter.on('library', fn);
+export const onCollection = (fn: (event: CollectionEvent) => void): (() => void) => emitter.on('collection', fn);
 export const onWarning = (fn: (event: WarningEvent) => void): (() => void) => emitter.on('warning', fn);
 export const onHello = (fn: (event: HelloEvent) => void): (() => void) => emitter.on('hello', fn);
 
