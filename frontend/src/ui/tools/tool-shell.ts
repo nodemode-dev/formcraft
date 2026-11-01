@@ -19,8 +19,9 @@ import '../../styles/tools.css';
 export type HintKind = 'info' | 'warning' | 'error';
 export type HistoryPlace = 'right' | 'bottom' | 'none';
 
-const NOUN: Record<string, { one: string; upload: string; pick: string }> = {
+const NOUN: Record<string, { one: string; upload: string; pick: string; a?: string; change?: string; changeTitle?: string }> = {
   image: { one: 'image', upload: 'Upload image', pick: 'Choose from library' },
+  either: { one: 'image or video', a: 'an', upload: 'Upload image or video', pick: 'Choose from library', change: 'Change source', changeTitle: 'Choose a different picture or video' },
   video: { one: 'video', upload: 'Upload video', pick: 'Choose from library' },
   audio: { one: 'audio file', upload: 'Upload audio', pick: 'Choose from library' },
 };
@@ -425,6 +426,7 @@ export interface ToolShellOptions {
   description: string;
   icon: string;
   kinds?: MediaKind[];
+  noun?: 'either';
   page?: string | null;
   history?: HistoryPlace;
   tile?: number;
@@ -460,7 +462,7 @@ export class ToolShell {
     this.opts = opts;
     this.kinds = opts.kinds ?? ['image'];
     this.page = opts.page ?? null;
-    const noun = NOUN[this.kinds[0]] ?? NOUN.image;
+    const noun = this.noun();
     const place = opts.history ?? 'bottom';
     const title = escapeHtml(opts.title);
     this.el = el(
@@ -473,7 +475,7 @@ export class ToolShell {
         `<p class="fc-tool-card-note" data-en="${escapeHtml(opts.description)}">${escapeHtml(opts.description)}</p>` +
         `<div class="fc-tool-card-btns"><button class="cv-btn cv-btn-primary" type="button" data-act="upload">${icon('upload', 14)}<span data-en="${noun.upload}">${noun.upload}</span></button>` +
         `<button class="cv-btn" type="button" data-act="library">${icon('library', 14)}<span data-en="${noun.pick}">${noun.pick}</span></button></div>` +
-        `<p class="fc-tool-card-hint" data-en="or drop a ${noun.one} here">or drop a ${noun.one} here</p>` +
+        `<p class="fc-tool-card-hint" data-en="or drop ${noun.a ?? 'a'} ${noun.one} here">or drop ${noun.a ?? 'a'} ${noun.one} here</p>` +
         `<div class="fc-tool-card-pick"></div>` +
         `<div class="fc-tool-card-veil" hidden>${icon('loading', 28)}</div></div></section>` +
         `<section class="fc-tool-body" hidden><div class="fc-tool-main"><div class="fc-tool-work"></div><aside class="fc-tool-side"></aside></div>` +
@@ -496,7 +498,7 @@ export class ToolShell {
     else if (place === 'bottom') q(this.el, '.fc-tool-foot').append(this.strip.el);
 
     if (opts.change !== false) {
-      const change = toolButton({ label: 'Change image', icon: 'refresh', title: 'Choose a different picture', run: () => this.reset() });
+      const change = toolButton({ label: noun.change ?? 'Change image', icon: 'refresh', title: noun.changeTitle ?? 'Choose a different picture', run: () => this.reset() });
       change.dataset.act = 'change';
       this.actions.append(change);
     }
@@ -553,9 +555,13 @@ export class ToolShell {
     this.file.click();
   }
 
+  private noun(): (typeof NOUN)[string] {
+    return NOUN[this.opts.noun ?? this.kinds[0]] ?? NOUN.image;
+  }
+
   async chooseFromLibrary(): Promise<void> {
     if (this.loading) return;
-    const noun = NOUN[this.kinds[0]] ?? NOUN.image;
+    const noun = this.noun();
     const picked = await openLibraryPicker({ kinds: this.kinds, max: 1, title: t(noun.pick) });
     const hit = picked.find((m) => this.kinds.includes(m.kind));
     if (hit) this.adopt(hit);
@@ -563,7 +569,7 @@ export class ToolShell {
 
   async loadFiles(files: File[]): Promise<void> {
     if (this.loading) return;
-    const noun = NOUN[this.kinds[0]] ?? NOUN.image;
+    const noun = this.noun();
     const usable = files.filter((f) => fileMatches(f, this.kinds));
     if (!usable.length) {
       toast(t('That file is not {kind}.').replace('{kind}', t(`an ${noun.one}`)), 'error', { key: 'tool-kind' });
@@ -582,7 +588,7 @@ export class ToolShell {
   }
 
   openSourceMenu(anchor: HTMLElement): void {
-    const noun = NOUN[this.kinds[0]] ?? NOUN.image;
+    const noun = this.noun();
     if (!this.menuPop || this.menuFor !== anchor) {
       this.menuPop?.close();
       this.menuFor = anchor;

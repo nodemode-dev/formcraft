@@ -25,7 +25,7 @@ export function bindTitle(ctx: CanvasContext, files: CanvasFiles): void {
   studios.on('active', (id, previous) => {
     const now = studios.rootOf(id) === 'canvas';
     const was = studios.rootOf(previous) === 'canvas';
-    if (now) paint();
+    if (now) queueMicrotask(paint);
     else if (was) release();
   });
   paint();

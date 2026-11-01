@@ -1,6 +1,14 @@
 .fc-cv { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--canvas-bg); color: var(--text-primary); }
 .fc-cv [hidden] { display: none; }
 
+.fc-cv-boot { position: absolute; inset: 0; z-index: var(--z-temp); display: grid; place-content: center; justify-items: center; gap: var(--space-2); padding: var(--space-6); text-align: center; pointer-events: none; }
+.fc-cv-boot-icon { display: grid; place-items: center; color: var(--text-muted); }
+.fc-cv-boot-icon[data-k="fail"] { color: var(--warn); }
+.fc-cv-boot-note { max-width: 320px; margin: 0; font-size: var(--fs-13); color: var(--text-muted); }
+.fc-cv-retry { height: var(--ctl); padding: 0 var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-primary); font: inherit; cursor: pointer; pointer-events: auto; }
+.fc-cv-retry:hover { background: var(--bg-hover); }
+.fc-cv-retry:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
 .fc-cv-stage { position: absolute; inset: 0; z-index: var(--z-base); overflow: hidden; background: var(--canvas-bg); }
 .fc-cv-view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 .fc-cv[data-empty="true"] .fc-cv-view, .fc-cv[data-empty="true"] .fc-cv-zoom, .fc-cv[data-empty="true"] .fc-cv-ring { display: none; }

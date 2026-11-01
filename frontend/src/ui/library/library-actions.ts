@@ -4,6 +4,7 @@ import { applyTags, changeFolderItems, createFolder, deleteFolder, patchMedia, u
 import { makeVideo, recreate } from '../../engine/handoff';
 import { jobs } from '../../engine/jobs';
 import { isCreatePage, type CreatePageId } from '../../engine/prompt-store';
+import { editInCanvas } from '../canvas/base/bridge';
 import { confirmAction, promptName } from '../dialogs';
 import { t, tn } from '../i18n';
 import { openLightbox, type LightboxAction } from '../lightbox/lightbox';
@@ -99,18 +100,23 @@ export class LibraryActions {
   open(m: Media): void {
     const list = this.view.items().slice();
     const at = list.findIndex((x) => x.id === m.id);
-    const actions: LightboxAction[] = ['recreate', 'make-video', 'download', 'delete'];
-    if (inDesktop()) actions.splice(3, 0, 'reveal');
+    const actions: LightboxAction[] = ['recreate', 'make-video', 'edit-image', 'download', 'delete'];
+    if (inDesktop()) actions.splice(4, 0, 'reveal');
     openLightbox(at >= 0 ? list : [m, ...list], Math.max(0, at), {
       actions,
       onAction: (action, item) => {
         if (action === 'recreate') void this.again(item);
         else if (action === 'make-video') makeVideo(item.id);
+        else if (action === 'edit-image') this.edit(item);
         else if (action === 'download') void saveMedia([item.id]);
         else if (action === 'reveal') void this.reveal(item);
         else if (action === 'delete') void this.remove([item.id]);
       },
     });
+  }
+
+  edit(m: Media): void {
+    if (m.kind === 'image') void editInCanvas(m);
   }
 
   private async again(m: Media): Promise<void> {

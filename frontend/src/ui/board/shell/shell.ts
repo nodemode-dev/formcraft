@@ -5,9 +5,9 @@ import type { Media } from '../../../io/api';
 import { commands } from '../../../engine/commands';
 import { anyDialogOpen } from '../../dialogs';
 import { delayedIndicator, el, patchList, q, setAttr, setClass, setHidden, setText } from '../../dom';
-import { t } from '../../i18n';
+import { onLanguage, t } from '../../i18n';
+import { titleBar } from '../../titlebar';
 import { icon } from '../../icons';
-import { registerProjectOpener } from '../../projects/session';
 import { toast } from '../../toasts';
 import { canvasDrop } from '../bridge';
 import { SLOT_NAMES, type BoardContext, type Slots } from '../context';
@@ -21,23 +21,6 @@ import { BoardSession } from './boards';
 import { registerBoardCommands } from './commands';
 import { learnAspects, parseWebUrl } from './media';
 import { Popover } from './popover';
-
-const slot = (name: string): string => `<div class="fc-bd-slot fc-bd-${name}" data-slot="${name}"></div>`;
-
-const skeleton = (): string =>
-  `<div class="fc-bd" data-state="idle">` +
-  `<div class="fc-bd-slot fc-bd-top" data-slot="top">` +
-  `<button class="fc-bd-pick" type="button" aria-haspopup="true" aria-expanded="false" data-en-title="Boards" title="${t('Boards')}">${icon('board', 16)}<span class="fc-bd-pick-name"></span>${icon('chevronDown', 14)}</button>` +
-  `<div class="fc-bd-switch" role="group" aria-label="${t('View')}">` +
-  `<button class="fc-bd-sw" type="button" data-view="grid">${icon('viewGrid', 14)}<span data-en="Grid">${t('Grid')}</span></button>` +
-  `<button class="fc-bd-sw" type="button" data-view="canvas">${icon('canvas', 14)}<span data-en="Canvas">${t('Canvas')}</span></button></div>` +
-  `<span class="fc-bd-spacer"></span><span class="fc-bd-saved" aria-live="polite"></span>` +
-  `<button class="fc-bg-btn fc-bd-present" type="button">${icon('bdPresent', 14)}<span data-en="Present">${t('Present')}</span></button></div>` +
-  `<div class="fc-bd-slot fc-bd-view" data-slot="view"><div class="fc-bd-gridhost"></div><div class="fc-bd-canvashost" hidden></div></div>` +
-  `${slot('bottom')}${slot('modal')}` +
-  `<div class="fc-bd-boot" hidden role="status" aria-live="polite"><span class="fc-bd-boot-icon" data-k="wait">${icon('loading', 20)}</span>` +
-  `<span class="fc-bd-boot-icon" data-k="fail" hidden>${icon('warning', 20)}</span><p class="fc-bd-boot-note"></p>` +
-  `<button type="button" class="fc-bd-retry" data-en="Try again" hidden>${t('Try again')}</button></div></div>`;
 
 export class BoardShell {
   readonly ctx: BoardContext;
@@ -64,9 +47,9 @@ export class BoardShell {
   private revealed = false;
   private stopBoot: (() => void) | null = null;
 
-  constructor(private readonly host: HTMLElement) {
-    this.root = el<HTMLElement>(skeleton());
-    host.replaceChildren(this.root);
+  constructor(private readonly host: HTMLElement, root: HTMLElement, shown = false) {
+    this.root = root;
+    this.revealed = shown;
     const slots = {} as Record<(typeof SLOT_NAMES)[number], HTMLElement>;
     for (const name of SLOT_NAMES) slots[name] = q(this.root, `[data-slot="${name}"]`);
     this.ctx = { store: this.store, host, slots: slots as Slots, toast, commands };
@@ -140,13 +123,13 @@ export class BoardShell {
     s.on('view', () => this.paintView());
     s.on('dirty', () => this.paintSaved());
     this.bootRetry.addEventListener('click', () => void this.session.start());
-    studios.on('active', (id) => {
-      if (studios.rootOf(id) === 'board') this.enter();
+    studios.on('active', (id, previous) => {
+      if (studios.rootOf(id) === 'board') {
+        this.enter();
+        queueMicrotask(() => this.paintTitle());
+      } else if (studios.rootOf(previous) === 'board') this.releaseTitle();
     });
-    registerProjectOpener('board', async (project) => {
-      if (this.session.state === 'ready') await this.session.switchTo(project.id);
-      else await this.session.start(project.id);
-    });
+    onLanguage(() => this.paintTitle());
     document.addEventListener('paste', (e) => this.onPaste(e));
     window.addEventListener('beforeunload', (e) => {
       if (!this.store.dirty) return;
@@ -190,6 +173,21 @@ export class BoardShell {
     setHidden(this.bootRetry, !failed);
     setText(this.bootNote, failed ? this.session.error : t('Opening the board'));
     this.paintSaved();
+    this.paintTitle();
+  }
+
+  private paintTitle(): void {
+    const bar = titleBar();
+    if (!bar || !this.active) return;
+    bar.setDocument(this.session.state === 'ready' ? this.session.name : null, false);
+    bar.setRenamer(this.session.state === 'ready' ? (name) => this.session.rename(name) : null);
+  }
+
+  private releaseTitle(): void {
+    const bar = titleBar();
+    if (!bar) return;
+    bar.setDocument(null, false);
+    bar.setRenamer(null);
   }
 
   private paintSaved(): void {
@@ -285,6 +283,12 @@ export class BoardShell {
       return drop ? Boolean(await drop.media(media, x, y)) : false;
     }
     return this.adder.addMedia(media) > 0;
+  }
+
+  async openProject(id: string): Promise<void> {
+    if (this.session.state === 'ready') await this.session.switchTo(id);
+    else await this.session.start(id);
+    if (this.session.state === 'ready' && this.session.id !== id) await this.session.switchTo(id);
   }
 
   flush(): Promise<boolean> {

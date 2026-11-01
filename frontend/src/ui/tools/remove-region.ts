@@ -115,6 +115,7 @@ class RemoveRegion {
       description: 'Paint over anything you want gone, in a picture or a video, and a model fills the gap in.',
       icon: 'removeRegion',
       kinds: ['image', 'video'],
+      noun: 'either',
       page: PAGE,
       history: 'bottom',
       change: true,

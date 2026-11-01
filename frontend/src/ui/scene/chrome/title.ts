@@ -31,7 +31,7 @@ export function bindTitle(ctx: SceneContext, files: SceneFiles): void {
   studios.on('active', (id, previous) => {
     const now = studios.rootOf(id) === 'scene';
     const was = studios.rootOf(previous) === 'scene';
-    if (now) paint();
+    if (now) queueMicrotask(paint);
     else if (was) release();
   });
   paint();

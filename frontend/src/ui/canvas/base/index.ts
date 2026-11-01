@@ -1,8 +1,7 @@
 import '../../../styles/canvas-generate.css';
-import { registerProjectOpener } from '../../projects/session';
 import type { CanvasContext } from '../context';
 import { registerFileCommands } from '../files/commands';
-import { filesFor, openCanvasProject } from '../files/files';
+import { filesFor } from '../files/files';
 import { mountFileMenu } from '../files/menu';
 import { bindTitle } from '../files/title';
 import { mountGenerate } from '../generate/panel';
@@ -40,6 +39,5 @@ export function mountCanvasApp(ctx: CanvasContext): void {
   files.on(refresh);
   ctx.store.on('dirty', refresh);
   ctx.store.on('base', refresh);
-  registerProjectOpener('canvas', (project) => openCanvasProject(ctx, project));
   announceCanvas(ctx);
 }

@@ -228,7 +228,8 @@ frontend/
     │   │   ├── recent.ts          RecentProjects: the Home project list (strip on Start, grid on Recent), cover, kind, time, Delete
     │   │   └── tiles.ts           tile badges (New, Soon, Phase 15) and the disabled Background change command; v0.4.0: Mesh tools badge through 0.4 (NEW_THROUGH)
     │   ├── canvas/                    the Canvas studio (v0.5.0): app.ts imports only index.ts
-    │   │   ├── index.ts               mountCanvas(host): skeleton once, store, stage, tools, baker, commands, input, toolbar, then every mount* of base, files, generate, model3d, results (eager glob); canvasApi, canvasContext, canvasLoaded, onCanvasReady (C2)
+    │   │   ├── index.ts               mountCanvas(host): the light host (skeleton, slots, delayed loading note, project opener); lazy load of studio.ts on first activation; canvasApi, canvasLoaded, onCanvasReady (C2, F1 v0.5.0)
+    │   │   ├── studio.ts              startStudio(shell): store, stage, tools, baker, commands, input, toolbar, then every mount* of base, files, generate, model3d, results (eager glob inside the lazy chunk) (F1 v0.5.0)
     │   │   ├── context.ts             CanvasContext and SLOT_NAMES (C2)
     │   │   ├── stage/                 view canvas and baking (C2)
     │   │   │   ├── stage.ts               CanvasStage: view canvas, zoom, pan, fit, coordinates, painters, preview, overrides, draw on demand
@@ -275,7 +276,8 @@ frontend/
     │   │       ├── unsaved.ts             unsaved-changes dialog
     │   │       └── title.ts               title bar name and dirty state
     │   ├── board/                     the Board studio (v0.5.0): app.ts imports index.ts
-    │   │   ├── index.ts               mountBoard(host), dropFilesInBoard, dropMediaOnBoard, boardReadyToClose, registerCanvasDrop (B1)
+    │   │   ├── index.ts               mountBoard(host): the light host (skeleton, delayed loading note, project opener); lazy load of shell/shell.ts on first activation; dropFilesInBoard, dropMediaOnBoard, boardReadyToClose, registerCanvasDrop (B1, F1 v0.5.0)
+    │   │   ├── shell/skeleton.ts      boardSkeleton(): the top bar, view slot and boot note markup, shared by the light index and the shell (F1 v0.5.0)
     │   │   ├── context.ts             BoardContext and slot names (the contract with B2)
     │   │   ├── bridge.ts              registerCanvasDrop and canvasDrop: lets the board canvas take OS and gallery drops
     │   │   ├── icons.ts               board glyphs added to ICONS
@@ -601,6 +603,7 @@ frontend/
 - [Board canvas view: ui/board/canvas/* (v0.5.0, B2)](#v050-b2)
 - [Background change and video regions: ui/tools/background-change/*, remove-region.ts (v0.5.0, V2)](#v050-v2)
 - [src/app.ts (v0.5.0)](#v050-app)
+- [F1 v0.5.0 fixes: lazy Canvas and Board, board tab name, Library Edit image, tool shell wording](#F1-v040)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -6070,6 +6073,45 @@ The drop router added in v0.4.0 gains one branch: with `studios.activeRoot === '
 - logged: v0.5.0 · 2026-11-01
 
 Canvas (C3) and Board (B1) are `ready: true`; `blankDoc('board')` returns `blankBoard()`. `blankDoc('canvas')` falls through to `{}`, which the canvas parser accepts as a blank canvas.
+
+---
+
+## F1 v0.5.0 fixes {#F1-v040}
+
+### ui/canvas/index.ts, ui/canvas/studio.ts, ui/canvas/base/bridge.ts, ui/canvas/base/index.ts · lazy Canvas studio
+- refers-to: frontend/src/ui/scene/index.ts, ui/scene/bridge.ts, ui/canvas/base/*, ui/lightbox/lightbox.ts
+- kind: decision
+- logged: v0.5.0 · 2026-11-01
+
+The main chunk was 1,025.87 kB because `app.ts` pulled the whole canvas. `index.ts` is now light like the scene's: skeleton, slots, a boot note shown only after 300 ms (`fc-cv-boot`, a retry on failure), `defineCanvasShortcuts` and the `canvas` project opener at startup; `studio.ts` (new) holds the old mount body and the eager part glob and loads on the first activation. `base/bridge.ts` no longer imports `files/files`: `canvasApi` triggers the loader (`bindCanvas`), `editInCanvas` and `canvasReadyToClose` import the file layer when used. The opener moved out of `base/index.ts` to the light index. Main chunk after: 733 kB (v0.4.0: 766 kB). Background change (44 kB) stays eager: already under target.
+
+### ui/board/index.ts, ui/board/shell/shell.ts, ui/board/shell/skeleton.ts · lazy Board studio
+- refers-to: frontend/src/ui/scene/index.ts, ui/board/shell/boards.ts
+- kind: decision
+- logged: v0.5.0 · 2026-11-01
+
+Same split: the light index owns the skeleton (`boardSkeleton`, new file), the delayed note, the `board` opener and the drop entry points (`dropFilesInBoard` and `dropMediaOnBoard` load the shell first); `BoardShell` now takes the existing root and whether the note is already shown, so it does not blink. `openProject(id)` replaces the opener body and also switches when the in-flight start had opened another board (Home Recent on a cold board used to land on the last active board).
+
+### ui/board/shell/shell.ts, ui/canvas/files/title.ts, ui/scene/chrome/title.ts · document tab
+- refers-to: ui/scene/chrome/title.ts, ui/doc-tabs.ts, ui/titlebar.ts
+- kind: fix
+- logged: v0.5.0 · 2026-11-01
+
+The Board now sets the tab to the active board's name (no dirty dot: boards autosave) with a renamer, and releases it on leaving. Owners paint on entry in a microtask: every title binder releases on leaving its studio, and whichever handler ran last used to win, so Canvas to Board to Canvas left "Untitled project". The Canvas and Scene binders got the same one-word change.
+
+### ui/library/library-actions.ts, ui/library/library-studio.ts · Edit image
+- refers-to: ui/lightbox/lightbox.ts, ui/canvas/base/bridge.ts
+- kind: fix
+- logged: v0.5.0 · 2026-11-01
+
+The Library lightbox lists Edit image after Make video and the item context menu has Edit image for one image; both call `editInCanvas`.
+
+### ui/tools/tool-shell.ts, ui/tools/remove-region.ts · wording by accepted kinds
+- refers-to: ui/tools/remove-region.ts
+- kind: fix
+- logged: v0.5.0 · 2026-11-01
+
+An optional `noun: 'either'` selects an entry in `NOUN` with its own article, upload text, Change label and title ("Change source", "or drop an image or video here"). Remove a region passes it; every other tool keeps its words (checked in the DOM).
 
 ---
 
