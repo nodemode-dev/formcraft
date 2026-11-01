@@ -1,0 +1,42 @@
+.fc-so-bar { order: 2; display: inline-flex; align-items: center; gap: var(--space-2); }
+.fc-so-bar[hidden] { display: none; }
+
+.fc-so-btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-lg); padding: 0 var(--space-3) 0 var(--space-3); border: 1px solid var(--glass-border); border-radius: var(--radius-pill); background: var(--glass-bg); color: var(--text-primary); font: inherit; font-size: var(--fs-13); line-height: 1; cursor: pointer; box-shadow: var(--shadow-sm); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast); }
+.fc-so-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-raised); border-color: var(--line-3); }
+.fc-so-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.fc-so-btn:disabled { opacity: 0.55; cursor: default; }
+.fc-so-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.fc-so-btn.is-active { border-color: var(--accent-line); background: var(--accent-soft); opacity: 1; }
+.fc-so-btn[data-kind="record"] .fc-so-ico { color: var(--danger-soft); }
+.fc-so-ico { display: grid; place-items: center; }
+.fc-so-btn .fc-cap { height: 18px; min-width: 18px; font-size: var(--fs-10); }
+.fc-so-btn .fc-cap:empty { display: none; }
+
+.fc-so-cover { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-6); background: var(--canvas-bg); color: var(--text-primary); text-align: center; }
+.fc-so-cover[hidden] { display: none; }
+.fc-so-cover-body { display: grid; justify-items: center; gap: var(--space-3); width: min(20rem, 100%); }
+.fc-so-cover-spin { display: grid; place-items: center; color: var(--text-muted); }
+.fc-so-cover-msg { margin: 0; width: 100%; min-height: 1.4em; font-size: var(--fs-16); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc-so-track { display: block; width: min(18rem, 100%); height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: var(--line-2); }
+.fc-so-cover .fc-so-track[hidden] { display: block; visibility: hidden; }
+.fc-so-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--accent-color); transform-origin: left center; transform: scaleX(var(--fc-so-progress, 0)); }
+.fc-so-cancel { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-lg); padding: 0 var(--space-4); border: 1px solid var(--glass-border); border-radius: var(--radius-pill); background: var(--glass-bg); color: var(--text-primary); font: inherit; font-size: var(--fs-13); cursor: pointer; }
+.fc-so-cover .fc-so-cancel[hidden] { display: inline-flex; visibility: hidden; }
+.fc-so-cancel:hover { background: var(--surface-raised); border-color: var(--line-3); }
+.fc-so-cancel:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.fc-so-cancel .fc-cap { height: 18px; min-width: 18px; font-size: var(--fs-10); }
+.fc-so-cancel .fc-cap:empty { display: none; }
+
+.fc-so-review { display: grid; gap: var(--space-3); min-width: 0; }
+.fc-so-preview { --fc-so-max: min(52vh, 34rem); position: relative; justify-self: center; width: min(100%, calc(var(--fc-so-max) * var(--fc-so-ratio, 1.7778))); aspect-ratio: var(--fc-so-ratio, 1.7778); overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--canvas-bg); }
+.fc-so-preview img, .fc-so-preview video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: var(--canvas-bg); }
+.fc-so-meta { margin: 0; text-align: left; font-size: var(--fs-12); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.fc-so-status { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); min-height: 1.5em; margin: 0; font-size: var(--fs-13); color: var(--text-secondary); }
+.fc-so-st-icon { display: inline-grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--text-muted); }
+.fc-so-status[data-state="saved"] .fc-so-st-icon { color: var(--ok); }
+.fc-so-status[data-state="failed"] { color: var(--danger-text); }
+.fc-so-status[data-state="failed"] .fc-so-st-icon { color: var(--danger-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-so-btn { transition: none; }
+}
