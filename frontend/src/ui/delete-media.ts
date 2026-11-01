@@ -17,7 +17,9 @@ export async function confirmAndDelete(ids: string[]): Promise<string[]> {
     const one = unique.length === 1;
     const ok = await confirmAction(
       one ? 'Delete this file?' : tn(unique.length, 'Delete {n} file?', 'Delete {n} files?'),
-      t(one ? 'It is removed from your library. Copies you saved elsewhere are not touched.' : 'They are removed from your library. Copies you saved elsewhere are not touched.'),
+      t(one
+        ? 'It leaves your library now and its file is erased from the library folder after 30 days. Copies you saved elsewhere are not touched.'
+        : 'They leave your library now and their files are erased from the library folder after 30 days. Copies you saved elsewhere are not touched.'),
       'Delete',
       true,
     );
