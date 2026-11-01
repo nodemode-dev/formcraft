@@ -53,6 +53,12 @@ def delete_character(character_id: str):
     return {"deleted": True}
 
 
+@router.get("/characters/{character_id}/image")
+def read_image(character_id: str):
+    path, mime = characters.full_image(character_id)
+    return FileResponse(path, media_type=mime, headers={"Cache-Control": IMMUTABLE, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+
 @router.get("/characters/{character_id}/avatar")
 def read_avatar(character_id: str):
     result, ready = characters.avatar(character_id)

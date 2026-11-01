@@ -20,7 +20,7 @@ MIMES = {
     "glb": "model/gltf-binary", "gltf": "model/gltf+json", "obj": "model/obj", "stl": "model/stl",
     "usdz": "model/vnd.usdz+zip", "fbx": "application/octet-stream", "ply": "application/octet-stream",
     "dae": "model/vnd.collada+xml", "usd": "application/octet-stream", "usda": "application/octet-stream",
-    "splat": "application/octet-stream", "spz": "application/octet-stream", "ksplat": "application/octet-stream",
+    "splat": "application/octet-stream", "spz": "application/octet-stream", "ksplat": "application/octet-stream", "sog": "application/octet-stream",
 }
 INLINE_KINDS = frozenset({"image", "video", "audio", "model"})
 UNSAFE_EXTENSIONS = frozenset({
@@ -154,6 +154,8 @@ def detect(head: bytes, name: str, size: int) -> Detected:
         return _make("splat", "spz")
     if head[:4] == b"PK\x03\x04" and ext == "usdz":
         return _make("model", "usdz")
+    if head[:4] == b"PK\x03\x04" and ext == "sog":
+        return _make("splat", "sog")
     mpeg = _mpeg_audio(head)
     if mpeg is not None:
         return mpeg

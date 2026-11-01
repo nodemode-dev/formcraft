@@ -214,7 +214,7 @@
       "released": "2026-05",
       "docs": "https://fal.ai/models/fal-ai/flux-pro/v1/erase",
       "prompt": { "field": null, "required": false, "maxChars": null },
-      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1 } },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1, "edit": "white" } },
       "routes": [
         { "endpoint": "fal-ai/flux-pro/v1/erase", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
       ],
@@ -246,7 +246,7 @@
       "released": "2025-04",
       "docs": "https://fal.ai/models/fal-ai/finegrain-eraser/mask",
       "prompt": { "field": null, "required": false, "maxChars": null },
-      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1 } },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1, "edit": "white" } },
       "routes": [
         { "endpoint": "fal-ai/finegrain-eraser/mask", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
       ],
@@ -279,7 +279,7 @@
       "released": "2026-07",
       "docs": "https://fal.ai/models/fal-ai/ideogram/object-removal",
       "prompt": { "field": null, "required": false, "maxChars": null },
-      "inputs": { "sourceImage": { "min": 1, "max": 1, "maxMB": 10 }, "mask": { "min": 1, "max": 1, "maxMB": 10 } },
+      "inputs": { "sourceImage": { "min": 1, "max": 1, "maxMB": 10 }, "mask": { "min": 1, "max": 1, "maxMB": 10, "edit": "white" } },
       "routes": [
         { "endpoint": "fal-ai/ideogram/object-removal", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
       ],

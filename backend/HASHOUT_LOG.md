@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
 Current build version: v0.3.0
-Last updated: 2026-11-01 · v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Last updated: 2026-11-01 · F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -61,7 +61,7 @@ backend/
     │   ├── generate.py            /api/generate: plan, idempotent replay, 400 plan_invalid, 409 provider_not_configured, job creation
     │   ├── folders.py             /api/folders: list, create, read, patch, delete, items (add, remove, moveFrom)
     │   ├── tags.py                /api/tags: list, apply to many items, rename or merge, delete
-    │   ├── characters.py          /api/characters: list, create (starts the character job), read, patch, delete, avatar
+    │   ├── characters.py          /api/characters: list, create (starts the character job), read, patch, delete, avatar, image (full image, 0.3.0 F2)
     │   ├── prompts.py             /api/prompts: distinct prompt history read from the gen.* jobs
     │   └── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file)
     └── services/
@@ -128,6 +128,7 @@ backend/
 - [app/services/characters.py](#app-services-characters)
 - [app/services/projects.py](#app-services-projects)
 - [v0.2.0 verification fixes](#v020-fixes)
+- [F2 v0.3.0 fixes](#f2-v030-fixes)
 
 ---
 
@@ -1507,3 +1508,69 @@ The library stores content once (media ids are content hashes), so a provider re
 - logged: v0.2.0 · 2026-11-01
 
 Some providers name one result under several fields (Hunyuan 3D 3.1 Rapid: `model_urls.glb`, `model_glb`, `model_obj`), so extracting every path could save a GLB and an OBJ for one mesh. A model's `outputs.pick: "first"` keeps only the first file found in path order. The same catalogue fix marked nine image-to-3D routes `prompt: false` because their schemas have no prompt field.
+
+---
+
+## F2 v0.3.0 fixes {#f2-v030-fixes}
+
+### app/catalogue/validate.py, vocab.py, data/image.json, data/utility.json · inputs.mask.edit
+- refers-to: app/catalogue/validate.py :: _inputs; app/catalogue/vocab.py :: MASK_EDITS; app/catalogue/data/image.json :: gpt-image-2-5-flare, gpt-image-2-5-sunburst, gpt-image-2, gpt-image-1-5, ideogram-4-5; app/catalogue/data/utility.json :: flux-pro-erase, finegrain-eraser, ideogram-object-removal
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+D2-07: the window chose the mask colour with a regular expression over the model's free-text `note`, so rewording a note could flip a mask silently. The catalogue now says it as data: `inputs.mask.edit` is `white` when the painted area is white in the mask file and is what the model replaces, `black` when the model treats black as the edit area. `validate._inputs` refuses any other value, and the key on any input but `mask`, with a problem (the entry is skipped like any other problem), and records a note for a `mask` input that has no `edit`. `GET /api/models` already deep-copies `inputs` whole (`WINDOW_KEYS`), so the key reaches the window as `inputs.mask.edit` with no change in `catalogue/__init__.py`; the planner never reads it. The schema amendment is in the sidecar `CAT_00_SCHEMA.md`.
+
+Values come from each endpoint's own field text, fetched unauthenticated from `https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<endpoint>` on 2026-11-01 (they match the copies saved under `build/v020/raw/`), plus the llms.txt of the Ideogram 4.5 edit model:
+
+| Model | Endpoint and field | Provider text (short) | edit |
+| --- | --- | --- | --- |
+| gpt-image-2 | openai/gpt-image-2/edit, mask_url | white marks regions to edit, black marks regions to keep | white |
+| gpt-image-2-5-flare | openai/gpt-image-2.5/flare/edit, mask_url | same text | white |
+| gpt-image-2-5-sunburst | openai/gpt-image-2.5/sunburst/edit, mask_url | same text | white |
+| ideogram-4-5 | ideogram/v4.5/edit, mask_url | black edits, white preserves (llms.txt says the same) | black |
+| flux-pro-erase | fal-ai/flux-pro/v1/erase, mask_url | white (255) marks pixels to erase | white |
+| finegrain-eraser | fal-ai/finegrain-eraser/mask, mask_url | white (255) indicates areas to erase | white |
+| ideogram-object-removal | fal-ai/ideogram/object-removal, mask_url | white pixels are removed, black preserved | white |
+| gpt-image-1-5 | fal-ai/gpt-image-1.5/edit, mask_image_url | "indicates what part of the image to edit", no colour | not set |
+
+`gpt-image-1-5` is left without the key on purpose. Neither the OpenAPI text nor llms.txt says which colour marks the edit area (OpenAI's own API uses transparency, not black or white), and the catalogue rule is that a value that cannot be confirmed is left out. Its note used to say "The mask is white where the edit happens", which nothing in the provider material backs; that sentence is replaced by a statement that the page does not say. The loader records the missing key as a note (`report()['notes']`). Only the three utility models are offered on the `remove-region` page; the five image-page models take a mask only where the Create Image page offers one. Catalogue count after the change: 112 models, 0 rejected.
+
+### app/services/media.py, app/routers/media.py · hidden import
+- refers-to: app/services/media.py :: _place, ingest, import_path, import_upload, set_cover_upload; app/routers/media.py :: import_media, _import_paths, _import_uploads
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+D2-08: the mask for Remove a region was imported visibly and flagged hidden afterwards, so an open library grid could show it for a moment. `POST /api/media/import` now takes `hidden`: the query `?hidden=1` (any request type, used with multipart) or a JSON body field `hidden` (boolean next to `paths`; anything but a boolean is 400 `invalid_request`). The flag reaches `media.ingest`, `import_path`, `import_upload` and `_place` as the keyword `hidden` (default false, so the import job kind and project import are unchanged). A new item is inserted with `hidden = 1` in the same INSERT and no `library` event is sent for it, so no grid ever hears of it; the reply item says `hidden: true`. A soft-deleted item imported hidden is restored hidden, also without an event (a visible restore still sets `hidden = 0` and sends `added`, as before). An item that is already live is returned untouched whatever the flag says, so a hidden import never hides an item the person can see (checked for multipart and for paths: reply `hidden: false`, a later read `hidden: false`, no event). Hidden items are listed only by `GET /api/media?hidden=1`.
+
+`set_cover_upload` had the same flash (cover imported visibly, then flagged, with an extra `changed` event for the cover item); it now ingests with `hidden=True`, so a cover is born hidden and that event is gone. Behaviour for a cover whose bytes equal an item that is already live is unchanged (the existing item is used as is).
+
+Open: a visible import of a picture that already exists hidden returns the hidden item and leaves it hidden (the rule above, applied the other way). Saving a frame visibly after the same frame was imported hidden ("Turn into video") would therefore show nothing in the grid. Un-hiding on an explicit import would belong in `import_path` and `import_upload` only, because project import and generation also go through `ingest`; it was not asked for and is not changed here.
+
+### app/services/characters.py, app/services/media.py, app/routers/characters.py · the character's image survives its source (private copy)
+- refers-to: app/services/characters.py :: create, delete, image_id, full_image; app/services/media.py :: copy_hidden, discard; app/routers/characters.py :: read_image
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+D2-04: a character stored the picked picture's media id and nothing else, so deleting that picture (and, after 30 days, the purge) left a character whose full image could not load. Chosen: copy at creation, not a purge guard plus a route that serves soft-deleted files. Reason: every user of `Character.imageId` goes through live library rows. The planner reads a mention's reference with `media.get`, the upload step with `media.live_row`, and `/media/{id}/file`, `/thumb` and the lightbox do the same. A purge guard would have kept the full image viewable, but an `@name` mention would still have failed with "no longer in the library" once the source was deleted, and the planner is not this side. A private copy keeps all of those working with no window change and leaves delete, trash and purge rules for every other item alone.
+
+`characters.create` calls `media.copy_hidden(source, image_id(character_id))` before the job and the row. The copy is a new library row: id `sha256("character-image:" + character id)[:32]` (32 hex characters like every id, and recognisable as `image_id(character.id)`), the source's name, kind, mime, size, dimensions and extension, `source = 'import'`, no job, no prompt, `hidden = 1`, and no `library` event. The file is a hard link to the source's file where the file system allows it (library files are never rewritten in place, so a link is as good as a copy and costs nothing on the event loop, where the route runs on purpose, see the create entry above), else a chunked copy through a temporary file. `Character.imageId` is the copy's id; the avatar is cropped from the copy. Deleting the source (the soft delete, or the purge, which removes only the source's own name for the file) does not touch the copy. If the job or the insert fails after the copy, the copy is discarded.
+
+`characters.delete` calls `media.discard` (thumbnails, the file, then the row; a file that cannot be removed leaves a soft-deleted row for the purge) only when `image_media_id == image_id(character.id)`, so a character made by an earlier build that points at a shared library item never deletes that item. Two characters made from one picture get two copies.
+
+New route `GET /api/characters/{id}/image`: the full image, `Content-Type` from the row, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, immutable cache (the file never changes). 404 `character_not_found`, or 404 `file_missing` when the file is gone. It reads the media row without the `deleted_at` filter, so a character from an earlier build whose source is only soft-deleted still gets its image; once such a source is purged nothing is left to serve. There is no migration for those characters: v0.3.0 is unreleased and they keep the old behaviour.
+
+Effects to know: the copy shows in `GET /api/media?hidden=1` (no window view asks for hidden items); `imageId` is no longer the id of the picture the person picked, so a window check that compares a reference-deck image id with `imageId` (`ui/create/page.ts` characterPlan, `taken.has(c.imageId)`) no longer sees them as the same picture and the same picture can be sent twice, once from the deck and once from the mention. This supersedes the sentence in the create entry above that a rebuild of a missing avatar fails after the source is deleted, and the "survive deleting their source image" line in the characters todo: they now survive in full for characters made from this build on.
+
+### app/services/mediatypes.py · sog
+- refers-to: app/services/mediatypes.py :: MIMES, detect
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`.sog` (the bundled Spatially Ordered Gaussians archive: a ZIP holding `meta.json` and WebP images) is detected by the ZIP signature plus the extension, the same way `.usdz` and `.spz` are: kind `splat`, ext `sog`, MIME `application/octet-stream` (no registered type exists). A file named `.sog` that is not a ZIP stays `other`. The archive is not opened, so a ZIP that is not a SOG imports as a splat and fails later in the viewer. The unbundled form (a `meta.json` beside WebP files) is a folder, not one file, so it cannot be imported as media.
+
+### Checked here (container, Linux x86_64, Python 3.13, scratch engine on port 8552)
+- refers-to: the four entries above
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`--selfcheck`: catalogue 112 models, 0 rejected; `GET /api/models` showed `inputs.mask.edit` on seven models and none on gpt-image-1-5; the validator refused a grey value and the key on `sourceImage`, and noted the missing key. Hidden import: a multipart file with `?hidden=1` came back `hidden: true`, was absent from the default list, present in `?hidden=1`, and an event stream captured during the run carried no `added` event for it; a hidden import of a picture that was already visible (multipart and paths) left it visible with no event; a paths import with `hidden: "yes"` answered 400; a soft-deleted picture imported hidden came back hidden with no event. Character: created from a PNG, `ready` after the job, `imageId` differs from the source, `GET /characters/{id}/image` returned the source's bytes; the source was deleted, its `deleted_at` moved 40 days back in the scratch database and the engine restarted so the startup purge ran: the source row and file were gone, the copy row and file stayed, the full image, the avatar and `/media/{imageId}/file` still answered 200; deleting the character removed the copy. SOG: a ZIP named `.sog` imported as `splat` (stored as `.sog`), a text file with the same name as `other`. Not run: Windows and macOS (hard link fallback to a copy, `os.replace` over open handles), the window.

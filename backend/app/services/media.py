@@ -244,10 +244,7 @@ def set_cover_upload(media_id: str, stream: BinaryIO) -> dict:
             probe.verify()
     except Exception:
         raise ApiError(400, "invalid_cover", "That cover image could not be read.") from None
-    cover, created = ingest(io.BytesIO(data), f"{Path(owner['name']).stem} cover.{ext}")
-    if created:
-        db.run("UPDATE media SET hidden = 1 WHERE id = ?", (cover["id"],))
-        announce_changed([cover["id"]])
+    cover, _ = ingest(io.BytesIO(data), f"{Path(owner['name']).stem} cover.{ext}", hidden=True)
     return set_cover(media_id, cover["id"])
 
 
@@ -292,7 +289,7 @@ def backfill_probe(limit: int = 300) -> int:
     return changed
 
 
-def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: str | None, prompt: str | None) -> tuple[dict, bool]:
+def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: str | None, prompt: str | None, hidden: bool = False) -> tuple[dict, bool]:
     existing = db.one("SELECT * FROM media WHERE id = ?", (media_id,))
     if existing is not None:
         target = file_path(existing)
@@ -300,8 +297,9 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(tmp, target)
         if existing["deleted_at"]:
-            db.run("UPDATE media SET deleted_at = NULL, hidden = 0, favorite = 0, created_at = ? WHERE id = ?", (db.now_iso(), media_id))
-            events.publish("library", {"op": "added", "id": media_id})
+            db.run("UPDATE media SET deleted_at = NULL, hidden = ?, favorite = 0, created_at = ? WHERE id = ?", (int(hidden), db.now_iso(), media_id))
+            if not hidden:
+                events.publish("library", {"op": "added", "id": media_id})
             return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
         return item(existing), False
     with open(tmp, "rb") as f:
@@ -316,17 +314,18 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
         os.replace(tmp, target)
     try:
         db.run(
-            "INSERT INTO media (id, kind, name, mime, bytes, width, height, duration_sec, created_at, source, job_id, prompt, ext, rel_path) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (media_id, detected.kind, name, detected.mime, size, width, height, duration, db.now_iso(), source, job_id, prompt, detected.ext, rel),
+            "INSERT INTO media (id, kind, name, mime, bytes, width, height, duration_sec, created_at, source, job_id, prompt, ext, rel_path, hidden) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (media_id, detected.kind, name, detected.mime, size, width, height, duration, db.now_iso(), source, job_id, prompt, detected.ext, rel, int(hidden)),
         )
     except sqlite3.IntegrityError:
         return item(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), False
-    events.publish("library", {"op": "added", "id": media_id})
+    if not hidden:
+        events.publish("library", {"op": "added", "id": media_id})
     return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
 
 
-def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None, hidden: bool = False) -> tuple[dict, bool]:
     tmp = _tmp_path()
     digest = hashlib.sha256()
     size = 0
@@ -345,14 +344,14 @@ def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id
                 out.write(chunk)
         if size == 0:
             raise ApiError(400, "empty_file", "That file is empty.")
-        return _place(tmp, digest.hexdigest()[:32], clean_name(name), size, source, job_id, prompt)
+        return _place(tmp, digest.hexdigest()[:32], clean_name(name), size, source, job_id, prompt, hidden)
     except OSError as exc:
         raise ApiError(500, "storage_failed", f"Could not copy the file into the library: {exc.strerror or 'disk error'}.") from None
     finally:
         tmp.unlink(missing_ok=True)
 
 
-def import_path(path: str | Path, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+def import_path(path: str | Path, cancel: threading.Event | None = None, *, hidden: bool = False) -> tuple[dict, bool]:
     target = Path(path).expanduser()
     if not target.is_absolute():
         raise ApiError(400, "path_not_absolute", f"{clean_name(str(path))} needs a full path.")
@@ -369,11 +368,11 @@ def import_path(path: str | Path, cancel: threading.Event | None = None) -> tupl
     except OSError:
         raise ApiError(400, "file_unreadable", f"formcraft cannot read {target.name}.") from None
     with stream:
-        return ingest(stream, target.name, cancel=cancel)
+        return ingest(stream, target.name, cancel=cancel, hidden=hidden)
 
 
-def import_upload(stream: BinaryIO, filename: str | None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
-    return ingest(stream, filename, cancel=cancel)
+def import_upload(stream: BinaryIO, filename: str | None, cancel: threading.Event | None = None, *, hidden: bool = False) -> tuple[dict, bool]:
+    return ingest(stream, filename, cancel=cancel, hidden=hidden)
 
 
 def add_generated(source: bytes | Path, name: str, *, job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
@@ -417,6 +416,47 @@ def detach(media_id: str) -> None:
         events.collection("folder", "changed", folder_id)
     for name in tags:
         events.collection("tag", "changed", name)
+
+
+def copy_hidden(row, media_id: str) -> dict:
+    source = file_path(row)
+    if not source.is_file():
+        raise ApiError(404, "file_missing", "The file for this item is missing from the library.")
+    rel = f"{media_id[:2]}/{media_id}.{row['ext']}"
+    target = library_dir() / rel
+    partial = _tmp_path()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(source, target)
+        except FileExistsError:
+            pass
+        except OSError:
+            _copy_to(source, partial, None)
+            os.replace(partial, target)
+        db.run(
+            "INSERT INTO media (id, kind, name, mime, bytes, width, height, duration_sec, created_at, source, job_id, prompt, ext, rel_path, hidden) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'import', NULL, NULL, ?, ?, 1)",
+            (media_id, row["kind"], row["name"], row["mime"], row["bytes"], row["width"], row["height"], row["duration_sec"], db.now_iso(), row["ext"], rel),
+        )
+    except OSError as exc:
+        raise ApiError(500, "storage_failed", f"Could not copy the file in the library: {exc.strerror or 'disk error'}.") from None
+    finally:
+        partial.unlink(missing_ok=True)
+    return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,)))
+
+
+def discard(media_id: str) -> None:
+    row = db.one("SELECT rel_path FROM media WHERE id = ?", (media_id,))
+    if row is None:
+        return
+    drop_thumbs(media_id)
+    try:
+        (library_dir() / row["rel_path"]).unlink(missing_ok=True)
+    except OSError:
+        db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", (db.now_iso(), media_id))
+        return
+    db.run("DELETE FROM media WHERE id = ?", (media_id,))
 
 
 def purge_trash() -> int:

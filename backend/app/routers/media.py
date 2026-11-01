@@ -66,12 +66,12 @@ def _import_all(entries: list[tuple[str, Callable[[], tuple[dict, bool]]]]) -> l
     return items
 
 
-def _import_paths(paths: list[str]) -> list[dict]:
-    return _import_all([(path, lambda path=path: media.import_path(path)) for path in paths])
+def _import_paths(paths: list[str], hidden: bool = False) -> list[dict]:
+    return _import_all([(path, lambda path=path: media.import_path(path, hidden=hidden)) for path in paths])
 
 
-def _import_uploads(files) -> list[dict]:
-    return _import_all([(upload.filename or "upload", lambda upload=upload: media.import_upload(upload.file, upload.filename)) for upload in files])
+def _import_uploads(files, hidden: bool = False) -> list[dict]:
+    return _import_all([(upload.filename or "upload", lambda upload=upload: media.import_upload(upload.file, upload.filename, hidden=hidden)) for upload in files])
 
 
 @router.get("/media")
@@ -110,7 +110,7 @@ def list_media(
 
 
 @router.post("/media/import")
-async def import_media(request: Request):
+async def import_media(request: Request, hidden: bool = False):
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("application/json"):
         try:
@@ -120,14 +120,17 @@ async def import_media(request: Request):
         paths = body.get("paths") if isinstance(body, dict) else None
         if not isinstance(paths, list) or not 0 < len(paths) <= MAX_PATHS or not all(isinstance(p, str) and p.strip() for p in paths):
             raise ApiError(400, "invalid_request", f"paths must be a list of 1 to {MAX_PATHS} file paths.")
-        return {"items": await run_in_threadpool(_import_paths, paths)}
+        flag = body.get("hidden", False)
+        if not isinstance(flag, bool):
+            raise ApiError(400, "invalid_request", "hidden must be true or false.")
+        return {"items": await run_in_threadpool(_import_paths, paths, hidden or flag)}
     if content_type.startswith("multipart/form-data"):
         form = await request.form()
         try:
             files = [part for part in form.getlist("file") if hasattr(part, "file") and hasattr(part, "filename")]
             if not files:
                 raise ApiError(400, "no_files", "Send at least one file in the file field.")
-            return {"items": await run_in_threadpool(_import_uploads, files)}
+            return {"items": await run_in_threadpool(_import_uploads, files, hidden)}
         finally:
             await form.close()
     raise ApiError(415, "unsupported_media_type", "Send multipart form data with a file field, or JSON with a paths list.")

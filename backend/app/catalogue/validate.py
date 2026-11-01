@@ -180,6 +180,10 @@ def _inputs(inputs, f: Findings) -> dict:
             f.bad(where + ".types", "must be a list of MIME types")
         if "requiredWithout" in spec and spec["requiredWithout"] not in inputs and spec["requiredWithout"] != "prompt":
             f.bad(where + ".requiredWithout", f"names {spec['requiredWithout']!r}, which the model does not accept")
+        if "edit" in spec and not (name == "mask" and spec["edit"] in vocab.MASK_EDITS):
+            f.bad(where + ".edit", f"belongs on the mask input only and must be {' or '.join(vocab.MASK_EDITS)}")
+        elif name == "mask" and "edit" not in spec:
+            f.note(where + ".edit", "is missing, so the colour that marks the edit area is not stated")
     return clean
 
 

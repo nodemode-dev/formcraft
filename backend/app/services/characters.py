@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import logging
 import os
@@ -30,6 +31,10 @@ def avatars_dir() -> Path:
 
 def avatar_path(character_id: str) -> Path:
     return avatars_dir() / f"{character_id}.webp"
+
+
+def image_id(character_id: str) -> str:
+    return hashlib.sha256(f"character-image:{character_id}".encode()).hexdigest()[:32]
 
 
 def character_row(character_id: str):
@@ -94,14 +99,19 @@ def create(name: str, description: str | None, media_id: str) -> dict:
     if source["kind"] != "image":
         raise ApiError(400, "media_not_image", "A character needs an image.")
     character_id, now = "chr_" + uuid.uuid4().hex[:16], db.now_iso()
-    job = jobs.create(
-        kind="character", title=f"Prepare character {clean}", provider=None, model=None, subscriber_id=None,
-        payload={"characterId": character_id}, timeout_sec=JOB_TIMEOUT_SEC,
-    )
-    db.run(
-        "INSERT INTO characters (id, name, description, image_media_id, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'processing', ?, ?, ?)",
-        (character_id, clean, text, media_id, job["id"], now, now),
-    )
+    held = media.copy_hidden(source, image_id(character_id))
+    try:
+        job = jobs.create(
+            kind="character", title=f"Prepare character {clean}", provider=None, model=None, subscriber_id=None,
+            payload={"characterId": character_id}, timeout_sec=JOB_TIMEOUT_SEC,
+        )
+        db.run(
+            "INSERT INTO characters (id, name, description, image_media_id, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'processing', ?, ?, ?)",
+            (character_id, clean, text, held["id"], job["id"], now, now),
+        )
+    except Exception:
+        media.discard(held["id"])
+        raise
     events.collection("character", "added", character_id)
     return to_character(character_row(character_id))
 
@@ -122,10 +132,21 @@ def update(character_id: str, fields: dict) -> dict:
 
 
 def delete(character_id: str) -> None:
-    character_row(character_id)
+    row = character_row(character_id)
     db.run("DELETE FROM characters WHERE id = ?", (character_id,))
     avatar_path(character_id).unlink(missing_ok=True)
+    if row["image_media_id"] == image_id(character_id):
+        media.discard(row["image_media_id"])
     events.collection("character", "removed", character_id)
+
+
+def full_image(character_id: str) -> tuple[Path, str]:
+    row = character_row(character_id)
+    found = db.one("SELECT * FROM media WHERE id = ?", (row["image_media_id"],))
+    path = media.file_path(found) if found is not None else None
+    if found is None or path is None or not path.is_file():
+        raise ApiError(404, "file_missing", "The image for this character is no longer in the library.")
+    return path, found["mime"]
 
 
 def _flat(image: Image.Image) -> Image.Image:

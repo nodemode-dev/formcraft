@@ -177,7 +177,7 @@
       "released": "2026-09",
       "docs": "https://fal.ai/models/openai/gpt-image-2.5/flare/text-to-image",
       "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
-      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1, "edit": "white" } },
       "routes": [
         { "endpoint": "openai/gpt-image-2.5/flare/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
         { "endpoint": "openai/gpt-image-2.5/flare/text-to-image", "when": {}, "media": {} }
@@ -233,7 +233,7 @@
       "released": "2026-09",
       "docs": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/text-to-image",
       "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
-      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1, "edit": "white" } },
       "routes": [
         { "endpoint": "openai/gpt-image-2.5/sunburst/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
         { "endpoint": "openai/gpt-image-2.5/sunburst/text-to-image", "when": {}, "media": {} }
@@ -289,7 +289,7 @@
       "released": "2026-04",
       "docs": "https://fal.ai/models/openai/gpt-image-2",
       "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
-      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1, "edit": "white" } },
       "routes": [
         { "endpoint": "openai/gpt-image-2/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
         { "endpoint": "openai/gpt-image-2", "when": {}, "media": {} }
@@ -375,7 +375,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 30,
-      "note": "No aspect default: the text endpoint defaults to 1024x1024 and the edit endpoint to auto (match the input). Auto is only valid on the edit endpoint, so it is not offered. No reference limit is published. The mask is white where the edit happens."
+      "note": "No aspect default: the text endpoint defaults to 1024x1024 and the edit endpoint to auto (match the input). Auto is only valid on the edit endpoint, so it is not offered. No reference limit is published. The provider page only says the mask marks the part to edit, not which colour does, so the mask input carries no edit colour."
     },
     {
       "id": "seedream-5-pro",
@@ -1034,7 +1034,7 @@
       "released": "2026-09",
       "docs": "https://fal.ai/models/ideogram/v4.5",
       "prompt": { "field": "prompt", "required": true, "maxChars": 10000 },
-      "inputs": { "referenceImages": { "min": 0, "max": 1 }, "mask": { "min": 0, "max": 1 } },
+      "inputs": { "referenceImages": { "min": 0, "max": 1 }, "mask": { "min": 0, "max": 1, "edit": "black" } },
       "routes": [
         { "endpoint": "ideogram/v4.5/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } },
         { "endpoint": "ideogram/v4.5", "when": {}, "media": {} }
