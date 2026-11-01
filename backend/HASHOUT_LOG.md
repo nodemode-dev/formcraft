@@ -114,6 +114,7 @@ backend/
 - [app/services/ffmpeg_record.py, ffmpeg_fetch.py, ffmpeg_run.py](#app-services-ffmpeg)
 - [app/services/naming.py](#app-services-naming)
 - [app/services/costs.py](#app-services-costs)
+- [v0.2.0 verification fixes](#v020-fixes)
 
 ---
 
@@ -1220,3 +1221,28 @@ The contract only: `{"usd": null, "exact": false, "basis": "no price table yet"}
 - logged: v0.2.0 · 2026-11-01
 
 The v0.1.0 request shape is unchanged and still works; `media` (input name to file count) and `promptChars` are optional additions so the estimate can pick the same route and the same price rule the plan will. The estimate never errors: an unknown model, a missing price or an unset factor comes back as `usd: null` with the reason in `basis`. It resolves options with the lenient setting only (`upgrade` unless a caller passes `downgrade`), because a price shown while typing should follow what would be sent. The price tables are the `price` blocks of the catalogue entries and the arithmetic is in planner/pricing.py.
+
+---
+
+## v0.2.0 verification fixes {#v020-fixes}
+
+### app/services/generation.py · Pass.submit, Pass.send
+- refers-to: app/services/generation.py :: Pass.submit, Pass.send (stage "sending", sendAttempt, sendAttempts)
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The end-to-end verifier scripted four 500 answers at submit and saw "Waiting in queue" for twelve seconds, which claimed fal had accepted the request. The job now says stage `sending` with `sendAttempt` 1 before the first POST and the next attempt number before each retry (`sendAttempts` is SUBMIT_TRIES), and only switches to `queued` (clearing both counters) once the provider returns handles. The window reads them to say "Sending to fal, attempt 2 of 4".
+
+### app/services/generation.py · Pass.fetch duplicate notice
+- refers-to: app/services/generation.py :: Pass.fetch (media.add_generated created flag)
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The library stores content once (media ids are content hashes), so a provider result byte-identical to an earlier file resolves to the earlier item and keeps its first job. The job still succeeds with that id, but no new card appears in the feed. The engine now raises a warning event saying the file is already in the library and is shown under the earlier run. A second reference per job (so the run can show its own card) is a library change for Phase 7.
+
+### app/services/generation.py · Pass.collect outputs.pick
+- refers-to: app/services/generation.py :: Pass.collect (outputs.get("pick") == "first"); catalogue data mesh.json hunyuan-3d-3-1-rapid
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Some providers name one result under several fields (Hunyuan 3D 3.1 Rapid: `model_urls.glb`, `model_glb`, `model_obj`), so extracting every path could save a GLB and an OBJ for one mesh. A model's `outputs.pick: "first"` keeps only the first file found in path order. The same catalogue fix marked nine image-to-3D routes `prompt: false` because their schemas have no prompt field.
