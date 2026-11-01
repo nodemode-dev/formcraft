@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.2.0 · 2026-11-01
+Version v0.3.0 · 2026-11-01
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -22,7 +22,7 @@ How to read the tables: the columns are item, version, licence, where it ships a
 10. [Not third-party material](#not-third-party)
 11. [Where the records disagree or leave a gap](#gaps)
 12. [Licence text: SIL Open Font License 1.1](#ofl)
-13. [Licence text: MIT (Vite preload helper)](#mit)
+13. [Licence text: MIT (Vite preload helper, three, Spark, fflate, Meshopt decoder)](#mit)
 14. [Model catalogue data](#catalogue)
 15. [Licence text: BSD 3-Clause (httpx and httpcore)](#bsd)
 
@@ -109,7 +109,7 @@ httpx and httpcore (added in v0.2.0) bring no other package: anyio, idna, certif
 
 ## 3. Window (TypeScript, `frontend`) {#window}
 
-Licences were read from each package's installed `package.json` and licence files on 2026-11-01. The production dependency tree (`npm ls --omit=dev --all`) is three packages with no transitive dependencies. The whole installed tree is 20 packages: no GPL, AGPL, LGPL, CC NC or unknown licence.
+Licences were read from each package's installed `package.json` and licence files on 2026-11-01. The production dependency tree (`npm ls --omit=dev --all`) is six packages: the two font packages, `@tauri-apps/api`, `three` and `@sparkjsdev/spark` (the last two added in v0.3.0), and `fflate`, which comes in through Spark (`three` is also Spark's peer and is installed once). The whole installed tree is 34 packages (`npm ls --all --parseable` on 2026-11-01, not counting the project itself; the count varies with the optional platform binaries npm installs): no GPL, AGPL, LGPL, CC NC or unknown licence.
 
 | Item | Version | Licence | Where it ships | Obligation |
 | --- | --- | --- | --- | --- |
@@ -117,6 +117,10 @@ Licences were read from each package's installed `package.json` and licence file
 | @fontsource/jetbrains-mono (JetBrains Mono font files, Copyright 2020 The JetBrains Mono Project Authors, https://github.com/JetBrains/JetBrainsMono) | 5.3.0 | SIL OFL-1.1 | App bundle, `frontend/dist/assets` (woff2 and woff; weights 400 and 700; subsets latin, latin-ext, cyrillic, greek, vietnamese; a few small woff2 files are inlined into the stylesheet as data URIs) | Same as Inter |
 | @tauri-apps/api (Copyright (c) 2017 - Present Tauri Apps Contributors in its MIT file) | 2.12.4 | Apache-2.0 OR MIT (dual; Apache-2.0 chosen, both licence files ship in the package) | App bundle: lazy chunks loaded only inside the desktop shell (`core`, `window`, `menu`, `event`) | Keep the notice and the Apache-2.0 text (`LICENSE`); the package has no NOTICE file |
 | Vite preload helper (a small helper inlined into the entry chunk by the build; Copyright (c) 2019-present, VoidZero Inc. and Vite contributors) | 8.3.5 | MIT | App bundle, `frontend/dist/assets/index-*.js` | Keep the MIT notice (section 13) alongside the build-tool rows |
+| three (3D library; Copyright © 2010-2026 three.js authors) | 0.186.1 | MIT | App bundle, lazy chunks `stage` and `model-core`, loaded by dynamic import only; the add-ons used are `OrbitControls`, `RoomEnvironment`, `GLTFLoader` and `meshopt_decoder.module.js` | Carry the copyright line and the MIT text (section 13 and `NOTICE`) |
+| @sparkjsdev/spark (Gaussian splat renderer; Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.) | 2.3.1 | MIT | App bundle, lazy chunk `splat-core`, including the WebAssembly module and the worker source that its dist inlines | Same as three. The licences of the Rust crates behind the WebAssembly module were not audited (open item, section 11) |
+| fflate (Copyright (c) 2026 Arjun Barrett) | 0.8.3 | MIT | App bundle, lazy chunk `splat-core`; a dependency of Spark and the only transitive package in the production tree | Same as three |
+| Meshopt decoder inside three (`examples/jsm/libs/meshopt_decoder.module.js`, a WebAssembly build of meshoptimizer 1.1; its header reads "Copyright (C) 2016-2026, by Arseny Kapoulkine") | Part of three 0.186.1 | MIT | App bundle, lazy chunk `model-core`; reads Meshopt-compressed GLB files | Carry the copyright line and the MIT text (section 13 and `NOTICE`) |
 
 The window's family code, icons and sounds are in sections 8 and 9.
 
@@ -155,6 +159,14 @@ None of these is shipped, with one exception: PyInstaller's bootloader is part o
 | @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | Build machine only (type check) | None for the distribution |
 | rsvg-convert (librsvg) | not recorded | LGPL-2.1 | Icon render tool, not shipped | None |
 | Pillow (as an icon render tool) | not recorded | MIT-CMU | Icon render tool, not shipped | None |
+| @types/three (TypeScript declarations for three; Copyright (c) Microsoft Corporation) | 0.186.0 | MIT | Dev and build time only (a devDependency in `frontend/package.json`), never in `frontend/dist` | None for the distribution |
+| @dimforge/rapier3d-compat | 0.12.0 (installed) | Apache-2.0 | Dev and build time only: a dependency of `@types/three`, declarations only, never bundled and not in `frontend/dist`. Nothing from it is distributed | None: no notice is owed because nothing from it is distributed. Apache-2.0 is allowed by the house rules |
+| @tweenjs/tween.js | 23.1.3 (installed) | MIT | Dev and build time only: a dependency of `@types/three` | None for the distribution |
+| @types/stats.js | 0.17.4 (installed) | MIT | Dev and build time only: a dependency of `@types/three` | None for the distribution |
+| @types/webxr | 0.5.24 (installed) | MIT | Dev and build time only: a dependency of `@types/three` | None for the distribution |
+| meshoptimizer (Copyright (c) 2016-2026 Arseny Kapoulkine) | 1.1.1 (installed) | MIT | Dev and build time only: a dependency of `@types/three`, used here only to make a Meshopt test file in a scratch folder | None for the distribution |
+
+The six rows from `@types/three` to `meshoptimizer` (added in v0.3.0) are the type package and the packages it brings. `package-lock.json` marks all six as `dev`, and none of them is in `frontend/dist`. One of them, `@dimforge/rapier3d-compat`, is Apache-2.0; it never ships, so nothing is owed for it. It is listed so the record is complete.
 
 Tools used only to drive and watch the app under a virtual display during verification are not part of the build and are not shipped, linked or kept in the repository: xdotool 3.20160805 (BSD-3-Clause), x11-utils 7.7 with xwininfo and xprop (MIT/X11), openbox 3.6.1 (GPL-2.0-or-later), Xvfb and dbus-run-session, all installed from the Ubuntu archive. They are named here so nobody has to ask.
 
@@ -247,6 +259,10 @@ Listed so that nobody has to ask. None is a dependency and none ships a file.
 - No record covers the system web views on macOS (WKWebView) or Windows (WebView2); only WebKitGTK on Linux is listed. One record mentions that the Linux binary loads libdbus-1 through GTK and WebKitGTK, and no record gives its licence. No rows were added for either.
 - Versions that no record gives: the five MPL-2.0 crates (read from `Cargo.lock`), the Vite build tree other than rolldown, postcss, lightningcss and typescript (read from the installed packages), winpthreads, rsvg-convert and the icon-render Pillow (left as "not recorded").
 - httpx and httpcore: the licence files were read from the installed packages in the Python 3.13 environment. The Python 3.11 and 3.12 environments were not rebuilt for v0.2.0, so their copies were not read; the pins are the same in both requirements files.
+- OPEN, not audited (v0.3.0): the WebAssembly module inside `@sparkjsdev/spark` 2.3.1 is built from Spark's Rust sources, and the npm package does not list the Rust crates behind it. The package states MIT and ships one `LICENSE`; the crate tree was not checked, so the licences of those crates are unknown to this record. The module ships in the `splat-core` chunk on the strength of the package's own MIT statement only. A full audit needs Spark's upstream `Cargo.lock`, which the owner would have to supply or approve fetching before release.
+- Development-only packages (v0.3.0): `@types/three` brings five packages that are present only at build time, one of them (`@dimforge/rapier3d-compat` 0.12.0) Apache-2.0. None is in `frontend/dist`, so no Apache-2.0 notice travels with the app for it; section 4 lists all six.
+- The MIT text of the Meshopt decoder embedded in `three` is taken from the `LICENSE.md` of the `meshoptimizer` package (1.1.1, a separate copy that is installed for development only), because the decoder file itself carries only a two-line header naming the MIT licence and the copyright line. Same author, same licence and same year range; section 13.
+- Installed npm tree, recounted for v0.3.0: 34 packages by `npm ls --all --parseable`. The earlier record said 20; nine of the 14 extra packages are the ones v0.3.0 added (three, Spark, fflate and the six development-only packages), and the other five were not traced. The musl variants of the rolldown binding, lightningcss and the Tauri CLI that npm installed on this machine carry the same licences as their gnu siblings in section 4 and have no row of their own.
 
 ---
 
@@ -353,14 +369,118 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ---
 
-## 13. Licence text: MIT (Vite preload helper) {#mit}
+## 13. Licence text: MIT (Vite preload helper, three, Spark, fflate, Meshopt decoder) {#mit}
 
-Applies to the small preload helper that the build inlines into the entry chunk (section 3). The text is the one shipped in the installed `vite` package.
+Applies to the small preload helper that the build inlines into the entry chunk (section 3). The text is the one shipped in the installed `vite` package. The MIT texts of three, `@sparkjsdev/spark`, fflate and the Meshopt decoder follow it, each under its own label; they are the texts shipped in the installed packages.
 
 ```
 MIT License
 
 Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+three 0.186.1 (the `LICENSE` file of the installed package):
+
+```
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+@sparkjsdev/spark 2.3.1 (the `LICENSE` file of the installed package):
+
+```
+The MIT License
+
+Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+fflate 0.8.3 (the `LICENSE` file of the installed package):
+
+```
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Meshopt decoder inside three (header of `examples/jsm/libs/meshopt_decoder.module.js`: "This file is part of meshoptimizer library and is distributed under the terms of MIT License. Copyright (C) 2016-2026, by Arseny Kapoulkine"); the text is the `LICENSE.md` of the meshoptimizer package, 1.1.1 (see section 11):
+
+```
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

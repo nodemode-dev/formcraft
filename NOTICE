@@ -58,6 +58,42 @@ https://github.com/JetBrains/JetBrainsMono) ship unmodified in the app under the
 License 1.1. The copyright lines and the licence text (LICENSES.md) travel with the app, and
 the fonts are never sold on their own.
 
+three, Spark, fflate and the Meshopt decoder. The window's lazily loaded viewer chunks (stage,
+model-core and splat-core, fetched only when a 3D model, a scene or a Gaussian splat is opened)
+contain three 0.186.1, @sparkjsdev/spark 2.3.1 and fflate 0.8.3, and three's add-ons include
+the Meshopt decoder (a WebAssembly build of meshoptimizer 1.1). All four are licensed under the
+MIT licence. They are installed from npm as published and bundled by the build. Their copyright
+lines follow, and the permission notice below applies to each of them; the full licence text
+of each is repeated per package in LICENSES.md (section 13).
+
+  three: Copyright © 2010-2026 three.js authors
+  @sparkjsdev/spark: Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+  fflate: Copyright (c) 2026 Arjun Barrett
+  Meshopt decoder (inside three): Copyright (C) 2016-2026, by Arseny Kapoulkine
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+  and associated documentation files (the "Software"), to deal in the Software without
+  restriction, including without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+  BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Open item, not yet audited: the WebAssembly module inside Spark is built from Rust sources, and
+the npm package does not list the Rust crates behind it. The package states the MIT licence, but
+the licences of those crates have not been checked (LICENSES.md, section 11).
+
+Build time only, not part of the app: @types/three and the five packages it brings in (one of
+them, @dimforge/rapier3d-compat, is Apache-2.0). None of them is in the window bundle, so no
+notice for them travels with the app; LICENSES.md, section 4, lists them.
+
 Linux system libraries. On Linux, WebKitGTK and GTK (with libsoup) are LGPL-2.1-or-later
 shared libraries. The deb and rpm packages load them from the system and the AppImage carries
 them as separate libraries; they are neither statically linked nor modified, and they can be

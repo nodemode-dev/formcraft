@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.2.0
-Last updated: 2026-11-01 · v0.2.0 generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Current build version: v0.3.0
+Last updated: 2026-11-01 · v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -12,26 +12,26 @@ Last updated: 2026-11-01 · v0.2.0 generation: provider clients for fal and Worl
 ```
 backend/
 ├── HASHOUT_LOG.md                 this file
-├── formcraft_engine.py            entry: --selfcheck (probes httpx, reports the catalogue), binds 127.0.0.1, prints the uvicorn line the shell parses
+├── formcraft_engine.py            entry: --selfcheck (probes httpx, registers the runners including the character runner, reports the catalogue), binds 127.0.0.1, prints the uvicorn line the shell parses
 ├── requirements.txt               exact pins, Linux and Windows markers; httpx and httpcore added in 0.2.0
 ├── requirements_macos.txt         exact pins without the Linux and Windows lines
 ├── requirements_desktop.txt       PyInstaller pin (written by the scripts agent, not this side)
 └── app/
     ├── __init__.py                Linux ctypes find_library guard
-    ├── main.py                    FastAPI app, lifespan (registers the gen.* runners, loads the catalogue, closes the provider clients), routers, guard, dev CORS, static window
+    ├── main.py                    FastAPI app, lifespan (registers the gen.* runners and the character runner, loads the catalogue, closes the provider clients), routers (folders, tags, characters, prompts and projects added in 0.3.0), guard, dev CORS, static window
     ├── catalogue/
     │   ├── __init__.py            load and validate the data files, lookups, defaults, window_models (body of GET /api/models)
-    │   ├── vocab.py               schema constants: groups, kinds, providers, pages, input names, generic option keys
+    │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0), input names, generic option keys
     │   ├── validate.py            structural checks of a data file and of each entry; problems reject, notes only inform
-    │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side
+    │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side; in 0.3.0 mesh.json puts its four mesh-input models on the page mesh-tools
     ├── core/
     │   ├── config.py              VERSION, data folder, subfolders, ports, origins
-    │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index), backups
+    │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index; 3: folders, media_folders, tags, media_tags, characters and projects tables, media favorite, hidden and cover_media_id columns), backups
     │   ├── durable.py             atomic JSON with .bak and set-aside of damaged files
     │   ├── errors.py              ApiError and the {"error": {code, message}} handlers
     │   ├── local_guard.py         loopback client, Host and Origin guard
     │   ├── runtime.py             switches, rotating log, one engine per data folder
-    │   └── window.py              WindowFiles: static window with a per-page Content-Security-Policy (inline hashes)
+    │   └── window.py              WindowFiles: static window with a per-page Content-Security-Policy (inline hashes; 0.3.0: script-src gains 'wasm-unsafe-eval', connect-src gains blob: and data:)
     ├── planner/
     │   ├── __init__.py            plan() and estimate(): the whole request-to-ProviderCall pipeline
     │   ├── ctx.py                 strategy plus the warnings and errors collected on the way
@@ -54,25 +54,33 @@ backend/
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
     │   ├── events.py              /api/events (SSE)
-    │   ├── media.py               /api/media (source and jobId filters)
+    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
     │   ├── models.py              GET /api/models
     │   ├── plan.py                POST /api/plan
-    │   └── generate.py            /api/generate: plan, idempotent replay, 400 plan_invalid, 409 provider_not_configured, job creation
+    │   ├── generate.py            /api/generate: plan, idempotent replay, 400 plan_invalid, 409 provider_not_configured, job creation
+    │   ├── folders.py             /api/folders: list, create, read, patch, delete, items (add, remove, moveFrom)
+    │   ├── tags.py                /api/tags: list, apply to many items, rename or merge, delete
+    │   ├── characters.py          /api/characters: list, create (starts the character job), read, patch, delete, avatar
+    │   ├── prompts.py             /api/prompts: distinct prompt history read from the gen.* jobs
+    │   └── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file)
     └── services/
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
-        ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat
+        ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
         ├── jobs.py                SQLite job store, states, runner registry, finalizers, dispatcher with local and remote lanes
         ├── builtin_runners.py     the import, wait and download kinds, and the auto-download finalizer
         ├── generation.py          gen.image, gen.video, gen.audio, gen.mesh, gen.splat runners: upload cache, submit, poll, download, resume, cancel
-        ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill, source and job_id list filters
+        ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill, source and job_id list filters; 0.3.0: folder, tag, favourite, hidden and sort filters, decorate with folders and tags, update, covers, detach on delete, thumbnail cache policy
         ├── mediatypes.py          kind detection by content, MIME table, durations
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
         ├── ffmpeg_record.py       release and per-file SHA-256 pins for the ffmpeg download (the family record, copied)
         ├── ffmpeg_fetch.py        find ffmpeg (shared folder, PATH, sibling apps), first-run download, capabilities status
         ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited
         ├── naming.py              download naming scheme: validate and render
+        ├── library.py             folders (tree guard, memberships, counts), tags (spelling, merge, prune), prompt history query
+        ├── characters.py          character rows, the avatar crop with Pillow, the local `character` job runner
+        ├── projects.py            project store on the projects table, the .fcrft zip writer and the hardened reader
         └── costs.py               estimate: delegates to the planner (usd null with a plain basis when no price is known)
 ```
 
@@ -102,6 +110,8 @@ backend/
 - [app/routers/keys.py](#app-routers-keys)
 - [app/routers/models.py, plan.py](#app-routers-models-plan)
 - [app/routers/generate.py](#app-routers-generate)
+- [app/routers/folders.py, tags.py, characters.py, prompts.py](#app-routers-library)
+- [app/routers/projects.py](#app-routers-projects)
 - [app/services/secrets.py](#app-services-secrets)
 - [app/services/settings.py](#app-services-settings)
 - [app/services/events.py](#app-services-events)
@@ -114,6 +124,9 @@ backend/
 - [app/services/ffmpeg_record.py, ffmpeg_fetch.py, ffmpeg_run.py](#app-services-ffmpeg)
 - [app/services/naming.py](#app-services-naming)
 - [app/services/costs.py](#app-services-costs)
+- [app/services/library.py](#app-services-library)
+- [app/services/characters.py](#app-services-characters)
+- [app/services/projects.py](#app-services-projects)
 - [v0.2.0 verification fixes](#v020-fixes)
 
 ---
@@ -151,6 +164,13 @@ Wave 2 (C6) adds `certifi` to the probed modules and two fields: `tls_bundle` (c
 - logged: v0.2.0 · 2026-11-01
 
 `httpx` joins the probed modules: the provider clients import it, and a frozen build that left it out would fail on the first generation instead of here. After the built-in runners the check registers the generation runners (so `runners` now lists the five `gen.*` kinds too) and loads the catalogue, then reports `catalogue: {"models": n, "rejected": n}`, the number of models that loaded and the number of rejected files and entries. The exit rule is unchanged (WebP, a registered runner, the TLS bundle). A catalogue that loads nothing does not fail the check, because the engine starts without catalogue data on purpose (see the catalogue section), but `models: 0` on a frozen build means the data files are not in the bundle.
+
+### formcraft_engine.py · selfcheck, character runner
+- refers-to: formcraft_engine.py :: selfcheck (characters.register_all)
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+The check now also calls `characters.register_all()` after `generation.register_all()`, so `runners` lists the `character` kind beside the built-in kinds and the five `gen.*` kinds, the same set the lifespan registers. The exit rule is unchanged. The avatar crop writes WebP, which the check already probes.
 
 ### formcraft_engine.py · stdout and stderr guard
 - refers-to: formcraft_engine.py :: main (the two `devnull` assignments)
@@ -226,6 +246,13 @@ Python's `mimetypes` takes types from the Windows registry over its own table, a
 
 The router loop adds `models_router`, `plan` and `generate` after `costs`, all under `/api` and before the static window mount, so every `/api` route still wins over the window. In the lifespan, `generation.register_all()` follows `builtin_runners.register_all()` (the five kinds `gen.image`, `gen.video`, `gen.audio`, `gen.mesh`, `gen.splat`, so `POST /api/jobs` and the recovery pass know them before the job manager starts). `catalogue.load` runs in the executor just before `jobs.manager.start()`; it is also lazy, so the explicit call only moves the file reading off the first request, and a broken catalogue file never stops the engine (it is skipped and logged, see the catalogue section). On shutdown `providers.close()` is awaited after `jobs.manager.stop()` and before the database closes, so no running job still holds a request when the shared httpx client goes away. Everything else in the startup and shutdown order is unchanged.
 
+### app/main.py · folders, tags, characters, prompts and projects
+- refers-to: app/main.py :: imports, lifespan, the router tuple
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The routers import line gains `folders`, `tags`, `characters as characters_router` (the alias keeps the name free for the service module of the same name), `prompts` and `projects`, and the router tuple gains `folders.router`, `tags.router`, `characters_router.router`, `prompts.router` and `projects.router` after `generate.router`. All are mounted under `/api` and before the static window mount, so every `/api` route still wins over the window. In the lifespan, `characters.register_all()` follows `generation.register_all()` and runs before `jobs.manager.start()`, so `POST /api/jobs` and the recovery pass know the `character` kind: its runner is `resumable`, and a restart in the middle of an avatar crop re-queues it. The library, characters and projects windows were verified against scratch launchers that included these routers before this wiring existed (a scratch launcher outside the repository); `--selfcheck` lists the `character` kind (see its entry).
+
 ---
 
 ## app/catalogue/* {#app-catalogue}
@@ -257,6 +284,13 @@ Checks follow `_CATALOGUE_SCHEMA.md` with its amendments. A problem rejects the 
 - logged: v0.2.0 · 2026-11-01
 
 One JSON file per group: `image`, `video`, `audio`, `mesh`, `world`, `utility`. They are written and maintained by the research agents from the providers' public API documentation (endpoint names, field names, prices); this side only reads and validates them. Two corrections the planner work asked for are applied in the data: `minimax-music-3` carries `"required": true` on its lyrics option, and the `tripo-h3-1` multiview route has `when` `{"sourceImage": true, "views": {"min": 1}}`. The catalogue's FBX MIME type `application/vnd.autodesk.fbx` needs no change because the planner judges model files by extension (see planner/inputs.py).
+
+### app/catalogue/vocab.py · PAGES, mesh-tools
+- refers-to: app/catalogue/vocab.py :: PAGES; app/catalogue/data/mesh.json :: hunyuan-3d-3-1-part, hunyuan-3d-3-1-smart-topology, tripo-segment, tripo-remesh
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`PAGES` gains `mesh-tools`, and `mesh.json` puts the four models that take an existing mesh as input (`hunyuan-3d-3-1-part`, `hunyuan-3d-3-1-smart-topology`, `tripo-segment`, `tripo-remesh`) on that page instead of `object`. They cannot run from the 3D objects page (it has no mesh to give them), so `GET /api/models?page=object` no longer lists them and `?page=mesh-tools` does; they stay on that page until the mesh tools arrive. The window's `ui/create/solids.ts :: block` check for a model that needs a source mesh therefore never fires on the object page (the path stays as a guard). Moving the four back is a data change in `mesh.json` only: when the mesh tools page exists it reads `page=mesh-tools`.
 
 ---
 
@@ -321,6 +355,17 @@ Re-adopt orphan files from `library/` into a fresh database after a set-aside (k
 - logged: v0.2.0 · 2026-11-01
 
 Schema version 2: table `upload_cache` (see generation.py, upload cache) and index `media_job` on `media(job_id)`. Existing data is untouched; the engine's existing pre-migration backup (`backups/formcraft-v1-<stamp>.sqlite3`) is made before it runs. A copy of a version 1 database migrated to version 2 with its rows kept, both new objects present and a backup made.
+
+### app/core/db.py · _migration_3
+- refers-to: app/core/db.py :: _migration_3, MIGRATIONS
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One migration carries every table the library window and the projects engine need, so the schema moves 2 to 3 once. The existing runner copies the v2 file to `db/backups/formcraft-v2-<stamp>.sqlite3` first and runs the steps in one `BEGIN IMMEDIATE` transaction, so a failure leaves the v2 file as it was.
+
+`folders` is a flat table with `parent_id` (`ON DELETE SET NULL`, so deleting a parent lifts the children to the top level without code). `media_folders` is many to many on purpose: an item can sit in several folders, and "move" is remove from `moveFrom` then add. `tags.name` is `UNIQUE COLLATE NOCASE`, which SQLite folds for ASCII only; the Unicode fold (`casefold`, so "Élan" and "ÉLAN" are one tag) is done in `library.tag_key` and checked before any insert, the column constraint is the backstop. `characters` has two columns beyond the contract, `status` and `job_id`, because the window needs `processing`, `ready` and `failed` and the row must find its job. `projects` is created here for `services/projects.py`; the library code never reads it.
+
+Indexes: `media_folders_folder(folder_id, added_at)` serves the folder list and "recent four"; `media_favorite` is partial (`favorite = 1`) and `media_hidden` is a partial index on `id` (`hidden = 1`), both tiny because few rows are flagged; `media_cover` is partial on non-null covers so clearing a deleted cover finds its owners without a scan. Foreign keys cascade from media and folders, and the engine already turns `foreign_keys` on for its one connection. A v2 file moved to v3 kept every row of `jobs`, `media` and `upload_cache` byte for byte, and a v3 file started on an unmodified v0.2.0 engine is refused with `SchemaTooNew` and left unchanged (see the refusing-a-newer-schema entry above).
 
 ---
 
@@ -398,6 +443,18 @@ Shell note, found under Xvfb with the debug build: Tauri's first IPC call from t
 - logged: v0.1.0 · 2026-11-01
 
 Two follow-ups from the entry above, decided by the orchestrator. `style-src-attr 'unsafe-inline'` now allows inline `style="..."` attributes only: the family's shell code writes sizes, aspect ratios and swatch colours that way through its build-once templates (icons, theme swatches, size tiles), and rewriting every site for this turn would trade a real flash risk for a theoretical one. Style attributes cannot run script; `<style>` elements stay hash-only through `style-src`, and `script-src` stays hash-only. `connect-src` gains `ipc: http://ipc.localhost`, the origins Tauri's IPC uses, so the first command no longer logs a violation before falling back to `postMessage`.
+
+### app/core/window.py · policy · wasm-unsafe-eval, blob: and data:
+- refers-to: app/core/window.py :: policy
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Two directives changed for the 3D and splat viewers, `unsafe-eval` stays out:
+
+- `script-src 'self' 'wasm-unsafe-eval'`: Spark compiles a WebAssembly module (splat decode and sort), and the Meshopt decoder inside `three` is WebAssembly too. Removing it makes the compile fail with a `script-src wasm-eval` violation and the splat load never settles (the 60 s guard in `splat-core.ts` now ends it). With the old policy the window's main thread stopped answering once a mesh job finished and its cover render started.
+- `connect-src 'self' blob: data: ipc: http://ipc.localhost`: `blob:` is how `GLTFLoader` reads textures embedded in a GLB (it fetches a blob URL; without it the texture is silently dropped and the model renders untextured), `data:` is how it reads the buffers of a self-contained `.gltf` (without it the file fails: "could not be read"). Both were removed in turn against the real policy and each break was reproduced; neither is kept on a guess.
+
+`worker-src 'self' blob:` was already present and is what Spark's workers need. No script is loaded from a CDN, no `unsafe-eval`, no `unsafe-inline` for scripts. `src-tauri/tauri.conf.json` still carries its own `csp` without `'wasm-unsafe-eval'`; per the first entry of this section that policy does not reach the main window (it loads the engine's page as a remote origin), so it was not changed. Open item: if the shell ever applies it to the served window, the same two changes are needed there.
 
 ---
 
@@ -699,6 +756,13 @@ Body is `{"dir": str|null, "path": str|null, "overwrite": bool}`, answer `{"path
 
 `POST /api/media/download-batch {"ids": [str], "dir": str|null}`: 1 to 500 ids (anything else is a 400 `invalid_request`), saved with the naming scheme, never overwriting. The folder is resolved and checked first (`media.resolve_dir`), so a bad `dir` is one 400 and not one failure per file. Duplicate ids are saved once. Up to 3 ids as given: saved on the spot, answer `{"saved": [{"id", "path"}], "failed": [{"id", "message"}]}` (an unknown id or an unsafe type is a `failed` entry, the route still answers 200). More than 3 ids as given: a job of kind `download` is created with `payload {"ids", "dir"}` (the resolved folder) and the answer is `{"jobId": str}`. The index and count passed to the naming scheme are the position and the number of distinct ids, so the default scheme gives `<model>_<time>_1`, `_2` and so on and files saved in the same second do not collide into ` (1)`.
 
+### app/routers/media.py · PATCH, tags, cover, thumb
+- refers-to: app/routers/media.py :: patch_media, put_tags, put_cover, delete_cover, read_thumb, THUMB_CACHE, MediaPatch, TagsBody
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`PATCH /media/{id}` with no fields, or with an explicit null, is 400 so a client bug does not look like success. `PUT /media/{id}/cover` takes JSON `{"mediaId"}` or multipart with one `file`; `DELETE` on the same path clears it. `read_thumb` reads the policy that `media.thumbnail` returns and maps it through `THUMB_CACHE` (see the covers entry under services/media.py).
+
 ---
 
 ## app/routers/keys.py {#app-routers-keys}
@@ -738,6 +802,28 @@ The body is taken as a plain dict, so a request with a wrong-typed field becomes
 - logged: v0.2.0 · 2026-11-01
 
 Order: drop empty media values, replay by `clientRequestId`, plan with `body.strategy` or the stored setting, 400 `plan_invalid` when the planner's public result is not ok (the first error's message is the response message, so the window shows the planner's plain sentence), 409 `provider_not_configured` ("Add your {provider} key in Preferences, Connections to use this model.") when `providers.configured(id)` is false, then create the jobs. The replay check comes before planning so a retried POST after a lost response never re-plans against a catalogue that changed. The request model is replaced with the planner's resolved model id before jobs are created: under the `upgrade` and `downgrade` strategies the model that runs can differ from the one asked for, and the Jobs list and the feed must show the one that ran. Response: `{"jobs": [...], "cost": ..., "warnings": [...]}`; the window shows the job in the feed from this response, not from a later poll.
+
+---
+
+## app/routers/folders.py, tags.py, characters.py, prompts.py {#app-routers-library}
+
+### app/routers/folders.py, tags.py, characters.py, prompts.py · routes
+- refers-to: app/routers/folders.py :: router; app/routers/tags.py :: router; app/routers/characters.py :: router; app/routers/prompts.py :: router
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Plain `def` handlers except `POST /characters` (see services/characters.py · create and the job), in the same style as `routers/media.py`. Models use `StrictBool` where a boolean is meant so `"yes"` is a 400, not a truthy string. `PATCH /folders/{id}` distinguishes an absent field from an explicit `null` through `model_fields_set`: `parentId: null` lifts the folder to the top level, `coverId: null` clears the cover, `color: null` clears the colour; `name: null` is 400. `GET /characters` answers `{"characters": [...]}` and `Character` carries `jobId` beside the contract fields. Extra routes beyond the contract: `GET /folders/{id}`, `GET /characters/{id}`, `POST /tags/apply`, `PATCH` and `DELETE /tags/{name}`, `DELETE /media/{id}/cover`. Registration is in app/main.py (see its entry).
+
+---
+
+## app/routers/projects.py {#app-routers-projects}
+
+### app/routers/projects.py · routes
+- refers-to: app/routers/projects.py :: router
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Plain `def` handlers for the CRUD routes (FastAPI runs them in its thread pool, so a long export does not block the loop); the import route is `async` only to read the body and then calls the service through `run_in_threadpool`, as `/api/media/import` does. `POST /projects/import` takes JSON `{"path"}` or multipart with one `file`; two files are refused with 400 `too_many_files`. `PATCH` uses `model_fields_set` to tell an absent `coverId` from `null` (clear the cover); `opened` accepts only `true`. The export body is optional. Registration is in app/main.py (see its entry).
 
 ---
 
@@ -813,6 +899,13 @@ A `: heartbeat` comment goes out every 15 seconds on a fixed cadence, even when 
 - logged: v0.1.0 · 2026-11-01
 
 uvicorn waits for open connections before it runs the lifespan shutdown, and an event stream never closes by itself, so Ctrl+C hung in dev (`uvicorn --reload`, which setup/boot_backend uses) and the desktop engine waited out its graceful timeout. The lifespan wraps SIGINT, SIGTERM and SIGBREAK: it ends every stream, then calls uvicorn's own handler. Verified both through `formcraft_engine.py` and through `python -m uvicorn app.main:app --reload`, with a stream attached (about 1.6 to 1.9 s to full exit).
+
+### app/services/events.py · collection
+- refers-to: app/services/events.py :: collection
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`collection(kind, op, item_id)` publishes `{"kind": "folder" | "tag" | "character" | "project", "op": "added" | "changed" | "removed", "id"}` on the SSE event `collection`. Tag events carry the tag name as `id`, because tag ids are never exposed by the API. The bus keeps 256 events per subscriber and drops a slow one, so bulk edits must not send one event per item: see the announce cap under `services/media.py`.
 
 ---
 
@@ -1089,6 +1182,47 @@ Known gaps, not built: a file ffprobe cannot read is tried again at every start 
 
 `GET /api/media` accepts `source` (`import` or `generated`; anything else is 400 `invalid_source`) and `jobId`. Both are plain `AND` clauses with bound parameters, so existing callers and the existing sort and paging are unchanged. Migration 2 adds the index `media_job` on `media(job_id)` so the per job lookup in the feed is not a table scan.
 
+### app/services/media.py · list_items filters and sorts
+- refers-to: app/services/media.py :: list_items, SORTS, IN_CHUNK
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+New filters: `folder` (an id, or `none` for items in no folder), `tag` (by name, folded the same way as storage; an unknown tag answers an empty list, an unknown folder id answers 404 `folder_not_found`), `tagged` (true or false, extra to the contract), `favorite`, `hidden`, `sort` (`new`, `old`, `name`, `size`, each with `rowid` as the last key so paging is stable; anything else is 400 `invalid_sort`). Hidden items are excluded by default. `hidden=1` returns only the hidden items, not "everything", so the window can show a Hidden view without a second filter. `q` also matches tag names: matching tag ids are resolved first (capped at `IN_CHUNK`) and the item filter becomes `id IN (select media_id ...)`, which kept a tag search over 10,000 items near 40 ms where a join on the name was clearly slower.
+
+`to_media` gains `favorite`, `hidden`, `coverId`, `folders` and `tags`. `decorate` fills `folders` and `tags` for a page of items with two batched queries in chunks of 500 (SQLite has a variable cap), so a list of 500 costs two extra queries, not 1000.
+
+### app/services/media.py · update, fresh, announce_changed
+- refers-to: app/services/media.py :: update, fresh, item, announce_changed, ANNOUNCE_CAP
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`update` writes only the columns that changed, answers `fresh(media_id)` (the decorated item, or 404 `media_not_found` if it vanished between steps) and publishes `library changed` once; a patch that changes nothing publishes nothing. A blank name is 400 `invalid_name`. Hiding or showing an item also changes the visible counts of its folders and tags, so it additionally sends `collection changed` for each of those.
+
+`ANNOUNCE_CAP = 64`: a change touching more than 64 items (a bulk add to a folder, a bulk tag, deleting a folder) sends the `collection` event and no per-item `library` events, because 20,000 events would overflow the 256-slot subscriber queue and drop the window's stream. The window refetches the list on `collection`, which is what it would have to do anyway.
+
+### app/services/media.py · covers
+- refers-to: app/services/media.py :: coverable, set_cover, set_cover_upload, COVER_KINDS, MAX_COVER_BYTES
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Only 3D objects and worlds (`model`, `splat`) take a cover, because they are the kinds that have no picture of their own: any other kind answers 400 `cover_not_supported`. The cover is itself a library image. Setting `{"mediaId"}` points at an existing image; uploading a PNG or WebP (20 MB cap, magic bytes checked and the file opened with Pillow before it is accepted; 415 for other types, 413 over the cap, 400 `invalid_cover` for a file that does not decode) ingests it as `"<owner stem> cover.<ext>"` and marks it hidden when it was newly created, so a cover never clutters the grid. A cover that already existed in the library keeps its own flags.
+
+`thumbnail()` renders an owner's `/thumb` from the cover file when there is one, and the cache file `thumbs/{id}_{bucket}.webp` is dropped on set, on clear and when the cover item is deleted. Because the same URL now changes content, the response policy has three levels: immutable for content-addressed thumbs (`FOREVER`), `private, no-cache` for model and splat items (`CHECK`, the browser revalidates by the ETag and gets a 304 when nothing changed), and `max-age=300` for placeholders and failures (`BRIEF`). `routers/media.py` maps them in `THUMB_CACHE`.
+
+### app/services/media.py · delete and detach
+- refers-to: app/services/media.py :: delete, detach, _place
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Soft delete keeps the row for the 30-day trash, but the item leaves its folders and tags at once (`detach`): memberships are removed, tags left with no item are deleted, `cover_media_id` is cleared on every owner that used it (and on folders whose cover it was), the dropped thumbnails go, and the folder, tag and `library changed` events are sent. Import of the same bytes later revives the row with `hidden = 0, favorite = 0` and no memberships, so a restored file does not come back hidden or starred from an earlier life.
+
+### app/services/media.py · todo, covers
+- refers-to: app/services/media.py :: set_cover_upload
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+A replaced uploaded cover leaves the old cover as a hidden library image; it is reachable under Hidden and removed by deleting it, but nothing garbage-collects unreferenced hidden covers yet.
+
 ---
 
 ## app/services/mediatypes.py {#app-services-mediatypes}
@@ -1221,6 +1355,133 @@ The contract only: `{"usd": null, "exact": false, "basis": "no price table yet"}
 - logged: v0.2.0 · 2026-11-01
 
 The v0.1.0 request shape is unchanged and still works; `media` (input name to file count) and `promptChars` are optional additions so the estimate can pick the same route and the same price rule the plan will. The estimate never errors: an unknown model, a missing price or an unset factor comes back as `usd: null` with the reason in `basis`. It resolves options with the lenient setting only (`upgrade` unless a caller passes `downgrade`), because a price shown while typing should follow what would be sent. The price tables are the `price` blocks of the catalogue entries and the arithmetic is in planner/pricing.py.
+
+---
+
+## app/services/library.py {#app-services-library}
+
+### app/services/library.py · folders
+- refers-to: app/services/library.py :: list_folders, create_folder, update_folder, delete_folder, _guard_parent, _present_folders, _folder_name, _folder_color
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Folder names are trimmed, whitespace collapsed, 1 to 120 characters; names are not unique (two "Refs" in different parents is normal). Colour is `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` or a lower-case slug up to 24 characters, anything else is 400 `invalid_color`. `_guard_parent` walks up from the proposed parent and refuses a cycle (a folder under itself or under its own descendant) with 400 `folder_cycle`; an unknown parent is 404 `folder_not_found`. Deleting a folder sends its items to no folder (the rows go by cascade, the media stay) and lifts its children to the top level.
+
+`count` and `recent` do not include hidden items: the window shows what is visible in the folder, and the Hidden view is where the rest lives. `recent` is the newest four visible ids by when they were added to that folder. Both come from three batched queries per chunk of folder ids, not one per folder.
+
+### app/services/library.py · SQLite plan: why hidden is subtracted with CROSS JOIN
+- refers-to: app/services/library.py :: _present_folders, list_tags
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Counts are total memberships minus the memberships of hidden items. The hidden-item query is written `FROM media m CROSS JOIN media_folders mf ON mf.media_id = m.id WHERE m.hidden = 1`: SQLite never reorders a CROSS JOIN, so it starts from the partial index `media_hidden` (a few rows) and probes the membership primary key for each. The planner's own order, a plain JOIN, and `INDEXED BY` each chose to scan the memberships (up to 3,000 rows per folder) and were slow enough to show in the list timings; with the CROSS JOIN `GET /folders` over 40 folders and `GET /tags` over 80 tags measured 6 to 7 ms on 10,000 items. Do not "tidy" the CROSS JOIN into a JOIN.
+
+### app/services/library.py · change_folder_items
+- refers-to: app/services/library.py :: change_folder_items, _live_ids, _ids
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Body `{add, remove, moveFrom}`, each list up to `MAX_IDS = 20000`. Order inside one transaction: `moveFrom` removal, then `remove`, then `add`. An unknown or deleted id in `add` fails the whole call with 404 `media_not_found` before anything is written (all or nothing); ids in `remove` that are not members are ignored. Inserts are `INSERT ... SELECT ... WHERE EXISTS (live media)` with `OR IGNORE`, so an item deleted between the check and the insert is skipped instead of leaving a membership on a trashed row. Adding an item already in the folder keeps its original `added_at`. The call answers the updated `Folder`.
+
+### app/services/library.py · tags
+- refers-to: app/services/library.py :: clean_tag, _split_tags, tag_key, set_tags, apply_tags, rename_tag, delete_tag, list_tags, _prune_tags
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A tag is NFC normalised, whitespace collapsed, at most 40 characters; a comma in an entered tag splits it into several. Names match case-blind with `casefold` ("Fox", "fox" and "FOX" are one tag), and the spelling kept is the first one ever created, so a later "fox" on another item shows as "Fox". An item holds at most 50 tags. `set_tags` replaces the set, `apply_tags(ids, add, remove)` edits many items in one transaction (all or nothing on unknown ids) and answers `{"updated": n}`.
+
+`PATCH /tags/{name}` renames; renaming onto an existing tag (any case) merges the two and answers the surviving `{"name", "count"}`; changing only the case of the same tag re-spells it. `DELETE /tags/{name}` removes the tag from every item. A tag left with no item is deleted in the same transaction, so the tag list never holds zero-count rows and a deleted item takes its lonely tags with it. `/tags` counts visible items only, which also means a tag whose items are all hidden is absent from the list until one is shown; this follows the folder counts. Route names use `{name:path}` so a tag containing a slash can still be renamed or deleted.
+
+### app/services/library.py · prompt_history
+- refers-to: app/services/library.py :: prompt_history, HISTORY_MAX
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+History is read from the `jobs` table, not stored twice. A CTE selects `gen.%` jobs with a valid JSON payload and extracts prompt, page, label, options and media with `json_extract`; a second pass numbers rows `ROW_NUMBER() OVER (PARTITION BY COALESCE(model, ''), prompt ORDER BY created_at DESC, seq DESC)` and keeps number 1, so a prompt re-run on the same model shows once with its newest run, and the same prompt on another model is a separate entry. The key is the trimmed text, case-sensitive: "A fox" and "a fox" are two entries. Blank prompts are skipped. `results` lists the media ids of the job that still exist in the library (deleted ones are filtered out). `q` is a substring match (SQLite `LIKE`, case-blind for ASCII only, `%` and `_` typed by the user are literal) over the prompt, the model id and the label; the filter runs before the per-prompt numbering, so a search for a model id lists the entries whose newest matching run is shown. `page` filters by the generation page, `limit` is 1 to 200 (default 50), newest first. A job whose payload does not parse is ignored rather than failing the list. Prompt history survives clearing finished jobs only while the job rows exist; dismissing a job from the feed keeps the row.
+
+### app/services/library.py · todo
+- refers-to: app/services/library.py :: prompt_history, list_tags, list_folders
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+Open, by design for now: prompt history is case-sensitive on trimmed text and only as old as the job rows, so clearing jobs from the database also clears history. A tag whose items are all hidden is absent from `GET /tags` (counts exclude hidden items), so it cannot be renamed from the tag list until an item is shown. Folder names are not unique.
+
+---
+
+## app/services/characters.py {#app-services-characters}
+
+### app/services/characters.py · create and the job
+- refers-to: app/services/characters.py :: create, CharacterRunner, build_avatar, _settled, register_all
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`POST /characters` takes `{name, description?, mediaId}`; the media must be a live image (404 `media_not_found`, 400 `media_not_image`), the name 1 to 80 characters, the description up to 1000. The route creates a `character` job first (local lane, title "Prepare character <name>", timeout 300 s, payload `{characterId}`), then inserts the row with status `processing` and answers it. The route is `async def` on purpose: `jobs.create` pokes the dispatcher from the loop thread, and a sync route would run in the thread pool and interleave with it. The runner is `resumable`, so an engine restart in the middle re-queues the crop; `auto_download = False` because the job produces no library item.
+
+The runner crops in a thread, writes `avatars/<chr_id>.webp` atomically (temporary file then `os.replace`) and sets `status = 'ready'` with a `collection changed` event. When the character is deleted while the job runs, the late write is removed and the job ends quietly. On failure or a user cancel the character is marked `failed`; on engine shutdown it is left `processing` so the resumed job finishes it. `_settled` repairs one case the runner cannot: a `processing` row whose job is missing or already failed, cancelled or timed out (for example after the jobs table was cleared) is flipped to `failed` the next time it is read, instead of showing a spinner for ever.
+
+Characters keep working after the source image is deleted from the library: the record and the avatar stay. A rebuild of a missing avatar file would then fail, and `avatar` answers a placeholder in that case. Names are not unique.
+
+### app/services/characters.py · crop_avatar
+- refers-to: app/services/characters.py :: crop_avatar, _flat, HEAD_BIAS, AVATAR_SIZE
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+512 by 512 WebP, quality 85, Pillow only. The brief says "face-centred or centre crop"; a face detector would add a model or a native dependency that has to be licence-cleared, so there is none. The crop is a centre crop of the largest square, and for a portrait image (taller than wide) the square starts `HEAD_BIAS = 0.2` of the spare height from the top instead of the middle, which keeps heads in frame for typical portraits. EXIF rotation is applied first, JPEGs are decoded at reduced size with `draft`, transparency is kept, 16-bit greys are scaled down. If a real detector is wanted later, `crop_avatar` is the one function to change.
+
+`GET /characters/{id}/avatar` serves the file with the immutable policy when ready, rebuilds it on demand if the file is missing, and otherwise answers a 256 px placeholder with `no-cache` so the window picks the real avatar up when it lands.
+
+### app/services/characters.py · todo
+- refers-to: app/services/characters.py :: crop_avatar, create, _settled
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+Open: no face detection ("face-centred" is the portrait head bias above); a detector needs a licence-cleared model or native library and is a dependency decision for the owner. Characters survive deleting their source image (record and avatar kept) and there is no "source missing" status. Character names are not unique. Windows and macOS were not run: `os.replace` over a file the window still holds open (the avatar rewrite) and Pillow's WebP build are written for them but unverified there.
+
+---
+
+## app/services/projects.py {#app-services-projects}
+
+### app/services/projects.py · store
+- refers-to: app/services/projects.py :: create, replace, update, remove, list_projects, get, _query
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The document is stored as compact JSON text in `projects.doc` and parsed on read; `encode_doc` is the only way in, so a stored document is always a JSON object under 32 MB with no NaN or Infinity (`allow_nan=False`, which also keeps the file readable by any JSON parser). `POST` sets `opened_at` to the creation time so a new project sorts first. `PUT` replaces name and document of the same row and bumps `updated_at` only; `PATCH` bumps `updated_at` for a name or cover change and `opened_at` only for `opened: true`, so an autosave never reorders the Recent list and the list order is "last opened, then last updated". The list query selects no `doc` column (documents can be large) and left-joins `media` so `coverId` is `null` when the cover item was deleted instead of pointing the window at a 404 thumbnail. A `coverId` that is not a live library item is refused with 400 `media_not_found`. Every change publishes `collection` (kind `project`, op `added`, `changed` or `removed`) through `events.collection`. Deleting a project never touches media, the exported file on disk, or `file_path` targets.
+
+### app/services/projects.py · FORMAT, manifest, layout
+- refers-to: app/services/projects.py :: export, _write_archive, _index_entry, MEMBER_PATTERN
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+A `.fcrft` is a zip: `manifest.json`, `project.json`, then `media/<mediaId>.<ext>` for every `{"$media": id}` object found anywhere in the document (breadth-first walk, no recursion, so a deep document cannot overflow the stack), plus the cover item when it is not already referenced. Media is stored (already compressed formats), the two JSON files are deflated. `<ext>` is the library row's `ext` and doubles as the detection hint on import (obj, stl, splat, ksplat and spz are told apart by extension). Two additive manifest keys beyond the brief's list: `coverId` (the cover, when it was exported) and `media` (`[{id, name, source, prompt?}]`). They exist so an import into a library that no longer has the item restores the original name, the Generated or Uploads filter and the prompt instead of a file called after its hash; a reader that ignores them loses nothing else. A library item that is referenced but missing from the library or from disk is left out, reported in the reply (`missing: [ids]`) and as a `warning` event; the export still succeeds, because a storyboard that points at a deleted picture should remain exportable.
+
+### app/services/projects.py · export targets
+- refers-to: app/services/projects.py :: _export_target, _publish_unique, _publish_exact
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`path: null` writes to the download folder (`media.resolve_dir(None)`, created when missing) as `<project name>.fcrft`, then `name (1).fcrft` and so on up to 9999; the name is cut to 100 characters, made safe for Windows (reserved characters become `_`, reserved device names get a trailing `_`, no leading or trailing dots or spaces). An explicit `path` must be absolute, gets `.fcrft` appended when it does not end with it, passes the library's save-location guards (`media._exact_target`, `media._guard_exact`: no unsafe extensions, parent exists and is writable, not inside the engine's own data folder except `downloads`), and is refused with 409 `file_exists` when the name is taken; `overwrite: true` (an additive body field, the same as media download) is for a native save dialog that already asked the person. The archive is always built as `.<uuid>.part` in the destination folder and published with a hard link (complete or absent, never half a file; never replaces) or, where hard links are not available, by reserving the name with `O_CREAT | O_EXCL` and then `os.replace`. Overwrite uses `os.replace`. The partial file is removed in every outcome. After a successful export `file_path` is set to the written path and a `changed` event is sent. Coupling to keep: `media._exact_target` and `media._guard_exact` are private helpers of `services/media.py`; if they are renamed, `_export_target` must follow.
+
+### app/services/projects.py · import hardening
+- refers-to: app/services/projects.py :: import_stream, _peek_directory, _entries, _check_entry, _members, _json_member, _check_manifest, _bring_in
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Nothing from the archive is ever extracted by name. The manifest and document are read into memory under a cap; each media member is streamed into `media.ingest` (content hash, kind detection, thumbnails, the 4 GB per-file cap enforced while reading), so a hostile entry name never reaches the file system. Even so every entry is checked first and the whole file is refused, before anything is added to the library, for: an empty or control-character name (judged on `ZipInfo.orig_filename`, because `filename` is cut at the first NUL), an absolute path (leading `/` or `\`, a drive letter, a UNC prefix), a `.` or `..` segment after turning backslashes into slashes, a symlink, FIFO, device or socket mode in the Unix attribute bits, the encryption flag, a compression method other than stored or deflate (so bzip2 and lzma bombs are out), a duplicate name, and any name outside the closed layout (`manifest.json`, `project.json`, `media/`, `media/<32 hex>.<1 to 8 of a-z0-9>`). Limits: 5,002 entries; central directory 4 MB and entry count read from the end-of-central-directory record before `zipfile` builds a `ZipInfo` per entry (a forged directory cannot cost gigabytes of memory); manifest 8 MB; document 32 MB; 4 GB per media member (declared); 16 GB declared in total; a member over 16 MB whose declared size is more than 1,000 times its compressed size (a deflate bomb; zeros deflate to about 1,030 to 1). `zipfile` never returns more bytes than the declared size and checks CRC at the end of each member, so a header that lies low ends in 400 `project_file_damaged`. The manifest must say `format: "fcrft"` and an integer `version`; a newer version answers 400 `project_version_newer`, a kind this build has no studio for answers 400 `unsupported_project_kind`. The document must be a JSON object parsed from UTF-8 with NaN and Infinity refused; nesting deep enough to raise `RecursionError` is a clean 400. Messages name the offending entry (control characters shown as `?`, cut at 60 characters). Error codes: `unsafe_project_file`, `invalid_project_file`, `not_a_project_file`, `project_version_newer`, `unsupported_project_kind`, `project_too_large` (413), `project_file_damaged`.
+
+### app/services/projects.py · import semantics
+- refers-to: app/services/projects.py :: _import_archive, _ref_nodes, _stamp
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Import always creates a new project (a new `prj_` id), never updates one: the manifest carries no project id, and replacing an existing row on a matching path would silently drop edits made in the engine since the file was written. `file_path` is the opened path (null for an upload); `created_at` and `updated_at` come from the manifest when they parse as engine timestamps, `opened_at` is now so the project lists first. Media: only items the document (or the manifest cover) references are brought in, so extra members in a file cost nothing; an item that is already live in the library with its file on disk is not read at all; anything else goes through `media.ingest`, which keeps the content-derived id (so ids survive export and import byte for byte), undeletes a soft-deleted row (`_place`) or re-adds a purged one. If a member's content does not hash to the id in its name, the real id is used and every `$media` reference in the document is rewritten to it. A reference whose item is neither in the file nor in the library is kept as written and counted in one `warning` event (the studios already show a placeholder for a missing asset). An import that fails part way leaves the items already ingested in the library (they are content-addressed and harmless) but no project row. Members are not ingested before the structure, manifest and document have all passed.
+
+### app/services/projects.py · todo
+- refers-to: app/services/projects.py :: KINDS, _import_archive, import_stream, export
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+Open: the 4 GB per-member check on the declared size is only reachable through a zip64 header (exercised with a synthetic archive); `media.ingest` enforces the same cap while streaming. A real export of more than 4 GB of media was not run (the container has little free disk); the zip64 reader path was exercised with a synthetic archive and the writer relies on `zipfile`'s automatic zip64 for members over 2 GB. Windows and macOS were not run: the hard-link publish and its `O_EXCL` fallback, reserved-name handling and `os.replace` over an open handle are written for them but unverified there. There is no upper limit on the multipart upload size beyond the 16 GB total the reader accepts; Starlette spools it to disk. Kinds other than `storyboard` are refused on create and import; Canvas, Scene, Board and Edit add their names to `KINDS` with their studios. Importing the same `.fcrft` twice makes two projects (a reuse-by-`file_path` rule would be a decision for this service; the window does not guess which copy is newer).
 
 ---
 

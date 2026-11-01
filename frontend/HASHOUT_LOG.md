@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.2.0
-Last updated: 2026-11-01 · v0.2.0 Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Current build version: v0.3.0
+Last updated: 2026-11-01 · v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -12,7 +12,7 @@ Last updated: 2026-11-01 · v0.2.0 Create pages: window model store and labels, 
 ```
 frontend/
 ├── HASHOUT_LOG.md             this log: map, TOC, contracts, rationale per file
-├── package.json               formcraft-frontend 0.1.0, exact pins, scripts dev, build, preview, typecheck
+├── package.json               formcraft-frontend, exact pins (v0.3.0 adds three 0.186.1 and @sparkjsdev/spark 2.3.1, and @types/three 0.186.0 as a dev dependency), scripts dev, build, preview, typecheck
 ├── package-lock.json          npm lockfile (npm audit: 0 findings)
 ├── tsconfig.json              strict, ES2022, bundler resolution, include src only
 ├── vite.config.ts             port 5290 dev and 5291 preview, host false, /api proxy to the engine
@@ -27,7 +27,7 @@ frontend/
 │       └── export-finished.wav  0.56 s alert, synthesised, 49436 bytes (no emitter until the editor exports)
 └── src/
     ├── main.ts                language first, then startApp
-    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, wave-2 mounts, mountCreatePages, unbound shortcut entries, open-paths listener, startApp
+    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, wave-2 mounts, mountCreatePages, unbound shortcut entries, open-paths listener (imports .fcrft files), mountTool for the five tools and the Library studio, the project hooks, dropped .fcrft files open as projects, startApp
     ├── version.ts             VERSION from package.json, APP_NAME
     ├── engine/
     │   ├── emitter.ts         typed Emitter, one failing listener never stops the rest
@@ -38,13 +38,18 @@ frontend/
     │   ├── models.ts          window model store: load, refresh, list, get, selected, select, defaultFor; reconcile, optionDefaults, missing, promptNeed, acceptsInput, inputLimits, inputModes; change and selected events
     │   ├── labels.ts          display text for option keys and values, price text and per-unit price summary (English; the UI passes the result through t())
     │   ├── prompt-store.ts    promptStore: per-page session state (text, model, options, media, input mode), change and replan events, no DOM
-    │   └── handoff.ts         toImage, toVideo, toAudio, recreate, makeVideo, modeOf: write the destination page state, then activate the page
+    │   ├── handoff.ts         toImage, toVideo, toAudio, recreate, makeVideo, modeOf: write the destination page state, then activate the page
+    │   └── characters.ts      CharacterStore: the saved characters, pending polling every 5 s, the 3 minute failure rule, label lookup for mentions
     ├── io/
-    │   ├── api.ts             typed fetch client for every engine route, ApiError, URL builders; model, option, price, plan and generate types; listModels, planRequest, generate, checkKey
-    │   └── events.ts          one EventSource with manual reconnect and a connection state machine
+    │   ├── api.ts             typed fetch client for every engine route, ApiError, URL builders; model, option, price, plan and generate types; listModels, planRequest, generate, checkKey; v0.3.0: Media gains favorite, hidden, coverId, folders, tags and MediaQuery gains folder, tag, favorite, hidden, sort
+    │   ├── events.ts          one EventSource with manual reconnect and a connection state machine; v0.3.0: CollectionEvent and onCollection beside onLibrary
+    │   ├── api-library.ts     folders (list, create, update, delete, items), tags (list, set, apply, rename, delete), media patch
+    │   ├── api-covers.ts      putCoverImage (multipart PNG), putCoverFrom (reuse another item's image) to PUT /media/{id}/cover
+    │   ├── api-characters.ts  characters (list, create, update, delete, avatar url) and the prompt history read (/api/prompts), with the tolerant array-or-object parse
+    │   └── api-projects.ts    typed client for /api/projects: listProjects, createProject, getProject, saveProject (PUT), patchProject, deleteProject, exportProject, importProjectFile, importProjectPath; ProjectKind, ProjectDoc, MediaRef, ProjectSummary, Project
     ├── ui/
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
-    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings)
+    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings); v0.3.0 adds star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort (library), gridFloor, skeleton, flipView (viewers), maskBrush, maskEraser, maskInvert, maskCompare (Remove a region), sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser (Storyboard)
     │   ├── themes.ts          28 theme profiles, accent, intensity, persistence
     │   ├── i18n.ts            t(), tables, loaders, relabel, language persistence
     │   ├── toasts.ts          keyed toasts into #toast-root
@@ -52,15 +57,15 @@ frontend/
     │   ├── controls.ts        labelled rows: slider, select, check, toggle, color, number, text, password
     │   ├── titlebar.ts        mountTitleBar(m): the one entry point for the title bar, menus, tools, caption buttons and tabs
     │   ├── menu.ts            MenuDef, MenuItem, PopupMenu, MenuBar (keyboard, Alt mnemonics off macOS), resolveItems
-    │   ├── menus.ts           buildMenus(native), Edit commands, Menus in Window command, registerMissing, registerLibraryCommands (Upload Files and Browse Library)
+    │   ├── menus.ts           buildMenus(native), Edit commands, Menus in Window command, registerMissing, registerLibraryCommands (Upload Files and Browse Library), softenLaterTools call (v0.3.0)
     │   ├── native-menu.ts     macOS app menu through @tauri-apps/api/menu, accelerator(), text_edit bridge, wantsNativeMenus
     │   ├── caption-buttons.ts Windows and Linux caption buttons, drag and double press, Custom Title Bar and window commands
     │   ├── titlebar-tools.ts  theme toggle, command search popover, settings gear, Search Commands command
     │   ├── doc-tabs.ts        document tabs row model (one "Untitled project" tab), doc title, window title
     │   ├── status.ts          mountStatusBar(m): status slots, Working latch, progress rule, engine and GPU slots, Jobs button, jobs-toggle command
-    │   ├── jobs-list.ts       JobsList popover (patchList rows, Cancel, Dismiss, Dismiss finished), tally() shared with the status bar
-    │   ├── home.ts            mountHome(m): Home screen (Start, Recent, Library, Outputs), show, hide, sync, homeAutoShow
-    │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, selection (Mod or Shift click) with Save selected and Delete selected, Preview dialog with Delete
+    │   ├── jobs-list.ts       JobsList popover (patchList rows, Cancel, Dismiss, Dismiss finished), tally() shared with the status bar; v0.3.0: gen.* rows carry the request prompt on a clamped line
+    │   ├── home.ts            mountHome(m): Home screen (Start, Recent, Library, Outputs), show, hide, sync, homeAutoShow; v0.3.0: Projects sections (Start strip, Recent grid) and tile badges
+    │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, selection (Mod or Shift click) with Save selected and Delete selected, Preview dialog with Delete; v0.3.0: whenText exported
     │   ├── job-toasts.ts      wireJobToasts: one keyed toast per job per transition (queued, succeeded, failed or timed out) and the creation-failure toast; work names cover the engine's gen.image, gen.video, gen.audio, gen.mesh and gen.splat kinds
     │   ├── save-media.ts      saveMedia(ids): the one save path (engine folder, save dialog, browser download, batch), exampleName for the preview line
     │   ├── delete-media.ts    confirmAndDelete(ids): confirm, delete in chunks, toast, returns the ids that went
@@ -73,40 +78,99 @@ frontend/
     │   ├── cheatsheet.ts      mountCheatsheet: hold Mod alone for the hold time (3 s, 1 to 5 s in Keyboard), overlay of the active surface's shortcuts by command group, Keep open pin
     │   ├── sounds.ts          sounds, SOUND_EVENTS, wireSounds: Web Audio playback, settings, job transitions
     │   ├── create/
-    │   │   ├── index.ts           mountCreatePages(m): builds the three pages once into the shell page slots, adds the page switcher to the two Phase 8 placeholders
+    │   │   ├── index.ts           mountCreatePages(m): builds the five pages once into the shell page slots
     │   │   ├── page.ts            CreatePage: one controller per page wiring ModelPicker, OptionsBar, ReferenceDeck, PromptBox and Feed to models, planRequest and generate
     │   │   ├── defs.ts            per-page title, subtitle, placeholder, job kind and media kind; provider display names; costly threshold and plan delay
     │   │   ├── mode-switch.ts     ModeSwitch: Keyframes or References segmented control for the Video page
     │   │   ├── cost-view.ts       CostView: the estimate popover (total, per job, jobs, basis, model price, plan warnings, one estimate line), one card per anchor, repainted in place
     │   │   ├── help-view.ts       HelpView: the per-page tips popover (four short tips, the Enter tip follows the preference)
     │   │   ├── dock-tools.ts      DockTools: the Library and Help pill beside the page switcher, Library runs the browse-library command
-    │   │   └── page-switcher.ts   PageSwitcher: Image, Video, Audio, then 3D object and World dimmed with a Phase 8 tag
+    │   │   ├── page-switcher.ts   PageSwitcher: one nav with five buttons (Image, Video, Audio, 3D object, World); the Phase 8 tag and dimming are gone in v0.3.0
+    │   │   ├── solids.ts          3D and world page rules: folded image deck for source image plus views, the Auto layout image cap, the mesh-input block, the front-view note
+    │   │   └── covers.ts          makes covers for finished mesh and splat results (live when a job ends with the page open, a sweep of recent results on next view)
     │   ├── feed/
-    │   │   ├── feed.ts            the generation feed: Feed (slots, masonry, hold and release, glide, paging, poster re-check, actions)
-    │   │   ├── card.ts            one persistent card (pending, failed, media in the same node), thumb loading, hover video, audio mini player
+    │   │   ├── feed.ts            the generation feed: Feed (slots, masonry, hold and release, glide, paging, poster re-check, actions); v0.3.0: jobs primed before the first compose, late cards placed by time (primeJobs, mergePage, spotFor)
+    │   │   ├── card.ts            one persistent card (pending, failed, media in the same node), thumb loading, hover video, audio mini player; v0.3.0: a 3D card shows its cover once one exists and swaps it in place when it arrives
     │   │   ├── model.ts           DOM-free helpers: ratios, slot count, progress rule, failure labels, time text
     │   │   └── prefs.ts           feed view, autoplay and last-viewed prefs (formcraft.feedView, formcraft.feedAutoplay, formcraft.feedViewed)
     │   ├── library/
-    │   │   └── library-modal.ts   openLibraryPicker, openLibraryBrowser: one lazy LibraryModal, tabs, date groups, 100-per-page paging, marquee, delete, live events
+    │   │   ├── library-modal.ts   openLibraryPicker, openLibraryBrowser: one lazy LibraryModal, tabs, date groups, 100-per-page paging, marquee, delete, live events; v0.3.0: imports from grid-shared, folder and tag filters, 3D covers
+    │   │   ├── library-studio.ts  mountLibraryStudio(host): the studio shell, views, search, sort, load and paging, arrivals, live updates
+    │   │   ├── virtual-grid.ts    VirtualGrid: date sections, sticky heads, pooled absolutely placed tiles, selection, marquee, keyboard; covers for mounted 3D tiles only
+    │   │   ├── library-actions.ts LibraryActions: favourite, hide, rename, tags, download, delete, folder changes with undo, covers, lightbox
+    │   │   ├── library-sidebar.ts LibrarySidebar: views, folder tree (create, rename, colour, star, cover, nest by drag, delete), tags, Characters entry
+    │   │   ├── library-store.ts   library: shared folders and tags cache, tree helpers, change event
+    │   │   ├── context-menu.ts    ContextMenu: zoom aware, keyboard driven menu used by tiles, folders and cards
+    │   │   ├── drag.ts            beginDrag: pointer drag with ghost, drop zones, Alt copy, spring open
+    │   │   ├── folder-picker.ts   pickFolder: searchable folder tree dialog with New folder
+    │   │   ├── tag-editor.ts      editTags (bulk, partial state chips) and showAllTags (word cloud)
+    │   │   ├── grid-shared.ts     constants, Pager, readPref and writePref, folderColor, zoomOf shared with the picker modal
+    │   │   └── characters.ts      openCharacters(): manage and pick dialog (cards, pending and failed states, create and edit form, confirmed delete)
     │   ├── lightbox/
-    │   │   └── lightbox.ts        the lightbox window: openLightbox, closeLightbox, lightboxOpen; image, video, audio and plain-card views, filmstrip, info panel, move and resize
+    │   │   ├── lightbox.ts        the lightbox window: openLightbox, closeLightbox, lightboxOpen; image, video, audio and plain-card views, filmstrip, info panel, move and resize; v0.3.0: model and splat views through ThreeView, tags and favourite
+    │   │   └── tags-editor.ts     TagsEditor (chips, suggestions, coalesced saves) and FavouriteToggle for the lightbox side panel
     │   ├── media/
     │   │   └── audio-player.ts    waveform audio player (decode once, cached peaks), trackPlayback (one player plays at a time), clockText
     │   ├── prompt/
-    │   │   ├── prompt-box.ts      PromptBox: glass card shell, toolbar and deck slots, Generate, counter, cost slot, hint, Clear all, expand tab, fullscreen, file drop and paste, busy timeout, error boundary
-    │   │   ├── editor.ts          MentionEditor: contenteditable plain-text editor with non-editable mention chips, @ menu, chip menu, IME safe, plain paste and copy
+    │   │   ├── prompt-box.ts      PromptBox: glass card shell, toolbar and deck slots, Generate, counter, cost slot, hint, Clear all, expand tab, fullscreen, file drop and paste, busy timeout, error boundary; v0.3.0: deckMentions keeps character mentions out of Clear all
+    │   │   ├── editor.ts          MentionEditor: contenteditable plain-text editor with non-editable mention chips, @ menu, chip menu, IME safe, plain paste and copy; v0.3.0: character as a fourth mention kind
     │   │   ├── fullscreen.ts      FullscreenEditor: Dialog subclass that hosts the second editor, the moved toolbar and deck, and the bar and foot copies
+    │   │   ├── history.ts         PromptHistory: the toolbar History button and its searchable popover of past prompts for the page
     │   │   ├── model-picker.ts    ModelPicker: fixed-width pill and glass listbox popover (grouped by family or flat, search, type-ahead, add-key rows, load and failure states)
     │   │   ├── options-bar.ts     OptionsBar: compact pills per option kind (aspect grid, choice, count stepper, duration slider, toggle, text popovers, Beat, Tuning, Angle groups, More rows), required marks
     │   │   ├── pick-pop.ts        PickPop: the one fixed-position glass popover used by the picker and every options pill (zoom aware, one open at a time, focus trap, Escape)
-    │   │   └── reference-deck.ts  ReferenceDeck: images, keyframes, omni and audio reference groups with caps, limits, import, preview, drag reorder
+    │   │   └── reference-deck.ts  ReferenceDeck: images, keyframes, omni and audio reference groups with caps, limits, import, preview, drag reorder; v0.3.0: referenceRoom
     │   ├── upload/
-    │   │   └── upload-dialog.ts   openUploadDialog: drop zone, picker, per-file rows with progress, errors, Retry, Remove
+    │   │   └── upload-dialog.ts   openUploadDialog: drop zone, picker, per-file rows with progress, errors, Retry, Remove; v0.3.0: 3D and splat files accepted, cover made from the local file right after import
+    │   ├── viewers/
+    │   │   ├── kinds.ts           modelFormat, splatFormat, previewable (name and mime rules, no three import)
+    │   │   ├── cover.ts           ensureCover, coverKey, onCover: one serial queue, 30 s limit, failure memory, reference-image path
+    │   │   ├── lightbox-views.ts  ThreeView: lazy slot the lightbox owns, one live viewer, stop() disposes
+    │   │   ├── download.ts        abortable fetch with progress (shared by both cores)
+    │   │   ├── viewer-shell.ts    ViewerShell: host, toolbar, loading and error note, themeColors (light, no three import)
+    │   │   ├── model-viewer.ts    ModelViewer: GLB and glTF shell (clips, skeleton, grid, fit, capture), loads model-core on demand
+    │   │   ├── splat-viewer.ts    SplatViewer: splat shell (flip, grid, fit, capture), loads splat-core on demand
+    │   │   ├── stage.ts           Stage: renderer, camera, orbit controls, lights, on-demand frame loop, snapshot, disposal (lazy chunk)
+    │   │   ├── model-core.ts      ModelCore: GLTFLoader with Meshopt, normalise and fit, clips, skeleton helper (lazy chunk)
+    │   │   └── splat-core.ts      SplatCore: Spark renderer and mesh, percentile fit, flip, settle, drain (lazy chunk)
+    │   ├── tools/
+    │   │   ├── tool-shell.ts      exports: ToolShell, toolButton, HistoryStrip, RunBar, CostChip, PlanLoop, runHint, runGenerate, trackJob, untrackJob, uuid, fileMatches, types StripItem, RunPaint, ToolShellOptions, Tracker, HintKind, HistoryPlace
+    │   │   ├── orbit-sphere.ts    exports: OrbitSphere, snapRotation, snapTilt, wrapRotation, displayRotation, storedRotation, stepRotation, stepTilt, cameraPoint, ROTATIONS, TILTS, DEG_PER_PX
+    │   │   ├── angles.ts          mountAngles(host): the Angles page (orbit sphere, three sliders, history on the right)
+    │   │   ├── remove-background.ts  mountRemoveBackground(host): the Remove background page (wipe, hold to compare, bottom strip)
+    │   │   ├── mask-painter.ts    MaskPainter: image plus mask canvas, brush and eraser, vector undo and redo, clear, invert, overlay, compare image, busy veil, binary mask export at the source size in either polarity
+    │   │   ├── remove-region.ts   mountRemoveRegion(host), editColour(model): the Remove a region page (toolbar, model options, Remove, Cancel, history strip, Download)
+    │   │   ├── frame-extractor.ts mountFrameExtractor(host), clock, frameTimes: the Frame extractor page (player, start marker, count and spacing, tiles with Save and Turn into video)
+    │   │   ├── hidden-import.ts   importBlob(blob, name, {hidden}): imports a generated file as a library item, hiding masks and parked frames
+    │   │   └── storyboard/
+    │   │       ├── index.ts        mountStoryboard(host); the Storyboard class: wiring, five transport commands, project opener, file and library pickers, delete with Undo, export
+    │   │       ├── model.ts        constants (80 px/s, 0.5 s min, 3 s default), Shot, layout, indexAt, previousStart, nextStart, moveItem, clampSec, parseDoc, toDoc, formatClock
+    │   │       ├── store.ts        Store: shots, selection, playhead, rAF playback clock, previous/next/start/end, change events
+    │   │       ├── session.ts      Session: the open project, lazy create, debounced autosave, cover sync, open/new/rename/export, last-project memory
+    │   │       ├── reorder.ts      Reorder: pointer drag reorder shared by the filmstrip and the timeline (caret, edge scroll, Escape cancels)
+    │   │       ├── pictures.ts     Pictures: local blob holds for sketched shots and thumbnail URLs
+    │   │       ├── filmstrip.ts    Filmstrip: numbered shot thumbnails, add button, drag reorder, Delete and Alt+Arrow
+    │   │       ├── timeline.ts     Timeline: 80 px/s ruler, blocks, resize handles, playhead, scrub
+    │   │       ├── transport.ts    Transport: start, previous, play, next, end buttons and the clock readout; TRANSPORT_IDS
+    │   │       ├── editor.ts       Editor: title, dialogue, action, notes, length, picture buttons
+    │   │       ├── sketch.ts       SketchPad: 1280x720 canvas, pencil, eraser, colour, size, undo 20, clear, saved as a library image
+    │   │       ├── stage.ts        Stage: 16:9 frame (image, canvas, blank, empty), caption, sketch tool bar, preloading image swap
+    │   │       ├── bar.ts          Bar: name (rename), save state, New, Open, Export
+    │   │       └── open-dialog.ts  OpenDialog: the storyboard list with cover and time, Open a file, Close
+    │   ├── projects/
+    │   │   ├── index.ts           re-exports: newProject, openProject, openProjectPaths, openProjectFiles, openDroppedProjects, isProjectFile, showProject, registerProjectOpener, takePendingProject, onProjectShown, RecentProjects, projectStore, KINDS, kindDef, blankDoc, LATER, tileBadge, softenLaterTools
+    │   │   ├── kinds.ts           the five project kinds (label, icon, studio, blurb, ready) and the blank document per kind
+    │   │   ├── store.ts           projectStore: one list of ProjectSummary for every view, loaded once, reloaded from collection events
+    │   │   ├── session.ts         showProject and the opener registry: how an opened project reaches its studio
+    │   │   ├── new-project.ts     newProject(): the New project dialog (kind list, name, Create)
+    │   │   ├── open-project.ts    openProject() (native dialog or file input), openProjectPaths(paths), openProjectFiles(files), openDroppedProjects(files)
+    │   │   ├── recent.ts          RecentProjects: the Home project list (strip on Start, grid on Recent), cover, kind, time, Delete
+    │   │   └── tiles.ts           tile badges (New, Soon, Phase 15) and the disabled Background change command
     │   └── panels/
     │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys with a Test button per key (checkKey), ComfyUI address row
     │       └── library-files.ts  LibraryFilesPanel: download folder, naming scheme, auto-download, engine data folder
     └── styles/
-        ├── tokens.css         every colour, space, radius, shadow, size and z-index token; v0.2.0 adds the mention colours --fc-mn-image-1..5, --fc-mn-video-1..3, --fc-mn-audio-1..2
+        ├── tokens.css         every colour, space, radius, shadow, size and z-index token; v0.2.0 adds the mention colours --fc-mn-image-1..5, --fc-mn-video-1..3, --fc-mn-audio-1..2; v0.3.0 adds --fc-folder-1..8 (folder colours) and --fc-mn-character-1..3
         ├── fonts.css          Inter 400, 500, 600 and JetBrains Mono 400, 700 from fontsource
         ├── shell.css          app grid, title bar, tabs row, studio switcher, stage, hosts, status, buttons
         ├── dialogs.css        scrim, dialog, fields, inputs, slider, check, toggle, swatches, toasts
@@ -122,11 +186,18 @@ frontend/
         ├── picker.css         pills, stacked-label widths, popovers, picker rows, option controls
         ├── prompt.css         card, expand tab, editor, bar, cost button, counter, hint, drop overlay, fullscreen frame, chips, mention menu, chip menu
         ├── deck.css           reference deck cards, add card, swap button, add menu
-        ├── library-modal.css  library modal bar, selection strip, grid, tiles, marquee
+        ├── library-modal.css  library modal bar, selection strip, grid, tiles, marquee; v0.3.0: folder and tag filter selects in the picker bar
         ├── feed.css           feed toolbar, masonry columns, list rows, card layers, progress bar, reduced-motion rules
         ├── lightbox.css       lightbox window and the audio player (the player styles live here because the lightbox is its first host)
         ├── upload.css         upload dialog zone, list and rows
-        └── create.css         create shell: centred head that fades, feed layer, bottom fade, floating dock, page switcher, mode switch accent, dock row with the Library and Help pill, cost and help popovers
+        ├── create.css         create shell: centred head that fades, feed layer, bottom fade, floating dock, page switcher, mode switch accent, dock row with the Library and Help pill, cost and help popovers
+        ├── library-studio.css the Library studio window: sidebar, toolbar, selection bar, virtual grid, tiles, hover bar, folder cards, menus, drag ghost, colour popover, pickers, tag editor, cloud
+        ├── characters.css     character chips and cards, the history popover, the favourite star, the tags editor and its suggestion list, the jobs prompt line
+        ├── viewers.css        .fc-vw shell, toolbar, centred note, .fc-lb-three lightbox slot (tokens only, no z-index)
+        ├── tools.css          tool page frame (.fc-toolpage, .fc-tool-*), history strip (.fc-ts-*), run bar (.fc-rb-*), orbit widget (.fc-orb-*), Angles (.fc-ang-*), Remove background (.fc-bg-*, .fc-cmp-lab), transparency checker (.fc-checker)
+        ├── tools-region.css   Remove a region toolbar, stage, mask overlay, brush ring, busy veil, dock; Frame extractor player, controls, tiles, dock
+        ├── storyboard.css     the whole Storyboard tool (.fc-sb*): fixed grid rows, 16:9 frame by container query, transform-positioned filmstrip and timeline
+        └── projects.css       project cards, New project dialog kind rows, Home tile badge and dimmed tile
 ```
 
 ---
@@ -182,8 +253,18 @@ frontend/
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [styles/* v0.2.0: picker, prompt, deck, library modal, feed, lightbox, upload, create](#styles-v020)
+- [Library studio: io/api-library.ts, io/events.ts, ui/library/* (v0.3.0, W1)](#v030-w1)
+- [Characters, prompt history, tags and favourite, jobs prompt line, feed reload order (v0.3.0, W2)](#v030-w2)
+- [3D and splat viewers, covers: ui/viewers/*, io/api-covers.ts (v0.3.0, W3)](#v030-w3)
+- [Create pages: 3D objects and worlds, ui/create/solids.ts, covers.ts (v0.3.0, W4)](#v030-w4)
+- [Tool pages: Angles, Remove background and the tool page frame (v0.3.0, W5)](#v030-w5)
+- [Tool pages: Remove a region and Frame extractor (v0.3.0, W6)](#v030-w6)
+- [Storyboard tool: ui/tools/storyboard/*, io/api-projects.ts (v0.3.0, W7)](#v030-w7)
+- [Home and projects: ui/projects/*, Home, menus (v0.3.0, W8)](#v030-w8)
+- [src/app.ts (v0.3.0)](#v030-app)
 - [Verification record](#verification)
 - [Open items](#open)
+- [Open items v0.3.0](#open-v030)
 
 ---
 
@@ -199,9 +280,9 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | Token | Value | Role | Used today by |
 | --- | --- | --- | --- |
 | `--z-base` | 0 | normal flow | none |
-| `--z-raised` | 8 | in-panel raised parts, drop overlay, toggle hit area | `.cv-drop`, `.cv-toggle input`; v0.2.0: `.fc-cr-fade`, `.fc-deck-card.is-dragging`, feed `.fc-actions` and `.fc-check`, `.fc-lib-check`, `.fc-lib-marquee`, lightbox `.fc-lb-nav`, `.fc-lb-zoombar`, `.fc-lb-loop` and the narrow info panel, `.fc-pb-chev`, `.fc-pb-fs`, `.fc-pb-drop` |
-| `--z-selected` | 9 | selected item above its raised siblings | v0.2.0: `.fc-top` (feed toolbar), `.fc-lib-ghead` (library date headers), `.fc-lb-edge` (lightbox resize edges) |
-| `--z-rail` | 10 | side rails and docks | v0.2.0: `.fc-cr-box` and `.fc-cr-pages.is-floating` (the create page dock) |
+| `--z-raised` | 8 | in-panel raised parts, drop overlay, toggle hit area | `.cv-drop`, `.cv-toggle input`; v0.2.0: `.fc-cr-fade`, `.fc-deck-card.is-dragging`, feed `.fc-actions` and `.fc-check`, `.fc-lib-check`, `.fc-lib-marquee`, lightbox `.fc-lb-nav`, `.fc-lb-zoombar`, `.fc-lb-loop` and the narrow info panel, `.fc-pb-chev`, `.fc-pb-fs`, `.fc-pb-drop`; v0.3.0: library studio `.fc-ls-marquee`, `.fc-ls-check`, `.fc-ls-hover`, `.fc-ls-card::before` (folder colour rule), `.fc-ls-pending`, `.fc-ls-gbadge`; storyboard `.fc-sb-shot.is-dragging` and `.fc-sb-block.is-dragging`; `.fc-rp-del` (the delete button over a project card) |
+| `--z-selected` | 9 | selected item above its raised siblings | v0.2.0: `.fc-top` (feed toolbar), `.fc-lib-ghead` (library date headers), `.fc-lb-edge` (lightbox resize edges); v0.3.0: `.fc-ls-secs` (the studio's date sections with their sticky headers), `.fc-sb-caret` (the reorder drop caret) and `.fc-sb-playhead` (storyboard) |
+| `--z-rail` | 10 | side rails and docks | v0.2.0: `.fc-cr-box` and `.fc-cr-pages.is-floating` (the create page dock; the floating switcher class was removed in v0.3.0) |
 | `--z-chrome` | 100 | title bar, tabs row, status bar when they must sit above the stage | none |
 | `--z-menu` | 200 | menus, popovers, `#overlay-root` | `#overlay-root` |
 | `--z-temp` | 500 | temporary floating panels | v0.2.0: `.fc-lb` (the lightbox window; not a modal) |
@@ -209,8 +290,8 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | `--z-taskbar` | 900 | contextual task bar | none |
 | `--z-modal` | 1000 | dialogs and their scrim (plus `--cv-dlg-layer`, 1 for the first open dialog, 2 for one opened over it) | `.cv-scrim` |
 | `--z-settings` | 1500 | Preferences above ordinary dialogs | none |
-| `--z-context` | 2000 | context menus above modals | v0.2.0: `.fc-pop` (PickPop: the model picker and every options pill popover), `.fc-deck-menu` (the deck's Upload and From library menu); F1 v0.2.0 fixes: `.fc-cost-pop` and `.fc-help-pop` (both are `.fc-pop` through PickPop) |
-| `--z-toast` | 3000 | toasts, `#toast-root` | `#toast-root` |
+| `--z-context` | 2000 | context menus above modals | v0.2.0: `.fc-pop` (PickPop: the model picker and every options pill popover), `.fc-deck-menu` (the deck's Upload and From library menu); F1 v0.2.0 fixes: `.fc-cost-pop` and `.fc-help-pop` (both are `.fc-pop` through PickPop); v0.3.0: `.cv-menu.fc-ls-ctx` (the library studio context menu) and `.fc-tg-sug` (the tag suggestion list in the lightbox, fixed in the overlay root) |
+| `--z-toast` | 3000 | toasts, `#toast-root` | `#toast-root`; v0.3.0: `.fc-ls-ghost` (the library studio drag ghost) |
 | `--z-portal` | 4000 | portalled pickers above toasts | v0.2.0: `.fc-mnm` and `.fc-cmenu` (the editor's mention menu and chip menu, so they open above the fullscreen editor's dialog) |
 | `--z-home` | 10000 | Home screen | none |
 | `--z-home-modal` | 10010 | dialogs opened from Home | none |
@@ -222,6 +303,8 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 Measured on 2026-11-01: the overlay and toast roots at 200 and 3000 in the production build, the dialog scrim at 1000 on the dev server.
 
 v0.2.0 added no layer and no z-index token. The prompt area, feed, library modal, lightbox, upload dialog and create pages take their layers from the rows above, and a grep on 2026-11-01 found no raw numeric z-index in `src` (the two `calc()` lines in `dialogs.css` and `home.css` are built from tokens). The feed root is an isolated stacking context so its `--z-raised` card layers cannot leak into the page. The only tokens added to `tokens.css` are the ten mention colours (see the prompt-box section).
+
+v0.3.0 added no layer and no z-index token either. The rows above list the new users (Library studio, tag suggestions, Storyboard, project cards); the viewers (`viewers.css`), the tool pages (`tools.css`, `tools-region.css`), the characters sheet except `.fc-tg-sug`, the projects sheet except `.fc-rp-del` and the Angles and Remove background stages use none, because nothing in them stacks above its parent. The tokens added to `tokens.css` are `--fc-folder-1` to `--fc-folder-8` (folder colours) and `--fc-mn-character-1` to `--fc-mn-character-3` (mention chips for characters). The grep of `src/styles` for the new sheets found no raw numeric z-index.
 
 ---
 
@@ -303,6 +386,11 @@ Ids and order follow the build brief. Roots: `create`, `canvas`, `scene`, `board
 | `formcraft.feedViewed` | ui/feed/prefs.ts | JSON object of page id to the media id last viewed in the lightbox ("Last viewed" marker) |
 | `formcraft.lightbox` | lightbox.ts | window size and position; a failed read falls back to 1200 by 760 |
 | `formcraft.library.showUploads`, `formcraft.library.columns`, `formcraft.library.fit` | library-modal.ts | show uploads, grid columns (3 to 12), cover or contain |
+| `formcraft.library.studio.folders` | library-sidebar.ts | expand state of the folder tree in the Library studio (read and written inside try and catch) |
+| `formcraft.library.studio.columns`, `formcraft.library.studio.fit`, `formcraft.library.studio.sort`, `formcraft.library.studio.view`, `formcraft.library.studio.side` | library-studio.ts | grid columns, `cover` or `contain`, sort (`new`, `old`, `name`, `size`), the last view name, and `0` when the sidebar is hidden; all through `readPref` and `writePref` in grid-shared.ts |
+| `formcraft.removeRegion.brush` | remove-region.ts | brush size of the mask painter in screen pixels (a number as text) |
+| `formcraft.storyboard.last` | storyboard/session.ts | id of the last open storyboard project, reopened when the tool is first shown (a 404 for it quietly starts an empty board) |
+| `formcraft.storyboard.sketch` | storyboard/sketch.ts | JSON `{tool, colour, size}` of the sketch pad (pencil or eraser, a `#rrggbb` colour, size 1 to 32), validated on read |
 
 Window event `nm:ui-settings-changed` (CustomEvent) fires after a theme, accent or intensity change; `onThemeChange` wraps it. Every storage read and write sits in try/catch and the app renders with storage blocked.
 
@@ -2174,6 +2262,969 @@ Commands adopted from the command registry were never allowed while typing, so e
 
 ---
 
+## Library studio: io/api-library.ts, io/events.ts, ui/library/* (v0.3.0, W1) {#v030-w1}
+
+### io/api.ts · Media, MediaQuery, listMedia
+- refers-to: frontend/src/io/api.ts :: Media, MediaQuery, MediaSort, listMedia
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`Media` carries the five fields the engine now returns on every row (`favorite`, `hidden`, `coverId`, `folders`, `tags`) as required members, and `tidyMedia` (in `api-library.ts`) fills safe defaults for rows from an older engine so the window never branches on `undefined`. `MediaQuery` adds `folder` (an id, or `none` for items in no folder), `tag`, `favorite`, `hidden` and `sort` (`new`, `old`, `name`, `size`). The engine treats `hidden: true` as hidden-only and anything else as hidden-excluded, so the Hidden view asks with `hidden: true` and every other view omits it; the window never has to filter hidden rows out by hand.
+
+### io/events.ts · onCollection
+- refers-to: frontend/src/io/events.ts :: CollectionEvent, onCollection
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The engine publishes `collection` events (`kind` folder, tag, character or project; `op` added, changed or removed; `id`) on the same stream as `library` and `job`. `onCollection` is a third subscription on the one connection (no second EventSource), and a listener that throws does not stop the others. The folder store listens only for `folder` and `tag`; character and project kinds are left for their own windows.
+
+### io/api-library.ts · applyTags, changeFolderItems
+- refers-to: frontend/src/io/api-library.ts :: applyTags, changeFolderItems, setMediaTags, patchMedia, tidyMedia, tidyFolder
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Bulk tag edits go through `POST /api/tags/apply {ids, add, remove}` in one call (the engine answers `{updated}`), and folder changes through `POST /api/folders/{id}/items {add, remove, moveFrom}` so a move is one transaction instead of a remove and an add that could be interrupted. The engine skips the per-item `library` announcement when a call touches more than 64 items, which is why the studio treats its own bulk result as authoritative (see `echo` below) instead of waiting for events.
+
+### ui/library/library-store.ts · library
+- refers-to: frontend/src/ui/library/library-store.ts :: library, LibraryStore.ensure, flat, path, descendants, tagExists
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One shared cache of folders and tag counts for the sidebar, the folder picker, the tag editor and the picker modal, so a rename in one place repaints all of them. `ensure()` loads once and returns the same promise to concurrent callers; `refreshFolders` and `refreshTags` run on `collection` events with a short debounce. `children(null)` returns top level folders and also any folder whose parent id is not in the cache (an orphan after a race), so a folder is never unreachable. `flat()` is the depth-annotated tree used by every folder list, and `descendants(id)` is what the cycle check and the "cannot move into itself" disabling use. Reads never throw: a failed load sets `error` and the sidebar shows a retry row.
+
+### ui/library/virtual-grid.ts · VirtualGrid, structure
+- refers-to: frontend/src/ui/library/virtual-grid.ts :: VirtualGrid, GridHooks, Section, render
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The grid has to stay smooth at 10,000 items with date headers that stay pinned while their section scrolls. Three layers do that. (1) `.fc-ls-secs` holds one node per date section with an explicit pixel height (header plus whole rows), so the scroll height is exact and the native `position: sticky` header needs no JavaScript. (2) `.fc-ls-layer` holds a flat pool of tiles, each absolutely placed with CSS `translate` (not `transform`, so the Web Animations glide that FLIPs tiles to new places composes with it). (3) The viewport range is found by binary search over section offsets, then over rows inside the section, and only the tiles in range plus a small overscan exist; a tile that leaves the range goes back to the pool and is refilled in place. Measured at 9,887 items: 45 tiles and 1,066 nodes inside `.fc-ls` while scrolled (the document total is 12,191 including the rest of the app).
+
+Tiles are fixed squares (`--fc-ls-t`), so cover versus contain changes only the image `object-fit`, never the box. Section and header heights come from a probe element (`.fc-ls-probe`, children sized by the same tokens as the real thing), so JavaScript and CSS cannot disagree about a row height. The grid reserves the full height of rows not yet loaded (`tail`), so paging more items in never moves anything on screen.
+
+### ui/library/virtual-grid.ts · scroll anchor, setItems, insert, remove
+- refers-to: frontend/src/ui/library/virtual-grid.ts :: setItems, append, insert, remove, patch, anchor
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Any change that alters heights above the viewport (items arriving, a delete, a column change) first records the first visible tile's offset from the top edge and restores it after the layout, so the thing you are looking at does not jump (`overflow-anchor` is off on purpose because the browser's own anchoring fights the pool). `insert` and `remove` glide the affected tiles with a FLIP animation unless the person prefers reduced motion (`stillMotion`). `patch(m)` updates a tile in place (favourite star, name, badge, cover) and returns whether the item is in the grid, so callers can decide to drop it from a filtered view.
+
+### ui/library/virtual-grid.ts · selection and input
+- refers-to: frontend/src/ui/library/virtual-grid.ts :: setSelection, selectAll, pointer handlers, keydown
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A plain click toggles the item (the person asked for gallery behaviour where a click selects), Shift extends from the last anchor by order, and Mod toggles without clearing; a double click or Enter opens. Dragging on empty space starts a marquee (pointer capture, edge auto scroll while held near the top or bottom); a drag that starts on a tile moves tiles instead (`drag` hook). Selection is a `Map` of id to item so it survives virtualisation and a bulk action can read items that are not currently in the DOM. Keyboard use roves through `aria-activedescendant` on the scroller (the pooled tiles are not focusable), with arrows, Home, End, Page keys, Space to toggle, Enter to open, F to favourite, Delete to delete, Mod+A to select every item loaded so far (the studio prefetches the rest of the list in the background, so on 10,000 items it covers everything within a few seconds).
+
+### ui/library/virtual-grid.ts · cover hooks (W3 contract)
+- refers-to: frontend/src/ui/library/virtual-grid.ts :: ensureCover, thumbs
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Model and splat rows draw their cover through the same thumbnail path as images once the item has a `coverId`; W3's `ensureCover` renders a missing one. A row with no cover and a missing file keeps the kind glyph and makes one request per pass, not one per frame. In a seeded test library with thousands of model rows whose files do not exist the renderer stalled (software WebGL), so the performance numbers in the measured-results entry below come from a library whose covers exist.
+
+### ui/library/library-studio.ts · mountLibraryStudio
+- refers-to: frontend/src/ui/library/library-studio.ts :: mountLibraryStudio, LibraryStudio
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`mountLibraryStudio(host)` builds the window once, replaces the host's children with it and returns; a second call is a no-op. It does no network work until the `library` studio is first active (`studios.on('active')`), or immediately if it already is, so starting the app costs nothing for people who never open the Library. Everything is created in the first build and patched afterwards (toolbar, selection bar, subfolder strip, stage with grid, folder overview cards, empty state, pending pill); nothing is created or removed on a view change.
+
+### ui/library/library-studio.ts · specOf, matches, views
+- refers-to: frontend/src/ui/library/library-studio.ts :: specOf, matches, TITLES
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`specOf(view)` turns a view name (`all`, `kind:image`, `favorites`, `source:generated`, `source:import`, `folder:<id>`, `nofolder`, `tag:<name>`, `hidden`, `folders`) into the kinds and engine filter to ask for, and `matches(view, m)` is its client-side twin used to decide whether a live or optimistic change keeps an item in the current view. Keeping both in one place is what makes "unfavourite in Favourites drops the tile" and "hide in All drops the tile" the same code path. Images, Videos, Audio, 3D objects and Worlds map to kinds (3D is `model`, Worlds is `splat`); Generated and Uploads map to `source`.
+
+### ui/library/library-studio.ts · load, first, pull, prefetch
+- refers-to: frontend/src/ui/library/library-studio.ts :: load, first, pull, prefetch, run
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Every load takes a run id and the old pager is cancelled (its in-flight requests are aborted, which the network panel shows as cancelled, not as errors). The first page replaces the grid; the rest is prefetched in pages of 500 rows, 24 ms apart, up to 20,000 items (`PREFETCH_CAP`), which is what lets select all and drag across the whole list work; past the cap pages are pulled when the viewport nears the loaded edge. `total` comes from the engine so the full scroll height is known at once. A soft reload (`keep`) is used after a reconnect or a bulk event: it swaps the list without resetting scroll or selection. A failed first load clears the grid and shows the error with a Try again button; a failed soft reload keeps what is on screen.
+
+### ui/library/library-studio.ts · arrivals, settleChanges, echo
+- refers-to: frontend/src/ui/library/library-studio.ts :: arrivals, settleChanges, applyPatch, dropIds
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Items that arrive from other windows (a finished job, an import) are held when the person is scrolled away from the top or is dragging or holding a selection, and a pill "N new items" appears in the selection bar (its space is reserved by the bar's fixed height); clicking it inserts them at the top with the glide. At the top with nothing selected they are inserted at once. `settleChanges` batches `library` events (about 120 ms) and fetches the changed rows; a row that no longer matches the view is dropped, one that still does is patched in place. Changes the studio made itself are remembered for 2.5 s (`LibraryActions.echo`) so the event that follows an optimistic patch is not applied twice.
+
+### ui/library/library-actions.ts · optimistic edits and undo
+- refers-to: frontend/src/ui/library/library-actions.ts :: LibraryActions, Change, Step, file, unfile, leave, remove
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Favourite, hide, rename, tags and folder membership are applied to the grid first (`ActionView.patch`) and sent to the engine second; on failure the previous values are patched back and a toast says what failed. Folder changes are expressed as `Change {media, before, after}` (the folder id lists before and after), reduced per folder into `add`, `remove` and `moveFrom` steps, and that same plan reversed is the undo toast's action, so Move, Add, Remove from folder and the drop of a drag all share one tested path. Delete uses the shared `confirmAndDelete` dialog; the lightbox Open action keeps Make video, Download, Show in folder (desktop only) and Delete.
+
+### ui/library/library-actions.ts · chooseCover
+- refers-to: frontend/src/ui/library/library-actions.ts :: chooseCover
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A folder cover is picked from the library picker modal restricted to images and one item (`openLibraryPicker({kinds: ['image'], max: 1})`), so there is one picker in the product and it gets the new folder and tag filters for free. A folder with no chosen cover shows the engine's automatic one (its newest items); there is no Clear cover action yet, and a cover whose item is deleted falls back to the automatic one on the engine side.
+
+### ui/library/library-sidebar.ts · LibrarySidebar
+- refers-to: frontend/src/ui/library/library-sidebar.ts :: LibrarySidebar, beginRename, springOpen, openMenu
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Static groups (All, Images, Videos, Audio, 3D objects, Worlds; Favourites; Generated, Uploads; Hidden) are built once. The folder tree and the tag chips are keyed lists patched in place by `patchList`, so a rename, a count change or a colour change repaints one row and nothing flashes. Expand state is stored under `formcraft.library.studio.folders` (try and catch guarded). Folder rows are drop targets for tiles (move; Alt adds) and for other folder rows (nest), with a spring-open delay on a collapsed folder; the root header and the No folder row are drop zones too (un-nest, remove from all folders). Deleting a folder never deletes media: items go to no folder and subfolders move to the top level, which the confirm dialog says in those words. The colour popover reuses `PickPop` with a fixed proxy anchor because the row can scroll while it is open. Tags show the top five plus the active tag, and "All tags" opens a word cloud.
+
+### ui/library/context-menu.ts · ContextMenu
+- refers-to: frontend/src/ui/library/context-menu.ts :: ContextMenu, MenuEntry, MenuRow
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One small menu for tiles, folders and overview cards: arrows, Home, End, Enter, Escape, type-ahead off, focus returns to the opener. Rows are rebuilt only when their keys change. Placement is zoom aware: the interface scale is CSS `zoom` on the root, so a fixed popup divides client coordinates by `zoomOf()` before placing, then flips left or up when it would leave the window (checked at 1.25: the menu opens at the pointer and flips at the right and bottom edges).
+
+### ui/library/drag.ts · beginDrag
+- refers-to: frontend/src/ui/library/drag.ts :: beginDrag, DragSpec, justDragged, dragging
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Pointer events on the window, a small ghost (up to three thumbnails and a count) in the overlay root, and `[data-drop]` zones that decide with `accept` and show a tip ("Move to Holiday", "Add to Holiday" while Alt is held). The Alt key's own keydown and keyup are stopped so pressing it mid-drag does not move focus to the menu bar. `justDragged()` lets the click that ends a drag be ignored. Escape cancels.
+
+### ui/library/folder-picker.ts · pickFolder
+- refers-to: frontend/src/ui/library/folder-picker.ts :: pickFolder
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A dialog with a search field, the folder tree as a keyed list and a New folder button that creates and selects in one step. `disabled` takes the ids that cannot be chosen (the folder being moved and its descendants), `top` adds a "Top level" row for nesting. Returns `{id}` (null id means top level or no folder) or `null` when cancelled.
+
+### ui/library/tag-editor.ts · editTags, showAllTags
+- refers-to: frontend/src/ui/library/tag-editor.ts :: editTags, showAllTags, cleanTag
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+For several items a tag can be on all of them, on some of them (shown as a dashed chip; click to add it to all) or on none, and the dialog returns only the diff `{add, remove}`. Typing and pressing Enter or a comma commits a tag; Backspace on an empty field removes the last chip. Spelling matches the engine: NFC, whitespace collapsed, 40 characters, case-insensitive identity with the stored spelling preferred.
+
+### ui/library/grid-shared.ts · folderColor, zoomOf, Pager
+- refers-to: frontend/src/ui/library/grid-shared.ts :: folderColor, zoomOf, Pager, PagerFilter
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Constants and helpers that the old picker modal owned are now shared with the studio, so both windows page, group by date and remember preferences the same way. `Pager` merges one stream per kind newest first and now passes the folder, tag, favourite, hidden and sort filter to the engine. `folderColor` accepts only a hex colour or a plain token-like word before it is used as a CSS value (a stored folder colour is data from the engine, not trusted markup).
+
+### ui/library/library-modal.ts · folder and tag filters
+- refers-to: frontend/src/ui/library/library-modal.ts :: paintFilters, fillSelect, setFilter, libraryChanged, matches, reload
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Two selects in the picker bar: folders (All folders, No folder, then the tree indented) and tags (All tags, then every tag with its count). Both are filled from `library` and patched in place, so the options update when a folder or tag is renamed while the modal is open, and their widths are fixed so filling them moves nothing. The choice resets on every open (like the search text). The filter goes to the engine through `Pager`, and `matches` applies the same rule to live events so an item whose tag was removed leaves the filtered list. A folder or tag deleted while selected drops the filter and reloads. The folder indent is two no-break spaces in the option text.
+
+### styles/library-studio.css · .fc-ls-bar, .fc-ls-stage, .fc-ls-scroll
+- refers-to: frontend/src/styles/library-studio.css :: .fc-ls-bar, .fc-ls-stage, .fc-ls-scroll
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+A layout shift found by observing with real browser input off: with 9,887 items the toolbar rendered 28px tall, and as soon as a search narrowed the list to a handful it grew to its declared 52px and pushed the whole column down 24px. The cause was flex shrink: the stage and the scroller had `flex: 1 1 auto`, so their huge content height made the column overflow and the toolbar (no `flex: none`) was squeezed. The fix is `flex: none` on the toolbar and `flex: 1 1 0` on the stage and the scroller; chrome rows (toolbar, selection bar, subfolder strip) are all fixed height and never shrink. Anything new added to this column must keep that.
+
+### styles/library-studio.css · tokens
+- refers-to: frontend/src/styles/library-studio.css
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Colours, spacing, radii, shadows and every `z-index` come from the tokens file (`--z-raised`, `--z-selected`, `--z-context`, `--z-toast`; see the layer table); the only literal pixel sizes are control internals (check badge 18px, ghost 64px). Folder colours are `--fc-folder-1` to `--fc-folder-8` in `tokens.css`, one line each, as the brief allows; the folder card shows its colour as a 3px top rule and the sidebar as the folder glyph tint.
+
+### styles/library-modal.css · .fc-lib-fsel
+- refers-to: frontend/src/styles/library-modal.css :: .fc-lib-fsel
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The two filter selects are 96px each, which keeps the picker bar on one line at the default dialog width (the view controls would otherwise wrap to a second row). The class is `fc-lib-fsel-folder` and `fc-lib-fsel-tag`, not `fc-lib-tag`, because `.fc-lib-tag` is the tile's "Added" badge and its absolute positioning would have applied to the select.
+
+### ui/icons.ts · star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort
+- refers-to: frontend/src/ui/icons.ts :: icons
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One-line additions: inline SVG with `currentColor`, 16px grid, no sparkle shape. `star` and `starFilled` are the favourite pair (the filled one is also used for a starred folder).
+
+### Library studio · measured results
+- refers-to: frontend/src/ui/library/library-studio.ts, virtual-grid.ts
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Run in a scratch build (the app plus `mountLibraryStudio(host)`) in headless Chromium with software WebGL, against the real engine on port 8521 with a scratch data directory of 9,887 media rows, 9 folders and 25 tags (the routers re-inserted by a scratch launcher, because `main.py` did not mount them yet at the time).
+
+- Functional: 28 of 28 steps pass at interface scale 1 and 1.25 (click, Shift range, Mod toggle, Escape, select all, marquee, keyboard navigation, context menu, F favourite, create folder, empty folder state, drag move with tip, undo toast, add via picker, tags dialog, tag view, rename, colour, star, nest by drag, delete folder, search, sort persisted, columns persisted, fit toggle, live favourite from another client, Favourites drop on unfavourite, overview and card menu). Also checked: arrivals pill from a real import and its flush, Hide then Show again in Hidden, delete, subfolder strip and chip, folder card menu, error state with Try again, no-match state, picker modal folder and tag filters (368, 337 and 10 rows, matching the engine counts).
+- DOM: 28 to 45 tiles and 825 to 1,066 nodes inside the studio at 9,887 items; scroll height 461,304px known up front.
+- Scroll: 60,000px of wheel scrolling in 14 s on a shared 2-core machine with load average 3 to 5 and no GPU: p50 16.7 ms, p95 50 to 67 ms, five percent or fewer frames over 100 ms. The profile of that run is 63 percent native paint and raster, 31 percent idle and about 6 percent JavaScript (render 197 ms, thumbPass 111 ms over 14 s), so the cost is rasterising thumbnails in software, not the grid code. A machine with a GPU should be well inside 16.7 ms.
+- Layout shift (PerformanceObserver, 4x CPU throttle, real mouse and keyboard, events from another client, imports): no shift attributed to the studio. The only entries are the Home count label (value 0.0000025, not this window) and the toast stack moving when one toast closes (0.0012, the shared toast host). Playwright `fill` on the sort select and the columns slider reports 0.09 because it does not mark itself as input; a real slider drag and arrow keys report none that are not covered by recent input.
+
+### Library studio · not built
+- refers-to: frontend/src/ui/library/virtual-grid.ts, library-studio.ts
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+There is no draggable scrubber rail (scrollbars are hidden app wide, so jumping through 10,000 items is by wheel, keyboard Page keys, Home and End, or by narrowing with search, folders and tags). The picker modal still marks model and splat tiles `has-thumb` only for image and video (the thumbnail itself loads for all four). Select all covers the items loaded so far; on a very large library pressed within the first seconds after opening a view it selects only the pages that have arrived (the count in the selection bar says how many). The Characters entry in the sidebar calls `openCharacters()` from `ui/library/characters.ts` (see the next section). Mounting is in `src/app.ts` (see its v0.3.0 entry).
+
+---
+
+## Characters, prompt history, tags and favourite, jobs prompt line, feed reload order (v0.3.0, W2) {#v030-w2}
+
+### io/api-characters.ts · listCharacters, listPrompts
+- refers-to: frontend/src/io/api-characters.ts :: listCharacters, listPrompts, characterAvatarUrl
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Both reads accept a bare array or an object with `characters` / `items` (the engine returns the object form). `listOf` normalises the two so a later engine change to either shape does not blank the dialog. `characterAvatarUrl(id, version)` appends the character's `updatedAt` as `?v=`, because the avatar route is cached by the webview and a replaced image would otherwise show the old face on the chip until a reload. Nothing here holds a key: characters and history are engine data, read through the same `request` helper as the library.
+
+### engine/characters.ts · CharacterStore.refresh, again
+- refers-to: frontend/src/engine/characters.ts :: CharacterStore, refresh
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`refresh` keeps one request in flight; a second call while one runs sets `again`, and the store runs once more after the first returns. Without that, an event arriving mid-request (a character finishing) was dropped and the card stayed on "Creating" until the next poll. The dialog patches its cards by id and the editor patches its chips by label, so only changed fields repaint when the list is replaced. A failed refresh keeps the previous list and sets `failed`; it never empties the store, so a flaky engine does not wipe the `@` list while someone is typing.
+
+### engine/characters.ts · POLL_MS, FAIL_AFTER_MS, isExpired, statusOf
+- refers-to: frontend/src/engine/characters.ts :: POLL_MS, FAIL_AFTER_MS, isExpired, statusOf
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Creation is asynchronous (the engine prepares the avatar), so a new character shows as a pending card and the store polls every 5 s while any character is processing, and pauses while the document is hidden. A character still processing 3 minutes after `createdAt` is shown as failed by the window (`statusOf`), whatever the engine row says, so a stuck runner never leaves a spinner forever; the engine row is untouched and a later `ready` wins. The poll also stops by itself once nothing is processing. The `collection` event (kind `character`) and a reconnect both trigger a refresh, but the poll is the floor: the feature works with no event at all.
+
+### engine/characters.ts · mentionLabel, usable, byLabel
+- refers-to: frontend/src/engine/characters.ts :: mentionLabel, usable, byLabel
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Only `ready` characters are mentionable (`usable`): a pending or failed one has no avatar image the model can use. `mentionLabel` trims the name and collapses inner whitespace, and the editor matches labels longest-first with the same boundary rule as image chips, so "@Mia Chen" is one chip even when "@Mia" also exists. Names are not forced unique by the engine; when two characters share a label the first usable one wins, which is the newest because the engine lists newest first, and the form shows a duplicate-name hint instead of blocking, because a hard block on a name someone already used would trap an existing character in the edit form.
+
+### ui/library/characters.ts · openCharacters, CharactersDialog
+- refers-to: frontend/src/ui/library/characters.ts :: openCharacters, CharactersDialog
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One `Dialog` with two panes built once (list and form) and toggled with `hidden`, so switching between them does not rebuild nodes or shift the frame: the dialog keeps a fixed width and the list pane has a reserved minimum height, which is what makes the empty, loading and populated states the same size. `openCharacters({ pick, max })` resolves with the chosen characters (empty on cancel), so the caller never needs to know whether the dialog was used to manage or to pick. In pick mode a card click toggles a tick and the primary button reads `Use selected (n)`; at `max` a further click refuses with a toast, not a silent ignore. The pencil and trash actions sit on each card and stay available in pick mode, so a character can be fixed without leaving the flow.
+
+### ui/library/characters.ts · create form, edit form, remove
+- refers-to: frontend/src/ui/library/characters.ts :: CharactersDialog
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Create takes an image from the library picker (`openLibraryPicker`, images only, one), a name and an optional description. An empty trimmed name is refused on Save with a hint and focus back on the field, on create and on edit alike (R-PRM-041), and a create with no image is refused the same way. Edit changes name and description only; the face is fixed at creation so the avatar and the reference image the model receives cannot drift apart. Delete goes through `confirmAction` with the character's name in the text; the card leaves only after the engine confirms. Escape in the form returns to the list instead of closing the dialog (a capture listener on the frame), because losing a half-typed form to one Escape press was the most likely mistake. The dynamic foot buttons delete their `data-en` so `relabel` on open does not reset a label such as `Use selected (2)` back to its source text.
+
+### ui/prompt/history.ts · PromptHistory
+- refers-to: frontend/src/ui/prompt/history.ts :: PromptHistory
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The popover is a `PickPop` anchored to the History button, so placement, outside-click, Escape and focus return come from the shared component. Rows are keyed by `jobId` and patched with `patchList`, which is why typing in the search box swaps rows in place instead of rebuilding the list. The list shows at most 20 entries (`LIMIT`), asked of the engine with `limit` and cut again on the window side; the footer says how many. The search is debounced 250 ms and aborts the previous request, and a late reply is dropped by sequence number. The busy dim on the list is a `delayedIndicator`, so a fast reply never flashes it.
+
+### ui/prompt/history.ts · fetch failure, shown
+- refers-to: frontend/src/ui/prompt/history.ts :: PromptHistory.fetch
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`shown` remembers which query produced the rows on screen. A failed reload of the same query keeps its rows and replaces the count with a note that the list could not be refreshed. A failed reload of a different query empties the list and shows the retry state, because keeping the old rows under a new search term would present them as results for it. The empty and error panes have a reserved height so the popover does not collapse between states.
+
+### ui/prompt/history.ts · choose
+- refers-to: frontend/src/ui/prompt/history.ts :: PromptHistory.choose; frontend/src/engine/handoff.ts :: recreate
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Choosing a row calls `recreate` with the entry's prompt, model, options and media, the same path a failed card's Recreate and the lightbox use, so history restores exactly what those do (model switch, option patch, references re-added) and there is one place that knows how. `recreate` reports whether the entry's model is still offered; when it is not, a toast says the other choices were restored. The popover closes on choose and focus returns to the History button.
+
+### ui/prompt/editor.ts · MentionKind 'character', TONES, KIND_WORD, pictured, chipped, mentioned
+- refers-to: frontend/src/ui/prompt/editor.ts :: MentionKind, TONES, KIND_WORD, pictured, chipped, mentioned
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Characters are a fourth mention kind. They reuse the chip machinery whole: a character chip is built, converted from typed text, patched and removed by the same code as an image chip, and `pictured` and `chipped` name the two places where "has a thumb" and "is a chip kind" were hard-coded to the image kind. The `@` menu row prints the kind word from `KIND_WORD` ("Character"), which is what tells a character from a reference image of the same name. Chip colour is a third tone (`--fc-mn-character-1..3`) so characters read apart from images, videos and audio. `mentioned(text, items)` is the pure scan the page uses to decide which saved characters the prompt actually names, with the same longest-match and boundary rules as the editor, so what the request adds and what the chips show cannot disagree.
+
+### ui/prompt/prompt-box.ts · deckMentions
+- refers-to: frontend/src/ui/prompt/prompt-box.ts :: deckMentions
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+This is the one edit outside the History button named in the ownership row, kept to two call sites. Clear all enabled itself when the mention list was non-empty, and the list now carries character mentions that belong to the page, not the deck. A character chip alone would have switched Clear all on while there was nothing deck-side to clear. `deckMentions` filters character mentions out for the `idle` computation and for the clear itself, so Clear all still means "reset the prompt and the references" and a prompt that only names a character is cleared by emptying the text as before.
+
+### ui/prompt/reference-deck.ts · referenceRoom
+- refers-to: frontend/src/ui/prompt/reference-deck.ts :: referenceRoom
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`referenceRoom()` returns the free slots and the total of the `referenceImages` group, and null for any deck whose image group is not `referenceImages`. That is the single test for "this model can take characters": it is null on models with no reference images (Characters entry hidden, R-PRM-042), on a `sourceImage` model (a source image is not a reference), and on video keyframe mode, where the deck has first and last frame slots and no images group. In keyframe mode a character's image would have had no legal route into the request, so the entry is simply not offered there; switching the video page to References brings it back. The deck's own fallback cap of 3 when a model gives no maximum applies unchanged.
+
+### ui/create/page.ts · characterPlan, withCharacters, characterNote
+- refers-to: frontend/src/ui/create/page.ts :: characterPlan, withCharacters, characterNote, paintState
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A mentioned character adds its image to `media.referenceImages` at request time (`withCharacters`), not to the deck: the deck is what the person placed, the character is a name in the prompt. `characterPlan` walks the characters named in the prompt in prompt order and fills the free reference slots; a character whose image is already in the deck counts as sent and takes no slot; one that finds no room is dropped, never silently, and the request never exceeds the model's cap (R-PLT-041). The result feeds one line of hint text: "@A, @B are sent as reference images." or, when something was dropped, "No room for @C. This model takes up to N reference images." The drop message is a warning and outranks plan warnings; the sent message is info and shows last, so a missing key, a missing option or a blocking plan error always wins the single hint line. The plan request and the submit both go through `request()`, so the cost estimate counts the character images too.
+
+### ui/create/page.ts · charsOn, paintChars, characterMentions
+- refers-to: frontend/src/ui/create/page.ts :: charsOn, paintChars, characterMentions
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The Characters toolbar button is created once and toggled with `hidden` from `paintChars`, which runs after the deck changes, on a model change, on a language change and when the character list changes; the button never appears or disappears by node insertion, so the toolbar does not shift. The toolbar order is model picker, History, Characters, mode switch, option bar. `charsOn` is false on the `solid` pages (3D and worlds, which have no `@` mentions) and wherever `referenceRoom` is null. `characterMentions` hides a character whose label is already taken by a deck reference, so the `@` list never offers two things with the same name.
+
+### ui/create/page.ts · pickCharacters, previewMention
+- refers-to: frontend/src/ui/create/page.ts :: pickCharacters, previewMention
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The pick dialog is limited to the model's total image slots (at least 1), and the chosen names are appended to the prompt as `@Name ` through `promptStore.patch(..., 'characters')`, with a space inserted only when the text does not already end in one; characters already named in the prompt are not added twice. The patch goes through the store, not the editor, so the editor and the saved draft stay in step. Preview from a character chip opens the lightbox on the character's image (`getMedia(imageId)`) rather than on a deck item, because a character is not a deck item.
+
+### ui/lightbox/tags-editor.ts · TagsEditor
+- refers-to: frontend/src/ui/lightbox/tags-editor.ts :: TagsEditor
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Commit on comma, Enter or blur; Backspace on an empty input removes the last chip (R-PRM-082). Suggestions are the library's tag names (`listTags`, cached for 30 s), starts-with first then contains, cut at 8, in a fixed popover appended to the overlay root so the side panel's scroll never clips it. Arrow keys move, Enter or Tab take the highlighted option, and a pointer press on the list does not blur the input. Escape closes the suggestions first; with text typed and no list it clears the text; only then does Escape reach the lightbox, through a document capture listener that consumes the key while the editor has something to give up.
+
+### ui/lightbox/tags-editor.ts · schedule, flush, sameSet
+- refers-to: frontend/src/ui/lightbox/tags-editor.ts :: schedule, flush, sameSet
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Every change replaces one pending job and restarts a 450 ms timer, so a burst of commits is one `PUT /api/media/{id}/tags`; while a save runs, newer edits wait in `pending` and go out right after it, so two saves never race and the last state wins. The engine returns tags sorted; when the returned set equals what is on screen the on-screen order is kept, otherwise chips would reorder a moment after typing. On failure the chips go back to the last saved tags and a toast says the tags could not be saved. The media object held by the lightbox is mutated in place so the feed and the next open see the new tags without a refetch; a library `changed` event for the shown item, outside a 1.5 s echo window around our own writes, triggers one background refetch so an outside edit shows up.
+
+### ui/lightbox/tags-editor.ts · FavouriteToggle
+- refers-to: frontend/src/ui/lightbox/tags-editor.ts :: FavouriteToggle
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The star flips at once (optimistic) and the `PATCH /api/media/{id}` goes out in the background; rapid clicks collapse to the final value, with `prev` remembered from before the first click so a failure restores the real earlier state and toasts. It carries `aria-pressed` and a label that says what a press will do. It sits at the front of the lightbox tool row and the tags section sits above the references section; both are inserted once in the lightbox constructor and filled in `render()`, so opening a different item patches text and state without rebuilding the panel.
+
+### ui/lightbox/lightbox.ts · tags, fav
+- refers-to: frontend/src/ui/lightbox/lightbox.ts :: Lightbox
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+W3 owns this file and edited it at the same time (viewer slots, see the next W3 section). W2's footprint is five small regions: one import, two fields, one constructor line pair (`refSec.before(tags.el)` and a `prepend` on the tool row), and one `show` pair at the end of `render()` after `renderActions`. Nothing else in the file was touched. If a later merge reflows the panel, keep those five.
+
+### ui/jobs-list.ts · Parts.prompt
+- refers-to: frontend/src/ui/jobs-list.ts :: Parts, ROW, paint
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Each row template gains a `<p class="cv-jobs-prompt" hidden>` under the title. For a `gen.*` job `paint` fills it with `jobPrompt(job)` (the request prompt, from the feed model so the list and the feed read it the same way) and clears `hidden`; other kinds leave it hidden, so rows for imports and character preparation keep their height. The line is clamped to two lines in CSS, so one long prompt cannot stretch the panel, and it is plain text set with `setText`.
+
+### ui/feed/feed.ts · primeJobs, start, mergePage
+- refers-to: frontend/src/ui/feed/feed.ts :: primeJobs, start, mergePage
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Verifier finding D4-01: after a reload, failed cards sat together at the top while live ones had been interleaved with results by time. Cause: the first page of results was composed as soon as the library list returned, and the jobs list arrived later; failed cards were then added by `unshift`, which puts them first whatever their time. Fix in two parts. `start` now waits for the library page and a shared `jobs.resync()` together (`primeJobs`, one promise for every page's feed, failure tolerated), so the failed jobs are known when the first compose runs. And the path that composes while gated now goes through `mergePage`, which merges by time and then reflows or reorders in one pass instead of appending.
+
+### ui/feed/feed.ts · admit, spotFor, insert(exact)
+- refers-to: frontend/src/ui/feed/feed.ts :: admit, spotFor, insert
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`admit` no longer assumes a late card belongs at the top: `spotFor(group)` finds where the card's time falls among the cards already shown (top, bottom, or after a given slot) and `insert(group, where, true)` places it there. The `exact` flag makes the grid call `reflow()` after an insert into the middle, so the columns pack as if the card had always been there and later cards do not keep stale positions. A card arriving at the top of the list still takes the same smooth path as before; only the middle and bottom cases changed. Measured with a layout-shift observer at 4x CPU on 5 results and 5 failures, with the jobs response delayed 0 and 1700 ms, in grid and list: reading order newest first with each failure beside its time slot, layout shift 0.0000 in every run bar one 0.0396 reading in a single grid run under load that did not repeat in five reruns.
+
+### styles/characters.css · .fc-tg-sug, .fc-hx-pop, .fc-ch-form
+- refers-to: frontend/src/styles/characters.css :: .fc-tg-sug, .fc-hx-pop, .fc-ch-form
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+One sheet for the window's character, history and tag styling, imported by the four files that use it (`ui/library/characters.ts`, `ui/prompt/history.ts`, `ui/lightbox/tags-editor.ts` and `ui/jobs-list.ts`). The only stacked element is the tag suggestion list, which is fixed at `var(--z-context)` in the overlay root; the history popover and the character dialog take their layers from `PickPop` and `Dialog`. The history empty and error panes carry a `min-height` of 232px and the character list pane a reserved minimum, so a state change swaps text and never moves the frame. `[hidden]` is restated on the panes whose `display` is set in the sheet, because an author `display` beats the attribute. Colours, spacing, radii and shadows are tokens throughout.
+
+### styles/tokens.css · --fc-mn-character-1, --fc-mn-character-2, --fc-mn-character-3
+- refers-to: frontend/src/styles/tokens.css :: --fc-mn-character-1, --fc-mn-character-2, --fc-mn-character-3
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Three chip tones for character mentions, added next to the existing mention tones: orchid, rose and sky. The existing palette already uses most hues, so a character chip is told apart from an image chip by more than colour: it carries the avatar, and the `@` list prints the word "Character" on its row. One-line additions, as the brief allows.
+
+---
+
+## 3D and splat viewers, covers: ui/viewers/*, io/api-covers.ts (v0.3.0, W3) {#v030-w3}
+
+### ui/viewers · shell and core split
+- refers-to: frontend/src/ui/viewers/ :: model-viewer.ts, splat-viewer.ts, viewer-shell.ts, stage.ts, model-core.ts, splat-core.ts
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`three` and Spark are 3 MB of code that most sessions never need. The viewers are therefore written as a light shell (DOM, toolbar, loading note, state) and a heavy core (`stage.ts`, `model-core.ts`, `splat-core.ts`), and a shell reaches its core only through `await import('./model-core')` or `await import('./splat-core')`. Nothing in the main bundle names `three` or Spark, even if a shell is imported statically: the glue that stays in main is `cover.ts`, `kinds.ts`, `lightbox-views.ts` and `api-covers.ts` (3,754 bytes by source map, plus the small edits listed below). The built chunks are `stage` 613.9 kB (gzip 152.9), `model-core` 76.1 kB (22.6), `splat-core` 2,518 kB (896.6, Spark with its WebAssembly and worker source inlined), and the three shells at 2.5 to 3.4 kB each. Opening a model fetches `stage` and `model-core`; opening a splat fetches `stage` and `splat-core`; `stage` is shared.
+
+Rule for later edits: a file under `ui/viewers/` that imports `three`, `three/addons/*` or `@sparkjsdev/spark` must be one of the three core files. `viewer-shell.ts` takes `StageColors` as a type only. If a shell ever imports a core statically, Vite reports INEFFECTIVE_DYNAMIC_IMPORT and the viewer code lands in the main bundle; the last `npm run build` has no such warning.
+
+### ui/viewers/stage.ts · Stage
+- refers-to: frontend/src/ui/viewers/stage.ts :: Stage, rootZoom, disposeTree, disposeMaterial
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Frames are drawn on demand: `request()` arms one animation frame, `tick` runs the content hook (the animation mixer) and `controls.update()`, renders, and re-arms only while one of them reports movement. An open viewer that nobody touches costs no GPU time. Lighting for models is a 0.5 intensity room environment through PMREM, a hemisphere light, a key and a fill light and a light fixed to the camera, with neutral tone mapping; splats use no lights. Camera: 50 degree field of view, placed on the (1, 0.7, 1) diagonal at the distance where the bounding sphere fits the narrower axis plus 10 percent (`PAD`), near plane at 1 percent of the radius and far plane at the distance plus 200 radii, so a model at any normalised size has a usable depth range.
+
+`rootZoom()`: the app scales its UI with `document.documentElement.style.zoom`. `clientWidth` is in unscaled CSS pixels, so a canvas sized from it is too small on screen at zoom above 1 and the picture is stretched. `resize()` multiplies the host size by the zoom factor and gives the controls a `rotateSpeed` and `panSpeed` equal to the factor, so a drag of N screen pixels turns the view by the same angle at every zoom. Checked at 1, 1.25 and 0.8: canvas backing size 600x400, 750x500, 480x320, the model fills the same fraction of the frame (width 0.32, height 0.545) and stays centred.
+
+`frame()` drains orbit momentum before it places the camera. OrbitControls damping is per frame, not per second, so after a drag it keeps coasting; calling `Fit` while it coasts moved the camera a few degrees away from the framing after the click (measured: 3.6 degrees after 1.5 s on software GL). `frame()` now runs one `controls.update()` with damping off at the old position, which consumes the leftover without moving the new camera; Fit then returns to the exact starting camera (2.4132, 2.6892, 2.4132 before and after an orbit plus a wheel zoom).
+
+`snapshot(size, background, settle)` is async: it hides the grid (the only helper that must not appear in a cover; a skeleton drawn for a mesh-less rig stays, so such a file gets a skeleton cover), sets pixel ratio 1 and a square size, puts the camera on the 45 degree diagonal at aspect 1, awaits `settle` (Spark needs its sort to finish, see splat-core), renders, encodes PNG with `toBlob`, and restores everything in `finally`.
+
+`release()` and `dispose()`: `release()` stops the loop, disconnects the resize observer and disposes the controls; `dispose()` calls it first, then frees the grid, the scene tree, the environment target and the renderer, calls `forceContextLoss()` and removes the canvas. They are separate because OrbitControls registers a key listener on the canvas root node (the document while the canvas is attached) and removes it from `canvas.getRootNode()` on dispose. If the canvas has already left the page, the root node is the canvas itself, the removal misses, and the listener on the document keeps the whole stage alive. Disposing the controls while still attached is therefore a rule, which is why the splat core calls `release()` synchronously and delays only the GPU teardown (see splat-core).
+
+### ui/viewers/model-core.ts · ModelCore
+- refers-to: frontend/src/ui/viewers/model-core.ts :: ModelCore, NodeLines, describe
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Normalisation: the loaded scene sits under a pivot that is scaled to 2 / (largest edge of its bounding box), centred on x and z, and stood on y = 0. A model authored in millimetres, metres or at a node scale of 37,000 (the test file) therefore frames identically, and the camera planes never need tuning. The box is exact (per vertex) up to 400,000 vertices and by object bounds above that, to keep a large file from stalling the open. Non-finite boxes fall back to scale 1.
+
+Animation: the first clip plays on open. "Rest pose" stops every action and restores the position, rotation and scale of every node and the morph influences captured before the mixer ever ran. A clip change starts the new action from the rest pose, so a clip that animates only some bones does not inherit the previous clip's pose.
+
+Skeleton: a `SkeletonHelper` when the file has bones, drawn on top (`depthTest` off, render order 10). A file with a node hierarchy and clips but no mesh and no bones gets `NodeLines`, a line list from each node to its parent that follows the animated world matrices, because a rig exported without a skin would otherwise show an empty frame. A mesh-less rig opens with the skeleton on. The lines are one pixel wide (a WebGL limit for lines) and use the accent colour; on a bright texture they are easy to miss, which is a known cosmetic limit.
+
+Loading: the file is fetched by `download()` with an abort signal and handed to `GLTFLoader.parseAsync`, instead of `loadAsync`, because `loadAsync` cannot be cancelled and a stalled download kept the cover queue blocked past its 30 s limit (measured 36 s before the change, 30.1 s after). `dispose()` aborts the fetch. Meshopt compression is supported (the decoder ships inside `three`; a 15 kB torus encoded with the meshoptimizer encoder loads). Draco and KTX2 are not: the loader is given no decoder and `describe()` turns the loader's error into "This file is Draco compressed, which the viewer does not read yet." and the KTX2 equivalent. Adding them means shipping the Draco decoder and the Basis transcoder as same-origin files (no CDN under the CSP) and is left for the owner to decide.
+
+### ui/viewers/splat-core.ts · SplatCore
+- refers-to: frontend/src/ui/viewers/splat-core.ts :: SplatCore, bounds, orient, settle, drain, INIT_MS, DRAIN_MS
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Fit uses a trimmed box, not the true extents. Trained splats carry stray floaters far from the subject; a plain bounding box frames the floaters and shrinks the subject to a dot. `bounds()` samples up to 80,000 centres, sorts each axis and drops 2 percent at each end. The test file has 25 far floaters among 5,225 Gaussians and frames on the pillar and disc; the floaters are visible at the frame edge, as they should be.
+
+Orientation: files from training pipelines are y-down, so the default is a half turn about x (a quaternion of (1, 0, 0, 0)), with a toolbar toggle "Flip upside down" for files that are already y-up. The fit is computed for the flipped or unflipped box, so the toggle re-frames. The default is a guess about the common case, not a property of the format; check it against the first real world file the generation path returns.
+
+Settling: Spark sorts splats in a worker and draws a half-sorted frame until it finishes. `settle()` renders until Spark reports no sort in flight for four polls (60 ms apart, at most 9 s) before a cover is read, so a cover never captures an unsorted frame. Capture of the 5,225-splat file takes 2.0 to 3.4 s on software GL.
+
+Initialisation guard: `INIT_MS` is 60 s. With WebAssembly blocked (CSP without `wasm-unsafe-eval`) `mesh.initialized` never settles and the viewer showed "Loading" forever; it now fails with the normal "could not be read" note after the limit.
+
+Disposal, in this order: `abort()` the download, `stage.release()` (controls and observers, synchronously, while the canvas is still attached), remove the mesh, then `drain()`. `drain()` waits up to 3 s (`DRAIN_MS`) for `spark.sorting` to be false before disposing Spark and the stage. Disposing while a sort is in flight made an unhandled rejection: the depth read-back polls a GPU fence that fails once the context is lost, and three rejects that promise with `undefined`. It cannot be caught from outside Spark (it was traced to three's fence poll with the debugger), and by Spark's source a pending sort call would also reject with "Worker terminate" if the worker were ended mid-sort (not observed here). The teardown therefore waits for the pipeline to go idle. Before the wait existed, 16 of 20 close cycles raised the first rejection.
+
+Spark keeps three static full-screen quads (`PackedSplats`, `Readback`, `SplatAccumulator`) that it never disposes. Each new renderer registers dispose listeners on their shared geometry and material, and those listeners close over that renderer, so every closed splat viewer stayed in memory with its lost context and canvas (20 of 20 retained after 20 cycles). `drain()` disposes the three quads and their materials after Spark itself; after the change 0 of 20 are retained (checked with a heap snapshot after a full collection). Cost: a splat viewer that closes while another splat viewer is open makes the other re-upload one quad and recompile one program on its next frame. These statics are typed in Spark's declarations but are not documented; the version is pinned at 2.3.1 and the lines should be rechecked when it moves.
+
+Workers: Spark keeps a shared decode pool of up to four workers that is never torn down (private `workerPool`); one stays alive after the viewers close. The sort worker and the level-of-detail worker belong to the renderer and end with `spark.dispose()`: over 20 cycles workers created minus workers ended stayed at 1. One Spark texture also remains undeleted on the dying context (6 textures at context loss against 5 for an empty stage); the context loss frees it.
+
+### ui/viewers/cover.ts · ensureCover, coverKey, onCover
+- refers-to: frontend/src/ui/viewers/cover.ts :: ensureCover, coverKey, onCover, CoverOptions, TIMEOUT_MS, RETRY_MS, MAX_BYTES
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The engine stores a cover per item (`coverId`) and serves it as the thumbnail; the window makes it, because only a browser can render a GLB or a splat. `ensureCover(media, opts)` never rejects and returns when the cover is stored or the attempt is over.
+
+One queue (`tail`): jobs run one at a time, so a library of 300 uncovered models never holds more than one WebGL context. Six simultaneous requests were checked: peak live contexts 1, five covers made, the unreadable file failed and is remembered.
+
+Limits: 30 s per job (`TIMEOUT_MS`). The abort releases the viewer at once and `Promise.race` against the abort ends the wait even if the load or the capture hangs, so one stuck file cannot block the queue (checked with a file served for 36 s: the job ended at 30.1 s, one context created and lost, no canvas left). A failure is remembered for 10 minutes (`RETRY_MS`) so a scrolling library does not retry a bad file on every bind. Files over 96 MB are skipped unless the caller supplies the file itself (`source`), because decoding them in the page would stall it.
+
+`still()`: the library grid passes a check that the tile is still mounted. The check runs when the job reaches the head of the queue, so tiles scrolled away while waiting cost nothing (five jobs queued, tiles unmounted after 1.2 s: one context created, four skipped).
+
+World with a reference image: a splat whose job has an image in `payload.request.media` takes that image as its cover through `PUT cover {mediaId}` with no rendering (checked: 25 ms, 0 contexts, `coverId` becomes the image's id). A splat whose job has no image, an imported splat and every model are rendered.
+
+`coverKey(m)` is the cache-busting stamp: the time of a cover made in this session, else the engine's `coverId`. Thumbnail URLs append `&c=<key>`, so the browser fetches the new picture when a cover changes and a covered item is not refetched otherwise. `onCover(fn)` tells the feed card, the library grid and the picker modal when a cover lands (the upload dialog waits on the promise instead); each listener is guarded so one failing view never stops the rest.
+
+W4 calls `ensureCover` for finished mesh and splat jobs (`ui/create/covers.ts`); nothing else in this window needs wiring.
+
+### ui/viewers/lightbox-views.ts · ThreeView; ui/lightbox/lightbox.ts
+- refers-to: frontend/src/ui/viewers/lightbox-views.ts :: ThreeView; frontend/src/ui/lightbox/lightbox.ts :: viewerFor, model, splat, NO_PREVIEW
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`ThreeView` is the lightbox's view slot for a model or a splat. `show(m)` is a no-op for the item already shown; otherwise it creates the viewer lazily (first use pays the import), loads the file and, if the lightbox moved on in the meantime, drops the result by ticket. `stop()` disposes the viewer and empties the slot, so only one WebGL context exists at a time even while stepping through a mixed set (7 items stepped, one canvas and one live context throughout, 0 layout shift entries, 0 CSP violations). `lightbox.ts` got the two slots, the `viewerFor` choice by `previewable(m)`, the entry in the stop list on close, and the model line of `NO_PREVIEW` now reads "This 3D format cannot be previewed here" (only a model that is neither GLB nor glTF reaches it). The edit is small because W2 also works in this file (see the W2 section, tags and fav).
+
+`ThreeView` imports `viewers.css` itself: the lightbox slot class `.fc-lb-three` must be styled before the lazy shell has loaded, or the slot would flash unstyled on the first open.
+
+### ui/feed/card.ts, ui/library/virtual-grid.ts, ui/library/library-modal.ts · 3D thumbnails
+- refers-to: frontend/src/ui/feed/card.ts :: load, coverFor, offCover; frontend/src/ui/library/virtual-grid.ts :: url, coverArrived, bind; frontend/src/ui/library/library-modal.ts :: loadThumb, coverReady, revive
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A model or splat shows its glyph until it has a cover, then the cover, in place, through the same image swap the other kinds use, so nothing reflows (tile and card sizes are fixed by their aspect ratio). Card: `load()` waits for a cover key, remembers which key it painted (`coverFor`), and repaints on `onCover`. Grid: `bind()` asks for a cover only for tiles that are mounted (`still`), `coverArrived` resets the tile's thumb state and requeues it. Picker modal: the tile is observed like an image tile; when it scrolls into view and has no cover, `loadThumb` asks for one and returns; `coverReady` re-observes it when the cover lands, and a kept tile with no thumb is observed again on re-render so a job skipped as stale is retried. The `has-thumb` class is set on the first painted cover, as the image tiles have it from the start. Checked with real tiles: seven grid tiles, six covers made one after another (21 s in all on software GL) and swapped in; picker with twelve items, two fresh splats covered in about four seconds each, the unreadable file stays on its glyph.
+
+`library-modal.ts` and `virtual-grid.ts` belong to W1; the edits are the smallest that give 3D tiles a cover and were made against the current text of each file.
+
+### ui/upload/upload-dialog.ts · 3D and splat rows
+- refers-to: frontend/src/ui/upload/upload-dialog.ts :: DEFAULT_KINDS, Row.cover, cover, paintThumb
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`DEFAULT_KINDS` gains `model` and `splat`; the accept list adds `.glb .gltf .obj .stl .usdz .fbx .ply .dae .spz .splat .ksplat` (the engine decides the final kind; `.fbx` is accepted for the library but the viewer does not read it, no conversion is made). After a model or splat import, `cover()` runs `ensureCover(item, { source: row.file })` using the local `File`, so the cover is made without downloading the file again. The row shows "<size> · Making cover..." in its sub line (an existing line, so no reflow) and the thumb switches to the cover when it lands. Three files (GLB, PLY, glTF) went through the real dialog: each got a 96 px cover thumb. Layout-shift entries during that run: 0.0293, 0.0001, 0.0001. The first is on the dialog opening or the rows being added; it was not traced, because the dialog list is the existing component and the cover work only changes an existing text line and an image source.
+
+### frontend/package.json, package-lock.json · dependencies
+- refers-to: frontend/package.json :: dependencies, devDependencies
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`three` 0.186.1 and `@sparkjsdev/spark` 2.3.1 in dependencies, `@types/three` 0.186.0 in devDependencies, all exact pins (Spark needs three at 0.180 or newer; one copy of three is installed, deduped). Spark brings `fflate` 0.8.3. `@types/three` pulls in dev-only packages (listed in LICENSES.md, section 4) that never ship. Both runtime packages are loaded only through dynamic `import()` from the three core files. `src/version.ts` reads `package.json` for the version and Vite inlines the whole object, so the dependency names appear as strings in the main bundle; that is not code. Licences and notices: LICENSES.md section 3 and NOTICE.
+
+### ui/icons.ts · gridFloor, skeleton, flipView
+- refers-to: frontend/src/ui/icons.ts :: gridFloor, skeleton, flipView
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Three inline `currentColor` glyphs for the viewer toolbar, added after `help` as one line each. Other windows edit this file in the same wave.
+
+### ui/viewers · window policy (engine side)
+- refers-to: backend/app/core/window.py :: policy
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+The viewers need `script-src 'wasm-unsafe-eval'` (Spark and the Meshopt decoder compile WebAssembly) and `connect-src blob: data:` (embedded GLB textures, self-contained glTF buffers). Both were added in `backend/app/core/window.py`; the full entry is in `backend/HASHOUT_LOG.md` under app/core/window.py. Without them every viewer and every cover render fails with a CSP page error.
+
+### ui/viewers · not built
+- refers-to: frontend/src/ui/upload/upload-dialog.ts, frontend/src/ui/viewers/ :: (spec rows R-PRM-085, R-PRM-086, R-PRM-088, R-PRM-089)
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+- R-PRM-086 asks for character and animation uploads with rig types, a required animation duration, skeleton-only detection and double-submit protection. Only the GLB side is built: the shared upload dialog accepts GLB and glTF and makes their covers, the viewer detects a mesh-less rig and opens with its skeleton on, and importing the same file twice returns the same item (observed: the engine de-duplicates by content), so a double submit cannot make a second copy. The rig type and the animation duration are not asked for or stored: the engine has no field that carries either, and nothing is stubbed in the window. Add them with the engine row. R-PRM-085 (SPZ accepted, snapshot cover attached), R-PRM-088 and R-PRM-089 are built as described above.
+- No FBX, OBJ, STL, USDZ or Collada preview and no conversion (R-PRM-086 without FBX conversion): those files import and get a glyph tile, and the lightbox says "This 3D format cannot be previewed here".
+- Draco and KTX2 (see model-core).
+- `.sog` is read by the splat viewer (Spark file type `PCSOGSZIP`) but the engine's `services/mediatypes.py` has no mapping for the extension, so a `.sog` import is stored as "other" and never reaches the viewer, and the upload dialog does not list it. One line in the engine's map plus one in the dialog's extension table would enable it; `.ksplat` has the same viewer support and is mapped, but no `.ksplat` sample could be made here, so it is untested.
+- Splat cover for a world uses the reference image only when the job payload carries one; no other image source exists.
+- Orientation default for splats (see splat-core) is untested on a real generated world.
+- The Spark WebAssembly module's Rust crate licences were not audited (see LICENSES.md, section 11).
+
+### ui/viewers · SEDO note (W3)
+- refers-to: frontend/src/ui/viewers/stage.ts :: Stage.snapshot
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Every change to a file that existed before this window was made with hand `Edit` calls. One slip: the first rewrite of `Stage.snapshot` (to make it async with the settle step) was applied with a short Python script, on `stage.ts`, which was a new file of this window at that time. The result was read back and is correct, but it is outside the letter of the rule and is recorded here. Scratch test scripts, sample generators and the harness (all outside the repository) used scripts freely.
+
+---
+
+## Create pages: 3D objects and worlds, ui/create/solids.ts, covers.ts (v0.3.0, W4) {#v030-w4}
+
+### ui/create/defs.ts · DEFS.object, DEFS.world, PageDef.deck, PageDef.solid, PageDef.actions
+- refers-to: frontend/src/ui/create/defs.ts :: DEFS, PageDef
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Three fields were added to `PageDef` so `CreatePage` stays one class for all five pages instead of growing a subclass per medium. `deck` is the reference deck mode (`images` for both new pages; `null` keeps the old video rule that follows the keyframes or reference switch). `solid` marks a page whose results are 3D files: it turns on the cover work, the front-view note and the page-level blockers, and it switches off the `@` mentions and the character picker (a 3D model has no prompt text to name a reference in, and characters are an image and video idea). `actions` is the lightbox action list for the page; 3D pages list `recreate`, `download` and `delete` only, because "Make video" applies to still images. Job kinds are `gen.mesh` (media kind `model`) and `gen.splat` (media kind `splat`). The default model on each page comes from the catalogue order the engine returns, not from the window: it lands on Hunyuan 3D 3.1 Pro for objects and the cheapest Marble (Marble 1.0 Draft) for worlds.
+
+### ui/create/solids.ts · folded, deckInputs, toRequest, toDeck
+- refers-to: frontend/src/ui/create/solids.ts :: folded, deckInputs, toRequest, toDeck
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The planner takes 3D images as two inputs, `sourceImage` (the front view) and `views` (more angles), and the reference deck only knows `referenceImages`. Rather than teach the deck a third slot, a model that has `sourceImage` and `views` and no `referenceImages` is shown as one ordered list: `deckInputs` gives the deck a synthetic `referenceImages` limit of `1 + views.max` (`maxMB` and `types` come from the front-view slot, else from `views`), and `toRequest` splits the deck value back into `{sourceImage: first, views: rest}` on the way to the planner and the job. The prompt store keeps the request shape (so a job's saved `request.media` can be restored by Recreate unchanged) and `toDeck` folds it for display. Order is meaning: the first card is the front view, so dragging a card to the front changes the route. Models with `referenceImages` (world pages, the image page) pass through untouched. A model with a single image slot (`views` absent) is not folded and shows one card.
+
+### ui/create/solids.ts · block
+- refers-to: frontend/src/ui/create/solids.ts :: block, FREE_IMAGES
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Two things the planner does not refuse, so the page does. First, World Labs takes 4 images, or 8 when the request asks it to reconstruct the layout; the catalogue limit is 8 and the planner only checks that limit, so 5 to 8 images without Auto layout would reach the provider and fail there after the money is committed. `block` returns a hint when the model has the `reconstructImages` option, more than `FREE_IMAGES` (4) images are in the deck and the option is not on; the hint replaces the Generate state and `submit` toasts it. Second, the object picker listed models that edit an existing mesh (`sourceMesh` with `min` of 1: Smart Topology, Part, and the other repair models). Those cannot be run from this page until the mesh tools exist, so choosing one shows "works on an existing 3D model" instead of a request that cannot be built. The better fix was to not list them: the orchestrator moved those four catalogue entries to the page key `mesh-tools` (see backend/HASHOUT_LOG.md, app/catalogue/vocab.py), so this path no longer fires on the object page and stays as a guard. Coupling to keep: `reconstructImages` is the catalogue option key for World Labs "Auto layout"; if it is renamed, `block` must follow.
+
+### ui/create/solids.ts · deckNote
+- refers-to: frontend/src/ui/create/solids.ts :: deckNote; frontend/src/styles/create.css :: .fc-cr-note
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+A folded model needs one sentence the deck's own note does not carry: which image is the front. The note sits in the same slot as the deck (`deckSlot`), under the deck's own line, and is hidden for models that are not folded. A model that takes one extra view (`views.max` of 1) says the second image is the back view; a model with more says to add other angles after the first. Its height appears and disappears when the person picks another model, which is a response to their own click; no layout shift was recorded for it in the checks once the click was a real one.
+
+### ui/create/covers.ts · coverJob, sweepCovers, queueCover
+- refers-to: frontend/src/ui/create/covers.ts :: coverJob, sweepCovers, queueCover; frontend/src/ui/create/page.ts :: wire, onShow
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A mesh or splat result has no picture of itself, so the feed card shows a glyph until a cover exists. The cover is drawn by the window (the viewer renders one frame) and stored by the engine through `ensureCover`, which already queues, times out (30 s), remembers failures for ten minutes and, for a splat made from pictures, copies the first reference image instead of rendering. This file only decides which media to hand to it. `coverJob` runs when a job of the page's kind succeeds while the page is the active one and the job finished less than two minutes ago; it reads each result and queues it. `sweepCovers` runs each time the page is shown and queues the newest 40 generated items of the page's media kind that have no `coverId`, which is how results from a run that finished while another page was open, or from before this version, get their cover on next view. Both skip items that already have a cover, are not generated, or are not `model` or `splat`. The card repaints through `onCover` in the feed, so nothing here touches the DOM. The viewers chunk (about 3 MB for the splat renderer) is not pulled in by this file: `ensureCover` imports the viewer modules only when it renders.
+
+### ui/create/page.ts · solid wiring
+- refers-to: frontend/src/ui/create/page.ts :: wire, onShow, deckMode, applyStore, configure, afterDeck, request, blocked, paintNote, paintState, submit, open
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Small edits, all behind `def.solid` or `def.deck` so the image, video and audio pages behave as before. The deck reads and writes through `toDeck` and `toRequest` at four points (store apply, limits, the value that goes to the planner and the value that goes into the job), and nowhere else. `blocked()` runs inside `paintState` after the upload check and before the planner's own errors, and again in `submit`, so the Generate button, its title and the keyboard path agree. `open()` passes `def.actions` to the lightbox. Download goes through `saveMedia`, which is the generic path: the engine names the file from the model name and the stored extension (`.glb`, `.spz`, `.ply`), so a GLB is saved as a GLB and a splat as the splat file the provider returned. Not done: "Open in Scene". The lightbox action row is a closed list (`LightboxAction`) in a file outside this window's ownership.
+
+### ui/create/page-switcher.ts · PageSwitcher
+- refers-to: frontend/src/ui/create/page-switcher.ts :: PageSwitcher; frontend/src/ui/create/index.ts :: mountCreatePages
+- kind: removed-code
+- logged: v0.3.0 · 2026-11-01
+
+Removed: the `LATER` set, the `is-later` class and "Phase 8" tag markup on the 3D object and World buttons, the click guard that ignored them, the `floating` constructor flag and the extra floating switchers that `mountCreatePages` appended to the two placeholder pages. Every page now builds a `CreatePage` and the switcher is one `<nav>` with five buttons. The matching CSS (`.fc-cr-pages.is-floating`, `.fc-cr-pg.is-later`, `.fc-cr-pg-tag`) is gone from `styles/create.css`.
+
+### engine/prompt-store.ts · CreatePageId, PAGE_IDS
+- refers-to: frontend/src/engine/prompt-store.ts :: CreatePageId, PAGE_IDS
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`CreatePageId` and `PAGE_IDS` grew from three ids to five. This file is outside this window's ownership row, but the per-page session state, the history and the controller are all keyed by it, and a page cannot exist without its id there; the edit is one union member each and nothing else in the file changed.
+
+### ui/create · end-to-end results and findings
+- refers-to: frontend/src/ui/create/solids.ts; frontend/src/ui/create/covers.ts; frontend/src/ui/create/defs.ts
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+Checked with a scratch engine, a provider mock and Chromium: request bodies from the window were validated against the saved provider schemas by the mock (no unknown fields, no violations). Object page: text only; one image (image route, `input_image_url` set); two images (`back_image_url`); four images (multiview route, four `image_urls`); a fifth image refused by the deck at the cap; Rodin keeps four; Trellis trims to one with the "Some references were removed" toast; Hunyuan Part blocked with its hint. World page: text only (`world_prompt` type `text`); three images (`multi-image`, `reconstruct_images: false`); five images blocked until Auto layout is on, then sent with `reconstruct_images: true` and five entries; eight images accepted and sent; a ninth refused by the deck cap; blank prompt blocked; TripoSplat blocked without an image and sent with one (PLY result). Results: cards land in the feed with glyphs, covers are made (live in 11 to 18 s with software GL, on next view for older ones), the card repaints without a reload, the lightbox opens the model or splat viewer, Download saves `.glb` and `.spz` files with the right bytes, Recreate on a world or object card restores prompt, model, option and the deck (8 images with Auto layout; 4 views). Layout shift at 4x CPU with real clicks: none while switching pages, adding images and picking models, except one 0.0015 shift of the toast stack when a toast leaves; at 900 px and in the light theme the same.
+
+Findings outside this window, with their status at v0.3.0. (1) The engine's Content-Security-Policy had no `'wasm-unsafe-eval'` and the checks ran with the browser's CSP bypass because opening a 3D result or finishing a 3D job froze the window: resolved in `backend/app/core/window.py` by W3 (see its entry); `src-tauri/tauri.conf.json` keeps a `csp` without it, which does not reach the engine-served main window (see the backend log). (2) `GET /api/projects` answered 404 until the projects router was included: resolved, `main.py` includes it. (3) The lightbox hides Recreate for `model` and `splat` (`applicable('recreate')` allows image, video and audio only); the feed card's own Recreate icon works. Still open.
+
+---
+
+## Tool pages: Angles, Remove background and the tool page frame (v0.3.0, W5) {#v030-w5}
+
+### ui/tools/tool-shell.ts · ToolShell
+- refers-to: src/ui/tools/tool-shell.ts :: ToolShell, ToolShellOptions
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One frame for every tool page (Remove a region and Frame extractor import it too): a header (tool name, the action slot `actions`, the model picker slot), an empty state with Upload and Choose from library, a body with the work area, a side slot, a dock and a foot, and a hidden file input. The tree is built once; `setSource(media | null)` flips `data-state` between `empty` and `editor` and toggles `hidden` on the three sections, so nothing is created or destroyed when an image arrives. The page code appends to `work`, `dock` and `actions` and never touches the rest.
+
+The root class is `fc-toolpage`, not `fc-tool`: `styles/feed.css` already owns `.fc-tool` (the 32 px feed toolbar buttons) and the first draft of the frame collapsed to a 48 px strip because of it. All other frame classes are `fc-tool-*` and do not collide (the only other file using `fc-tool-btn` scopes it under `.fc-mr-dock-r`).
+
+The model picker is one `ModelPicker` node that moves between the empty card (before an image exists) and the header (once there is one). Remove background runs the moment an image is chosen, so without the card slot a user could not choose a model before the first run. `ModelPicker` is created with a no-op `onChange` and the page hears the choice through `models.on('selected')` filtered by page key, which is what `onModel` receives.
+
+Files are taken only in the empty state: the card handles `dragenter`, `dragover`, `drop` and stops propagation, so the app's window-level drop overlay (which imports into the library and does nothing else) does not open on top of it. Once an image is set, a drop goes to the global overlay as everywhere else; the "+" tile and Change image are the in-page ways to swap the image. Import goes through `importMediaFiles` (so size, kind and duplicate rules are the library's), the first result is adopted, and a library pick goes through `openLibraryPicker({kinds, max: 1})`.
+
+### ui/tools/tool-shell.ts · HistoryStrip
+- refers-to: src/ui/tools/tool-shell.ts :: HistoryStrip, StripItem
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The strip is a keyed list drawn with `patchList`: tiles are created once per key and updated in place (class, label, `src`), so a pending placeholder becomes its result without a rebuild and a tile never reloads its thumbnail unless the URL changed. Tiles have a fixed `--fc-tile` box (64 px on Angles, 56 px on Remove background) and the image fades in on `load`, which keeps the strip at its final height from the first paint. Thumbnails use `mediaThumbUrl(id, 128)` (the engine's 128 bucket). Keyboard: Enter or Space picks, Delete or Backspace removes a removable tile. The optional "+" tile and the clear button are part of the same frame and are shown or hidden, never inserted.
+
+### ui/tools/tool-shell.ts · RunBar, CostChip, runHint
+- refers-to: src/ui/tools/tool-shell.ts :: RunBar, CostChip, runHint
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`RunBar` is the cost chip, the primary button and a two-line hint that is always in the layout (empty text, same height), so a plan error, a missing-key line or a failure notice appears without moving the button. The busy spinner inside the button goes through `pendingClass` (the shared delayed indicator), so a fast submit shows none. `CostChip` reads `plan.cost` and opens the shared `CostView`; it prints "price not published" for a null price and "free" for zero. `runHint` turns model, plan and plan error into `{blocked, hint, hintKind}` in one order: caller block, models not loaded, plan errors (first message plus "(+n more)"), missing provider key (the button stays enabled so the click can explain it), plan warnings, then a failed plan request. The hint carries the whole text in `title` because it is clamped to two lines.
+
+### ui/tools/tool-shell.ts · PlanLoop, runGenerate
+- refers-to: src/ui/tools/tool-shell.ts :: PlanLoop, runGenerate
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`PlanLoop` calls `planRequest` 250 ms after the last change, aborts the call before it, ignores a stale answer by sequence number and keeps the request signature, so `matching(req)` returns the plan only when it was computed for exactly the request about to be sent. A slider drag therefore costs one plan request, not one per step. `runGenerate` is the single send path: no key means a toast with an Open Preferences action (and the page's own `onError`), a plan error is shown and nothing is sent, a run at or above `COSTLY_USD` asks first unless `confirmCostly` is off, then `generate` with a fresh `clientRequestId`. After the response it resyncs the job store if the event stream has not yet delivered one of the new jobs. It returns the jobs or null, never throws.
+
+### ui/tools/tool-shell.ts · trackJob
+- refers-to: src/ui/tools/tool-shell.ts :: trackJob, untrackJob, Tracker
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+R-PGS-045 says results that arrive while the user is on another tool are still recorded. The page objects live as long as the window (mounted once, hidden by the studio switcher, never destroyed), so the module keeps one map of job id to handler and one `jobs.on('change')` listener. A handler runs whether or not the page is visible: on success it reads every result with `getMedia` and calls `done(job, media[])`; on any other final status it calls `fail(job, message)` with the engine's text, or a fresh one for cancelled, timed out or empty. A job that is already final when tracking starts (a very fast run) settles at once. `untrackJob` is called when the user removes a pending tile, clears the history or changes the image, together with `jobs.cancel`, so a late result for a thrown-away run is not recorded.
+
+### ui/tools/orbit-sphere.ts · OrbitSphere
+- refers-to: src/ui/tools/orbit-sphere.ts :: OrbitSphere, snapRotation, snapTilt, stepRotation, stepTilt, DEG_PER_PX
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Canvas 2D, not three. The widget is a 160 px wireframe with one small model; a second 3D context per page (and the dynamic import of a 0.186.1 module) would cost more than the 150 lines of projection it saves, and there is no new dependency. The canvas backing store is 160 times the device pixel ratio and is resized only when the ratio changes.
+
+Drawing: unit sphere scaled to 40 percent of the box (64 px), eye at distance 6 on the z axis, perspective factor 6 / (6 - z). Twelve meridians every 30 degrees and parallels at 0, 30 and 60 degrees both sides; alpha 0.06 at rest, 0.12 while dragging; back-facing line segments are drawn at 55 percent of the front alpha. The camera is built from boxes plus a 20-sided lens, aimed at the origin, painted back to front with back-face culling and a fixed light. It sits at (sin r cos t, sin t, cos r cos t). Occlusion is done by order: a camera in the back hemisphere is drawn before a translucent disc, a camera in the front one after, so it dims behind the sphere and is solid in front. Colours are read from `--text-primary`, `--accent-color`, `--danger` and `--bg-node` at draw time, and a `MutationObserver` on the root and body redraws on a theme change; nothing is hard-coded.
+
+Drag maths (R-PGS-048): 0.8 degrees per pixel, right adds to rotation, up adds to tilt, tilt clamped to the model's allowed range; the live values are floats and only the picture follows them. Pointer capture keeps the drag going outside the widget; release, cancel and lost capture all end the drag the same way. On end the rotation is wrapped into 0 to 360 and snapped to the nearest of 0, 45 ... 315 with no wrap-around candidate, so 337.5 and everything above it becomes 315 and an exact tie goes to the lower value (22.5 gives 0); tilt snaps to the nearest allowed value. `onChange` fires only if the committed pair differs from the previous one, so a click without movement is silent. The arrows step: up and down move one tilt notch and stop at the ends (the end arrow gets `aria-disabled`, not `disabled`, so it keeps focus); left and right step the rotation and wrap between 0 and 315. Arrow keys on the focused canvas do the same.
+
+### ui/tools/angles.ts · AnglesPage
+- refers-to: src/ui/tools/angles.ts :: AnglesPage, mountAngles
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Request: `{model, page: 'angles', prompt: '', options: {horizontalAngle, verticalAngle, zoom}, media: {sourceImage}, subscriberId: 'tool:angles'}`, the contract of R-PGS-044. Stored rotation is 0 to 315; the slider shows -180 to 180 (stored above 180 shown as stored minus 360) and `storedRotation` maps it back, so dragging the slider to -180 stores 180 and the thumb re-syncs to 180 when the pointer is released (a `holding` flag keeps the sync from fighting the thumb mid-drag). The sphere, the three sliders and the readouts always show the same triple; any one of them calls `configChanged`.
+
+Choices that differ from a literal reading of the spec rows:
+- Zoom starts at the catalogue's default (5, the normal medium shot) rather than 0, read through `optionDefaults`; the three allowed values 0, 5 and 10 are intersected with the model's `zoom` min and max.
+- Tilt is intersected with the model's `verticalAngle` min and max, so a model that stops at 30 does not offer 60; the sphere clamps its drag and arrows to the same list (`setTilts`).
+- A history entry stores the rotation, tilt and zoom that were sent, not whatever the controls say when the result arrives, so its tile label stays true after the user moved on.
+- Download is disabled while any generation is pending (R-PGS-046) and while the source image (not a result) is active; the title says why.
+- Removing a pending tile, Clear, and Change image cancel the pending jobs and untrack them; the library keeps anything already generated (every result is a library file).
+- When one request creates more than one job, each job gets its own placeholder; a result that is already in the list (the library de-duplicates identical files) is not added twice.
+- A failure puts an inline notice in the run bar hint ("That angle could not be made. ...") and drops the placeholder; the next change of any control clears it. The engine's own failure toast still shows; the inline line is for the user who missed it.
+
+Layout: the stage is a fixed aspect box (`--ar` from the source) inside a container-query area, so the image fades in without changing the box, the status chip sits over the image bottom left and is toggled with `hidden`, and the panel under it is a three-column grid (orbit, sliders, run bar) that stacks under 760 px.
+
+### ui/tools/remove-background.ts · RemoveBackgroundPage
+- refers-to: src/ui/tools/remove-background.ts :: RemoveBackgroundPage, mountRemoveBackground
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Choosing an image runs the removal at once (R-PGS-050). While it runs the original shows at 30 percent under a scrim with the shared spinner (the veil is `hidden` until the mode is `busy`). The result is revealed with an 800 ms left-to-right wipe: the original lies over the checker and the result, its `clip-path` goes from `inset(0 0 0 0%)` to `inset(0 0 0 100%)` with a cubic ease-out through `Element.animate`, and a white edge bar travels with it. The bar moves by `transform: translateX(px)` computed from the stage width at the start, not by `left`: the first version animated `left` and a layout-shift observer at 4x CPU counted every frame of it (sum 0.009); with the transform the wipe adds nothing. `clip-path` and `transform` do not lay out. The wipe is skipped (straight to done) when the page is hidden, when `animations-disabled` is on the body, or under reduced motion. Measured as the time between `data-mode` becoming `wipe` and `done`: 829 ms in one run and 1088 ms in another, both on a loaded software-rendered Chromium (the cause of the longer one was not isolated; the animation itself is set to 800 ms).
+
+Hold to compare: pointer down on the button shows the original, and `pointerup`, `pointercancel`, window `blur` and `mouseleave` on the document element all release, so releasing anywhere works, including outside the window; Space and Enter hold while pressed. Its two labels ("Hold to compare", "Showing original") sit in the same grid cell and one is `visibility: hidden`, so the button never changes width and the centred action row does not move. Selecting a history tile shows its pair at once with no wipe (R-PGS-051).
+
+Failure (R-PGS-052, an improvement over the reference): any failure (no key, plan error such as a WebP source on a JPEG and PNG only model, submit error, job failure, cancelled, no image in the result) sets mode `error`, keeps the original on the stage, writes the reason in the note, shows Try again, and leaves the "+" tile and every earlier result usable. After a failed Run again the earlier tile is still there and picking it recovers the page. A successful run says "Saved to your library as {name}." (every generated file is already a library file). The file the provider returns can be identical to an earlier one (the library keeps one copy and the engine says so in a toast); the strip then keeps one tile and re-shows it with the wipe instead of adding a second tile for the same file.
+
+The guided model's `autocrop` option is not exposed: the page has no option controls (the spec row lists none) and the catalogue default is used. Run again exists so a different model can be tried on the picture that is on screen.
+
+### styles/tools.css · tool page styles
+- refers-to: src/styles/tools.css
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Tokens only: no hex, no rgb, no raw z-index (nothing in these pages stacks above its parent, so none is needed; the source menu pop uses `PickPop`, which has its own layer). `--ar` (stage aspect ratio) and `--fc-tile` (tile edge) are set inline by the page. The stages use `container-type: size` on `.fc-tool-work` and `cqw`, `cqh` units so the stage is the largest box of the source's aspect ratio that fits, with no JavaScript measuring. `.fc-checker` is the transparency pattern for both pages; `.fc-range`, `.fc-slide-track` and `.fc-ticks` are reused from `picker.css`, not copied.
+
+### ui/tools · open items and not run (W5)
+- refers-to: src/ui/tools/orbit-sphere.ts, angles.ts, remove-background.ts, tool-shell.ts
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+- Not run: a real Tauri window, WebKit (macOS) and WebView2 (`clip-path` animation through `Element.animate` is assumed from browser support), a real fal key (everything ran against the mock), a real image where the removal result has real alpha (the mock's cut-outs are opaque ellipses on a checker).
+- The orbit canvas takes focus on pointer down, so a mouse drag leaves a focus ring on the widget in Chromium; left as is because it also makes the arrow keys work straight after a drag.
+- The Angles page shows the two catalogue models' tilt and zoom limits only through `verticalAngle` and `zoom` min and max; if a later model adds options, the page ignores them.
+- The two failure lines (the engine's toast and the inline notice) repeat each other when the user is on the page; the toast is the foundation's and was left alone.
+
+---
+
+## Tool pages: Remove a region and Frame extractor (v0.3.0, W6) {#v030-w6}
+
+### ui/tools/mask-painter.ts · MaskPainter
+- refers-to: src/ui/tools/mask-painter.ts :: MaskPainter, PainterState, MaskExport
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The mask is a list of vector operations (a stroke with tool, size and points; clear; invert), never a bitmap history. Undo and redo move one operation between two arrays and replay the rest onto a cleared canvas, so a 40-step history costs a few kilobytes and never a canvas copy per step. A stroke is drawn incrementally while the pointer moves (`drawStroke` resumes from the last drawn point) and the committed stroke is replayed identically on undo, so the live result and the replayed result differ only by edge anti-aliasing (measured: 47 of 28353 pixels).
+
+The work canvas is the source size capped at 2048 on the long edge (`WORK_MAX`); a 3000 x 2000 photo paints on 2048 x 1365 and is scaled up at export. A second 128 px mirror canvas receives every stroke and answers one question cheaply: is anything painted (`filled`, any alpha of 24 or more). Scanning the work canvas on every pointer-up would cost milliseconds on large images; the mirror keeps Remove gating and the Clear and Invert buttons honest at no cost. The brush size is in screen pixels, converted to source pixels when a stroke starts (`size * natW / box.clientWidth`), so the circle under the pointer is the circle that gets painted at any fit scale. The ring and the pointer maths use `getBoundingClientRect` ratios rather than offsets, so the page `zoom` preference (root CSS zoom) does not skew them (checked at 0.8, 1 and 1.25: the painted pixel and the ring centre sat on the pointer).
+
+`exportMask(edit)` draws the work canvas into a canvas of the source size, thresholds alpha at 128 and writes pure black or pure white RGB with alpha 255, white where the edit happens when `edit` is `white`, inverted when it is `black`. Polarity is applied here and only here: the overlay the person sees is always the tint on the picture, whatever the model wants. Measured on 800 x 600, 333 x 497 and 3000 x 2000 sources: exact source dimensions, exactly two colours, painted pixel count equal to the white (or black) count. An image above 100 million pixels is refused with a message instead of allocating canvases. The painter reads its tint from the CSS variable `--fc-mr-tint` (set to `--danger` in `tools-region.css`) so the overlay follows the theme.
+
+Known gap: browsers apply EXIF orientation to `<img>`, so for a rotated JPEG the painter works on the displayed (rotated) size while the stored file may carry the raw size and an orientation tag. If the engine does not normalise orientation on import, a mask can differ in dimensions from the file it is sent with. Phone photos are the likely case; the fix belongs in the engine's import (bake the rotation in), not here.
+
+### ui/tools/remove-region.ts · editColour
+- refers-to: src/ui/tools/remove-region.ts :: editColour, BLACK_EDITS
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The catalogue has no field for mask polarity, only the model note. Three `remove-region` models send white as the erase area (`flux-pro-erase`, `finegrain-eraser`, `ideogram-object-removal`); `ideogram-4-5` (page `image`, `referenceImages` + `mask`) treats BLACK as the edit area, which its note says in words ("the mask is BLACK where the edit happens"). `editColour` matches that sentence (`mask is black where`, or `black marks|is the edit|erase|erased|removed area|region`) and defaults to white. The planner does not invert and does not know polarity, so the window is the only place it can be decided. This is a text match on prose, which is fragile if a note is reworded; the sound fix is a catalogue field (suggested: `"maskEdit": "white" | "black"` on a model's `inputs.mask`, validated in `catalogue/validate.py`, delivered by `/api/models`) and a one-line change in `editColour`. Verified with a scratch catalogue entry on page `remove-region` that copies the `ideogram/v4.5/edit` route: the uploaded mask was white-erase for the three real models and black-edit for the test model, in all cases binary at the source size, and every body validated against the saved schemas.
+
+Request media keys follow the model: `sourceImage` when the model declares it, otherwise `referenceImages` (the black-polarity edit route), plus `mask`. `subscriberId` is `tool:remove-region` so the page's own job tracking (`trackJob`) sees only its jobs.
+
+### ui/tools/remove-region.ts · RemoveRegion.request
+- refers-to: src/ui/tools/remove-region.ts :: RemoveRegion
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The cost chip needs a plan before a mask exists, and a plan for a model that requires `mask` fails without one. The plan request therefore carries the source image's id as a stand-in for the mask; only the media count matters to the planner and to the price rules (no price here depends on the mask's content). The real request, sent by Remove, carries the uploaded mask's id. The stand-in never reaches `/api/generate`.
+
+Remove exports the mask, imports it as a hidden library item (below), then calls `runGenerate` and `trackJob` from `tool-shell.ts`. The painter shows a busy veil from the first click ("Preparing the mask", then "Removing the region"); the veil is revealed by a 300 ms delayed CSS animation, so a fast export never flashes it. A successful run adds a history tile and loads the result as the new picture (the mask is cleared: the region is gone). A failed or cancelled run keeps the mask and its history so the person can retry. Cancel hangs over the cost row of the Remove button (absolutely positioned inside the dock's right column) so showing it moves nothing: when it was an in-flow button the Remove button jumped 91 px sideways on every run (measured 0.0015 layout shift, now 0).
+
+### ui/tools/hidden-import.ts · importBlob
+- refers-to: src/ui/tools/hidden-import.ts :: importBlob
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Masks (and frames parked for Create Video) must exist in the library because the engine hands providers a library id, but they must not clutter the library. `importBlob` uses the raw `importMediaFiles`, then `PATCH /api/media/{id}` `{hidden: true}`. The library is content-addressed: importing bytes that already exist returns the existing item. Hiding that item would hide something the person owns and can see. So an import is hidden only if the item is fresh (its `createdAt` is within 5 s before the call began) and was never imported visibly in this session; a visible import (Save) un-hides a duplicate that an earlier hidden import left hidden (measured: Turn into video, then Save on the same frame, leaves one visible item). PATCH errors are swallowed on purpose: a mask that stays visible is a nuisance, a failed run is a loss. The 5 s grace is a guess about clock skew between the window and the engine on one machine; both are local.
+
+### ui/tools/remove-region.ts · video region removal (decision)
+- refers-to: backend/app/catalogue/data/utility.json :: remove-region
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Video object or watermark removal was searched through fal's public model search (queries: remove object video, video erase, video eraser, video inpaint, video mask removal, video watermark). Active candidates found, schemas and `llms.txt` price text read: `bria/video/erase/mask` and `bria/bria_video_eraser/erase/mask` (input `video_url` and `mask_video_url`, both required; price text "$0.14 per seconds"; the video "must be less than 5s", `auto_trim` defaults on), `bria/video/erase/keypoints` (`keypoints` array, no mask), `bria/video/erase/prompt` (listed active, prompt driven, schema not read) and `fal-ai/void-video-inpainting` (`video_url` and `prompt` required, optional `quad_mask_video_url` or `mask_prompt`; "$0.05 per video", $0.1 with pass 2, SAM-3 mask +$0.05). No video model was added to `utility.json`, and the page lists images only.
+
+Reason: the mask models want a mask VIDEO. Painting a static region would need a window or engine step that renders the painted mask into an mp4 at the source's size, frame rate and duration (frames of the mask repeated, binary), and the planner's input vocabulary (`planner/vocab.py`, `inputs.py`) has no mask-video input to carry it, nor a keypoints input. The window cannot encode mp4 without a new dependency, and engine routes and vocab are outside W6's files. The text and keypoints variants take no painted mask, so they do not fit a tool whose point is painting. To add video later: a vocab input `maskVideo`, an engine route that renders a PNG mask to a video matching the source (ffmpeg `-loop 1 -framerate <fps> -t <duration>`), a catalogue entry with the `$0.14 per second` price rule and the 5 s limit, and the page accepting kind `video`. The Bria endpoints are the best first candidates (binary mask, known price, short clips).
+
+### ui/tools/frame-extractor.ts · FrameExtractor.extract
+- refers-to: src/ui/tools/frame-extractor.ts :: FrameExtractor, frameTimes, clock
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Frames are taken in the window, not the engine: the video element already holds the decoded file, no round trip is needed, and the result is exactly what the person saw. For each time the page sets `video.currentTime`, waits for `seeked` (5 s timeout, then a message instead of a hang), waits one animation frame so the decoded frame is presented, draws the element onto a canvas of the video's native size and encodes PNG with `toBlob`. Times are `start + i * spacing` and stop at the first time past the duration (`frameTimes`, epsilon 1e-6); a time exactly at the end is clamped to the duration, and the seek is clamped 1 ms earlier (`END_GUARD`) because a seek to the exact duration shows the last frame inconsistently. Count is 1 to 50 and spacing at least 1 ms; out-of-range or empty input snaps back on change. The status line says "Only N frames fit before the end of the video" before the run, and Extract is disabled when no time fits.
+
+Checked against `ffprobe -show_entries frame=pts_time` on a 6 s, 25 fps, 150-frame test clip whose frame index is drawn as 12 black or white blocks (robust to compression): eleven extracted frames across three runs (start 2.4 s at 500 ms, a start taken while the video was playing, a start of 5.5 s at 200 ms clipped to three frames) plus the last frame of a run from 5.0 s at 500 ms that ends on 6.000 s all decoded to the frame ffprobe says is on screen at that time (frame 60 at 2.4 s, 72 at 2.9 s, 149 at the clamped end), at 640 x 360, with zero mismatches. The player is paused for the run and restored afterwards: same position, and playing again if it was playing. Stop ends the loop between frames; tiles that were never filled are removed. A `SecurityError` from a tainted canvas gets its own message (it cannot happen for engine-served files, but a library entry could one day be remote). Tiles reserve their aspect ratio before the PNG exists (`aspect-ratio` set inline from the video size, with a pulsing skeleton), so a frame arriving moves nothing.
+
+Save imports the frame as a visible library item through `importBlob(..., {hidden: false})` and the label becomes Saved. Turn into video imports it hidden (or reuses the saved item) and calls `makeVideo` from `engine/handoff.ts` rather than `toVideo`: `toVideo` takes a media list and opens Create Video with references, `makeVideo(imageId)` sets the start frame, keyframes mode and a model that accepts a start frame, which is what a still pulled from a video is for. Verified: Create Video opened with the frame as its first frame and the hidden item present in `GET /api/media?hidden=true`.
+
+### styles/tools-region.css · layout
+- refers-to: src/styles/tools-region.css :: .fc-mr, .fc-fx
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Tokens only, no z-index (stacking is DOM order inside the painter box: picture, compare picture, mask canvas, ring, busy veil). The box is sized in JS from the fit box's `clientWidth` and `clientHeight` (layout pixels, so the zoom preference does not double-scale it), upscaling to at most 3x. The prompt field keeps its place when a model has no prompt (`visibility: hidden` instead of `display: none`) so switching model does not move the Remove button. The Frame extractor's player is `fit-content` wide with a 480 px floor and its control row stretches to the video's width, so the seek bar tracks the picture; the view's height is `min(56cqh, 560px)` with the aspect ratio set from the library item before the video's metadata loads, so nothing resizes when it does. Measured at 4x CPU throttle with a layout-shift observer: loading a video, setting count and spacing, extracting, Save, painting, toolbar operations, switching model, generating, comparing and picking a history tile each scored under 0.002, and with a result of the same aspect ratio as the source the only shifts left are the global toast stack and the centred history strip gaining a tile (not this page). A result with a different aspect ratio (the mock returns square images) resizes the box once, 0.015.
+
+### ui/tools · todo (W6)
+- refers-to: src/ui/tools/remove-region.ts, mask-painter.ts
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+Open: video region removal is not built (see the decision entry above); mask polarity is a text match on the model note until the catalogue gets a `maskEdit` field; a rotated JPEG can give a mask whose dimensions differ from the stored file unless the engine bakes EXIF rotation in on import.
+
+---
+
+## Storyboard tool: ui/tools/storyboard/*, io/api-projects.ts (v0.3.0, W7) {#v030-w7}
+
+### io/api-projects.ts · project client
+- refers-to: src/io/api-projects.ts :: listProjects, createProject, getProject, saveProject, patchProject, deleteProject, exportProject, importProjectFile, importProjectPath
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Written first because Home and projects import it. One function per route in the engine contracts table; document bodies are `Record<string, unknown>` with `{ $media: id }` as the only media reference form (the engine accepts 32-hex ids). `saveProject` is the whole-document PUT and the Storyboard never sends a partial doc. `exportProject(id, path = null, overwrite = false)` posts `{ path, overwrite }`; a null path lets the engine pick its default folder, and the Storyboard sends `overwrite: true` only when the person chose the path in a save dialog (the dialog already asked about replacing). `patchProject` takes `{ name?, coverId?, opened? }`; the Storyboard never sends a null cover (the engine would clear it), so removing the first shot's picture leaves the last cover in Recent until another picture is set, instead of blanking the card while a person is mid-edit.
+
+### ui/tools/storyboard/model.ts · layout, indexAt, previousStart
+- refers-to: src/ui/tools/storyboard/model.ts :: layout, indexAt, previousStart, nextStart, clampSec, parseDoc, toDoc
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Time is the only truth: a shot owns `[start, end)` computed by summing durations, and the selected shot during playback is `indexAt(playhead)`, never a stored value that could drift from the clock. A playhead exactly on a boundary belongs to the later shot; the last shot owns its end, so the head at the total still selects it. Previous follows the brief: more than 0.3 s into the shot goes to that shot's start, otherwise to the previous shot's start (the first shot stays at 0). The comparison runs on whole milliseconds (`Math.round(x * 1000) > 300`) so exactly 0.3 s counts as "not yet past the threshold" and goes to the previous shot instead of flickering on float error. Durations are clamped to 0.5..600 s and rounded to 0.1 s: at 80 px/s a pixel is 12.5 ms, and tenths keep the saved document and the length field readable. The 0.5 s floor also applies to the length field, not only to the resize handle. `parseDoc` accepts anything the engine stored (missing fields become empty strings, bad durations the default, an image that is not a `{ $media }` object becomes none, ids rebuilt when absent or duplicated) and `toDoc` writes the single `version: 1` shape.
+
+### ui/tools/storyboard/store.ts · Store
+- refers-to: src/ui/tools/storyboard/store.ts :: Store
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Playback is a requestAnimationFrame loop over wall time: `head = h0 + (performance.now() - t0) / 1000`, rebased (`h0`, `t0` reset) whenever the head is set by a seek or a structure change, so a frame that runs late or a throttled tab never makes playback slow; the clock cannot drift because frames only read it. Measured in Chromium against the clock: worst error 8.9 ms at 1x CPU (under one 16.7 ms frame); at 4x CPU the clock stays wall-derived and one boundary frame took 27.9 ms of main-thread work. Playing from the end restarts at 0; End pauses; leaving the tool, a hidden tab and focusing a text field pause. Editing durations or reordering while playing keeps the same absolute time under the head when the playing shot still exists (anchored to the shot and the offset inside it), and falls to the neighbouring shot when it was deleted. Events are split (`shots` with kind and id, `head`, `select`, `play`, `dirty`, `reset`) so each view repaints only what changed.
+
+### ui/tools/storyboard/session.ts · Session
+- refers-to: src/ui/tools/storyboard/session.ts :: Session, DEFAULT_NAME, LAST_KEY, readLast
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A storyboard is a project of kind `storyboard`. Creation is lazy: New and an empty first launch show an empty board and no project exists until the first change, then `POST /api/projects` once; everything after is `PUT`. This keeps Recent free of empty "Untitled storyboard" rows. Autosave waits 1000 ms after the last change and at most 5000 ms from the first unsaved one (a person typing continuously still gets saves); one `run` loop serializes saves so two never overlap and the newest document always goes last. A PUT answered 404 (the project was deleted elsewhere) recreates it and says so in a toast; any other failure keeps the dirty state, shows the engine's sentence, and retries after 5 s. Leaving the tool and a hidden tab call `settle()`, which flushes the sketch (`guard`) and then waits for the save. The cover is `coverId` of the first shot's picture, patched after a save and only when it changed. The last open project id lives in `localStorage` `formcraft.storyboard.last` (try/catch) and is reopened when the tool is first shown; a 404 for it quietly starts an empty board. Open also sends `{ opened: true }` so the engine's Recent order follows.
+
+### ui/tools/storyboard/index.ts · mountStoryboard, transport commands, project opener
+- refers-to: src/ui/tools/storyboard/index.ts :: mountStoryboard, Storyboard, registerCommands
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The studied app showed Space, Left, Right, Home and End hints it never bound; here they are real commands (`storyboard-play`, `-previous`, `-next`, `-start`, `-end`) registered through `commands.register` and `shortcuts.adopt`. The shortcut registry has no Storyboard surface (its surfaces are global, create, canvas, scene, board, edit), so they sit on `global` and gate themselves with `enabled()`: the tool must be the active studio, Home must not be covering it (`.cv-home:not([hidden])`), and there must be at least one shot. The app's key handler already declines while focus is in a text field, and skips Space and Enter on buttons, so typing and button activation are untouched; sliders and colour inputs keep their own arrow keys because the tool root stops those keys from bubbling. Follow-up (open): add a `storyboard` surface to `SURFACES` in `engine/shortcuts.ts` and `SURFACE_TEXT` in `ui/keyview.ts`, so the cheat sheet lists these five under Storyboard and not "Everywhere". Opening a project from outside goes through the Home and projects contract: the tool calls `registerProjectOpener('storyboard', ...)` at mount and, on first show, `takePendingProject('storyboard')` before the last-project memory, so a project opened from Home before the tool ever loaded is the one that shows (verified: one `GET /api/projects/{id}` for it, no second load; opening the project that is already open does nothing). "Open a file..." in the tool's own Open dialog calls `openProject()` from `ui/projects`, which also covers the desktop picker. Deleting a shot has no confirm: it shows a toast with Undo that restores the shot at its old place with its picture.
+
+### ui/tools/storyboard/sketch.ts · SketchPad
+- refers-to: src/ui/tools/storyboard/sketch.ts :: SketchPad, contentId, exists
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+1280x720 canvas, white, pencil in the chosen colour and size (1..32, default 4), eraser at three times the size (cursor `cell`), single click draws a dot, strokes are smoothed with midpoint quadratic curves over coalesced pointer events. Undo keeps 20 `ImageData` snapshots; Clear is one undoable step. After every stroke the canvas is encoded (`toBlob`) and held locally (`Pictures.hold`), so the filmstrip, timeline and stage show the picture straight away (measured 37 ms); the library upload waits for 1200 ms of idle, for Done, or for leaving the tool, so a stroke burst makes one upload. Starting a sketch on a shot that has a picture draws that picture first, fitted inside the canvas with its aspect kept (the studied behaviour stretches it; stretching distorts every non-16:9 picture, and a sketch over a photo is the common use). Library ids are content hashes with dedupe, so a snapshot may be an image the person already owns. Before each upload the pad computes the id (`crypto.subtle` SHA-256, first 32 hex) and asks `GET /api/media/{id}`; a 404 means the upload creates the file and the pad owns it. Only owned snapshots are deleted when superseded (never a library image the person chose), and only after the save that points the shot elsewhere has gone through and no other shot references it. The 404 probe shows as one line in the browser console per upload; there is no route that answers "does this id exist" without a 404. A blank sketch cleared back to white would hash like another blank, which is exactly why ownership is decided before the upload rather than by file name.
+
+### ui/tools/storyboard/filmstrip.ts, timeline.ts, reorder.ts · transform-only geometry
+- refers-to: src/ui/tools/storyboard/filmstrip.ts :: Filmstrip, FILM; src/ui/tools/storyboard/timeline.ts :: Timeline, TL; src/ui/tools/storyboard/reorder.ts :: Reorder
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Every shot thumbnail, timeline block, ruler tick, the playhead, the add button and the drop caret is placed with `transform: translateX()`; only a block's width is set inline. Nothing is positioned by flow, so adding, deleting, renumbering, resizing and reordering move boxes without layout (the layout-shift observer sees nothing). `patchList` keeps the nodes keyed by shot id, so a reorder moves nodes rather than rebuilding them and thumbnails do not reload. Reorder drags (both views) start after 5 px, move the item with the CSS individual `translate` property (separate from the `transform` that holds its slot), show a caret at the drop position, scroll the strip near its edges, and Escape cancels; a press without movement is a click that selects. The timeline resize handle uses pointer capture and `store.setDuration` per move, clamped at 0.5 s, so the block stops at 40 px. View metrics (`scrollLeft`, `clientWidth`) are cached by a scroll listener and a ResizeObserver, so the playhead follow-scroll never reads layout inside the frame loop. Delete and Backspace remove the selected shot and Alt+Left and Alt+Right move it, but only while the filmstrip itself has focus: they are not global commands, so Delete never clashes with text fields or other tools.
+
+### ui/tools/storyboard/open-dialog.ts, bar.ts · fixed-size dialog and delayed state
+- refers-to: src/ui/tools/storyboard/open-dialog.ts :: OpenDialog; src/ui/tools/storyboard/bar.ts :: Bar
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The Open dialog keeps its note line and a fixed-height list (`min(46vh, 340px)`) from the first paint, so "Loading..." turning into rows does not resize or re-centre the dialog (a 0.052 shift was measured before this and 0 after). The bar shows "Unsaved changes", "Saved" and a failed state in a reserved 112 px box; "Saving..." only appears after 400 ms (`delayedIndicator` idea), so quick saves never flash it.
+
+### styles/storyboard.css · layout and themes
+- refers-to: src/styles/storyboard.css :: .fc-sb
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Fixed grid rows `44px minmax(0, 1fr) 124px 108px 52px` (bar, stage, filmstrip, timeline, transport) and a 280 px editor column (224 px under 960 px wide), so no row changes size with content. The stage frame is 16:9 by container query inside the free area; the dock row under it is 44 px for both the caption and the sketch tool bar (swapped with `hidden`). The editor column scrolls inside itself with `scrollbar-gutter: stable`; the length field sits on one line with its label so the whole form fits a 900 px high window. A caption number box has `min-width: 8ch` and tabular numerals, so "Shot 1" to "Shot 4" no longer nudges the title (3 px shifts measured before). Timeline blocks that show a picture use `--text-on-accent` over the dark scrim, so labels stay legible in light themes. The only literal colour is the white sketch paper. Every `z-index` is `--z-raised` or `--z-selected`.
+
+### ui/icons.ts · sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser
+- refers-to: src/ui/icons.ts :: sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Six one-line additions after `maskCompare`: inline `currentColor` strokes for the transport (jump to start, previous, next, jump to end) and the sketch tools. Other windows add icons to the same file in the same turn; the line breaks around these six are untouched.
+
+### ui/tools/storyboard · SEDO note (W7)
+- refers-to: frontend/src/ui/tools/storyboard/ (one file new to this window)
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+The orchestrator records that W7 used one Python rewrite on one of its own new files, which is outside the letter of the single-region hand Edit rule. The W7 fragment itself carries no SEDO statement and does not name the file or the step, so none is named here. Recorded as reported.
+
+---
+
+## Home and projects: ui/projects/*, Home, menus (v0.3.0, W8) {#v030-w8}
+
+### ui/projects/kinds.ts · KINDS, kindDef, blankDoc
+- refers-to: src/ui/projects/kinds.ts :: KINDS, kindDef, blankDoc
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Five kinds are listed, the engine accepts one (`storyboard`; `services/projects.py` `KINDS`). The four others (canvas, scene, board, edit) are rows with `ready: false`: the New project dialog dims them and says "Arrives with <studio>", and `showProject` refuses to open one (a file made by a later version still imports and sits in Recent, the window says which studio it needs). Flipping a kind on when its studio lands is `ready: true` here plus the engine adding the kind. `kindDef` gives an unknown kind a capitalised label and the file glyph, so a project from a newer engine still draws. `blankDoc('storyboard')` is `{version: 1, selected: null, shots: []}`, the document the Storyboard's `parseDoc` writes for an empty storyboard; any other kind gets `{}`.
+
+### ui/projects/store.ts · projectStore
+- refers-to: src/ui/projects/store.ts :: ProjectStore, projectStore, summaryOf
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+One module-level list for the Start strip, the Recent grid and anything that wants it later (the same idea as the Home files feed). `GET /api/projects` is read once when the first view is built. A `collection` event with `kind: "project"` and `op: "removed"` drops the row at once; `added` and `changed` schedule one full list read after 300 ms, coalesced (a storyboard autosaves every second while it is open, so refetching each event would be wasteful; the list endpoint returns summaries only, no documents). While no view is on screen (`watching(false)`, Home hidden) events only set a flag and the list is read when a view is shown again. After the event stream was lost and came back (`retrying` then `open`) the list is read again. The order is the engine's (opened, then updated); only a project the window itself just created or opened is moved to the front before the engine's answer arrives. A failed read keeps what was loaded and shows the engine's message only if nothing was.
+
+### ui/projects/session.ts · showProject, registerProjectOpener, takePendingProject, onProjectShown
+- refers-to: src/ui/projects/session.ts :: showProject, registerProjectOpener, takePendingProject, onProjectShown
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+The contract between "open this project" and the studio that edits it, with no import in either direction. `showProject(summary)`: refuses a kind whose studio is not ready (toast); `PATCH /api/projects/{id} {opened: true}` so the engine's Recent order and `openedAt` change (a 404 there means the project is gone: it is dropped from the list and nothing opens); records the project as pending for its kind; activates the kind's studio (`studios.activate`); emits `shown` (Home listens and hides itself, which also covers the case where the studio was already the active one and so no `active` event fires); if the studio registered an opener, clears the pending entry and calls it. A studio uses either way, not both: `registerProjectOpener(kind, fn)` at mount (called on every later open) or `takePendingProject(kind)` at mount for the one that arrived before the studio was ready. The Storyboard uses both (see its section) and loads `getProject(summary.id)` in its opener.
+
+### ui/projects/new-project.ts · NewProjectDialog, newProject
+- refers-to: src/ui/projects/new-project.ts :: NewProjectDialog, newProject
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A `Dialog` subclass built once and reused. Body: a radio group of the five kinds (only ready ones are selectable; arrow keys move between ready kinds) and a Name field that starts as "Untitled storyboard" and follows the kind until the person types. Create posts `{kind, name, doc: blankDoc(kind)}`, closes the dialog, then `showProject` opens it (so the new project is the most recent one and the studio is shown). Enter in the name field creates; Escape and the scrim cancel (the `Dialog` base). While the request runs the Create button is disabled and the frame carries `aria-busy`; an error shows the engine's sentence in a keyed error toast and leaves the dialog open. `newProject()` returns at once (the dialog is not awaited), so the `new` command and Mod+N do not stay pending.
+
+### ui/projects/open-project.ts · openProject, openProjectPaths, openProjectFiles, openDroppedProjects
+- refers-to: src/ui/projects/open-project.ts :: openProject, openEach, openProjectPaths, openProjectFiles, openDroppedProjects, isProjectFile, pickPath, filePicker
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Desktop (`inDesktop()`): `invokeHost('pick_open_path', {title, filters: [{name: "formcraft project", extensions: ["fcrft"]}]})` returns an absolute path or null (cancel, nothing happens, no toast); the path goes to `POST /api/projects/import {path}`, so the engine reads the file and the window never holds its bytes. A rejected invoke is a string from the shell and is shown as the error toast. Browser: one hidden `<input type="file" accept=".fcrft">` created on first use; its `click()` runs before any `await` so the browser still counts it as the person's gesture. The chosen file is posted as multipart (`importProjectFile`). `openProjectPaths(paths)` is for the shell's `open-paths` event (a file opened from the file manager, a second launch handing over, a macOS Finder open): only names ending in `.fcrft` in any case, duplicates dropped, imported one after another; if several came, a toast says so and the last one is opened. `openProjectFiles(files)` and `openDroppedProjects(files)` do the same for `File` objects (a drop on the window, where the shell has no path: `disable_drag_drop_handler` hands the page the files); `openDroppedProjects` returns the files that are not projects so the caller can hand those to the media importer. All of them share `openEach`: a busy toast "Opening project..." appears only after 300 ms (`delayedIndicator`), every failure is its own keyed error toast with the engine's sentence ("This is not a formcraft project file: it is not a zip archive."). Importing the same file twice makes two projects: the engine creates a new project on every import (`_import_archive` inserts a fresh row with `file_path` set to the origin). Reusing the entry whose `filePath` matches would be an engine decision; the window does not guess which copy is newer.
+
+### ui/projects/recent.ts · RecentProjects
+- refers-to: src/ui/projects/recent.ts :: RecentProjects
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Two instances, both in Home: `{limit: 8, compact: true}` on Start (a horizontal strip of 264 px cards, one row, scrolls sideways) and `{limit: 60}` on the Recent page (a wrapping grid above the files list). The card is a 72 px tall row: a 72 by 54 cover (the project's `coverId` through `/api/media/{id}/thumb`, swapped in after it has decoded with `swapMedia`; the kind's glyph until then and when there is no cover), the name, and "<Kind> · <time>" (the later of `openedAt` and `updatedAt`, text from `whenText`, repainted every minute while shown). A button at the right edge (visible on hover and keyboard focus, its width reserved in the text column so the name never moves) deletes the project after a confirmation that says the pictures and clips stay in the library (`DELETE /api/projects/{id}`; the engine keeps media). Rows are keyed by id and patched in place (`patchList`); only the shown instance renders. No layout shift: the items box has a `min-height` of one card row plus the top padding (84 px) from first paint, the empty sentence and the loading state sit inside that box (absolute, centred), so an empty list, a loading list and a filled strip are the same height (measured 84 px in all three, layout-shift observer at 4x CPU: zero entries on a cold load with six projects and after create, import, delete). The Recent page grid can grow when it holds more than one row of cards; it is loaded long before that page is first opened.
+
+### ui/projects/tiles.ts · LATER, tileBadge, softenLaterTools
+- refers-to: src/ui/projects/tiles.ts :: LATER, NEW_THROUGH, tileBadge, softenLaterTools, onPlaceholder
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Badge rules, one function, evaluated on the live DOM so nothing goes stale: `Phase 15` (and a dimmed, disabled, inert tile) for the ids in `LATER` (Background change); `Soon` (muted) while the tile's host still holds the shell's `.fc-placeholder` (for a studio with pages, while every page does); `New` (accent) for the five tools built in 0.3 (Angles, Remove background, Remove a region, Frame extractor, Storyboard) while the app's major.minor is at or below 0.3 (`NEW_THROUGH`, compared as major * 1000 + minor, read from `VERSION`), so the badge disappears by itself in 0.4. Home repaints the badges when it is shown, on a language change and once in a microtask after mount (the hosts are filled by `app.ts` after `mountHome`, still before the first reveal). `softenLaterTools()` makes the `tool-background-change` command report `enabled() === false` and gives it the label "Background change (Phase 15)", by assigning to the registered `Command`; this is how the Tools menu (in-window and native macOS), the command search and the Home tile agree. It is idempotent and runs from `buildMenus`. A tool tile that is not `LATER` is never disabled: it opens its host, which shows the real page once it is mounted and the placeholder until then.
+
+### ui/home.ts · Projects sections, tile
+- refers-to: src/ui/home.ts :: tile, recentProjectsBlock, homeHtml, mountHome (paintTiles, startProjects, recentProjects)
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Start gains a "Projects" section between the hero and Studios (heading, See all to Recent, the strip); the former "Recent" section is now "Recent files". The Recent page gains "Projects" (the grid) above a "Files" heading and the unchanged files list; its subtitle now says projects come first. Tiles carry `data-tile` and a head row (title plus a badge chip that is always in the markup, `hidden` when empty, so a badge appearing never moves a box); a `LATER` tile is a `disabled` button with `is-later`. Opening a project hides Home through `onProjectShown`. The two project views are made active with the same rule as the files views (`open && page === ...`), which also drives the store's `watching` flag.
+
+### ui/home-files.ts · whenText
+- refers-to: src/ui/home-files.ts :: whenText
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`whenText` was module-private; it is exported (one word) so the project cards say "3 min ago" exactly as the file cards do.
+
+### ui/menus.ts · buildMenus
+- refers-to: src/ui/menus.ts :: buildMenus
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`buildMenus` calls `softenLaterTools()` next to `registerLibraryCommands()`. The Tools menu list itself is unchanged (`toolIds()` still lists every `tool-*` command): Background change is now a disabled row reading "Background change (Phase 15)". The File menu keeps New Project... and Open Project... (the commands are `new` and `open` from `app.ts`; their hooks are `newProject` and `openProject` from `ui/projects`, see the app.ts entry).
+
+### styles/projects.css
+- refers-to: src/styles/projects.css :: .fc-rp*, .fc-np-*, .fc-home-tile-head, .fc-home-badge, .fc-home-tile.is-later
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Tokens only; the one `z-index` is `--z-raised` (the delete button over its card). Imported by `projects/new-project.ts`, `recent.ts` and `tiles.ts`. The dimmed kind row and the dimmed tile are `opacity` 0.55 and 0.6; a muted badge is outlined, an accent badge is tinted.
+
+### src-tauri · pick_open_path (shell side)
+- refers-to: src-tauri/src/external.rs :: pick_open_path; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json; src-tauri/src/main.rs :: generate_handler!
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+`openProject()` on the desktop calls the new shell command `pick_open_path`. Its entries are in `src-tauri/HASHOUT_LOG.md` (external.rs, build.rs, capabilities/default.json, main.rs).
+
+### ui/projects · not built and open (W8)
+- refers-to: src/ui/projects/, src/ui/home.ts
+- kind: todo
+- logged: v0.3.0 · 2026-11-01
+
+- Not built: File > Open Recent (the menu system takes command ids, so it needs a fixed set of slot commands, and the native macOS menu is built once and would go stale); the window's document tab and title do not take the project's name (`mountTitleBar(m).setDocument(name, modified)` exists and nothing calls it; it can be called from `onProjectShown`); Rename on a Home card (Storyboard has its own).
+- Importing the same `.fcrft` twice makes two projects (engine decision, see the backend log).
+- The native open dialog is a separate top-level window on Linux (GTK, no parent link under the portal), modal on macOS and Windows by `set_parent`.
+- Not run: macOS and Windows.
+
+---
+
+## src/app.ts (v0.3.0) {#v030-app}
+
+### src/app.ts · mountTool, tool and Library mounts
+- refers-to: src/app.ts :: mountTool, startApp (mountTool calls)
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`mountTool(m, id, mount)` looks up `m.hosts.get(id)` and calls `mount(host)` when the host exists. `startApp` uses it after `mountCreatePages(m)` for `angles` (`mountAngles`), `remove-background` (`mountRemoveBackground`), `remove-region` (`mountRemoveRegion`), `frame-extractor` (`mountFrameExtractor`), `storyboard` (`mountStoryboard`) and `library` (`mountLibraryStudio`). Each mount replaces the host's placeholder once and builds its DOM once; the Library studio does no network work until it is first active. `background-change` is still a placeholder host (its tile and command are dimmed as Phase 15). The earlier W1 note that `app.ts` was not edited by that window and the orchestrator adds the import and the mount call is closed by this entry.
+
+### src/app.ts · project hooks, open-paths, dropped .fcrft files
+- refers-to: src/app.ts :: hooks.newProject, hooks.openProject, openPaths, listenOpenPaths, onFilesDropped
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`hooks.newProject` and `hooks.openProject` are set to `newProject` and `openProject` from `ui/projects`, so the `new` and `open` commands (Mod+N, Mod+O, the File menu, Home) no longer show the "arrives in a later phase" toast. `openPaths` now calls `openProjectPaths(paths)` for the paths the shell sends in its `open-paths` event (a file opened from the file manager, a second launch, a Finder open), which imports each `.fcrft` and opens it as a project; the old toast "Opening project files arrives with projects in a later phase." and the `hooks.openProject()` call without the paths are gone. `onFilesDropped` hands the dropped files to `openDroppedProjects(files)` first: a dropped `.fcrft` opens as a project, and only the rest goes to `importMediaFiles`. The Tauri path is code-complete; the shell side was run on Linux under Xvfb (see `src-tauri/HASHOUT_LOG.md`), not on macOS or Windows. The routers the library, characters and projects windows call were verified against scratch launchers before `main.py` included them; they are registered now (see `backend/HASHOUT_LOG.md`, app/main.py).
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -2223,6 +3274,8 @@ F1 (2026-11-01, Linux, Node 22.23.4, Chromium 153 through Playwright, 4x CPU thr
 
 ## Open items {#open}
 
+v0.3.0 supersedes parts of this list: the studio and tool placeholders (Angles, Remove background, Remove a region, Frame extractor, Storyboard and the Library are built), the `newProject` and `openProject` hooks and the `openPaths` bullet (now wired), and the v0.2.0 Object and World placeholders. The current state is in the last section, Open items v0.3.0.
+
 - Not built, by design: studio and tool content (placeholders in their mounts), projects (the `newProject`, `openProject` and `quit` hooks are unset), and document tabs beyond the one "Untitled project" tab. Title bar, menus, status bar, Jobs list, Home, Preferences, shortcuts panel, cheatsheet and alert sounds are built and mounted.
 - `onFilesDropped` is wired to `importMediaFiles`; a smarter router (studio-aware) is open.
 - The Tauri-only paths were not exercised against a real shell: `app_ready`, `quit` through the window API, the overlay title bar class, the native macOS menu and its accelerators, caption buttons and `startDragging`, `open_url`, `pick_folder`, `reveal_path`, the `open-paths` listener. Check `core:menu:*` permissions too: `core:default` is expected to carry them (the capability file only names `core:default`) and `plugin:menu|*` calls have never run against the real shell.
@@ -2243,3 +3296,18 @@ F1 (2026-11-01, Linux, Node 22.23.4, Chromium 153 through Playwright, 4x CPU thr
 - v0.2.0: no generation has met a real fal or World Labs key (see the providers todo in the engine log); the pages were driven against a mock of the fal queue and the engine's own runners.
 - v0.2.0: the Object (3D) and World pages are still Phase 8 placeholders with a page switcher on them, and the lightbox shows a plain card for model and splat media.
 - v0.2.0 layout-shift remainders accepted and recorded in their entries: removals reflow the cards or tiles after the removed one, deck mode switches change the deck height, the feed card moves a few pixels between queued and finished (0.005 per run), and a far-above removal in the feed glides the visible cards of one column.
+
+---
+
+## Open items v0.3.0 {#open-v030}
+
+Built in v0.3.0 and no longer open: Angles, Remove background, Remove a region, Frame extractor, Storyboard and the Library studio are mounted; the 3D object and World pages are real; `hooks.newProject`, `hooks.openProject`, the `open-paths` import and dropped `.fcrft` files work. Still placeholders: Canvas, Scene, Board, Edit (their project kinds are dimmed in New project) and Background change (dimmed as Phase 15). `quit` is still an unset hook.
+
+- Shortcuts: add a `storyboard` surface to `SURFACES` in `engine/shortcuts.ts` and `SURFACE_TEXT` in `ui/keyview.ts` so the cheat sheet lists the five transport shortcuts under Storyboard (see the Storyboard section).
+- Document tab and title: nothing calls `mountTitleBar(m).setDocument(name, modified)` when a project opens or changes; File menu Save, Save As, Export and Close Project commands do not exist (the Storyboard bar has its own name, save state, New, Open and Export); File > Open Recent and Rename on a Home card are not built (Home and projects section).
+- Lightbox: Recreate is hidden for `model` and `splat` (the feed card's own icon works); "Open in Scene" is not offered because `LightboxAction` is a closed list (Create pages section).
+- Viewers: Draco and KTX2 files are refused with a plain message (decoders would have to ship as same-origin files, an owner decision); FBX, OBJ, STL, USDZ and Collada import but are not previewed; the `.sog` extension has no engine mapping; the splat orientation default (y-down files) and the character and animation upload fields of R-PRM-086 are untested or not built (3D and splat viewers section).
+- Library studio: no scrubber rail for very long lists; Select all covers the items loaded so far (Library studio section).
+- Remove a region: images only (no video model is wired, see its decision entry); mask polarity is read from the model note until the catalogue has a `maskEdit` field; a rotated JPEG can give a mask of other dimensions than the stored file.
+- Not exercised outside Chromium and Linux: WebGL, WebAssembly and `clip-path` animation paths of the viewers and tool pages in WebKit (macOS, Linux) and WebView2; the native open dialog on macOS and Windows; every v0.3.0 window was run against scratch engines and provider mocks, with no real fal or World Labs key.
+- Licences: the Spark WebAssembly module's Rust crate licences were not audited (LICENSES.md, sections 3 and 11).
