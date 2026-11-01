@@ -12,9 +12,12 @@ import '../styles/titlebar.css';
 export interface TitleBarHandle {
   refresh(): void;
   setDocument(name: string | null, modified: boolean): void;
+  setRenamer(fn: ((name: string) => boolean | Promise<boolean>) | null): void;
 }
 
 let mounted: TitleBarHandle | null = null;
+
+export const titleBar = (): TitleBarHandle | null => mounted;
 
 export function mountTitleBar(m: ShellMounts): TitleBarHandle {
   if (mounted) return mounted;
@@ -36,6 +39,7 @@ export function mountTitleBar(m: ShellMounts): TitleBarHandle {
       native?.refresh();
     },
     setDocument: (name, modified) => tabs.setDocument(name, modified),
+    setRenamer: (fn) => tabs.setRenamer(fn),
   };
   return mounted;
 }

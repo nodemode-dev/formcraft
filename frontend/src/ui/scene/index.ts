@@ -5,7 +5,9 @@ import { studios } from '../../engine/studios';
 import { delayedIndicator, el, q, setHidden, setText } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
-import { announceScene, bindScene } from './bridge';
+import { registerProjectOpener } from '../projects/session';
+import { toast } from '../toasts';
+import { announceScene, bindScene, sceneApi } from './bridge';
 import { SLOT_NAMES, type SceneContext, type SceneShell, type SlotName, type Slots } from './context';
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
@@ -112,6 +114,16 @@ export function mountScene(host: HTMLElement): void {
 
   retry.addEventListener('click', begin);
   bindScene(() => load(state === 'failed'));
+  registerProjectOpener('scene', async (project) => {
+    try {
+      const ctx = await sceneApi();
+      const { openSceneProject } = await import('./chrome/files');
+      await openSceneProject(ctx, project);
+    } catch (err) {
+      console.error('[scene] open project', err);
+      toast(t('The scene could not be opened.'), 'error', { key: 'scene-open-project' });
+    }
+  });
   studios.on('active', (id) => {
     if (studios.rootOf(id) === 'scene') begin();
   });

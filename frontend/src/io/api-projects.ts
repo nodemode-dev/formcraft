@@ -49,3 +49,9 @@ export const importProjectFile = (file: File): Promise<Project> => {
 };
 
 export const importProjectPath = (path: string): Promise<Project> => request('POST', '/projects/import', { path });
+
+export const putProjectCover = (id: string, image: Blob, fileName = 'cover.png'): Promise<Project> => {
+  const form = new FormData();
+  form.append('file', image, fileName);
+  return request('PUT', `/projects/${encodeURIComponent(id)}/cover`, form);
+};

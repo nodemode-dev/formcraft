@@ -36,7 +36,7 @@ export class FrameOverlay {
       setStyleVar(this.box, 'width', `${rect.width}px`);
       setStyleVar(this.box, 'height', `${rect.height}px`);
     }
-    setText(this.label, `${Math.round(focal * 10) / 10}mm`);
+    setText(this.label, `${Math.round(focal * 10) / 10} mm`);
     if (!this.on) {
       this.on = true;
       this.root.hidden = false;

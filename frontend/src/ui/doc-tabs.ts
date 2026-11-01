@@ -15,6 +15,8 @@ export class DocTabs {
   private tabs: DocTab[] = [{ id: 'main', name: null, modified: false }];
   private activeId = 'main';
   private windowTitle: string | null = null;
+  private renamer: ((name: string) => boolean | Promise<boolean>) | null = null;
+  private stopEdit: ((commit: boolean) => void) | null = null;
 
   constructor(private readonly strip: HTMLElement, private readonly docTitle: HTMLElement) {
     strip.addEventListener('click', (e) => {
@@ -27,6 +29,17 @@ export class DocTabs {
       if (!tab?.dataset.key) return;
       e.preventDefault();
       this.activate(tab.dataset.key);
+    });
+    strip.addEventListener('dblclick', (e) => {
+      const tab = (e.target as Element).closest<HTMLElement>('.cv-tab');
+      if (tab && tab.dataset.key === this.activeId) this.edit(tab);
+    });
+    strip.addEventListener('keydown', (e) => {
+      if (e.key !== 'F2' || e.target instanceof HTMLInputElement) return;
+      const tab = (e.target as Element).closest<HTMLElement>('.cv-tab');
+      if (!tab || tab.dataset.key !== this.activeId) return;
+      e.preventDefault();
+      this.edit(tab);
     });
     onLanguage(() => this.render());
     this.render();
@@ -43,6 +56,44 @@ export class DocTabs {
     cur.name = next;
     cur.modified = modified;
     this.render();
+  }
+
+  setRenamer(fn: ((name: string) => boolean | Promise<boolean>) | null): void {
+    if (!fn) this.stopEdit?.(false);
+    this.renamer = fn;
+  }
+
+  private edit(node: HTMLElement): void {
+    if (!this.renamer || this.stopEdit) return;
+    const label = q(node, '.cv-tab-name');
+    const input = el<HTMLInputElement>('<input class="cv-tab-edit" type="text" maxlength="120" spellcheck="false" autocomplete="off">');
+    input.value = this.shown(this.active);
+    input.style.width = `${Math.max(label.offsetWidth, 96)}px`;
+    setAttr(input, 'aria-label', t('Document name'));
+    label.hidden = true;
+    label.after(input);
+    const finish = (commit: boolean): void => {
+      if (this.stopEdit !== finish) return;
+      this.stopEdit = null;
+      const value = input.value.trim();
+      label.hidden = false;
+      input.remove();
+      if (commit && this.renamer && value !== this.shown(this.active)) void this.renamer(value);
+    };
+    this.stopEdit = finish;
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        finish(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        finish(false);
+      }
+    });
+    input.addEventListener('blur', () => finish(true));
+    input.focus();
+    input.select();
   }
 
   private activate(id: string): void {

@@ -92,6 +92,11 @@ function coAvailable(a: Surface, b: Surface): boolean {
   return a === b || a === 'global' || b === 'global';
 }
 
+function shadows(a: { action: string; surface: Surface }, b: { action: string; surface: Surface }): boolean {
+  const [scoped, base] = a.surface === 'global' ? [b, a] : [a, b];
+  return scoped.surface !== 'global' && base.surface === 'global' && scoped.action === `${scoped.surface}.${base.action}`;
+}
+
 class Shortcuts {
   private readonly defs = new Map<string, Required<ShortcutDef>>();
   private readonly emitter = new Emitter<{ change: [] }>();
@@ -224,8 +229,10 @@ class Shortcuts {
   conflicts(binding: string, surface: Surface, except?: string): ShortcutAction[] {
     const b = this.normalize(binding);
     const out: ShortcutAction[] = [];
+    const own = except ? this.defs.get(except) : undefined;
     for (const d of this.defs.values()) {
       if (d.action === except || !coAvailable(d.surface, surface)) continue;
+      if (own && shadows(own, d)) continue;
       if (this.bindings(d.action).includes(b)) {
         const e = this.entry(d.action);
         if (e) out.push(e);

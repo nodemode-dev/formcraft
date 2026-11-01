@@ -480,6 +480,7 @@ export class SceneView {
     if (!this.running || studios.activeRoot !== 'scene') return false;
     if (this.editor.mode === 'record' || this.grabber.running) return false;
     if (typing(e.target) || anyDialogOpen()) return false;
+    if (e.code.startsWith('Arrow') && e.target instanceof HTMLInputElement && e.target.type === 'range') return false;
     if (document.querySelector('.cv-home:not([hidden])')) return false;
     return true;
   }

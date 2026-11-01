@@ -34,3 +34,4 @@
 .cv-tab-dot { flex: none; width: 6px; height: 6px; border-radius: var(--radius-pill); background: transparent; }
 .cv-tab.is-dirty .cv-tab-dot { background: var(--accent-color); }
 .cv-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-tab-edit { min-width: 0; max-width: 100%; height: calc(var(--ctl-md) - 8px); padding: 0 var(--space-1); border: 1px solid var(--accent-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; outline: none; }
