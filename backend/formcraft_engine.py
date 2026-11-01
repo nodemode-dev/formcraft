@@ -37,6 +37,9 @@ def selfcheck() -> int:
         from app.services import generation
 
         generation.register_all()
+        from app.services import characters
+
+        characters.register_all()
         loaded = catalogue.load()
         info["catalogue"] = {"models": loaded["models"], "rejected": len(loaded["rejected"])}
         info["formcraft"] = config.VERSION
