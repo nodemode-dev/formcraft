@@ -153,7 +153,7 @@ export function mountHome(m: ShellMounts): HomeApi {
   const backs = Array.from(root.querySelectorAll<HTMLElement>('[data-back]'));
   const title = q(root, '[data-page="start"] .cv-home-title');
   const drop = q(root, '.fc-home-drop');
-  const covered = [m.tabs.closest<HTMLElement>('.cv-main'), m.status].filter((n): n is HTMLElement => !!n);
+  const covered = [m.tabs.closest<HTMLElement>('.cv-main')].filter((n): n is HTMLElement => !!n);
   const docCount = (): number => m.tabs.querySelectorAll('[role="tab"]').length;
   let page: HomePage = 'start';
   let docs = docCount();
