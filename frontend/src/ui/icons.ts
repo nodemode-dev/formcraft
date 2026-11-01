@@ -87,6 +87,7 @@ export const ICONS: Record<string, string> = {
   deckSwap: wrap('<path d="M16.500 4l3.500 3.500-3.500 3.500M20 7.500H8M7.500 20L4 16.500 7.500 13M4 16.500h12"/>'),
   libCover: wrap('<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M4 15l4.500-4.500L13 15l3-3 4 4"/>'),
   libContain: wrap('<rect x="3.500" y="3.500" width="17" height="17" rx="2.500"/><rect x="7.500" y="8.500" width="9" height="7" rx="1.200"/>'),
+  help: wrap(`<circle cx="12" cy="12" r="9"/><path d="M9.600 9.500a2.500 2.500 0 0 1 4.800.9c0 1.700-2.400 2-2.400 3.600"/>${dot(12, 17.200)}`),
 };
 
 export function icon(name: string, size = 16): string {

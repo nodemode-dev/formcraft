@@ -22,6 +22,7 @@ export interface PromptBoxOptions {
   onFiles?(files: File[]): void;
   accepts?(kinds: Set<string>): boolean;
   onPreviewMention?(m: Mention): void;
+  onCostClick?(anchor: HTMLElement): void;
 }
 
 interface BoxEvents { input: [string]; release: [] }
@@ -342,7 +343,7 @@ export class PromptBox {
 
   private makeParts(): Parts {
     const bar = el(
-      `<div class="fc-pb-bar"><div class="fc-pb-spot"></div><span class="fc-pb-cost"></span>` +
+      `<div class="fc-pb-bar"><div class="fc-pb-spot"></div><button class="fc-pb-cost" type="button" aria-haspopup="dialog" aria-expanded="false" aria-disabled="true" tabindex="-1"></button>` +
         `<button class="fc-pb-gen" type="button" aria-disabled="true" aria-label="${t('Generate')}" data-en-title="Generate"><span class="fc-pb-gen-a">${icon('pbSend', 18)}</span><span class="fc-pb-gen-s">${icon('loading', 18)}</span></button></div>`,
     );
     const foot = el(
@@ -362,6 +363,7 @@ export class PromptBox {
       clear: q<HTMLButtonElement>(foot, '.fc-pb-clear'),
     };
     parts.gen.addEventListener('click', this.safe(() => this.press()));
+    parts.cost.addEventListener('click', this.safe(() => (this.cost ? this.opts.onCostClick?.(parts.cost) : undefined)));
     parts.clear.addEventListener('click', () => void this.clearAll().catch((err) => this.fail(err)));
     return parts;
   }
@@ -479,7 +481,8 @@ export class PromptBox {
     const over = this.over();
     const count = `${whole(this.len)} / ${this.max === null ? '∞' : whole(this.max)}`;
     const width = this.max === null ? 8 : String(this.max).length * 2 + 4;
-    const costText = this.cost ? (this.cost.usd === null ? t('price not published') : t('about {price}').replace('{price}', usd(this.cost.usd))) : '';
+    const costText = this.cost ? (this.cost.usd === null ? t('price not published') : t('est. {price}').replace('{price}', usd(this.cost.usd))) : '';
+    const costName = this.cost ? (this.cost.usd === null ? t('Estimated cost: price not published, show details') : t('Estimated cost about {price}, show details').replace('{price}', usd(this.cost.usd))) : '';
     const costTitle = this.cost ? (this.cost.basis ? `${t('Estimate')}: ${this.cost.basis}` : t('Estimate')) : '';
     const tip =
       why === 'busy' ? t('Starting')
@@ -496,6 +499,9 @@ export class PromptBox {
       setClass(p.count, 'is-over', over > 0);
       setText(p.cost, costText);
       setAttr(p.cost, 'title', costTitle || null);
+      setAttr(p.cost, 'aria-label', costName || null);
+      setAttr(p.cost, 'aria-disabled', this.cost ? null : 'true');
+      setAttr(p.cost, 'tabindex', this.cost ? null : '-1');
       setAttr(p.gen, 'aria-disabled', why ? 'true' : 'false');
       setAttr(p.gen, 'aria-busy', this.busy ? 'true' : null);
       setAttr(p.gen, 'title', tip);

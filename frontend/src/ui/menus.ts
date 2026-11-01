@@ -3,9 +3,11 @@ import { shortcuts } from '../engine/shortcuts';
 import { studios } from '../engine/studios';
 import { isMac } from './dom';
 import { t } from './i18n';
+import { openLibraryBrowser } from './library/library-modal';
 import type { MenuDef, MenuItem } from './menu';
 import { MENUS_IN_WINDOW_KEY, inTauri, menusInWindow, runTextEdit, textFieldFocused } from './native-menu';
 import { toast } from './toasts';
+import { openUploadDialog } from './upload/upload-dialog';
 
 export function registerMissing(list: Command[]): void {
   const fresh = list.filter((c) => !commands.get(c.id));
@@ -55,12 +57,20 @@ export function registerMenusInWindow(): void {
   ]);
 }
 
+export function registerLibraryCommands(): void {
+  registerMissing([
+    { id: 'upload-files', label: 'Upload Files...', group: 'File', run: () => void openUploadDialog() },
+    { id: 'browse-library', label: 'Browse Library...', group: 'Go', keys: ['Mod+Shift+KeyL'], run: () => openLibraryBrowser() },
+  ]);
+}
+
 const studioIds = (): string[] => studios.roots().filter((s) => s.kind === 'studio').map((s) => `studio-${s.id}`);
 const pageIds = (): string[] => studios.pages('create').map((s) => `page-${s.id}`);
 const toolIds = (): string[] => studios.all().filter((s) => s.kind === 'tool').map((s) => `tool-${s.id}`);
 
 export function buildMenus(native = false): MenuDef[] {
-  const file = (): MenuItem[] => ['new', 'open', '-', 'import', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
+  registerLibraryCommands();
+  const file = (): MenuItem[] => ['new', 'open', '-', 'import', 'upload-files', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
   return [
     { label: 'File', items: file },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all'] },
@@ -68,7 +78,7 @@ export function buildMenus(native = false): MenuDef[] {
     { label: 'Studio', items: () => [...studioIds(), '-', 'library'] },
     { label: 'Create', items: pageIds },
     { label: 'Tools', items: toolIds },
-    { label: 'Window', items: ['home', '-', 'window-minimize', 'window-maximize', '-', 'jobs-toggle'] },
+    { label: 'Window', items: ['home', 'browse-library', '-', 'window-minimize', 'window-maximize', '-', 'jobs-toggle'] },
     { label: 'Help', items: ['search-commands', 'shortcuts', '-', 'about'] },
   ];
 }

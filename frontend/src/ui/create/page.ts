@@ -5,7 +5,7 @@ import { optionLabel } from '../../engine/labels';
 import { models } from '../../engine/models';
 import { promptStore, type CreatePageId, type InputMode, type MediaValue, type StateKey } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
-import { ApiError, generate, getJob, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
+import { ApiError, generate, getJob, getMedia, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
 import { confirmAndDelete } from '../delete-media';
 import { confirmAction } from '../dialogs';
 import { el, escapeHtml, q, setClass, setStyleVar } from '../dom';
@@ -18,9 +18,11 @@ import { toast } from '../toasts';
 import { Feed, type FeedAction, type FeedItem } from '../feed/feed';
 import { ModelPicker } from '../prompt/model-picker';
 import { OptionsBar } from '../prompt/options-bar';
-import { PromptBox, type HintKind } from '../prompt/prompt-box';
+import { PromptBox, type HintKind, type Mention } from '../prompt/prompt-box';
 import { ReferenceDeck, type DeckMode } from '../prompt/reference-deck';
+import { CostView } from './cost-view';
 import { COSTLY_USD, DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
+import { DockTools } from './dock-tools';
 import { ModeSwitch } from './mode-switch';
 import { PageSwitcher } from './page-switcher';
 
@@ -29,6 +31,11 @@ const BOX_GAP = 16;
 const FEED_AIR = 24;
 const REPLAY_MS = 400;
 const SETTLE_MS = 1500;
+const MENTION_KEYS: Record<string, readonly string[]> = {
+  Image: ['referenceImages', 'sourceImage'],
+  Video: ['referenceVideos'],
+  Audio: ['referenceAudios', 'sourceAudio'],
+};
 
 function uuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -75,6 +82,7 @@ export class CreatePage {
   private readonly deck: ReferenceDeck;
   private readonly seg: ModeSwitch | null;
   private readonly dock: HTMLElement;
+  private readonly cost = new CostView();
 
   private model: WindowModel | null = null;
   private shape = '';
@@ -111,6 +119,8 @@ export class CreatePage {
       onClear: () => this.onClear(),
       onFiles: (files) => void this.deck.addFiles(files),
       accepts: (kinds) => this.deck.accepts(kinds),
+      onCostClick: (anchor) => this.cost.toggle(anchor, this.model, this.plan),
+      onPreviewMention: (m) => void this.previewMention(m),
     });
     this.picker = new ModelPicker({ page, onChange: () => undefined });
     this.bar = new OptionsBar({ onChange: (values) => this.onOptions(values) });
@@ -121,7 +131,9 @@ export class CreatePage {
     this.box.toolbar.append(this.bar.el);
     this.box.deckSlot.append(this.deck.el);
     this.dock = q(this.root, '.fc-cr-box');
-    this.dock.append(this.box.el, new PageSwitcher().el);
+    const row = el('<div class="fc-cr-row"></div>');
+    row.append(new PageSwitcher().el, new DockTools(page).el);
+    this.dock.append(this.box.el, row);
 
     this.wire();
     this.applyStore(ALL_KEYS, false);
@@ -375,6 +387,7 @@ export class CreatePage {
       this.planError = err instanceof ApiError ? err.message : t('The cost could not be estimated.');
     }
     this.box.setCost(this.plan ? this.plan.cost : null);
+    this.cost.update(this.model, this.plan);
     this.paintState();
   }
 
@@ -529,6 +542,30 @@ export class CreatePage {
       return;
     }
     toast(t('This item has no saved prompt to recreate it from.'), 'error', { key: 'create-no-prompt' });
+  }
+
+  private async previewMention(m: Mention): Promise<void> {
+    const hit = /^(Image|Video|Audio)(\d+)$/.exec(m.label);
+    if (!hit) return;
+    if (this.deck.uploading) {
+      toast(t('Wait for the references to finish uploading.'), 'info', { key: 'create-uploading' });
+      return;
+    }
+    const value = this.deck.value();
+    const key = MENTION_KEYS[hit[1]].find((k) => value[k] !== undefined);
+    const raw = key ? value[key] : undefined;
+    const ids = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    const at = Number(hit[2]) - 1;
+    if (!ids[at]) {
+      toast(t('That file could not be opened.'), 'error', { key: 'create-preview' });
+      return;
+    }
+    try {
+      const list = await Promise.all(ids.map((id) => getMedia(id)));
+      openLightbox(list, at, { actions: [], onAction: () => undefined });
+    } catch {
+      toast(t('That file could not be opened.'), 'error', { key: 'create-preview' });
+    }
   }
 
   private open(media: Media): void {
