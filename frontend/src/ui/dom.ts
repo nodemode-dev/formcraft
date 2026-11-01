@@ -110,16 +110,18 @@ export interface PatchListOptions<T> {
 }
 
 export function patchList<T>(container: HTMLElement, items: readonly T[], opts: PatchListOptions<T>): void {
+  const keys = items.map((item) => opts.key(item));
+  const wanted = new Set(keys);
   const byKey = new Map<string, HTMLElement>();
   for (const child of Array.from(container.children) as HTMLElement[]) {
     const k = child.dataset.key;
-    if (k !== undefined) byKey.set(k, child);
+    if (k === undefined) continue;
+    if (wanted.has(k)) byKey.set(k, child);
+    else child.remove();
   }
   let cursor: Element | null = container.firstElementChild;
-  const seen = new Set<string>();
-  for (const item of items) {
-    const k = opts.key(item);
-    seen.add(k);
+  items.forEach((item, i) => {
+    const k = keys[i];
     let node = byKey.get(k);
     if (node) {
       opts.update(node, item);
@@ -129,8 +131,7 @@ export function patchList<T>(container: HTMLElement, items: readonly T[], opts: 
     }
     if (node !== cursor) container.insertBefore(node, cursor);
     else cursor = cursor.nextElementSibling;
-  }
-  for (const [k, node] of byKey) if (!seen.has(k)) node.remove();
+  });
 }
 
 export function swapMedia(img: HTMLImageElement, nextSrc: string): Promise<void> {
