@@ -3,8 +3,8 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.0.1-f97316" alt="version v0.0.1" />
-  <img src="https://img.shields.io/badge/status-planning-555555" alt="status planning" />
+  <img src="https://img.shields.io/badge/version-v0.1.0-f97316" alt="version v0.1.0" />
+  <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
 
@@ -14,9 +14,73 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 
 **Stack:** Tauri 2 shell · vanilla TypeScript, Vite & Three.js · Python FastAPI engine · macOS, Windows & Linux
 
+## Highlights
+
+- **Your keys, your machine** generation runs on fal & the World Labs API w/ keys kept in the system password store; the library, jobs & settings stay on this computer
+- **A real job queue** every job has a state, real progress when the provider reports it, cancel, a timeout & recovery after a restart, all visible in the status bar's Jobs list
+- **One library** imports & results are stored by content, w/ thumbnails, video posters & durations, & saved copies that never overwrite a file
+- **Family shell** the form family's splash, title bar, menus (native on macOS), Home screen, Preferences & themes, w/ no white frame at start-up
+- **Every shortcut rebindable** one registry for the whole app, two presets, conflict handling & a hold-to-show cheatsheet
+- **ffmpeg shared w/ the family** an ffmpeg any form app already installed is reused; otherwise the LGPL build is downloaded once & checked file by file
+
+## Quick Start
+
+### Requirements
+
+git, Python 3.11 or newer, Node 20.19 or newer. For the desktop window: Rust stable, & on Linux WebKitGTK 4.1 (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libssl-dev build-essential pkg-config`).
+
+### macOS & Linux
+
+```shell
+chmod +x formcraft formcraft_oc_install
+./formcraft_oc_install        # checks the requirements, then installs the engine & the window
+./formcraft boot              # engine on 8290 & the window on 5290; open http://localhost:5290
+./formcraft boot --desktop    # the same, in the desktop window
+./formcraft desktop build     # a desktop app for this computer (run ./formcraft install-desktop once first)
+```
+
+### Windows
+
+```shell
+formcraft_oc_install.bat
+formcraft.bat boot
+```
+
+### Ports
+
+| Service | URL | Notes |
+| --- | --- | --- |
+| Window (dev) | http://localhost:5290 | Vite, `server.host` false, proxies `/api` to the engine |
+| Window (preview) | http://localhost:5291 | `vite preview` |
+| Engine (dev) | http://127.0.0.1:8290 | FastAPI, loopback only; the desktop app picks a free port |
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `FORMCRAFT_DATA_DIR` | where the library, jobs, settings & logs live (default: the platform's app data folder) |
+| `FORMCRAFT_PORT` | engine port (`0` picks a free one) |
+| `FORMCRAFT_DEV` | `1` runs the engine in dev mode on 8290 w/ the dev window allowed |
+| `FORMCRAFT_FFMPEG_AUTO` | `1` lets a dev engine download ffmpeg; frozen builds download by default |
+
+Provider keys are entered in Preferences, Connections, & kept by the engine in the system password store, never in a file in this repo.
+
+## Architecture
+
+```
+formcraft/
+├── formcraft, formcraft.bat          the one command: install, boot, engine, frontend, desktop build, version
+├── frontend/                         the window: vanilla TypeScript & Vite
+│   └── src/  engine/ (DOM-free) · io/ (engine client) · ui/ (shell, Home, Preferences) · styles/ (tokens)
+├── backend/                          the local engine: FastAPI, jobs, events, library, keys, settings, ffmpeg
+├── src-tauri/                        the desktop shell: splash, window, engine start, OS integration
+├── setup/                            install, boot, freeze & build helpers behind ./formcraft
+└── assets/                           repository art (icon source)
+```
+
 ## Status
 
-Planning. The behaviour specification & dev plan are written & wait for the owner's approval; no application code exists yet. The repository will gain its install & boot instructions in the first build phase, when they work.
+In build: v0.1.0 lands the shell, the engine & the window's frame (Home, menus, status bar, Jobs list, Preferences, keyboard). The studios & tools are placeholders until their phases; providers & the prompt box are next. Not yet run on a real Mac or Windows PC.
 
 ## Family
 
