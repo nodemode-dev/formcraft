@@ -23,7 +23,8 @@ TRANSITIONS = {
 DEFAULT_TIMEOUT_SEC = 1800
 MAX_TIMEOUT_SEC = 7 * 24 * 3600
 MAX_PAYLOAD_BYTES = 256 * 1024
-MAX_CONCURRENT = 4
+LANE_LIMITS = {"local": 4, "remote": 24}
+QUEUE_SCAN = 200
 MESSAGE_LIMIT = 255
 LIST_LIMIT = 500
 CANCEL_WAIT_SEC = 5
@@ -47,6 +48,7 @@ class RetryableJobError(JobError):
 
 class Runner:
     kind = ""
+    lane = "local"
     resumable = False
     max_attempts = 1
     auto_download = True
@@ -249,6 +251,7 @@ def create(*, kind: str, title: str, provider: str | None, model: str | None, su
 class JobContext:
     def __init__(self, job: dict) -> None:
         self.job_id: str = job["id"]
+        self.kind: str = job["kind"]
         self.payload: dict = job["payload"]
         self.attempt: int = job["attempts"]
         self.provider: str | None = job["provider"]
@@ -351,12 +354,16 @@ class JobManager:
         return IDLE_WAKE_SEC
 
     def _start_ready(self) -> None:
-        free = MAX_CONCURRENT - len(self._tasks)
-        if free <= 0:
+        busy = {lane: 0 for lane in LANE_LIMITS}
+        for ctx in self._contexts.values():
+            owner = _runners.get(ctx.kind)
+            lane = owner.lane if owner is not None and owner.lane in LANE_LIMITS else "local"
+            busy[lane] += 1
+        if all(busy[lane] >= limit for lane, limit in LANE_LIMITS.items()):
             return
         rows = db.many(
             "SELECT * FROM jobs WHERE status = 'queued' AND (retry_at IS NULL OR retry_at <= ?) ORDER BY seq ASC LIMIT ?",
-            (db.now_iso(), free),
+            (db.now_iso(), QUEUE_SCAN),
         )
         for row in rows:
             queued = to_job(row)
@@ -364,6 +371,10 @@ class JobManager:
             if runner is None:
                 transition(queued["id"], "failed", sources=("queued",), error_category="unsupported_kind", error_message=short(f"This build cannot run jobs of kind '{queued['kind']}'."))
                 continue
+            lane = runner.lane if runner.lane in LANE_LIMITS else "local"
+            if busy[lane] >= LANE_LIMITS[lane]:
+                continue
+            busy[lane] += 1
             timeout_sec = row["timeout_sec"] or DEFAULT_TIMEOUT_SEC
             started = transition(
                 queued["id"], "running", sources=("queued",),

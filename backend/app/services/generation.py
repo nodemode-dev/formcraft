@@ -547,6 +547,7 @@ class Pass:
 
 
 class GenerationRunner(jobs.Runner):
+    lane = "remote"
     resumable = True
     max_attempts = 1
     auto_download = True
