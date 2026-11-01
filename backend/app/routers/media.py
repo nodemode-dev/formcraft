@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import jobs, mediatypes, media, thumbs
+from app.services import jobs, library, mediatypes, media, thumbs
 
 router = APIRouter()
 
@@ -16,6 +16,8 @@ INLINE_BATCH = 3
 SOURCES = ("import", "generated")
 IMMUTABLE = "private, max-age=31536000, immutable"
 PLACEHOLDER_CACHE = "private, max-age=300"
+REVALIDATE = "private, no-cache"
+THUMB_CACHE = {media.FOREVER: IMMUTABLE, media.BRIEF: PLACEHOLDER_CACHE, media.CHECK: REVALIDATE}
 FILE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": IMMUTABLE}
 
 
@@ -23,6 +25,16 @@ class DownloadBody(BaseModel):
     dir: str | None = None
     path: str | None = None
     overwrite: StrictBool = False
+
+
+class MediaPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=1000)
+    favorite: StrictBool | None = None
+    hidden: StrictBool | None = None
+
+
+class TagsBody(BaseModel):
+    tags: list[str] = Field(max_length=200)
 
 
 class BatchBody(BaseModel):
@@ -63,12 +75,37 @@ def _import_uploads(files) -> list[dict]:
 
 
 @router.get("/media")
-def list_media(kind: str | None = None, q: str | None = None, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=media.MAX_LIST), source: str | None = None, jobId: str | None = None):
+def list_media(
+    kind: str | None = None,
+    q: str | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=media.MAX_LIST),
+    source: str | None = None,
+    jobId: str | None = None,
+    folder: str | None = None,
+    tag: str | None = None,
+    tagged: bool | None = None,
+    favorite: bool = False,
+    hidden: bool = False,
+    sort: str = "new",
+):
     if kind and kind not in mediatypes.KINDS:
         raise ApiError(400, "invalid_kind", f"kind must be one of {', '.join(mediatypes.KINDS)}.")
     if source and source not in SOURCES:
         raise ApiError(400, "invalid_source", f"source must be one of {', '.join(SOURCES)}.")
-    items, total = media.list_items(kind or None, q, offset, limit, source=source or None, job_id=jobId or None)
+    if sort not in media.SORTS:
+        raise ApiError(400, "invalid_sort", f"sort must be one of {', '.join(media.SORTS)}.")
+    if folder and folder != "none" and not library.folder_exists(folder):
+        raise ApiError(404, "folder_not_found", "No folder with that id.")
+    tag_id = None
+    if tag and tag.strip():
+        tag_id = library.tag_id(tag)
+        if tag_id is None:
+            return {"items": [], "total": 0}
+    items, total = media.list_items(
+        kind or None, q, offset, limit, source=source or None, job_id=jobId or None,
+        folder=folder or None, tag_id=tag_id, tagged=tagged, favorite=favorite, hidden=hidden, sort=sort,
+    )
     return {"items": items, "total": total}
 
 
@@ -121,7 +158,49 @@ async def download_batch(body: BatchBody):
 
 @router.get("/media/{media_id}")
 def read_media(media_id: str):
-    return media.to_media(_found(media_id))
+    return media.item(_found(media_id))
+
+
+@router.patch("/media/{media_id}")
+def patch_media(media_id: str, body: MediaPatch):
+    if not body.model_fields_set & {"name", "favorite", "hidden"} or any(getattr(body, field) is None for field in body.model_fields_set):
+        raise ApiError(400, "invalid_request", "Send at least one of name, favorite and hidden, each with a value.")
+    return media.update(media_id, name=body.name, favorite=body.favorite, hidden=body.hidden)
+
+
+@router.put("/media/{media_id}/tags")
+def put_tags(media_id: str, body: TagsBody):
+    return library.set_tags(media_id, body.tags)
+
+
+@router.put("/media/{media_id}/cover")
+async def put_cover(media_id: str, request: Request):
+    await run_in_threadpool(media.coverable, media_id)
+    content_type = request.headers.get("content-type", "").lower()
+    if content_type.startswith("application/json"):
+        try:
+            body = await request.json()
+        except ValueError:
+            raise ApiError(400, "invalid_request", "The request body is not valid JSON.") from None
+        cover_id = body.get("mediaId") if isinstance(body, dict) else None
+        if not isinstance(cover_id, str) or not cover_id.strip():
+            raise ApiError(400, "invalid_request", "mediaId must be the id of a library image.")
+        return await run_in_threadpool(media.set_cover, media_id, cover_id.strip())
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        try:
+            upload = form.get("file")
+            if upload is None or not hasattr(upload, "file"):
+                raise ApiError(400, "no_files", "Send the cover image in the file field.")
+            return await run_in_threadpool(media.set_cover_upload, media_id, upload.file)
+        finally:
+            await form.close()
+    raise ApiError(415, "unsupported_media_type", "Send multipart form data with a file field, or JSON with a mediaId.")
+
+
+@router.delete("/media/{media_id}/cover")
+def delete_cover(media_id: str):
+    return media.set_cover(media_id, None)
 
 
 @router.get("/media/{media_id}/file")
@@ -136,8 +215,8 @@ def read_file(media_id: str):
 
 @router.get("/media/{media_id}/thumb")
 def read_thumb(media_id: str, w: int = Query(thumbs.DEFAULT_WIDTH)):
-    result, stable = media.thumbnail(media_id, w)
-    headers = {"Cache-Control": IMMUTABLE if stable else PLACEHOLDER_CACHE, "X-Content-Type-Options": "nosniff"}
+    result, cache = media.thumbnail(media_id, w)
+    headers = {"Cache-Control": THUMB_CACHE[cache], "X-Content-Type-Options": "nosniff"}
     if isinstance(result, bytes):
         return Response(result, media_type="image/webp", headers=headers)
     return FileResponse(result, media_type="image/webp", headers=headers)

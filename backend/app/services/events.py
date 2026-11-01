@@ -157,3 +157,7 @@ def publish(event: str, data: dict) -> None:
 
 def warn(message: str) -> None:
     bus.publish("warning", {"message": message})
+
+
+def collection(kind: str, op: str, item_id: str) -> None:
+    bus.publish("collection", {"kind": kind, "op": op, "id": item_id})

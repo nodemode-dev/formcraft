@@ -102,7 +102,81 @@ def _migration_2(c: sqlite3.Connection) -> None:
     c.execute("CREATE INDEX media_job ON media(job_id)")
 
 
-MIGRATIONS = (_migration_1, _migration_2)
+def _migration_3(c: sqlite3.Connection) -> None:
+    c.execute(
+        """CREATE TABLE folders (
+            id TEXT PRIMARY KEY,
+            parent_id TEXT REFERENCES folders(id) ON DELETE SET NULL,
+            name TEXT NOT NULL,
+            color TEXT,
+            starred INTEGER NOT NULL DEFAULT 0,
+            cover_media_id TEXT,
+            sort INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    c.execute("CREATE INDEX folders_parent ON folders(parent_id)")
+    c.execute(
+        """CREATE TABLE media_folders (
+            media_id TEXT NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+            folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+            added_at TEXT NOT NULL,
+            PRIMARY KEY (media_id, folder_id)
+        )"""
+    )
+    c.execute("CREATE INDEX media_folders_folder ON media_folders(folder_id, added_at)")
+    c.execute(
+        """CREATE TABLE tags (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            created_at TEXT NOT NULL
+        )"""
+    )
+    c.execute(
+        """CREATE TABLE media_tags (
+            media_id TEXT NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+            tag_id TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+            PRIMARY KEY (media_id, tag_id)
+        )"""
+    )
+    c.execute("CREATE INDEX media_tags_tag ON media_tags(tag_id)")
+    c.execute(
+        """CREATE TABLE characters (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            image_media_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'processing',
+            job_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    c.execute(
+        """CREATE TABLE projects (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            name TEXT NOT NULL,
+            doc TEXT NOT NULL DEFAULT '{}',
+            cover_media_id TEXT,
+            file_path TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            opened_at TEXT
+        )"""
+    )
+    c.execute("CREATE INDEX projects_kind ON projects(kind)")
+    c.execute("CREATE INDEX projects_opened ON projects(opened_at)")
+    c.execute("ALTER TABLE media ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+    c.execute("ALTER TABLE media ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+    c.execute("ALTER TABLE media ADD COLUMN cover_media_id TEXT")
+    c.execute("CREATE INDEX media_favorite ON media(favorite) WHERE favorite = 1")
+    c.execute("CREATE INDEX media_hidden ON media(id) WHERE hidden = 1")
+    c.execute("CREATE INDEX media_cover ON media(cover_media_id) WHERE cover_media_id IS NOT NULL")
+
+
+MIGRATIONS = (_migration_1, _migration_2, _migration_3)
 
 
 def _version(conn: sqlite3.Connection) -> int:

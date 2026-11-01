@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
+from PIL import Image
+
 from app.core import config, db
 from app.core.errors import ApiError
 from app.services import events, ffmpeg_run, mediatypes, naming, settings, thumbs
@@ -24,6 +26,17 @@ TRASH_DAYS = 30
 MAX_LIST = 500
 MAX_NAME = 255
 MAX_SUFFIX = 9999
+SORTS = {
+    "new": "created_at DESC, rowid DESC",
+    "old": "created_at ASC, rowid ASC",
+    "name": "name COLLATE NOCASE ASC, rowid DESC",
+    "size": "bytes DESC, rowid DESC",
+}
+COVER_KINDS = ("model", "splat")
+MAX_COVER_BYTES = 20 << 20
+ANNOUNCE_CAP = 64
+FOREVER, CHECK, BRIEF = "forever", "check", "brief"
+IN_CHUNK = 500
 
 
 class ImportCancelled(Exception):
@@ -58,7 +71,32 @@ def to_media(row) -> dict:
         "source": row["source"],
         "jobId": row["job_id"],
         "prompt": row["prompt"],
+        "favorite": bool(row["favorite"]),
+        "hidden": bool(row["hidden"]),
+        "coverId": row["cover_media_id"],
+        "folders": [],
+        "tags": [],
     }
+
+
+def decorate(items: list[dict]) -> list[dict]:
+    by_id = {item["id"]: item for item in items}
+    ids = list(by_id)
+    for start in range(0, len(ids), IN_CHUNK):
+        chunk = ids[start : start + IN_CHUNK]
+        marks = ", ".join("?" for _ in chunk)
+        for row in db.many(f"SELECT media_id, folder_id FROM media_folders WHERE media_id IN ({marks}) ORDER BY added_at, folder_id", tuple(chunk)):
+            by_id[row["media_id"]]["folders"].append(row["folder_id"])
+        for row in db.many(
+            f"SELECT mt.media_id, t.name FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE mt.media_id IN ({marks}) ORDER BY t.name COLLATE NOCASE",
+            tuple(chunk),
+        ):
+            by_id[row["media_id"]]["tags"].append(row["name"])
+    return items
+
+
+def item(row) -> dict:
+    return decorate([to_media(row)])[0]
 
 
 def live_row(media_id: str):
@@ -67,15 +105,38 @@ def live_row(media_id: str):
 
 def get(media_id: str) -> dict | None:
     row = live_row(media_id)
-    return to_media(row) if row else None
+    return item(row) if row else None
+
+
+def fresh(media_id: str) -> dict:
+    found = get(media_id)
+    if found is None:
+        raise ApiError(404, "media_not_found", "No library item with that id.")
+    return found
 
 
 def file_path(row) -> Path:
     return library_dir() / row["rel_path"]
 
 
-def list_items(kind: str | None, q: str | None, offset: int, limit: int, *, source: str | None = None, job_id: str | None = None) -> tuple[list[dict], int]:
-    where, params = ["deleted_at IS NULL"], []
+def list_items(
+    kind: str | None,
+    q: str | None,
+    offset: int,
+    limit: int,
+    *,
+    source: str | None = None,
+    job_id: str | None = None,
+    folder: str | None = None,
+    tag_id: str | None = None,
+    tagged: bool | None = None,
+    favorite: bool = False,
+    hidden: bool = False,
+    sort: str = "new",
+) -> tuple[list[dict], int]:
+    where, params = ["deleted_at IS NULL", "hidden = 1" if hidden else "hidden = 0"], []
+    if favorite:
+        where.append("favorite = 1")
     if kind:
         where.append("kind = ?")
         params.append(kind)
@@ -85,14 +146,109 @@ def list_items(kind: str | None, q: str | None, offset: int, limit: int, *, sour
     if job_id:
         where.append("job_id = ?")
         params.append(job_id)
+    if folder == "none":
+        where.append("NOT EXISTS (SELECT 1 FROM media_folders mf WHERE mf.media_id = media.id)")
+    elif folder:
+        where.append("id IN (SELECT media_id FROM media_folders WHERE folder_id = ?)")
+        params.append(folder)
+    if tag_id:
+        where.append("id IN (SELECT media_id FROM media_tags WHERE tag_id = ?)")
+        params.append(tag_id)
+    if tagged is not None:
+        where.append(f"{'' if tagged else 'NOT '}EXISTS (SELECT 1 FROM media_tags mt WHERE mt.media_id = media.id)")
     if q and q.strip():
         like = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        where.append("(name LIKE ? ESCAPE '\\' OR COALESCE(prompt, '') LIKE ? ESCAPE '\\')")
-        params.extend([like, like])
+        named = [row["id"] for row in db.many("SELECT id FROM tags WHERE name LIKE ? ESCAPE '\\' LIMIT ?", (like, IN_CHUNK))]
+        by_tag = f" OR id IN (SELECT media_id FROM media_tags WHERE tag_id IN ({', '.join('?' for _ in named)}))" if named else ""
+        where.append(f"(name LIKE ? ESCAPE '\\' OR COALESCE(prompt, '') LIKE ? ESCAPE '\\'{by_tag})")
+        params.extend([like, like, *named])
     clause = " AND ".join(where)
     total = db.one(f"SELECT COUNT(*) AS n FROM media WHERE {clause}", tuple(params))["n"]
-    rows = db.many(f"SELECT * FROM media WHERE {clause} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?", (*params, limit, offset))
-    return [to_media(row) for row in rows], total
+    rows = db.many(f"SELECT * FROM media WHERE {clause} ORDER BY {SORTS.get(sort, SORTS['new'])} LIMIT ? OFFSET ?", (*params, limit, offset))
+    return decorate([to_media(row) for row in rows]), total
+
+
+def announce_changed(ids: list[str]) -> None:
+    if len(ids) > ANNOUNCE_CAP:
+        return
+    for media_id in ids:
+        events.publish("library", {"op": "changed", "id": media_id})
+
+
+def drop_thumbs(media_id: str) -> None:
+    for cached in thumbs_dir().glob(f"{media_id}_*.webp"):
+        cached.unlink(missing_ok=True)
+
+
+def update(media_id: str, *, name: str | None = None, favorite: bool | None = None, hidden: bool | None = None) -> dict:
+    row = live_row(media_id)
+    if row is None:
+        raise ApiError(404, "media_not_found", "No library item with that id.")
+    sets: dict[str, object] = {}
+    if name is not None:
+        if not name.strip():
+            raise ApiError(400, "invalid_name", "A name cannot be empty.")
+        sets["name"] = clean_name(name)
+    if favorite is not None:
+        sets["favorite"] = int(favorite)
+    if hidden is not None:
+        sets["hidden"] = int(hidden)
+    sets = {column: value for column, value in sets.items() if row[column] != value}
+    if sets:
+        db.run(f"UPDATE media SET {', '.join(f'{column} = ?' for column in sets)} WHERE id = ?", (*sets.values(), media_id))
+        announce_changed([media_id])
+        if "hidden" in sets:
+            for found in db.many("SELECT folder_id FROM media_folders WHERE media_id = ?", (media_id,)):
+                events.collection("folder", "changed", found["folder_id"])
+            for found in db.many("SELECT t.name FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE mt.media_id = ?", (media_id,)):
+                events.collection("tag", "changed", found["name"])
+    return fresh(media_id)
+
+
+def coverable(media_id: str):
+    row = live_row(media_id)
+    if row is None:
+        raise ApiError(404, "media_not_found", "No library item with that id.")
+    if row["kind"] not in COVER_KINDS:
+        raise ApiError(400, "cover_not_supported", "Only 3D objects and worlds take a cover.")
+    return row
+
+
+def set_cover(media_id: str, cover_id: str | None) -> dict:
+    coverable(media_id)
+    if cover_id is not None:
+        cover = live_row(cover_id)
+        if cover is None:
+            raise ApiError(404, "media_not_found", "The cover image is not in the library.")
+        if cover["kind"] != "image":
+            raise ApiError(400, "invalid_cover", "A cover must be an image.")
+    db.run("UPDATE media SET cover_media_id = ? WHERE id = ?", (cover_id, media_id))
+    drop_thumbs(media_id)
+    announce_changed([media_id])
+    return fresh(media_id)
+
+
+def set_cover_upload(media_id: str, stream: BinaryIO) -> dict:
+    owner = coverable(media_id)
+    data = stream.read(MAX_COVER_BYTES + 1)
+    if len(data) > MAX_COVER_BYTES:
+        raise ApiError(413, "file_too_large", "A cover can be up to 20 MB.")
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        ext = "png"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        ext = "webp"
+    else:
+        raise ApiError(415, "unsupported_media_type", "A cover must be a PNG or WebP image.")
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            probe.verify()
+    except Exception:
+        raise ApiError(400, "invalid_cover", "That cover image could not be read.") from None
+    cover, created = ingest(io.BytesIO(data), f"{Path(owner['name']).stem} cover.{ext}")
+    if created:
+        db.run("UPDATE media SET hidden = 1 WHERE id = ?", (cover["id"],))
+        announce_changed([cover["id"]])
+    return set_cover(media_id, cover["id"])
 
 
 def _tmp_path() -> Path:
@@ -144,10 +300,10 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(tmp, target)
         if existing["deleted_at"]:
-            db.run("UPDATE media SET deleted_at = NULL, created_at = ? WHERE id = ?", (db.now_iso(), media_id))
+            db.run("UPDATE media SET deleted_at = NULL, hidden = 0, favorite = 0, created_at = ? WHERE id = ?", (db.now_iso(), media_id))
             events.publish("library", {"op": "added", "id": media_id})
             return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
-        return to_media(existing), False
+        return item(existing), False
     with open(tmp, "rb") as f:
         head = f.read(mediatypes.HEAD_BYTES)
     detected = mediatypes.detect(head, name, size)
@@ -165,7 +321,7 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
             (media_id, detected.kind, name, detected.mime, size, width, height, duration, db.now_iso(), source, job_id, prompt, detected.ext, rel),
         )
     except sqlite3.IntegrityError:
-        return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), False
+        return item(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), False
     events.publish("library", {"op": "added", "id": media_id})
     return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
 
@@ -236,10 +392,31 @@ def delete(media_id: str) -> bool:
     changed = db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", (db.now_iso(), media_id))
     if not changed:
         return False
-    for cached in thumbs_dir().glob(f"{media_id}_*.webp"):
-        cached.unlink(missing_ok=True)
+    drop_thumbs(media_id)
+    detach(media_id)
     events.publish("library", {"op": "removed", "id": media_id})
     return True
+
+
+def detach(media_id: str) -> None:
+    now = db.now_iso()
+    with db.tx() as c:
+        folders = [r["folder_id"] for r in c.execute("SELECT folder_id FROM media_folders WHERE media_id = ?", (media_id,))]
+        tags = [r["name"] for r in c.execute("SELECT t.name FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE mt.media_id = ?", (media_id,))]
+        covered = [r["id"] for r in c.execute("SELECT id FROM media WHERE cover_media_id = ?", (media_id,))]
+        covering = [r["id"] for r in c.execute("SELECT id FROM folders WHERE cover_media_id = ?", (media_id,))]
+        c.execute("DELETE FROM media_folders WHERE media_id = ?", (media_id,))
+        c.execute("DELETE FROM media_tags WHERE media_id = ?", (media_id,))
+        c.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM media_tags)")
+        c.execute("UPDATE media SET cover_media_id = NULL WHERE cover_media_id = ?", (media_id,))
+        c.execute("UPDATE folders SET cover_media_id = NULL, updated_at = ? WHERE cover_media_id = ?", (now, media_id))
+    for owner in covered:
+        drop_thumbs(owner)
+    announce_changed(covered)
+    for folder_id in dict.fromkeys([*folders, *covering]):
+        events.collection("folder", "changed", folder_id)
+    for name in tags:
+        events.collection("tag", "changed", name)
 
 
 def purge_trash() -> int:
@@ -263,33 +440,40 @@ def sweep_partials() -> None:
             leftover.unlink(missing_ok=True)
 
 
-def thumbnail(media_id: str, width: int) -> tuple[Path | bytes, bool]:
+def thumbnail(media_id: str, width: int) -> tuple[Path | bytes, str]:
     row = live_row(media_id)
     if row is None:
         raise ApiError(404, "media_not_found", "No library item with that id.")
     bucket = thumbs.bucket_for(width)
     kind = row["kind"]
-    if kind not in ("image", "video"):
-        return thumbs.placeholder(kind, bucket), False
+    source, stable = row, FOREVER
+    if kind in COVER_KINDS:
+        cover = live_row(row["cover_media_id"]) if row["cover_media_id"] else None
+        if cover is None or cover["kind"] != "image":
+            return thumbs.placeholder(kind, bucket), CHECK
+        source, stable = cover, CHECK
+    shown = source["kind"]
+    if shown not in ("image", "video"):
+        return thumbs.placeholder(kind, bucket), BRIEF
     cached = thumbs_dir() / f"{media_id}_{bucket}.webp"
     if cached.is_file() and cached.stat().st_size > 0:
-        return cached, True
+        return cached, stable
     try:
-        data = thumbs.make(file_path(row), bucket) if kind == "image" else thumbs.poster(file_path(row), row["duration_sec"], bucket)
+        data = thumbs.make(file_path(source), bucket) if shown == "image" else thumbs.poster(file_path(source), source["duration_sec"], bucket)
     except Exception as exc:
         log.warning("thumbnail for %s could not be made (%s); a placeholder is shown", media_id, exc)
-        return thumbs.placeholder(kind, bucket), False
+        return thumbs.placeholder(kind, bucket), BRIEF
     if data is None:
-        return thumbs.placeholder(kind, bucket), False
+        return thumbs.placeholder(kind, bucket), BRIEF
     temporary = cached.with_name(f".{cached.name}.{uuid.uuid4().hex}.tmp")
     try:
         temporary.write_bytes(data)
         os.replace(temporary, cached)
     except OSError:
-        return data, False
+        return data, BRIEF
     finally:
         temporary.unlink(missing_ok=True)
-    return cached, True
+    return cached, stable
 
 
 def _target_dir(directory: str | None) -> Path:
