@@ -14,7 +14,7 @@ from typing import BinaryIO
 
 from app.core import config, db
 from app.core.errors import ApiError
-from app.services import events, mediatypes, naming, settings, thumbs
+from app.services import events, ffmpeg_run, mediatypes, naming, settings, thumbs
 
 log = logging.getLogger("formcraft.media")
 
@@ -95,6 +95,41 @@ def _tmp_path() -> Path:
     return folder / f"{uuid.uuid4().hex}.part"
 
 
+def _fill(path: Path, kind: str, width: int | None, height: int | None, duration: float | None) -> tuple[int | None, int | None, float | None]:
+    if kind not in ("video", "audio") or (duration is not None and (kind == "audio" or (width and height))):
+        return width, height, duration
+    info = ffmpeg_run.probe(path)
+    if info is None:
+        return width, height, duration
+    if duration is None:
+        duration = info["durationSec"]
+    if kind == "video" and not (width and height) and info["width"] and info["height"]:
+        width, height = info["width"], info["height"]
+    return width, height, duration
+
+
+def backfill_probe(limit: int = 300) -> int:
+    rows = db.many(
+        "SELECT id, kind, width, height, duration_sec, rel_path FROM media WHERE deleted_at IS NULL AND kind IN ('video', 'audio') "
+        "AND (duration_sec IS NULL OR (kind = 'video' AND (width IS NULL OR height IS NULL))) ORDER BY created_at DESC LIMIT ?",
+        (limit,),
+    )
+    changed = 0
+    for row in rows:
+        path = library_dir() / row["rel_path"]
+        if not path.is_file():
+            continue
+        found = _fill(path, row["kind"], row["width"], row["height"], row["duration_sec"])
+        if found == (row["width"], row["height"], row["duration_sec"]):
+            continue
+        db.run("UPDATE media SET width = ?, height = ?, duration_sec = ? WHERE id = ?", (*found, row["id"]))
+        events.publish("library", {"op": "changed", "id": row["id"]})
+        changed += 1
+    if changed:
+        log.info("filled in the length or size of %d library items", changed)
+    return changed
+
+
 def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: str | None, prompt: str | None) -> tuple[dict, bool]:
     existing = db.one("SELECT * FROM media WHERE id = ?", (media_id,))
     if existing is not None:
@@ -111,7 +146,8 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
         head = f.read(mediatypes.HEAD_BYTES)
     detected = mediatypes.detect(head, name, size)
     width, height, duration = mediatypes.media_info(tmp, detected)
-    rel = f"{media_id[:2]}/{media_id}.{mediatypes.library_extension(detected)}"
+    width, height, duration = _fill(tmp, detected.kind, width, height, duration)
+    rel =f"{media_id[:2]}/{media_id}.{mediatypes.library_extension(detected)}"
     target = library_dir() / rel
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.is_file():
@@ -226,16 +262,19 @@ def thumbnail(media_id: str, width: int) -> tuple[Path | bytes, bool]:
     if row is None:
         raise ApiError(404, "media_not_found", "No library item with that id.")
     bucket = thumbs.bucket_for(width)
-    if row["kind"] != "image":
-        return thumbs.placeholder(row["kind"], bucket), False
+    kind = row["kind"]
+    if kind not in ("image", "video"):
+        return thumbs.placeholder(kind, bucket), False
     cached = thumbs_dir() / f"{media_id}_{bucket}.webp"
     if cached.is_file() and cached.stat().st_size > 0:
         return cached, True
     try:
-        data = thumbs.make(file_path(row), bucket)
+        data = thumbs.make(file_path(row), bucket) if kind == "image" else thumbs.poster(file_path(row), row["duration_sec"], bucket)
     except Exception as exc:
         log.warning("thumbnail for %s could not be made (%s); a placeholder is shown", media_id, exc)
-        return thumbs.placeholder("image", bucket), False
+        return thumbs.placeholder(kind, bucket), False
+    if data is None:
+        return thumbs.placeholder(kind, bucket), False
     temporary = cached.with_name(f".{cached.name}.{uuid.uuid4().hex}.tmp")
     try:
         temporary.write_bytes(data)

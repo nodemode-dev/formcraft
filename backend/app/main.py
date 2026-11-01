@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core import config, db, errors, runtime
 from app.core.local_guard import LocalGuard
 from app.routers import costs, events as events_router, jobs as jobs_router, keys, media as media_router, settings as settings_router, system
-from app.services import builtin_runners, events, jobs, media, secrets
+from app.services import builtin_runners, events, ffmpeg_fetch, jobs, media, secrets
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -33,6 +33,7 @@ async def lifespan(_: FastAPI):
     loop.run_in_executor(None, secrets.warm)
     loop.run_in_executor(None, media.sweep_partials)
     loop.run_in_executor(None, media.purge_trash)
+    loop.run_in_executor(None, ffmpeg_fetch.start, media.backfill_probe)
     try:
         yield
     finally:

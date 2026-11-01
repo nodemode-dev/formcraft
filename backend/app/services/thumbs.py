@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import io
+import logging
+import time
 from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
+
+from app.services import ffmpeg_run
+
+log = logging.getLogger("formcraft.thumbs")
 
 BUCKETS = (64, 96, 128, 192, 256, 384, 512, 768, 1024)
 MIN_WIDTH = 64
@@ -46,6 +52,38 @@ def make(path: Path, width: int) -> bytes:
         flat = _flatten(image)
         out = io.BytesIO()
         flat.save(out, "WEBP", quality=QUALITY, method=4)
+        return out.getvalue()
+
+
+POSTER_FRACTION = 0.1
+POSTER_CAP = 3.0
+UNREADABLE_RETRY = 600.0
+UNREADABLE_LIMIT = 4096
+_unreadable: dict[str, float] = {}
+
+
+def poster_time(duration: float | None) -> float:
+    if not duration or duration <= 0:
+        return 0.0
+    return min(duration * POSTER_FRACTION, POSTER_CAP)
+
+
+def poster(path: Path, duration: float | None, width: int) -> bytes | None:
+    key = str(path)
+    if not ffmpeg_run.available() or time.monotonic() < _unreadable.get(key, 0.0):
+        return None
+    raw = ffmpeg_run.frame(path, poster_time(duration), width)
+    if raw is None:
+        if len(_unreadable) >= UNREADABLE_LIMIT:
+            _unreadable.clear()
+        _unreadable[key] = time.monotonic() + UNREADABLE_RETRY
+        log.warning("no frame could be read from %s; a placeholder is shown", path.name)
+        return None
+    with Image.open(io.BytesIO(raw)) as image:
+        image.load()
+        image.thumbnail((width, width * 2), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        _flatten(image).save(out, "WEBP", quality=QUALITY, method=4)
         return out.getvalue()
 
 

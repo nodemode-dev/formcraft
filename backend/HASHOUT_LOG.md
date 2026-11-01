@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Last updated: 2026-11-01 · wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -40,9 +40,12 @@ backend/
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat
         ├── jobs.py                SQLite job store, states, runner registry, dispatcher
         ├── builtin_runners.py     the import and wait kinds
-        ├── media.py               content-addressed library, thumbnails, downloads
+        ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill
         ├── mediatypes.py          kind detection by content, MIME table, durations
-        ├── thumbs.py              WebP thumbnails and neutral placeholders
+        ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
+        ├── ffmpeg_record.py       release and per-file SHA-256 pins for the ffmpeg download (the family record, copied)
+        ├── ffmpeg_fetch.py        find ffmpeg (shared folder, PATH, sibling apps), first-run download, capabilities status
+        ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited
         ├── naming.py              download naming scheme: validate and render
         └── costs.py               estimate contract (usd null until Phase 4)
 ```
@@ -70,6 +73,7 @@ backend/
 - [app/services/media.py](#app-services-media)
 - [app/services/mediatypes.py](#app-services-mediatypes)
 - [app/services/thumbs.py](#app-services-thumbs)
+- [app/services/ffmpeg_record.py, ffmpeg_fetch.py, ffmpeg_run.py](#app-services-ffmpeg)
 - [app/services/naming.py](#app-services-naming)
 - [app/services/costs.py](#app-services-costs)
 
@@ -98,6 +102,8 @@ Ported from formvis. It exits the engine when the process that started it is gon
 
 Imports the whole app as the server would (a data file or submodule left out of a frozen build fails here, not on the person's computer), registers the built-in runners, encodes a tiny WebP in memory and opens an in-memory SQLite. It writes nothing to any data folder. Exit 1 when WebP is missing or no runner registered. `python_multipart` is probed instead of the `multipart` alias because Starlette imports the former and a frozen build may not carry the alias.
 
+Wave 2 (C6) adds `certifi` to the probed modules and two fields: `tls_bundle` (certifi's `cacert.pem` exists, which is what the ffmpeg download verifies the server with when `SSL_CERT_FILE` is not set; a frozen build that dropped the file now fails here instead of failing the first download on a Mac) and `ffmpeg` (the same four fields capabilities reports, plus `release` and `pinned`, whether the record has pins for this machine). Exit 1 also when `tls_bundle` is false. The ffmpeg lookup runs the found program once with `-version` and writes nothing.
+
 ### formcraft_engine.py · stdout and stderr guard
 - refers-to: formcraft_engine.py :: main (the two `devnull` assignments)
 - kind: warning-context
@@ -120,6 +126,8 @@ Plain `uvicorn`, not `uvicorn[standard]` as in formvis: no WebSocket this turn, 
 
 `requirements_macos.txt` is the same tree without the Linux and Windows lines. The two files must be edited together.
 
+Wave 2 (C6) adds `certifi==2026.10.23` (MPL-2.0, shipped unedited as the package with its `cacert.pem`) to both files. The ffmpeg download uses the standard library's `urllib` rather than formvis's `httpx` (which would also add httpcore), so certifi is the only new package; a frozen macOS engine has no system certificate path that Python knows, which is what certifi is for. PyInstaller's certifi hook collects `cacert.pem`; not frozen in this container, so `--selfcheck` is the guard (see its entry).
+
 ---
 
 ## app/__init__.py {#app-init}
@@ -140,7 +148,7 @@ Ported from formvis. On Linux `ctypes.util.find_library` falls back to `ld -t -o
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Startup order: data folder layout, single-instance claim, log file, database open (migrations), event bus bound to the running loop, signal hook that ends event streams, built-in runners registered, job manager started (recovery then dispatcher), then three background sweeps (key store warm-up, leftover import partials, purge of library items deleted more than 30 days ago). Shutdown: end event streams, stop the job manager (running jobs are cancelled in memory but their rows are left as `running` on purpose, see jobs.py), close the database, stop logging, release the claim. Nothing touches the disk at import time, which is what lets `--selfcheck` run anywhere.
+Startup order: data folder layout, single-instance claim, log file, database open (migrations), event bus bound to the running loop, signal hook that ends event streams, built-in runners registered, job manager started (recovery then dispatcher), then four background tasks (key store warm-up, leftover import partials, purge of library items deleted more than 30 days ago, and `ffmpeg_fetch.start(media.backfill_probe)`, see the ffmpeg section). Shutdown: end event streams, stop the job manager (running jobs are cancelled in memory but their rows are left as `running` on purpose, see jobs.py), close the database, stop logging, release the claim. Nothing touches the disk at import time, which is what lets `--selfcheck` run anywhere.
 
 ### app/main.py · middleware and docs
 - refers-to: app/main.py :: app construction and add_middleware calls
@@ -302,6 +310,8 @@ Cancel on a finished job returns the job unchanged (idempotent), so a click that
 - logged: v0.1.0 · 2026-11-01
 
 `keyStore` is `file` whenever the system password store is unavailable or any key still lives in the file, `system` only when the store works and the file holds nothing. In this Linux container the keyring backend is the fail backend, so the file fallback is what runs.
+
+Wave 2 (C6) adds `ffmpeg: {"available": bool, "version": str|null, "source": "path"|"shared"|"none", "downloading": bool}`, from `ffmpeg_fetch.status()`. `source` is `shared` for the family folder and for the formcut and formencoder folders, `path` for an ffmpeg on PATH. The first call after a start may run `ffmpeg -version` once (the route is a plain `def`, so it runs in the thread pool); the result is remembered per file. Nothing else in the response changed.
 
 ---
 
@@ -472,7 +482,25 @@ The seam Phase 4 provider runners call with a result file or bytes, a job id and
 - kind: todo
 - logged: v0.1.0 · 2026-11-01
 
-Thumbnails of items purged after 30 days are removed with the delete; there is no sweep for orphan thumbnails of a lost database. Video frame thumbnails arrive with Phase 7.
+Thumbnails of items purged after 30 days are removed with the delete; there is no sweep for orphan thumbnails of a lost database.
+
+### app/services/media.py · video thumbnails
+- refers-to: app/services/media.py :: thumbnail
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Wave 2 (C6): a video gets a poster frame through `thumbs.poster`, cached like an image thumbnail at `thumbs/<id>_<size>.webp` and served with the year-long immutable header. When ffmpeg is missing, cannot read the file, or the frame cannot be read, `thumbnail` returns the neutral placeholder as before with `stable` false, so the 5-minute header lets a poster replace it soon after ffmpeg arrives (a window that already cached the placeholder keeps it for up to 5 minutes; the `changed` library event from the backfill is the cue for the frontend to reload that tile). Other kinds are untouched. The existing thumbnail route, query and response are unchanged.
+
+### app/services/media.py · _fill and backfill_probe
+- refers-to: app/services/media.py :: _fill, backfill_probe, _place
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`_place` calls `_fill` after the byte-level reader, so ffprobe runs only for a video or audio item that still lacks a duration (or, for video, a size). MP4, MOV, M4A, WAV and FLAC therefore never start a process; MP3, Ogg and WebM (and any Matroska or AVI) do when ffprobe exists. Only nulls are filled; a value the byte reader found is never replaced. Audio never takes a width or height (an MP3 with cover art has a video stream marked as an attached picture, which the summary ignores).
+
+An item imported while ffmpeg was missing keeps nulls, and the first import on a fresh install can easily beat the background download. `backfill_probe` (newest 300 rows of kind video or audio with a null duration, or a video with a null size) runs once ffmpeg is known at start and once after a successful download; each changed row gets a `library` event with op `changed`. Verified with a 6 s delayed mirror: items imported during the download had nulls, three `changed` events arrived about 5 s later, and a restart with ffmpeg present filled five older items.
+
+Known gaps, not built: a file ffprobe cannot read is tried again at every start (bounded by the 300-row limit and the 20 s limit per file); the codec ffprobe reports is not stored because `Media` has no field for it and the contract fixes the shape (the summary from `ffmpeg_run.probe` has `videoCodec`, `audioCodec` and `container` for the editor phase); an audio-only WebM is still classified `video` by `mediatypes.detect` (its duration is filled, its thumbnail is the video placeholder); an MP4 whose `tkhd` box carries the unrotated size while its display matrix turns it (as `ffmpeg -display_rotation` writes) keeps the byte reader's size, whereas ffprobe's summary swaps width and height for 90 and 270 degrees.
 
 ---
 
@@ -490,7 +518,7 @@ Kind comes from the bytes (first 64 KiB), not the extension: PNG, JPEG, GIF, Web
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Image size comes from Pillow's header read and swaps width and height for EXIF orientations 5 to 8. MP4, MOV, 3GP and M4A durations come from the `mvhd` box and MP4/MOV frame size from the first video `tkhd`; WAV from the data chunk over the byte rate; FLAC from STREAMINFO. Everything else reports null (not a guess): MP3, Ogg and WebM need a frame scan or an EBML parser and wait for the video editor phase. Verified: PNG and JPEG sizes, a 3.0 s WAV, a 1280 by 720 7.5 s MP4.
+Image size comes from Pillow's header read and swaps width and height for EXIF orientations 5 to 8. MP4, MOV, 3GP and M4A durations come from the `mvhd` box and MP4/MOV frame size from the first video `tkhd`; WAV from the data chunk over the byte rate; FLAC from STREAMINFO. Everything else reports null (not a guess): MP3, Ogg and WebM need a frame scan or an EBML parser, so this module leaves them null and `media._fill` asks ffprobe when it exists (wave 2). Verified: PNG and JPEG sizes, a 3.0 s WAV, a 1280 by 720 7.5 s MP4.
 
 ---
 
@@ -508,7 +536,75 @@ Image size comes from Pillow's header read and swaps width and height for EXIF o
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Video, audio, model, splat and other items get a square neutral grey WebP with a simple line glyph per kind, drawn at 4x and reduced for smooth edges and held in a 64-entry in-memory cache. No font is needed. Phase 7 replaces the video one with a real frame.
+Video, audio, model, splat and other items get a square neutral grey WebP with a simple line glyph per kind, drawn at 4x and reduced for smooth edges and held in a 64-entry in-memory cache. No font is needed. The video one is the fallback for `poster` (below).
+
+### app/services/thumbs.py · poster
+- refers-to: app/services/thumbs.py :: poster, poster_time
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The frame is taken at 10 percent of the duration, never later than 3 seconds, and at 0 when the duration is unknown. ffmpeg is asked for one PNG on a pipe, scaled down to the bucket width (never enlarged) and converted to rgb24, and Pillow writes the WebP with the same fit, quality and alpha rules as `make`. PNG rather than WebP out of ffmpeg because the pinned LGPL build is configured with libvpx and libopus only, so it has no WebP encoder. If no frame comes back at that time (a clip shorter than its container says, a keyframe oddity) the run is repeated at 0. Returns None when ffmpeg is missing (silent) or no frame can be read; the second case is logged once and remembered for 10 minutes per file (4096 entries at most) so a broken video in a grid does not start a process on every request. At most two ffmpeg frame runs go at once; a browser opens about six connections to the engine, so this only queues, it cannot starve the other routes.
+
+---
+
+## app/services/ffmpeg_record.py, ffmpeg_fetch.py, ffmpeg_run.py {#app-services-ffmpeg}
+
+### ffmpeg_record.py · release and pins
+- refers-to: app/services/ffmpeg_record.py :: RELEASE, FILES
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Copied byte for byte from formvis `backend/app/ffmpeg_record.py` (Apache-2.0, same owner). Release `7.1.5-2`. Compared file by file, all four targets (macOS aarch64 and x86_64, Linux x86_64, Windows x86_64): formvis's table equals the `ffmpeg-licence.json` that formcut and formencoder carry in `src-tauri/binaries` and the one in the formcut-binaries repo; all three records say release `7.1.5-2`, written 2026-09-22T19:12:48Z. That is the only release any of them carries, so it is also the newest they agree on. Whether the repository holds a newer tag could not be asked from here (the GitHub API refused this session and the releases page was not readable); the live release `ffmpeg-7.1.5-2` answered anonymously and its `SHA256SUMS` lists the four archives and the source tarballs.
+
+The tag is `ffmpeg-<release>` and the archive is `ffmpeg-lgpl-<release>-<triple>.tar.gz` with the whole release name, rebuild number included (`ffmpeg-lgpl-7.1.5-2-x86_64-unknown-linux-gnu.tar.gz`, SHA-256 `ada734c3620f7976e97c4f5a89460e2bdaaa144e7dcf38d03d04e902c8dbad9a`, 12.2 MB, about 28 MB installed). The binaries README writes `<version>` in that name, which is the FFmpeg version only for a first build. To move to a newer release: copy the new `ffmpeg_record.py` from formvis, and check it against the new `ffmpeg-licence.json` the same way.
+
+### ffmpeg_fetch.py · where ffmpeg comes from
+- refers-to: app/services/ffmpeg_fetch.py :: locate, _in_folder, _on_path, _family_folders, base_dir, shared_folder
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+What the family actually does, read from the code: formvis installs into `<per-person base>/formcut-binaries/ffmpeg-<release>` (Application Support on macOS, `%LOCALAPPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux); its log says the same two files are identical in formvfx, formwav, formlit, formpromo and formDAM (formvfx's copy checked). formcut reads and downloads into `<base>/formcut/ffmpeg` (plus its bundle folders). formencoder downloads into `<base>/formencoder/ffmpeg` and its Rust locator (`native/fencoder-io/src/ffmpeg.rs`) reads, in order, its own folder, then `<base>/formcut/ffmpeg`, then PATH. Neither formcut nor formencoder reads the `formcut-binaries` folder, and formvis reads neither of theirs, so there are two groups: the formvis family on `formcut-binaries`, and formcut with formencoder on `formcut/ffmpeg`.
+
+formcraft installs into the formvis folder (the brief names formvis's fetch as the one to port) and reads from both groups, so a person who has any of the family apps already has a copy it will find and no second download starts. A copy that formcraft downloads is not seen by formcut or formencoder; they would need `formcut-binaries/ffmpeg-*` added to their candidate lists (not touched here). The folder is the same path, with the same plain names and layout, as formvis's: formvis's own `prefer()` accepted a folder this engine installed. The lookup order is: the pinned folder, any other `ffmpeg-*` folder beside it (a newer family release than this build pins is better than a second download), `ffmpeg` on PATH, then the formcut and formencoder folders. The first one whose program runs `-version` wins; a program that does not run is skipped, so a broken ffmpeg on PATH falls through instead of failing every thumbnail. `source` is `path` for PATH and `shared` for all the others. The family folders come before PATH, as in formvis (its `prefer()` puts the folder first on PATH), so a known build beats whatever a package manager left; a person who wants theirs used can remove the folder.
+
+Differences from formvis, deliberate: PATH is not changed (the engine will spawn more programs; each call carries its own program path, and on Windows its own environment with the `lib-*` folders first, since a DLL is not found through a relative path there); the plain names `ffmpeg` and `ffprobe` are made once after an install, not at every start; `ffprobe` is taken from the same folder as ffmpeg, else from PATH.
+
+### ffmpeg_fetch.py · fetch
+- refers-to: app/services/ffmpeg_fetch.py :: fetch, _download, _install, _tls
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Same install as formvis: the archive is unpacked with tarfile's `data` filter into a scratch folder beside the target, every pinned file for this machine must be present with its SHA-256, only then are the files copied into a staged folder (plus the licence documents, which always come from the archive) and the staged folder is moved into place in one rename. A missing or different file raises and the scratch folder is deleted: nothing is placed, not even the files that matched. If the target appeared meanwhile (formvis or another formcraft finished first) the staged copy is dropped and the existing folder is used. Programs get mode 0755 on Linux and macOS. The download stops at 300 MB. Only http and https addresses are accepted, and `FORMCRAFT_FFMPEG_RELEASE` replaces the release URL base for a mirror (the hashes still decide, so a mirror cannot change what is installed); formvis reads `FORMCUT_FFMPEG_RELEASE`, formcraft has its own name.
+
+`urllib` with a context that verifies the server: the file named by `SSL_CERT_FILE` when set (what `httpx` and `curl` also honour, and what a corporate or sandbox proxy needs), else certifi's bundle, else the system store. Proxy variables are honoured by urllib itself. Verified that without `SSL_CERT_FILE` the certifi context is the one in use and that it rejects this container's re-signing proxy, i.e. verification is on.
+
+### ffmpeg_fetch.py · start and the auto switch
+- refers-to: app/services/ffmpeg_fetch.py :: start, auto_enabled, _run, _tell
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`start` is called once from the lifespan, in an executor thread. If ffmpeg is found it only calls the `ready` callback (media's backfill). If not, a frozen engine downloads in a daemon thread named `ffmpeg-fetch`; an engine that is not frozen downloads only when `FORMCRAFT_FFMPEG_AUTO=1`, and `FORMCRAFT_FFMPEG_AUTO=0` turns it off in a frozen build. Any other value means the default for the build. `downloading` in capabilities is true from the decision to the end of the install, then false; `ready` runs after that so capabilities never says available and downloading together. A failure logs the reason, publishes one `warning` event in plain words ("formcraft could not install ffmpeg, so video and audio previews stay basic (...)"; a window not yet connected misses it, events are not replayed) and leaves `downloading` false. Nothing retries inside the process; the next start tries again. Checked: frozen with no variable is on, frozen with 0 is off, not frozen with 0 or no variable is off, not frozen with 1 is on.
+
+### ffmpeg_run.py · probe
+- refers-to: app/services/ffmpeg_run.py :: probe, summarise
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`ffprobe -show_format -show_streams -of json`, 20 s limit, no console window on Windows, stdin closed. The summary has `durationSec` (container duration, else the longest stream duration, rounded to milliseconds), `width` and `height` of the first video stream that is not an attached picture (swapped when its rotation is 90 or 270, from side data or the old `rotate` tag), `videoCodec`, `audioCodec` and `container`. Anything unreadable gives None. A PATH ffmpeg with no ffprobe anywhere gives None here (thumbnails still work, they need only ffmpeg); formcut's fallback of reading ffmpeg's own report is not ported.
+
+### ffmpeg_run.py · frame
+- refers-to: app/services/ffmpeg_run.py :: frame
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+One frame at a seek time (before `-i`, so the seek is by index), first video stream only, scaled to at most the given width with an even height, rgb24, written as a PNG to a pipe. 20 s limit; two runs at a time. Retried once at 0 s when the first attempt gives no frame.
+
+### Checked here (container, Linux x86_64, Python 3.13)
+- refers-to: app/services/ffmpeg_fetch.py, ffmpeg_run.py, media.py, thumbs.py
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Real download by the engine with `FORMCRAFT_FFMPEG_AUTO=1`, PATH emptied and a scratch `XDG_DATA_HOME`: capabilities went from downloading to `{available: true, version: "7.1.5", source: "shared", downloading: false}` within about two seconds (12.2 MB through this container's proxy); all 12 installed files and both licence documents matched `ffmpeg-licence.json`; the plain `ffmpeg` and `ffprobe` links were made; `ffmpeg -version` reports 7.1.5 with a configure line holding `--disable-gpl --disable-nonfree --enable-libvpx --enable-libopus`, and `ffmpeg -L` prints the LGPL text. A copy of the archive with one byte changed in `libswscale.so.8`, and the good archive with the pin of the last file (`libva.so.2`) changed, were each refused with the file named and left no folder and no scratch folder; the untouched archive installed afterwards, and a second fetch over an existing install changed nothing. Samples made with the downloaded ffmpeg (Opus and Vorbis in Ogg, VP9 and Opus in WebM, an audio-only WebM, MPEG-4 in MP4, a rotated MP4, WAV; the MP3 was made with the system ffmpeg because the LGPL build has no MP3 encoder): after import the MP3, both Oggs and the WebMs had durations (3.239, 2.506, 3.5, 6.008, 4.258), the WebM its 320 by 180, the formerly null items of the response now filled and no key added or removed. Posters: a 10 s clip with a time-dependent red channel gave the 1.0 s frame; a 60 s clip gave the 3.0 s frame (red 10, against 0 at 0 s and 23 at 6 s); a 640 by 360 clip gave 256 by 144; the rotated clip came out portrait (256 by 456); an audio-only WebM and a damaged file gave the placeholder with the 5-minute header, the real posters the year-long one. With no ffmpeg and no variable the engine downloaded nothing and made no folder, capabilities said `none`, all video thumbnails were the placeholder and the same files had null durations. With a 6 s delayed mirror: items imported during the download had nulls and placeholders, capabilities said downloading, then three `changed` library events and real durations and posters followed. A mirror answering 404 after 4 s: downloading true, then false, one `warning` event with the sentence above, the reason in the log, the engine healthy, nothing left in the per-person folder. Other lookups: formcut and formencoder folders found and no download started with auto on; a family release other than the pinned one found; shared before PATH; PATH alone (system ffmpeg 6.1.1) with its ffprobe from another folder; PATH ffmpeg with no ffprobe (probe None, poster fine); a non-running `ffmpeg` skipped. `python formcraft_engine.py --selfcheck` exits 0 with and without ffmpeg. Not run: macOS, Windows (including `lib-*` on PATH), a frozen build.
 
 ---
 

@@ -9,7 +9,7 @@ def resource_dir() -> str:
 
 def selfcheck() -> int:
     info = {"python": sys.version.split()[0]}
-    for name in ("PIL", "fastapi", "starlette", "uvicorn", "pydantic", "keyring", "python_multipart"):
+    for name in ("PIL", "fastapi", "starlette", "uvicorn", "pydantic", "keyring", "python_multipart", "certifi"):
         try:
             module = __import__(name)
             info[name.lower()] = getattr(module, "__version__", "ok")
@@ -36,6 +36,12 @@ def selfcheck() -> int:
         info["formcraft"] = config.VERSION
         info["runners"] = jobs.kinds()
         info["routes"] = len(app.main.app.openapi()["paths"])
+        import certifi
+
+        from app.services import ffmpeg_fetch, ffmpeg_record
+
+        info["tls_bundle"] = os.path.isfile(certifi.where())
+        info["ffmpeg"] = {**ffmpeg_fetch.status(), "release": ffmpeg_record.RELEASE, "pinned": ffmpeg_fetch.host_triple() in ffmpeg_record.FILES}
         info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
         info["app"] = "ok"
     except Exception as exc:
@@ -43,7 +49,7 @@ def selfcheck() -> int:
         print(json.dumps(info))
         return 1
     print(json.dumps(info))
-    return 0 if info["webp"] and info["runners"] else 1
+    return 0 if info["webp"] and info["runners"] and info["tls_bundle"] else 1
 
 
 def watch_parent() -> None:
