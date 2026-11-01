@@ -20,7 +20,7 @@ import { Gizmo } from './gizmo';
 import { Grab, type GrabState } from './grab';
 import { ObjectSync, type OptionalBuilt } from './objects';
 import { Outline } from './outline';
-import { OutputSession, type OutputFrame, type OutputHost } from './output';
+import { OutputSession, type OutputFrame, type OutputHost, type PassKind } from './output';
 import { Picker, type Hit } from './pick';
 import type { ViewPort } from './port';
 import { CameraRig, docWorld } from './rig';
@@ -913,6 +913,19 @@ export class SceneView {
           this.env.setEditorLook(this.lookLight(), this.theme.lightSky);
         }
       },
+      bare: (draw) => {
+        const dome = this.env.dome;
+        const domeShown = dome.visible;
+        const background = this.scene.background;
+        dome.visible = false;
+        this.scene.background = null;
+        try {
+          draw();
+        } finally {
+          dome.visible = domeShown;
+          this.scene.background = background;
+        }
+      },
       hasSplats: () => this.spark !== null && this.source.doc.objects.some((o) => o.kind === 'splat' && o.visible),
       settleSplats: async (draw, limitMs) => {
         const spark = this.spark;
@@ -961,6 +974,25 @@ export class SceneView {
       this.sync.seek(this.editor.playhead);
       await session.renderFrame(true);
       return await session.blob();
+    } finally {
+      session.end();
+    }
+  }
+
+  async renderDepth(width: number, height: number): Promise<Blob> {
+    return await this.renderPass('depth', width, height);
+  }
+
+  async renderMask(width: number, height: number): Promise<Blob> {
+    return await this.renderPass('mask', width, height);
+  }
+
+  private async renderPass(kind: PassKind, width: number, height: number): Promise<Blob> {
+    await this.sync.settled();
+    const session = this.beginOutput(width, height);
+    try {
+      this.sync.seek(this.editor.playhead);
+      return await session.passBlob(kind);
     } finally {
       session.end();
     }

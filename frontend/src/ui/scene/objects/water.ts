@@ -48,6 +48,9 @@ export const waterBuilder: Builder = {
       transparent: true,
       opacity: 0.9,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
     });
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uWaveA = { value: offsetA };

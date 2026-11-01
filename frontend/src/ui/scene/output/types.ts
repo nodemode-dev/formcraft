@@ -14,6 +14,7 @@ export interface Artifact {
   readonly via: EncodePath | null;
   readonly blob: Blob | null;
   readonly depth: DepthArtifact | null;
+  readonly mask: DepthArtifact | null;
   media: Media | null;
   commit(): void;
 }

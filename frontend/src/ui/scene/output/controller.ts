@@ -100,7 +100,8 @@ export class OutputController implements OutputApi {
 
   async capture(): Promise<void> {
     if (!this.ready()) return;
-    await this.execute('still', (run) => captureStill(this.ctx, run), false);
+    const passes = this.controls.withPasses;
+    await this.execute('still', (run) => captureStill(this.ctx, run, passes), false);
   }
 
   async record(): Promise<void> {

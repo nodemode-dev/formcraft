@@ -223,22 +223,38 @@ function drake(): THREE.Object3D {
   return p.build('Little drake');
 }
 
+function fin(p: Parts, outline: Array<[number, number]>, color: number, x: number, thick = 0.014): void {
+  const shape = new THREE.Shape();
+  outline.forEach(([z, y], i) => (i === 0 ? shape.moveTo(-z, y) : shape.lineTo(-z, y)));
+  shape.closePath();
+  p.add(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), color, 'matte', [x - thick / 2, 0, 0], [0, 90, 0], 1, true);
+}
+
 function fish(): THREE.Object3D {
   const p = new Parts();
-  p.sph(0.32, [0, 0.45, 0], 0xf08a3c, 'gloss', [0.45, 0.8, 1.35], 24);
-  p.sph(0.2, [0, 0.44, 0.1], 0xfff3dc, 'gloss', [0.44, 0.55, 1.2], 14);
-  p.add(new THREE.ConeGeometry(0.28, 0.38, 3), 0xf0702c, 'matte', [0, 0.46, -0.58], [90, 0, 0], [0.25, 1, 1]);
-  p.add(new THREE.ConeGeometry(0.2, 0.34, 3), 0xf0702c, 'matte', [0, 0.78, -0.05], [0, 0, 0], [0.12, 1, 1.3]);
+  const brick = 0xc4503a;
+  const lift = Math.asin(0.3);
+  const seam = Math.PI / 2 + lift;
+  p.add(new THREE.SphereGeometry(0.3, 28, 12, 0, Math.PI * 2, 0, seam), 0x6f973f, 'gloss', [0, 0.45, 0], [0, 0, 0], [0.34, 0.66, 1.75]);
+  p.add(new THREE.SphereGeometry(0.3, 28, 8, 0, Math.PI * 2, seam, Math.PI - seam), 0xdde5d4, 'gloss', [0, 0.45, 0], [0, 0, 0], [0.34, 0.66, 1.75]);
+  for (const z of [0.3, 0.18, 0.06, -0.06, -0.18, -0.3]) {
+    const k = Math.sqrt(1 - (z / 0.525) ** 2);
+    const band = new THREE.TorusGeometry(0.198 * k - 0.004, 0.017, 6, 28, Math.PI + 2 * lift);
+    band.rotateZ(-lift);
+    p.add(band, 0x2c4423, 'matte', [0, 0.45, z], [0, 0, 0], [0.515, 1, 1]);
+  }
+  fin(p, [[0.3, 0.59], [0.28, 0.8], [0.22, 0.7], [0.18, 0.84], [0.11, 0.72], [0.06, 0.85], [-0.01, 0.73], [-0.05, 0.82], [-0.12, 0.64], [-0.12, 0.62]], 0x3f5f2b, 0);
+  fin(p, [[-0.15, 0.62], [-0.17, 0.77], [-0.25, 0.8], [-0.34, 0.74], [-0.42, 0.62], [-0.43, 0.54]], 0x8a9a3a, 0);
+  fin(p, [[-0.46, 0.51], [-0.64, 0.58], [-0.82, 0.72], [-0.73, 0.45], [-0.82, 0.18], [-0.64, 0.32], [-0.46, 0.39]], brick, 0);
+  fin(p, [[-0.08, 0.28], [-0.11, 0.12], [-0.19, 0.16], [-0.27, 0.12], [-0.34, 0.28]], brick, 0);
   for (const x of [-1, 1]) {
-    p.sph(0.065, [x * 0.12, 0.54, 0.34], 0xffffff, 'gloss', [0.6, 1, 1], 12);
-    p.sph(0.03, [x * 0.15, 0.54, 0.36], 0x15202a, 'gloss', 1, 8);
-    p.add(new THREE.ConeGeometry(0.1, 0.22, 3), 0xf0702c, 'matte', [x * 0.15, 0.36, 0.1], [0, -x * 30, -x * 70], [1, 1, 0.2]);
+    fin(p, [[0.26, 0.27], [0.22, 0.1], [0.12, 0.14], [0.1, 0.26]], brick, x * 0.05);
+    fin(p, [[0.3, 0.45], [0.26, 0.53], [0.19, 0.55], [0.12, 0.5], [0.1, 0.43], [0.14, 0.37], [0.22, 0.35], [0.28, 0.38]], 0xcdb96c, x * 0.097, 0.012);
+    p.sph(0.09, [x * 0.066, 0.45, 0.31], 0xa7b866, 'gloss', [0.35, 0.9, 0.6], 12);
+    p.sph(0.05, [x * 0.075, 0.5, 0.38], 0xe0b030, 'gloss', 1, 12);
+    p.sph(0.026, [x * 0.11, 0.5, 0.392], 0x10161a, 'gloss', 1, 8);
   }
-  for (const z of [0.08, -0.17]) {
-    const k = Math.sqrt(1 - (z / 0.432) ** 2);
-    p.add(new THREE.TorusGeometry(0.256 * k + 0.008, 0.014, 6, 28), 0xffffff, 'matte', [0, 0.45, z], [0, 0, 0], [0.57, 1, 1]);
-  }
-  return p.build('Reef fish');
+  return p.build('Striped perch');
 }
 
 export const CREATURE_DEFS: CreatureDef[] = [
@@ -246,5 +262,5 @@ export const CREATURE_DEFS: CreatureDef[] = [
   { id: 'creature.bird', name: 'Round bird', description: 'A plump blue songbird with a cream belly and posable wings, rigged with a small skeleton.', rig: 'bird', build: bird },
   { id: 'creature.blob', name: 'Gel blob', description: 'A wobbly mint-green slime with big eyes and a tiny smile, a friendly little monster.', build: blob },
   { id: 'creature.drake', name: 'Little drake', description: 'A small red dragon with folded wings, bright horns, a spiked back and a long curling tail.', build: drake },
-  { id: 'creature.fish', name: 'Reef fish', description: 'A round orange-and-white fish with a forked tail, ready for any underwater scene.', build: fish },
+  { id: 'creature.fish', name: 'Striped perch', description: 'A slim green-and-silver perch with dark vertical bands, a spiny back fin and brick-red lower fins, made for pond, river and lake scenes.', build: fish },
 ];

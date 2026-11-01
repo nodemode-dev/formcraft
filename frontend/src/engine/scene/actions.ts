@@ -162,6 +162,10 @@ export const SCENE_ACTIONS: readonly SceneAction[] = [
   act('timelineEnd', 'Go to the end', 'Timeline', ['End'], ['playback-context', 'not-busy']),
   act('stepBack', 'Previous frame', 'Timeline', ['ArrowLeft'], [...BUILD, 'timeline-open']),
   act('stepForward', 'Next frame', 'Timeline', ['ArrowRight'], [...BUILD, 'timeline-open']),
+  act('nudgeBack', 'Nudge the picked key or clip back one frame', 'Timeline', ['Alt+ArrowLeft'], [...BUILD, 'timeline-selection'], { blender: ['Alt+ArrowLeft'] }),
+  act('nudgeForward', 'Nudge the picked key or clip forward one frame', 'Timeline', ['Alt+ArrowRight'], [...BUILD, 'timeline-selection'], { blender: ['Alt+ArrowRight'] }),
+  act('nudgeBackTen', 'Nudge the picked key or clip back ten frames', 'Timeline', ['Alt+Shift+ArrowLeft'], [...BUILD, 'timeline-selection'], { blender: ['Alt+Shift+ArrowLeft'] }),
+  act('nudgeForwardTen', 'Nudge the picked key or clip forward ten frames', 'Timeline', ['Alt+Shift+ArrowRight'], [...BUILD, 'timeline-selection'], { blender: ['Alt+Shift+ArrowRight'] }),
 ];
 
 const BY_ID = new Map(SCENE_ACTIONS.map((a) => [a.id, a]));

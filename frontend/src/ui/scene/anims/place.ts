@@ -1,11 +1,8 @@
 import * as THREE from 'three';
 import { matchingBones } from '../../../engine/scene/bones';
-import { DEFAULT_STRIP_SEC, type ClipSource } from '../../../engine/scene/types';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 import type { ClipInfo } from './inspect';
-
-export type Added = { ok: true; start: number } | { ok: false; reason: string };
 
 const ray = new THREE.Raycaster();
 
@@ -51,26 +48,3 @@ export function fits(ctx: SceneContext, id: string, info: ClipInfo): boolean {
 
 export const MISMATCH = (): string => t('This animation does not fit the character\'s skeleton.');
 export const NO_SELECTION = (): string => t('Select a character or rigged model in the scene, then click an animation to add it.');
-
-export function addClip(ctx: SceneContext, id: string, source: ClipSource, name: string, info: ClipInfo, at?: number): Added {
-  const { store, editor } = ctx;
-  const tl = store.timeline;
-  const frame = 1 / (tl.fps || 30);
-  const real = info.seconds > 0 ? info.seconds : DEFAULT_STRIP_SEC;
-  const length = Math.min(Math.max(real, frame), tl.duration);
-  const own = !store.gesturing;
-  if (own) store.begin(`${t('Add')} ${name}`);
-  let r = store.tl.addStrip(id, source, name, { start: at, length, loop: info.loop });
-  if (!r.ok && r.code === 'no-room' && length > DEFAULT_STRIP_SEC) r = store.tl.addStrip(id, source, name, { start: at, length: DEFAULT_STRIP_SEC, loop: info.loop });
-  if (r.ok && r.id && info.seconds > 0 && Math.abs(length - info.seconds) < frame) store.tl.fitStrip(r.id, info.seconds);
-  if (own) {
-    if (r.ok) store.commit();
-    else store.cancel();
-  }
-  if (!r.ok) return { ok: false, reason: r.code === 'no-room' ? t('There is no room left on this character\'s timeline for that animation.') : t(r.reason) };
-  if (store.selected !== id) store.select(id);
-  editor.setTimelineOpen(true);
-  if (r.id) editor.setTimelinePick({ kind: 'strip', objectId: id, id: r.id });
-  ctx.view.requestRender();
-  return { ok: true, start: r.value ?? 0 };
-}

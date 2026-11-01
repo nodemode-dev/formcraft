@@ -63,7 +63,7 @@ export async function recordVideo(ctx: SceneContext, run: Run, plan: RecordPlan)
     for (const path of plan.paths) {
       try {
         const done = await pass(ctx, run, path, plan.codec, job);
-        return { kind: 'video', name: name.name, width, height, fps, frames, via: path, blob: done.blob, depth: null, media: done.media, commit: name.commit };
+        return { kind: 'video', name: name.name, width, height, fps, frames, via: path, blob: done.blob, depth: null, mask: null, media: done.media, commit: name.commit };
       } catch (err) {
         if (isCancel(err) || run.signal.aborted) throw err;
         console.error('[scene] recording path failed', path, err);

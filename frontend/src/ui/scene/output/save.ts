@@ -27,6 +27,20 @@ export function announce(ctx: SceneContext, media: Media): void {
   }
 }
 
+async function saveExtras(ctx: SceneContext, artifact: Artifact): Promise<void> {
+  let failed = false;
+  for (const extra of [artifact.depth, artifact.mask]) {
+    if (!extra || extra.media) continue;
+    try {
+      extra.media = await upload(extra.blob, extra.name);
+    } catch (err) {
+      failed = true;
+      console.error('[scene] save pass', err);
+    }
+  }
+  if (failed) ctx.toast(t('The depth or mask image could not be saved to the library.'), 'error', { key: 'scene-output-passes-save' });
+}
+
 export function saveArtifact(ctx: SceneContext, artifact: Artifact): Promise<Media> {
   if (artifact.media) return Promise.resolve(artifact.media);
   const running = inflight.get(artifact);
@@ -38,6 +52,7 @@ export function saveArtifact(ctx: SceneContext, artifact: Artifact): Promise<Med
     artifact.media = media;
     artifact.commit();
     announce(ctx, media);
+    await saveExtras(ctx, artifact);
     return media;
   })();
   inflight.set(artifact, job);

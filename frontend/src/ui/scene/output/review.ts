@@ -33,12 +33,14 @@ export class Review {
   private dlg: ReviewDialog | null = null;
   private artifact: Artifact | null = null;
   private url: string | null = null;
+  private passUrls: string[] = [];
   private state: SaveState = 'idle';
   private error = '';
   private suspending = false;
   private releasing = false;
   private asking = false;
   private preview!: HTMLElement;
+  private passes!: HTMLElement;
   private meta!: HTMLElement;
   private status!: HTMLElement;
   private statusIcon!: HTMLElement;
@@ -93,11 +95,13 @@ export class Review {
       `<div class="fc-so-review">` +
         `<div class="fc-so-preview"></div>` +
         `<p class="fc-so-meta"></p>` +
+        `<div class="fc-so-passes" hidden></div>` +
         `<p class="fc-so-status" role="status" aria-live="polite"><span class="fc-so-st-icon"></span><span class="fc-so-st-text"></span></p>` +
         `</div>`,
     );
     dlg.body.appendChild(body);
     this.preview = q(body, '.fc-so-preview');
+    this.passes = q(body, '.fc-so-passes');
     this.meta = q(body, '.fc-so-meta');
     this.status = q(body, '.fc-so-status');
     this.statusIcon = q(body, '.fc-so-st-icon');
@@ -168,6 +172,27 @@ export class Review {
     }
     if (size > 0) parts.push(sizeText(size));
     setText(this.meta, parts.join(' · '));
+    this.mountPasses(a);
+  }
+
+  private mountPasses(a: Artifact): void {
+    const found = [
+      { key: 'depth', label: 'Depth', item: a.depth },
+      { key: 'mask', label: 'Mask', item: a.mask },
+    ].filter((x) => x.item !== null);
+    setStyleVar(this.passes, '--fc-so-ratio', String(a.width / a.height));
+    const tiles = found.map((x) => {
+      const url = URL.createObjectURL(x.item!.blob);
+      this.passUrls.push(url);
+      const tile = el(
+        `<figure class="fc-so-pass" data-pass="${x.key}"><img alt="${t(x.label)}" decoding="async" draggable="false">` +
+          `<figcaption><span class="fc-so-pass-name">${t(x.label)}</span><span class="fc-so-pass-state"></span></figcaption></figure>`,
+      );
+      (q(tile, 'img') as HTMLImageElement).src = url;
+      return tile;
+    });
+    this.passes.replaceChildren(...tiles);
+    setHidden(this.passes, tiles.length === 0);
   }
 
   private videoEl(): HTMLVideoElement | null {
@@ -186,6 +211,8 @@ export class Review {
   private revoke(): void {
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = null;
+    for (const url of this.passUrls) URL.revokeObjectURL(url);
+    this.passUrls = [];
   }
 
   private paint(): void {
@@ -218,6 +245,10 @@ export class Review {
       text = this.error || t('The file could not be saved to the library.');
     } else {
       text = t('Not in the library yet');
+    }
+    for (const tile of Array.from(this.passes.children) as HTMLElement[]) {
+      const item = tile.dataset.pass === 'depth' ? a.depth : a.mask;
+      setText(q(tile, '.fc-so-pass-state'), item?.media ? t('In the library') : t('Not saved'));
     }
     setAttr(this.status, 'data-state', key);
     setHtml(this.statusIcon, key === 'saved' ? icon('check', 16) : key === 'saving' ? icon('loading', 16) : icon(key === 'failed' ? 'warning' : 'info', 16), key);
@@ -286,6 +317,7 @@ export class Review {
     this.releasing = true;
     this.pause();
     this.preview?.replaceChildren();
+    this.passes?.replaceChildren();
     this.revoke();
     this.artifact = null;
     this.state = 'idle';

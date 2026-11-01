@@ -26,6 +26,35 @@ export function deletePick(ctx: SceneContext): boolean {
   return result.ok;
 }
 
+export function nudgePick(ctx: SceneContext, frames: number): boolean {
+  const { store, editor } = ctx;
+  const pick = editor.timelinePick;
+  if (!pick) return false;
+  const tl = store.doc.timeline;
+  const step = frames * frameLength(tl);
+  if (pick.kind === 'strip') {
+    const strip = tl.strips.find((s) => s.id === pick.id);
+    if (!strip) return false;
+    const row = store.tl.strips(strip.objectId);
+    const at = row.findIndex((s) => s.id === strip.id);
+    const floor = at > 0 ? row[at - 1].start + row[at - 1].length : 0;
+    const ceiling = (at >= 0 && at < row.length - 1 ? row[at + 1].start : tl.duration) - strip.length;
+    const to = Math.min(Math.max(ceiling, floor), Math.max(floor, strip.start + step));
+    if (Math.abs(to - strip.start) < EPS) return false;
+    return store.tl.moveStrip(strip.id, to).ok;
+  }
+  const track = tl.tracks.find((tr) => tr.objectId === pick.objectId);
+  const key = track?.keys.find((k) => k.id === pick.id);
+  if (!track || !key) return false;
+  const to = frameTime(tl, Math.min(tl.duration, Math.max(0, key.time + step)));
+  if (Math.abs(to - key.time) < EPS) return false;
+  if (track.keys.some((k) => k.id !== key.id && Math.abs(k.time - to) < EPS)) {
+    ctx.toast(t('A keyframe already sits on that frame.'), 'warning', { key: 'tl-nudge' });
+    return false;
+  }
+  return store.tl.moveKey(pick.objectId, pick.id, to).ok;
+}
+
 function largestGap(duration: number, row: readonly Strip[]): number {
   let best = 0;
   let at = 0;

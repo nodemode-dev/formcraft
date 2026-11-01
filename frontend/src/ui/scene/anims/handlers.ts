@@ -1,9 +1,10 @@
 import type { ClipSource } from '../../../engine/scene/types';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
+import { addClip } from '../timeline';
 import { justDragged, startDrag } from './drag';
 import { inspectClip, type ClipInfo } from './inspect';
-import { MISMATCH, NO_SELECTION, addClip, boneNames, fits, resolveTarget } from './place';
+import { MISMATCH, NO_SELECTION, boneNames, fits, resolveTarget } from './place';
 
 export interface ClipCardHandlers {
   click(): void;
@@ -32,8 +33,7 @@ async function addToSelected(ctx: SceneContext, source: ClipSource, name: string
     ctx.toast(MISMATCH(), 'warning', { key: 'anim-mismatch' });
     return;
   }
-  const r = addClip(ctx, target, source, name, info);
-  if (!r.ok) ctx.toast(r.reason, 'warning', { key: 'anim-room' });
+  await addClip(ctx, target, source, name);
 }
 
 export function clipCardHandlers(ctx: SceneContext, source: ClipSource, name: string): ClipCardHandlers {

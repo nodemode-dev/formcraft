@@ -1,6 +1,6 @@
 import { registerOnce, sceneCommand } from '../view/commands';
 import type { SceneContext } from '../context';
-import { deletePick, keyAtPlayhead } from './ops';
+import { deletePick, keyAtPlayhead, nudgePick } from './ops';
 
 export function registerTimelineCommands(ctx: SceneContext, toggle: () => void): () => void {
   const { store, editor } = ctx;
@@ -25,5 +25,9 @@ export function registerTimelineCommands(ctx: SceneContext, toggle: () => void):
       editor.setPlaying(false);
       editor.stepFrames(1);
     }),
+    make('scene.nudgeBack', () => void nudgePick(ctx, -1)),
+    make('scene.nudgeForward', () => void nudgePick(ctx, 1)),
+    make('scene.nudgeBackTen', () => void nudgePick(ctx, -10)),
+    make('scene.nudgeForwardTen', () => void nudgePick(ctx, 10)),
   ]);
 }

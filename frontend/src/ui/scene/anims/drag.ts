@@ -3,9 +3,10 @@ import { el, q, setHidden, setText } from '../../dom';
 import { t } from '../../i18n';
 import { rootZoom } from '../../viewers/stage';
 import type { SceneContext } from '../context';
+import { addClip } from '../timeline';
 import { markRow, rowUnder } from './rows';
 import { inspectClip, sourceKey, type ClipInfo } from './inspect';
-import { MISMATCH, addClip, boneNames, fits, resolveTarget } from './place';
+import { MISMATCH, boneNames, fits, resolveTarget } from './place';
 
 type Hover = { kind: 'row'; id: string; time: number } | { kind: 'view'; id: string } | { kind: 'miss' } | { kind: 'none' };
 type Look = 'checking' | 'ok' | 'bad';
@@ -70,8 +71,7 @@ function finish(drop: Drop, info: ClipInfo): void {
     ctx.toast(MISMATCH(), 'warning', { key: 'anim-mismatch' });
     return;
   }
-  const r = addClip(ctx, drop.id, drop.source, drop.name, info, drop.time);
-  if (!r.ok) ctx.toast(r.reason, 'warning', { key: 'anim-room' });
+  void addClip(ctx, drop.id, drop.source, drop.name, { start: drop.time });
 }
 
 function settle(drop: Drop, wait: Promise<ClipInfo>): void {
