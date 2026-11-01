@@ -3,6 +3,7 @@ import { el, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle, sw
 import { icon } from '../icons';
 import { t } from '../i18n';
 import { trackPlayback } from '../media/audio-player';
+import { coverKey, onCover } from '../viewers/cover';
 import { clockText, type CardState } from './model';
 
 export const THUMB_W = 512;
@@ -122,10 +123,12 @@ export class Card {
   private readonly ptime: HTMLElement;
   private readonly acts: Record<string, HTMLButtonElement[]> = {};
   private thumbFor = '';
+  private coverFor = '';
   private refFor = '';
   private tries = 0;
   private audio: HTMLAudioElement | null = null;
   private untrack: (() => void) | null = null;
+  private offCover: (() => void) | null = null;
 
   constructor() {
     this.el = el(SHELL);
@@ -160,6 +163,9 @@ export class Card {
     this.track.addEventListener('click', (e) => {
       e.stopPropagation();
       this.seek(e);
+    });
+    this.offCover = onCover((id) => {
+      if (this.near && this.media?.id === id) this.load();
     });
   }
 
@@ -291,10 +297,17 @@ export class Card {
 
   load(): void {
     const m = this.media;
-    if (!m || this.state !== 'media' || (m.kind !== 'image' && m.kind !== 'video')) return;
-    if (this.thumbFor === m.id) return;
+    if (!m || this.state !== 'media') return;
+    const solid = m.kind === 'model' || m.kind === 'splat';
+    if (m.kind !== 'image' && m.kind !== 'video' && !solid) return;
+    const cover = solid ? coverKey(m) : '';
+    if (solid && !cover) return;
+    if (this.thumbFor === m.id && this.coverFor === cover) return;
+    const first = this.thumbFor !== m.id;
     this.thumbFor = m.id;
-    this.fetchThumb(mediaThumbUrl(m.id, THUMB_W), m.id, true);
+    this.coverFor = cover;
+    const base = mediaThumbUrl(m.id, THUMB_W);
+    this.fetchThumb(cover ? `${base}&c=${encodeURIComponent(cover)}` : base, m.id, first);
   }
 
   reload(url: string): void {
@@ -327,6 +340,7 @@ export class Card {
 
   private resetThumb(): void {
     this.thumbFor = '';
+    this.coverFor = '';
     this.tries = 0;
     this.stopHover();
     this.stopAudio();
@@ -420,6 +434,8 @@ export class Card {
   }
 
   destroy(): void {
+    this.offCover?.();
+    this.offCover = null;
     this.stopHover();
     this.stopAudio();
     this.img.removeAttribute('src');

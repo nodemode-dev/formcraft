@@ -7,6 +7,9 @@ import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
 import { AudioPlayer, clockText, trackPlayback } from '../media/audio-player';
 import { toast } from '../toasts';
+import { FavouriteToggle, TagsEditor } from './tags-editor';
+import { previewable } from '../viewers/kinds';
+import { ThreeView } from '../viewers/lightbox-views';
 
 export type LightboxAction = 'recreate' | 'make-video' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
 export interface LightboxOptions { actions: LightboxAction[]; onAction(action: string, media: Media): void }
@@ -31,7 +34,7 @@ const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
 
 const KIND_ICON: Record<string, string> = { image: 'image', video: 'video', audio: 'audio', model: 'cube', splat: 'globe', other: 'newFile' };
 const KIND_NAME: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', model: '3D model', splat: '3D world', other: 'File' };
-const NO_PREVIEW: Record<string, string> = { model: 'Preview arrives with the 3D tools', splat: 'Preview arrives with the 3D tools' };
+const NO_PREVIEW: Record<string, string> = { model: 'This 3D format cannot be previewed here' };
 
 const OPTION_NAMES: Record<string, string> = {
   aspectRatio: 'Aspect ratio',
@@ -579,12 +582,16 @@ class Lightbox {
   private readonly refs: HTMLElement;
   private readonly optSec: HTMLElement;
   private readonly opts: HTMLElement;
+  private readonly tags = new TagsEditor();
+  private readonly fav = new FavouriteToggle();
   private readonly actionsBar: HTMLElement;
   private readonly actionBtns = new Map<LightboxAction, HTMLElement>();
   private readonly image = new ImageView();
   private readonly video = new VideoView();
   private readonly audio = new AudioView();
   private readonly card = new CardView();
+  private readonly model = new ThreeView('model');
+  private readonly splat = new ThreeView('splat');
   private readonly jobCache = new Map<string, Job>();
   private items: Media[] = [];
   private index = 0;
@@ -643,6 +650,8 @@ class Lightbox {
     this.refs = q(this.root, '.fc-lb-refs');
     this.optSec = q(this.root, '.fc-lb-optsec');
     this.opts = q(this.root, '.fc-lb-opts');
+    this.refSec.before(this.tags.el);
+    q(this.root, '.fc-lb-tools').prepend(this.fav.el);
     this.actionsBar = q(this.root, '.fc-lb-actions');
     for (const [k] of ROWS) {
       const row = q(this.root, `.fc-lb-row[data-k="${k}"]`);
@@ -650,7 +659,7 @@ class Lightbox {
     }
     for (const a of ACTIONS) this.actionBtns.set(a.id, q(this.actionsBar, `[data-act="${a.id}"]`));
     const views = q(this.root, '.fc-lb-views');
-    views.prepend(this.image.el, this.video.el, this.audio.el, this.card.el);
+    views.prepend(this.image.el, this.video.el, this.audio.el, this.card.el, this.model.el, this.splat.el);
     (document.getElementById('overlay-root') ?? document.body).appendChild(this.root);
     this.wire();
     onLanguage(() => relabel(this.root));
@@ -698,7 +707,7 @@ class Lightbox {
     window.removeEventListener('resize', this.onResize);
     window.clearTimeout(this.jobTimer);
     this.jobTicket++;
-    for (const v of [this.image, this.video, this.audio, this.card]) v.stop();
+    for (const v of [this.image, this.video, this.audio, this.card, this.model, this.splat]) v.stop();
     this.active = null;
     this.items = [];
     this.closeTimer = window.setTimeout(() => {
@@ -1021,10 +1030,11 @@ class Lightbox {
     setText(this.moreBtn, t(open ? 'Hide' : 'See all'));
   }
 
-  private viewerFor(kind: string): Viewer {
-    if (kind === 'image') return this.image;
-    if (kind === 'video') return this.video;
-    if (kind === 'audio') return this.audio;
+  private viewerFor(m: Media): Viewer {
+    if (m.kind === 'image') return this.image;
+    if (m.kind === 'video') return this.video;
+    if (m.kind === 'audio') return this.audio;
+    if (previewable(m)) return m.kind === 'splat' ? this.splat : this.model;
     return this.card;
   }
 
@@ -1040,7 +1050,7 @@ class Lightbox {
     setHidden(this.next, !many);
     this.prev.disabled = this.index === 0;
     this.next.disabled = this.index === this.items.length - 1;
-    const view = this.viewerFor(m.kind);
+    const view = this.viewerFor(m);
     if (this.active && this.active !== view) {
       this.active.stop();
       setHidden(this.active.el, true);
@@ -1051,6 +1061,8 @@ class Lightbox {
     this.renderStrip(m);
     this.renderInfo(m);
     this.renderActions(m);
+    this.tags.show(m);
+    this.fav.show(m);
     const after = this.items[this.index + 1];
     const before = this.items[this.index - 1];
     if (after) this.image.preload(after);

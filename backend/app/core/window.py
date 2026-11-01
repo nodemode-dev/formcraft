@@ -28,13 +28,13 @@ def policy(html: str) -> str:
     styles = [_hash(body) for body in STYLE.findall(html) if body.strip()]
     parts = [
         "default-src 'self'",
-        " ".join(["script-src 'self'", *dict.fromkeys(scripts)]),
+        " ".join(["script-src 'self' 'wasm-unsafe-eval'", *dict.fromkeys(scripts)]),
         " ".join(["style-src 'self'", *dict.fromkeys(styles)]),
         "style-src-attr 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",
         "font-src 'self' data:",
-        "connect-src 'self' ipc: http://ipc.localhost",
+        "connect-src 'self' blob: data: ipc: http://ipc.localhost",
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'none'",

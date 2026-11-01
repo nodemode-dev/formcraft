@@ -1,13 +1,14 @@
 import '../../styles/upload.css';
-import { ApiError, request, type Media, type MediaKind } from '../../io/api';
+import { ApiError, mediaThumbUrl, request, type Media, type MediaKind } from '../../io/api';
 import { Dialog } from '../dialogs';
 import { el, escapeHtml, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setText } from '../dom';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
+import { coverKey, ensureCover } from '../viewers/cover';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const PARALLEL = 3;
-const DEFAULT_KINDS: MediaKind[] = ['image', 'video', 'audio'];
+const DEFAULT_KINDS: MediaKind[] = ['image', 'video', 'audio', 'model', 'splat'];
 
 const EXT: Partial<Record<MediaKind, string[]>> = {
   image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'avif', 'heic'],
@@ -33,6 +34,7 @@ interface Row {
   media: Media | null;
   preview: string | null;
   abort: AbortController | null;
+  cover: 'idle' | 'making' | 'ready';
 }
 
 const extOf = (name: string): string => {
@@ -179,7 +181,7 @@ class UploadDialog extends Dialog {
 
   private add(files: File[]): void {
     for (const file of files) {
-      const row: Row = { id: this.nextId++, file, kind: guessKind(file), state: 'waiting', reason: '', retry: false, media: null, preview: null, abort: null };
+      const row: Row = { id: this.nextId++, file, kind: guessKind(file), state: 'waiting', reason: '', retry: false, media: null, preview: null, abort: null, cover: 'idle' };
       if (file.size > MAX_BYTES) {
         this.fail(row, t('Larger than 50 MB. Choose a smaller file.'), false);
       } else if (file.size === 0) {
@@ -230,6 +232,7 @@ class UploadDialog extends Dialog {
         } else {
           row.state = 'done';
           row.media = item;
+          if (item.kind === 'model' || item.kind === 'splat') this.cover(row, item);
         }
       })
       .catch((err: unknown) => {
@@ -248,6 +251,16 @@ class UploadDialog extends Dialog {
         this.pump();
       });
     this.render();
+  }
+
+  private cover(row: Row, item: Media): void {
+    row.cover = 'making';
+    void ensureCover(item, { source: row.file }).then(() => {
+      const key = coverKey(item);
+      row.cover = key ? 'ready' : 'idle';
+      if (key) row.preview = `${mediaThumbUrl(item.id, 96)}&c=${encodeURIComponent(key)}`;
+      if (this.rows.includes(row)) this.render();
+    });
   }
 
   private retryOne(row: Row): void {
@@ -342,25 +355,32 @@ class UploadDialog extends Dialog {
     );
     setText(q(node, '.fc-up-name'), r.file.name);
     setAttr(q(node, '.fc-up-name'), 'title', r.file.name);
-    if (r.preview) {
-      const img = q<HTMLImageElement>(node, 'img');
-      const glyph = q(node, '.fc-up-glyph');
-      img.addEventListener('error', () => {
-        img.hidden = true;
-        glyph.hidden = false;
-      });
-      img.src = r.preview;
-      img.hidden = false;
-      glyph.hidden = true;
-    }
+    const img = q<HTMLImageElement>(node, 'img');
+    const glyph = q(node, '.fc-up-glyph');
+    img.addEventListener('error', () => {
+      img.hidden = true;
+      glyph.hidden = false;
+    });
+    this.paintThumb(node, r);
     return node;
+  }
+
+  private paintThumb(node: HTMLElement, r: Row): void {
+    if (!r.preview) return;
+    const img = q<HTMLImageElement>(node, 'img');
+    if (img.getAttribute('src') === r.preview) return;
+    img.src = r.preview;
+    img.hidden = false;
+    q(node, '.fc-up-glyph').hidden = true;
   }
 
   private paintRow(node: HTMLElement, r: Row): void {
     setAttr(node, 'data-state', r.state);
     const sub = q(node, '.fc-up-sub');
-    setText(sub, r.state === 'failed' ? r.reason : sizeText(r.file.size));
+    const plain = r.cover === 'making' ? `${sizeText(r.file.size)} · ${t('Making cover...')}` : sizeText(r.file.size);
+    setText(sub, r.state === 'failed' ? r.reason : plain);
     setAttr(sub, 'title', r.state === 'failed' ? r.reason : null);
+    this.paintThumb(node, r);
     const label = r.state === 'waiting' ? t('Waiting') : r.state === 'uploading' ? t('Uploading...') : r.state === 'done' ? t('Added') : t('Failed');
     const glyph = r.state === 'uploading' ? icon('loading', 14) : r.state === 'done' ? icon('check', 14) : r.state === 'failed' ? icon('warning', 14) : '';
     setHtml(q(node, '.fc-up-state'), `${glyph}<span>${escapeHtml(label)}</span>`, `${r.state}:${label}`);
