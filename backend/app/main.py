@@ -8,8 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core import config, db, errors, runtime
 from app.core.local_guard import LocalGuard
 from app.core.window import WindowFiles
-from app.routers import costs, events as events_router, jobs as jobs_router, keys, media as media_router, settings as settings_router, system
-from app.services import builtin_runners, events, ffmpeg_fetch, jobs, media, secrets
+from app import catalogue, providers
+from app.routers import costs, events as events_router, generate, jobs as jobs_router, keys, media as media_router, models as models_router, plan, settings as settings_router, system
+from app.services import builtin_runners, events, ffmpeg_fetch, generation, jobs, media, secrets
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -29,6 +30,8 @@ async def lifespan(_: FastAPI):
     events.bus.bind(loop)
     events.close_on_signals()
     builtin_runners.register_all()
+    generation.register_all()
+    await loop.run_in_executor(None, catalogue.load)
     await jobs.manager.start()
     loop.run_in_executor(None, secrets.warm)
     loop.run_in_executor(None, media.sweep_partials)
@@ -39,6 +42,7 @@ async def lifespan(_: FastAPI):
     finally:
         events.bus.close()
         await jobs.manager.stop()
+        await providers.close()
         db.close()
         runtime.stop_logging()
         runtime.release(data)
@@ -57,7 +61,7 @@ if config.is_dev():
     app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(LocalGuard, origins=config.window_origins())
 
-for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router):
+for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router, models_router.router, plan.router, generate.router):
     app.include_router(_router, prefix="/api")
 
 _dist = config.dist_dir()

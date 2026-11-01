@@ -52,6 +52,7 @@ for p in build/pyinstaller dist-engine; do rm -rf "$p"; done
 pyinstaller --noconfirm --clean "$mode" --name "$FORMCRAFT_ENGINE_NAME" \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$src/frontend/dist${sep}frontend_dist" \
+  --add-data "$src/backend/app/catalogue/data${sep}app/catalogue/data" \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring \
   "${extra[@]}" \
   "$src/backend/$FORMCRAFT_ENGINE_ENTRY"

@@ -11,7 +11,9 @@ from app.core.errors import ApiError
 from app.services import naming
 
 FILE_VERSION = 1
-KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation")
+KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation", "strategy")
+STRATEGIES = ("upgrade", "downgrade", "strict")
+DEFAULT_STRATEGY = "upgrade"
 _lock = threading.RLock()
 
 
@@ -47,7 +49,7 @@ def default_download_dir() -> Path:
 
 def _stored() -> dict:
     data = durable.read_json(_file(), {})
-    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False, "askLocation": False}
+    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False, "askLocation": False, "strategy": DEFAULT_STRATEGY}
     if not isinstance(data, dict):
         return stored
     if isinstance(data.get("downloadDir"), str):
@@ -61,13 +63,15 @@ def _stored() -> dict:
         stored["autoDownload"] = data["autoDownload"]
     if isinstance(data.get("askLocation"), bool):
         stored["askLocation"] = data["askLocation"]
+    if data.get("strategy") in STRATEGIES:
+        stored["strategy"] = data["strategy"]
     return stored
 
 
 def get() -> dict:
     with _lock:
         stored = _stored()
-    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"], "askLocation": stored["askLocation"]}
+    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"], "askLocation": stored["askLocation"], "strategy": stored["strategy"]}
 
 
 def _check_dir(raw: str) -> str:
@@ -111,6 +115,10 @@ def update(partial: dict) -> dict:
             if not isinstance(partial["askLocation"], bool):
                 raise ApiError(400, "invalid_setting", "askLocation must be true or false.")
             stored["askLocation"] = partial["askLocation"]
+        if "strategy" in partial:
+            if partial["strategy"] not in STRATEGIES:
+                raise ApiError(400, "invalid_setting", "strategy must be upgrade, downgrade or strict.")
+            stored["strategy"] = partial["strategy"]
         durable.write_json(_file(), {"version": FILE_VERSION, **stored})
     return get()
 
@@ -129,3 +137,8 @@ def naming_scheme() -> str:
 def auto_download() -> bool:
     with _lock:
         return _stored()["autoDownload"]
+
+
+def strategy() -> str:
+    with _lock:
+        return _stored()["strategy"]

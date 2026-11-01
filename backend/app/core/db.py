@@ -89,7 +89,20 @@ def _migration_1(c: sqlite3.Connection) -> None:
     c.execute("CREATE INDEX media_kind ON media(kind)")
 
 
-MIGRATIONS = (_migration_1,)
+def _migration_2(c: sqlite3.Connection) -> None:
+    c.execute(
+        """CREATE TABLE upload_cache (
+            provider TEXT NOT NULL,
+            media_id TEXT NOT NULL,
+            url TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (provider, media_id)
+        )"""
+    )
+    c.execute("CREATE INDEX media_job ON media(job_id)")
+
+
+MIGRATIONS = (_migration_1, _migration_2)
 
 
 def _version(conn: sqlite3.Connection) -> int:

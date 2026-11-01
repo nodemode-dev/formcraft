@@ -13,6 +13,7 @@ router = APIRouter()
 MAX_PATHS = 1000
 MAX_BATCH = 500
 INLINE_BATCH = 3
+SOURCES = ("import", "generated")
 IMMUTABLE = "private, max-age=31536000, immutable"
 PLACEHOLDER_CACHE = "private, max-age=300"
 FILE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": IMMUTABLE}
@@ -62,10 +63,12 @@ def _import_uploads(files) -> list[dict]:
 
 
 @router.get("/media")
-def list_media(kind: str | None = None, q: str | None = None, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=media.MAX_LIST)):
+def list_media(kind: str | None = None, q: str | None = None, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=media.MAX_LIST), source: str | None = None, jobId: str | None = None):
     if kind and kind not in mediatypes.KINDS:
         raise ApiError(400, "invalid_kind", f"kind must be one of {', '.join(mediatypes.KINDS)}.")
-    items, total = media.list_items(kind or None, q, offset, limit)
+    if source and source not in SOURCES:
+        raise ApiError(400, "invalid_source", f"source must be one of {', '.join(SOURCES)}.")
+    items, total = media.list_items(kind or None, q, offset, limit, source=source or None, job_id=jobId or None)
     return {"items": items, "total": total}
 
 

@@ -74,11 +74,17 @@ def file_path(row) -> Path:
     return library_dir() / row["rel_path"]
 
 
-def list_items(kind: str | None, q: str | None, offset: int, limit: int) -> tuple[list[dict], int]:
+def list_items(kind: str | None, q: str | None, offset: int, limit: int, *, source: str | None = None, job_id: str | None = None) -> tuple[list[dict], int]:
     where, params = ["deleted_at IS NULL"], []
     if kind:
         where.append("kind = ?")
         params.append(kind)
+    if source:
+        where.append("source = ?")
+        params.append(source)
+    if job_id:
+        where.append("job_id = ?")
+        params.append(job_id)
     if q and q.strip():
         like = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         where.append("(name LIKE ? ESCAPE '\\' OR COALESCE(prompt, '') LIKE ? ESCAPE '\\')")

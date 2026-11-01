@@ -9,7 +9,7 @@ def resource_dir() -> str:
 
 def selfcheck() -> int:
     info = {"python": sys.version.split()[0]}
-    for name in ("PIL", "fastapi", "starlette", "uvicorn", "pydantic", "keyring", "python_multipart", "certifi"):
+    for name in ("PIL", "fastapi", "starlette", "uvicorn", "pydantic", "keyring", "python_multipart", "certifi", "httpx"):
         try:
             module = __import__(name)
             info[name.lower()] = getattr(module, "__version__", "ok")
@@ -33,6 +33,12 @@ def selfcheck() -> int:
         from app.services import builtin_runners, jobs
 
         builtin_runners.register_all()
+        from app import catalogue
+        from app.services import generation
+
+        generation.register_all()
+        loaded = catalogue.load()
+        info["catalogue"] = {"models": loaded["models"], "rejected": len(loaded["rejected"])}
         info["formcraft"] = config.VERSION
         info["runners"] = jobs.kinds()
         info["routes"] = len(app.main.app.openapi()["paths"])
