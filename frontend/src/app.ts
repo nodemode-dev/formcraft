@@ -8,7 +8,14 @@ import { Dialog, anyDialogOpen } from './ui/dialogs';
 import { el, escapeHtml, mountOnce, q, revealApp, setClass, setHidden } from './ui/dom';
 import { icon } from './ui/icons';
 import { onLanguage, relabel, t } from './ui/i18n';
-import { applyTheme, readChoice, setTheme } from './ui/themes';
+import { mountCheatsheet } from './ui/cheatsheet';
+import { mountHome } from './ui/home';
+import { importMediaFiles } from './ui/importer';
+import { mountPreferences } from './ui/prefs-dialog';
+import { wireSounds } from './ui/sounds';
+import { mountStatusBar } from './ui/status';
+import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
+import { mountTitleBar } from './ui/titlebar';
 import { toast } from './ui/toasts';
 import { APP_NAME, VERSION } from './version';
 
@@ -238,7 +245,8 @@ function registerCommands(): void {
     { id: 'home', label: 'Home', group: 'Go', run: () => (hooks.showHome ? hooks.showHome() : soon('Home')) },
     { id: 'settings', label: 'Preferences...', group: 'App', keys: ['Mod+Comma'], run: () => (hooks.openPreferences ? hooks.openPreferences() : soon('Preferences')) },
     { id: 'about', label: 'About formcraft', group: 'Help', run: showAbout },
-    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(readChoice().theme === 'light' ? 'studio' : 'light') },
+    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'light') },
+    { id: 'shortcuts', label: 'Keyboard Shortcuts...', group: 'Help', run: () => (hooks.openPreferences ? hooks.openPreferences('keyboard') : soon('Preferences')) },
   ];
   const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
   studios.roots().filter((s) => s.kind === 'studio').forEach((s, i) => {
@@ -266,6 +274,7 @@ function isTyping(target: EventTarget | null): boolean {
 function wireKeyboard(): void {
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing || e.repeat || anyDialogOpen()) return;
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !e.ctrlKey && !e.metaKey && !e.altKey && e.target instanceof Element && e.target.closest('button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]')) return;
     const root = studios.activeRoot as Surface;
     const surface: Surface = SURFACES.includes(root) ? root : 'global';
     const action = shortcuts.resolve(e, surface, {
@@ -337,6 +346,20 @@ export function startApp(): void {
   const saved = readSaved();
   for (const [parent, page] of Object.entries(saved.pages)) if (studios.get(page)?.parent === parent) studios.activate(page);
   if (!studios.activate(saved.active)) studios.activate('create');
+
+  mountTitleBar(m);
+  mountStatusBar(m);
+  const home = mountHome(m);
+  const prefs = mountPreferences();
+  hooks.showHome = () => home.show();
+  hooks.openPreferences = (section) => prefs.show(section);
+  onFilesDropped((files) => void importMediaFiles(files));
+  mountCheatsheet();
+  wireSounds();
+  shortcuts.adopt(commands.all());
+  for (const c of commands.all()) {
+    if (!c.keys?.length && !shortcuts.has(c.id)) shortcuts.define({ action: c.id, keys: [], group: c.group });
+  }
 
   m.brand.addEventListener('click', () => void commands.run('home'));
   m.brand.addEventListener('keydown', (e) => {

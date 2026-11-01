@@ -8,7 +8,7 @@
   position: fixed;
   top: var(--cv-titlebar-h);
   right: 0;
-  bottom: 0;
+  bottom: var(--cv-status-h);
   left: 0;
   z-index: calc(var(--z-menu) - 1);
   display: grid;

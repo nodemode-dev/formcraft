@@ -60,7 +60,7 @@ const pageIds = (): string[] => studios.pages('create').map((s) => `page-${s.id}
 const toolIds = (): string[] => studios.all().filter((s) => s.kind === 'tool').map((s) => `tool-${s.id}`);
 
 export function buildMenus(native = false): MenuDef[] {
-  const file = (): MenuItem[] => ['new', 'open', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
+  const file = (): MenuItem[] => ['new', 'open', '-', 'import', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
   return [
     { label: 'File', items: file },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all'] },
