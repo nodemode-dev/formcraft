@@ -4,10 +4,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.core import config, db, errors, runtime
 from app.core.local_guard import LocalGuard
+from app.core.window import WindowFiles
 from app.routers import costs, events as events_router, jobs as jobs_router, keys, media as media_router, settings as settings_router, system
 from app.services import builtin_runners, events, ffmpeg_fetch, jobs, media, secrets
 
@@ -62,4 +62,4 @@ for _router in (system.router, settings_router.router, keys.router, jobs_router.
 
 _dist = config.dist_dir()
 if _dist is not None:
-    app.mount("/", StaticFiles(directory=str(_dist), html=True), name="frontend")
+    app.mount("/", WindowFiles(directory=str(_dist), html=True), name="frontend")

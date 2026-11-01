@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Last updated: 2026-11-01 · E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -25,7 +25,8 @@ backend/
     │   ├── durable.py             atomic JSON with .bak and set-aside of damaged files
     │   ├── errors.py              ApiError and the {"error": {code, message}} handlers
     │   ├── local_guard.py         loopback client, Host and Origin guard
-    │   └── runtime.py             switches, rotating log, one engine per data folder
+    │   ├── runtime.py             switches, rotating log, one engine per data folder
+    │   └── window.py              WindowFiles: static window with a per-page Content-Security-Policy (inline hashes)
     ├── routers/
     │   ├── system.py              /api/health, /api/capabilities
     │   ├── settings.py            /api/settings
@@ -36,10 +37,10 @@ backend/
     │   └── costs.py               /api/costs/estimate
     └── services/
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
-        ├── settings.py            downloadDir, namingScheme, autoDownload
+        ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat
-        ├── jobs.py                SQLite job store, states, runner registry, dispatcher
-        ├── builtin_runners.py     the import and wait kinds
+        ├── jobs.py                SQLite job store, states, runner registry, finalizers, dispatcher
+        ├── builtin_runners.py     the import, wait and download kinds, and the auto-download finalizer
         ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill
         ├── mediatypes.py          kind detection by content, MIME table, durations
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
@@ -64,6 +65,7 @@ backend/
 - [app/core/errors.py](#app-core-errors)
 - [app/core/local_guard.py](#app-core-local-guard)
 - [app/core/runtime.py](#app-core-runtime)
+- [app/core/window.py](#app-core-window)
 - [app/routers/*](#app-routers)
 - [app/services/secrets.py](#app-services-secrets)
 - [app/services/settings.py](#app-services-settings)
@@ -162,7 +164,7 @@ CORS is added only when FORMCRAFT_DEV=1 and only for http://localhost:5290 and h
 - kind: warning-context
 - logged: v0.1.0 · 2026-11-01
 
-Python's `mimetypes` takes types from the Windows registry over its own table, and some installers set `.js` to `text/plain`; WebView2 then refuses every module script. `.js`, `.mjs` and `.css` are pinned (plus `.wasm`, `.woff2`, `.svg`). The mount is last so every `/api` route wins; an unknown path under it answers the JSON 404 from errors.py. Not run on a Windows PC.
+Python's `mimetypes` takes types from the Windows registry over its own table, and some installers set `.js` to `text/plain`; WebView2 then refuses every module script. `.js`, `.mjs` and `.css` are pinned (plus `.wasm`, `.woff2`, `.svg`). The mount is last so every `/api` route wins; an unknown path under it answers the JSON 404 from errors.py. Not run on a Windows PC. E1: the mount is `WindowFiles` (app/core/window.py), `StaticFiles` plus the Content-Security-Policy header on HTML.
 
 ---
 
@@ -274,6 +276,30 @@ Trimmed from formvis: `--user-data-dir`, `--port` and `--log-level` (each also a
 
 ---
 
+## app/core/window.py {#app-core-window}
+
+### app/core/window.py · WindowFiles, policy, policy_for
+- refers-to: app/core/window.py :: WindowFiles, policy, policy_for
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The Tauri `csp` in `tauri.conf.json` never reached the main window (it loads the engine's page as a remote origin), so the engine now sends the policy itself, on every HTML response of the served window (`index.html`, and `splash.html` which the build also copies into `dist`). `WindowFiles` is `StaticFiles` that adds one header to a `FileResponse` whose path ends in `.html` or `.htm`; JS, CSS, fonts and images are untouched and keep the types pinned in `main.py`. Media files keep their own `Content-Security-Policy: sandbox` (`routers/media.py`), JSON answers carry none.
+
+The policy: `default-src 'self'`; `script-src 'self'` plus the SHA-256 of every inline `<script>` body (a script with a `src` attribute is skipped; a JSON or module block is hashed too, harmless); `style-src 'self'` plus the SHA-256 of every inline `<style>` body, with no `unsafe-inline` and no `unsafe-eval`; `img-src 'self' data: blob:`; `media-src 'self' blob:`; `font-src 'self' data:`; `connect-src 'self'`; `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'none'`; `frame-ancestors 'none'`; `form-action 'none'`. Hashes are over the text exactly as a browser parses it (CRLF and lone CR become LF first), found with a regular expression, so an inline script that itself contains the text `</script` or sits inside an HTML comment is not handled; the build's own page has neither. The result is cached per file with its mtime and size and recomputed when either changes, so a rebuilt `dist` needs no engine restart; the check is one `stat` per request. A 304 answer does not repeat the header (the browser keeps the one from the stored 200).
+
+Checked: both pages' hashes equal an independent computation (hashlib on the extracted bodies); `index.html` answers one hash for its inline style and one for its inline script and not for the `src` module script; a changed page gets a new policy on the next request; CRLF text hashes as LF; a page without inline blocks gets plain `'self'`. Chromium (Playwright 1.63, headless) loads the built window from the engine, runs the inline theme script and mounts the app, with no blocked script, style element, font, image or fetch. Open item for the frontend: every remaining violation is `style-src-attr`, i.e. inline `style="..."` attributes written through `innerHTML` (the `icon()` span in `ui/icons.ts` line 82 and the theme swatches in `ui/themes.ts` line 138 at the time of writing: 344 and then 365 reports at start). Styles set through the CSSOM (`el.style.x`, `setProperty`, `cssText`) are allowed and unaffected. Those two sites need a class or a CSSOM write before the console is clean; `unsafe-inline` was not added to hide them.
+
+Shell note, found under Xvfb with the debug build: Tauri's first IPC call from the page tries `ipc://localhost/<command>` through `fetch`, which `connect-src 'self'` blocks (one `securitypolicyviolation` and one console warning), and Tauri then switches to its `postMessage` channel for good (`customProtocolIpcFailed` in its `ipc-protocol.js`); every command still answered. Adding `ipc: http://ipc.localhost` to `connect-src` would remove that one report; the contract says `connect-src 'self'`, so it was left as written.
+
+### app/core/window.py · policy · style attributes and the IPC origin
+- refers-to: app/core/window.py :: policy (the style-src-attr and connect-src lines)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Two follow-ups from the entry above, decided by the orchestrator. `style-src-attr 'unsafe-inline'` now allows inline `style="..."` attributes only: the family's shell code writes sizes, aspect ratios and swatch colours that way through its build-once templates (icons, theme swatches, size tiles), and rewriting every site for this turn would trade a real flash risk for a theoretical one. Style attributes cannot run script; `<style>` elements stay hash-only through `style-src`, and `script-src` stays hash-only. `connect-src` gains `ipc: http://ipc.localhost`, the origins Tauri's IPC uses, so the first command no longer logs a violation before falling back to `postMessage`.
+
+---
+
 ## app/routers/* {#app-routers}
 
 ### app/routers/media.py · import
@@ -313,6 +339,20 @@ Cancel on a finished job returns the job unchanged (idempotent), so a click that
 
 Wave 2 (C6) adds `ffmpeg: {"available": bool, "version": str|null, "source": "path"|"shared"|"none", "downloading": bool}`, from `ffmpeg_fetch.status()`. `source` is `shared` for the family folder and for the formcut and formencoder folders, `path` for an ffmpeg on PATH. The first call after a start may run `ffmpeg -version` once (the route is a plain `def`, so it runs in the thread pool); the result is remembered per file. Nothing else in the response changed.
 
+### app/routers/media.py · download (path, overwrite)
+- refers-to: app/routers/media.py :: DownloadBody, download_media; app/services/media.py :: download, _exact_target, _guard_exact, _save_exact
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Body is `{"dir": str|null, "path": str|null, "overwrite": bool}`, answer `{"path": str}`. `overwrite` is a strict boolean (the string "true" is a 400, like the settings). Without `path` nothing changed: the download folder (or `dir`) and the naming scheme, never overwriting. With `path` (an absolute file path from the host's save dialog) the bytes are saved exactly there and `dir` is ignored. The rules for an exact path: it must be absolute and have a file name, with no control characters; its folder must exist and be writable (the engine does not create folders for a path the person chose); a folder in its place is refused; a name ending in an executable extension (the same list as the library's, checked after trailing dots and spaces are dropped, so `run.SH.` counts as `.sh`) is refused as `unsafe_file_type`; a path inside the data folder is refused unless it is under `downloads/` (a save over `library/`, `db/` or `settings/` would corrupt content addressing or the database). A file that exists is a 409 `file_exists` unless `overwrite` is true. The copy goes to a hidden `.part` file in the same folder first. Without overwrite it is published with a hard link (fails if the name appeared meanwhile, so two saves cannot overwrite each other; where links are unsupported it falls back to an exists check and a replace); with overwrite it is one `os.replace`, so a reader never sees a half-written file and a symlink at the target is replaced, not followed. Verified with curl: new path saved and bytes equal to the library file; same path again 409 with `overwrite` absent and false; `overwrite` true replaced the content; string overwrite 400; relative path, missing folder, folder target, `.exe`, `run.SH.`, a path in `library/`, a control character 400; a path under `data/downloads` allowed; a name without an extension allowed; unknown id 404.
+
+### app/routers/media.py · download-batch
+- refers-to: app/routers/media.py :: BatchBody, download_batch, _download_inline; app/services/builtin_runners.py :: DownloadRunner
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`POST /api/media/download-batch {"ids": [str], "dir": str|null}`: 1 to 500 ids (anything else is a 400 `invalid_request`), saved with the naming scheme, never overwriting. The folder is resolved and checked first (`media.resolve_dir`), so a bad `dir` is one 400 and not one failure per file. Duplicate ids are saved once. Up to 3 ids as given: saved on the spot, answer `{"saved": [{"id", "path"}], "failed": [{"id", "message"}]}` (an unknown id or an unsafe type is a `failed` entry, the route still answers 200). More than 3 ids as given: a job of kind `download` is created with `payload {"ids", "dir"}` (the resolved folder) and the answer is `{"jobId": str}`. The index and count passed to the naming scheme are the position and the number of distinct ids, so the default scheme gives `<model>_<time>_1`, `_2` and so on and files saved in the same second do not collide into ` (1)`.
+
 ---
 
 ## app/services/secrets.py {#app-services-secrets}
@@ -348,6 +388,13 @@ The generic durable write keeps a `.bak`, which for credentials kept the previou
 - logged: v0.1.0 · 2026-11-01
 
 `downloadDir` empty in `settings/settings.json` means the OS Downloads folder: `~/Downloads` on macOS, `%USERPROFILE%\Downloads` on Windows (not the known-folder API; todo if someone relocates it), the `XDG_DOWNLOAD_DIR` line of `user-dirs.dirs` on Linux. When that folder and its parent are both missing the engine falls back to the data folder's `downloads/`. GET returns the effective path; PUT with an empty string resets to the default. A custom folder is created and write-tested when saved. Unknown keys and wrong types answer 400 (`unknown_setting`, `invalid_setting`) so the Preferences row can show the message.
+
+### app/services/settings.py · askLocation
+- refers-to: app/services/settings.py :: KEYS, _stored, get, update
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`askLocation` (bool, default false) is stored beside `autoDownload` and validated the same way (a non-boolean, including 1 and "yes", is a 400 `invalid_setting`; an old settings file without the key reads as false). The engine only stores it: the window reads it and, when it is on, asks the host for a save path (`pick_save_path`) and sends it as `path` to the download route. Auto-download ignores it on purpose: a dialog per generated file while nobody is watching would stall the job, so auto-saved files always go to the download folder with the naming scheme.
 
 ---
 
@@ -427,6 +474,20 @@ Progress is stored and sent only when a runner reports it, at most about every 0
 
 Four jobs run at once; the rest wait in `queued` in creation order. Verified: a fifth job stayed queued, and cancelling it left attempts at 0.
 
+### app/services/jobs.py · finalizers, Runner.auto_download, record_payload
+- refers-to: app/services/jobs.py :: add_finalizer, JobManager._execute, Runner.auto_download, record_payload, JobContext.record
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A finalizer is an async function `(ctx, runner)` that runs after a runner returns normally and before the job is moved to `succeeded`. It sits inside the same `try` as the runner (but outside the run-budget timeout), so a `JobError` it raises fails the job with that category and message, a cancel during it ends the job `cancelled`, and a finalizer never runs for a job whose cancel was requested. `jobs.py` knows nothing about downloads: `builtin_runners.register_all` adds the auto-download finalizer. `Runner.auto_download` (default true, so Phase 4's provider runners get it) is false for `import` and `download`, which is how "import jobs never auto-download" holds even when an import returns an item that was generated earlier (same bytes, same id, source `generated`). `record_payload` and `JobContext.record` write one key of the job's payload in a transaction and update the in-memory copy; they publish no event (the next progress or state event carries the payload), so a 500-file job does not send 500 full jobs.
+
+### app/services/jobs.py · record of saves
+- refers-to: app/services/builtin_runners.py :: auto_download, _save_generated, DownloadRunner.run
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+What a job has already saved is `payload.saved`, a list of `{"id", "path"}`, written after each file. A job that runs again (a resumable runner after an engine restart, or a runner's own retry) reads it and skips those ids, so the same media is never saved twice by one job. Verified with a scratch runner in a copy outside the repo: the engine was killed with `os._exit` right after the first of three auto-saves; after the restart the job ran a second attempt and finished with three saved files in the folder, the first one not repeated. The one window left is a crash between the file landing and the record being written, which can save that one file twice (the second gets ` (1)`); closing it would need the save and the record in one step.
+
 ---
 
 ## app/services/builtin_runners.py {#app-services-builtin-runners}
@@ -444,6 +505,20 @@ Owner-visible demo of progress, cancel and timeout: sleeps `payload.seconds` (0.
 - logged: v0.1.0 · 2026-11-01
 
 Imports `payload.paths` one at a time in a worker thread with the cancel flag. Resumable because import is idempotent (same bytes, same id, existing item returned), so a restart simply runs it again. Results are stored as each file lands. All files failing makes the job `failed` with category `import_failed`; a partial failure succeeds and the failures go out as `warning` events.
+
+### app/services/builtin_runners.py · download
+- refers-to: app/services/builtin_runners.py :: DownloadRunner
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Kind `download`, payload `{"ids": [str], "dir": str|null}` (1 to 500 ids), created by `POST /api/media/download-batch` for more than 3 ids and also available through `POST /api/jobs`. It saves each distinct id with the naming scheme in a worker thread, passing the job's cancel flag down into the copy loop (a cancel stops inside the file being copied, the hidden `.part` is removed and nothing half-written appears), and reports `progress` as files done over files total, which is real. Results are left empty on purpose: `results` means media a job produced, and a download job produces files outside the library. What happened is in the payload: `saved` (`{"id", "path"}`) and `failed` (`{"id", "message"}`), updated after every file. Resumable (it skips ids already in `saved` or `failed`). Every id failing makes the job `failed` with category `download_failed` and the first message (plus "and N more"); a partial failure succeeds and one `warning` event names the count and the first reason. Verified: six 200 MB files reported progress 0, 1/3, 1/2, 2/3, 5/6 and 1 on the event stream (events are throttled to one per 0.4 s, so a fast job shows fewer steps: 150 small files showed 0 and 1); a cancel after three of six 200 MB files left three complete files and no partial; one unknown id among four succeeded with the failure listed; four unknown ids failed with `download_failed`.
+
+### app/services/builtin_runners.py · auto_download
+- refers-to: app/services/builtin_runners.py :: auto_download, _save_generated
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Registered as a finalizer (see jobs.py). When the job's runner allows it, the job has results and the `autoDownload` setting is on at that moment, every result whose media row is `generated` (deleted rows and imports are skipped) is saved to the download folder with the naming scheme, the index and count being the position among the generated results, before the job becomes `succeeded`: a client that sees `succeeded` can rely on the files being there and on `payload.saved` listing them. A failed save (`ApiError` or an OS error) raises `JobError("download_failed", reason)`, so the job ends `failed` with the engine's own sentence (for example "That download folder cannot be created."); files saved before the failure stay and stay recorded. `askLocation` is not consulted (see settings.py). Verified with a scratch runner in a copy outside the repo: setting off, no files; setting on, three generated results saved as `<model>_<time>_1` to `_3`; an import job whose file had the bytes of an item generated earlier saved nothing; a job with two generated results and one imported result saved two; a runner that retried once saved its two results once; a download folder replaced by a file failed the job with category `download_failed`.
 
 ---
 
@@ -468,14 +543,14 @@ DELETE hides the item (`deleted_at`) and drops its cached thumbnails but keeps t
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-Copies to a hidden `.part` file in the target folder, then publishes it under its final name with a hard link, which fails if the name exists, so two downloads can never overwrite each other and the final name only appears complete. A name in use gets ` (1)`, ` (2)` and so on. Where hard links are unsupported (some network and FAT volumes) it falls back to an exists check and replace. Executable and library extensions (`.exe .dll .so .dylib .bat .sh .app .msi ...`) are refused with `unsafe_file_type`. `index` and `count` parameters exist for Phase 4's multi-file auto-download; the route uses 1 and 1.
+Copies to a hidden `.part` file in the target folder, then publishes it under its final name with a hard link, which fails if the name exists, so two downloads can never overwrite each other and the final name only appears complete. A name in use gets ` (1)`, ` (2)` and so on. Where hard links are unsupported (some network and FAT volumes) it falls back to an exists check and replace. Executable and library extensions (`.exe .dll .so .dylib .bat .sh .app .msi ...`) are refused with `unsafe_file_type`. `index` and `count` parameters exist for multi-file saves; the single route uses 1 and 1, the batch route and auto-download pass the position and the total. E1: the copy loop is `_copy_to` (shared, checks a cancel flag between 1 MiB chunks and raises `ImportCancelled`), `download` takes keyword `path`, `overwrite` and `cancel`, and the exact-path branch is described under routers/media.py · download (path, overwrite); `resolve_dir` is the public form of `_target_dir`.
 
 ### app/services/media.py · add_generated
 - refers-to: app/services/media.py :: add_generated
 - kind: todo
 - logged: v0.1.0 · 2026-11-01
 
-The seam Phase 4 provider runners call with a result file or bytes, a job id and a prompt (source `generated`). Nothing calls it yet.
+The seam Phase 4 provider runners call with a result file or bytes, a job id and a prompt (source `generated`). Nothing in the engine calls it yet; auto-download is the first consumer of its output (a generated result), exercised with a scratch runner that calls it.
 
 ### app/services/media.py · todo
 - refers-to: app/services/media.py :: thumbnail

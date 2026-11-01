@@ -49,6 +49,7 @@ class Runner:
     kind = ""
     resumable = False
     max_attempts = 1
+    auto_download = True
 
     def validate(self, payload: dict) -> None:
         return None
@@ -58,6 +59,12 @@ class Runner:
 
 
 _runners: dict[str, Runner] = {}
+_finalizers: list = []
+
+
+def add_finalizer(fn) -> None:
+    if fn not in _finalizers:
+        _finalizers.append(fn)
 
 
 def register(runner: Runner) -> None:
@@ -177,6 +184,16 @@ def store_results(job_id: str, results: list[str]) -> dict | None:
     return _emit(to_job(row)) if row else None
 
 
+def record_payload(job_id: str, key: str, value) -> None:
+    with db.tx() as c:
+        row = c.execute("SELECT payload FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        if row is None:
+            return
+        payload = _loads(row["payload"], {})
+        payload[key] = value
+        c.execute("UPDATE jobs SET payload = ?, updated_at = ? WHERE id = ?", (json.dumps(payload), db.now_iso(), job_id))
+
+
 def dismiss(job_id: str) -> dict | None:
     with db.tx() as c:
         changed = c.execute("UPDATE jobs SET dismissed = 1, updated_at = ? WHERE id = ?", (db.now_iso(), job_id)).rowcount
@@ -261,6 +278,10 @@ class JobContext:
             return
         self.results.append(media_id)
         store_results(self.job_id, self.results)
+
+    def record(self, key: str, value) -> None:
+        self.payload[key] = value
+        record_payload(self.job_id, key, value)
 
 
 class JobManager:
@@ -372,6 +393,9 @@ class JobManager:
         try:
             async with guard:
                 await runner.run(ctx)
+            if job_id not in self._cancel_requested:
+                for finalize in list(_finalizers):
+                    await finalize(ctx, runner)
         except asyncio.CancelledError:
             if self._stopping:
                 raise

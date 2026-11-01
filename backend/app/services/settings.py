@@ -11,7 +11,7 @@ from app.core.errors import ApiError
 from app.services import naming
 
 FILE_VERSION = 1
-KEYS = ("downloadDir", "namingScheme", "autoDownload")
+KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation")
 _lock = threading.RLock()
 
 
@@ -47,7 +47,7 @@ def default_download_dir() -> Path:
 
 def _stored() -> dict:
     data = durable.read_json(_file(), {})
-    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False}
+    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False, "askLocation": False}
     if not isinstance(data, dict):
         return stored
     if isinstance(data.get("downloadDir"), str):
@@ -59,13 +59,15 @@ def _stored() -> dict:
             pass
     if isinstance(data.get("autoDownload"), bool):
         stored["autoDownload"] = data["autoDownload"]
+    if isinstance(data.get("askLocation"), bool):
+        stored["askLocation"] = data["askLocation"]
     return stored
 
 
 def get() -> dict:
     with _lock:
         stored = _stored()
-    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"]}
+    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"], "askLocation": stored["askLocation"]}
 
 
 def _check_dir(raw: str) -> str:
@@ -105,6 +107,10 @@ def update(partial: dict) -> dict:
             if not isinstance(partial["autoDownload"], bool):
                 raise ApiError(400, "invalid_setting", "autoDownload must be true or false.")
             stored["autoDownload"] = partial["autoDownload"]
+        if "askLocation" in partial:
+            if not isinstance(partial["askLocation"], bool):
+                raise ApiError(400, "invalid_setting", "askLocation must be true or false.")
+            stored["askLocation"] = partial["askLocation"]
         durable.write_json(_file(), {"version": FILE_VERSION, **stored})
     return get()
 

@@ -302,15 +302,25 @@ def _target_dir(directory: str | None) -> Path:
     return target
 
 
-def _save_unique(source: Path, folder: Path, stem: str, ext: str) -> Path:
+def resolve_dir(directory: str | None) -> str:
+    return str(_target_dir(directory))
+
+
+def _copy_to(source: Path, partial: Path, cancel: threading.Event | None) -> None:
+    with open(source, "rb") as src, open(partial, "wb") as dst:
+        while True:
+            if cancel is not None and cancel.is_set():
+                raise ImportCancelled()
+            chunk = src.read(CHUNK)
+            if not chunk:
+                break
+            dst.write(chunk)
+
+
+def _save_unique(source: Path, folder: Path, stem: str, ext: str, cancel: threading.Event | None = None) -> Path:
     partial = folder / f".{uuid.uuid4().hex}.part"
     try:
-        with open(source, "rb") as src, open(partial, "wb") as dst:
-            while True:
-                chunk = src.read(CHUNK)
-                if not chunk:
-                    break
-                dst.write(chunk)
+        _copy_to(source, partial, cancel)
         for number in range(0, MAX_SUFFIX + 1):
             name = f"{stem}.{ext}" if number == 0 else f"{stem} ({number}).{ext}"
             final = folder / name
@@ -331,7 +341,60 @@ def _save_unique(source: Path, folder: Path, stem: str, ext: str) -> Path:
         partial.unlink(missing_ok=True)
 
 
-def download(media_id: str, directory: str | None, index: int = 1, count: int = 1) -> Path:
+def _exact_target(raw: str) -> Path:
+    if not raw.strip() or any(ch < " " or ch == "\x7f" for ch in raw):
+        raise ApiError(400, "invalid_download_path", "That save location is not a valid file path.")
+    candidate = Path(raw)
+    if not candidate.is_absolute():
+        raise ApiError(400, "invalid_download_path", "The save location must be a full path.")
+    final = Path(os.path.normpath(candidate))
+    if not final.name or final.name in (".", ".."):
+        raise ApiError(400, "invalid_download_path", "The save location needs a file name.")
+    suffix = Path(final.name.rstrip(" .")).suffix.lstrip(".").lower()
+    if suffix in mediatypes.UNSAFE_EXTENSIONS:
+        raise ApiError(400, "unsafe_file_type", f"formcraft will not save .{suffix} files.")
+    return final
+
+
+def _guard_exact(final: Path) -> None:
+    if not final.parent.is_dir():
+        raise ApiError(400, "invalid_download_path", "The folder for that save location does not exist.")
+    if not os.access(final.parent, os.W_OK):
+        raise ApiError(400, "invalid_download_path", "The folder for that save location is not writable.")
+    if final.is_dir():
+        raise ApiError(400, "invalid_download_path", "That save location is a folder, not a file.")
+    root = config.data_dir().resolve()
+    inside = final.parent.resolve() / final.name
+    if root in inside.parents and (root / "downloads").resolve() not in inside.parents:
+        raise ApiError(400, "invalid_download_path", "formcraft keeps its own files in that folder. Choose another place to save.")
+
+
+def _save_exact(source: Path, final: Path, overwrite: bool, cancel: threading.Event | None = None) -> Path:
+    _guard_exact(final)
+    if not overwrite and (final.exists() or final.is_symlink()):
+        raise ApiError(409, "file_exists", f"A file named {final.name} already exists there.")
+    partial = final.parent / f".{uuid.uuid4().hex}.part"
+    try:
+        _copy_to(source, partial, cancel)
+        if overwrite:
+            os.replace(partial, final)
+        else:
+            try:
+                os.link(partial, final)
+            except FileExistsError:
+                raise ApiError(409, "file_exists", f"A file named {final.name} already exists there.") from None
+            except OSError:
+                if final.exists() or final.is_symlink():
+                    raise ApiError(409, "file_exists", f"A file named {final.name} already exists there.") from None
+                os.replace(partial, final)
+        return final
+    except OSError as exc:
+        raise ApiError(500, "download_failed", f"Could not save the file: {exc.strerror or 'disk error'}.") from None
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def download(media_id: str, directory: str | None, index: int = 1, count: int = 1, *, path: str | None = None, overwrite: bool = False, cancel: threading.Event | None = None) -> Path:
     row = live_row(media_id)
     if row is None:
         raise ApiError(404, "media_not_found", "No library item with that id.")
@@ -341,10 +404,12 @@ def download(media_id: str, directory: str | None, index: int = 1, count: int = 
     ext = row["ext"]
     if ext in mediatypes.UNSAFE_EXTENSIONS:
         raise ApiError(400, "unsafe_file_type", f"formcraft will not save .{ext} files.")
+    if path is not None:
+        return _save_exact(source, _exact_target(path), overwrite, cancel)
     folder = _target_dir(directory)
     model = None
     if row["job_id"]:
         job = db.one("SELECT model FROM jobs WHERE id = ?", (row["job_id"],))
         model = job["model"] if job else None
     stem = naming.render(settings.naming_scheme(), model=model, name=Path(row["name"]).stem, moment=datetime.now(), index=index, count=count)
-    return _save_unique(source, folder, stem, ext)
+    return _save_unique(source, folder, stem, ext, cancel)

@@ -3,20 +3,29 @@ from typing import Callable
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import mediatypes, media, thumbs
+from app.services import jobs, mediatypes, media, thumbs
 
 router = APIRouter()
 
 MAX_PATHS = 1000
+MAX_BATCH = 500
+INLINE_BATCH = 3
 IMMUTABLE = "private, max-age=31536000, immutable"
 PLACEHOLDER_CACHE = "private, max-age=300"
 FILE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": IMMUTABLE}
 
 
 class DownloadBody(BaseModel):
+    dir: str | None = None
+    path: str | None = None
+    overwrite: StrictBool = False
+
+
+class BatchBody(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=MAX_BATCH)
     dir: str | None = None
 
 
@@ -84,6 +93,29 @@ async def import_media(request: Request):
     raise ApiError(415, "unsupported_media_type", "Send multipart form data with a file field, or JSON with a paths list.")
 
 
+def _download_inline(ids: list[str], folder: str) -> dict:
+    saved: list[dict] = []
+    failed: list[dict] = []
+    for index, media_id in enumerate(ids, 1):
+        try:
+            saved.append({"id": media_id, "path": str(media.download(media_id, folder, index, len(ids)))})
+        except ApiError as err:
+            failed.append({"id": media_id, "message": err.message})
+    return {"saved": saved, "failed": failed}
+
+
+@router.post("/media/download-batch")
+async def download_batch(body: BatchBody):
+    if not all(item.strip() for item in body.ids):
+        raise ApiError(400, "invalid_request", "ids must be library item ids.")
+    ids = list(dict.fromkeys(body.ids))
+    folder = await run_in_threadpool(media.resolve_dir, body.dir)
+    if len(body.ids) > INLINE_BATCH:
+        job = jobs.create(kind="download", title=f"Save {len(ids)} files", provider=None, model=None, subscriber_id=None, payload={"ids": ids, "dir": folder}, timeout_sec=None)
+        return {"jobId": job["id"]}
+    return await run_in_threadpool(_download_inline, ids, folder)
+
+
 @router.get("/media/{media_id}")
 def read_media(media_id: str):
     return media.to_media(_found(media_id))
@@ -117,4 +149,4 @@ def delete_media(media_id: str):
 
 @router.post("/media/{media_id}/download")
 def download_media(media_id: str, body: DownloadBody = DownloadBody()):
-    return {"path": str(media.download(media_id, body.dir))}
+    return {"path": str(media.download(media_id, body.dir, path=body.path, overwrite=body.overwrite))}
