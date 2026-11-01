@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import jobs, library, mediatypes, media, thumbs
+from app.services import jobs, library, maskvideo, mediatypes, media, thumbs
 
 router = APIRouter()
 
@@ -17,6 +17,7 @@ SOURCES = ("import", "generated")
 IMMUTABLE = "private, max-age=31536000, immutable"
 PLACEHOLDER_CACHE = "private, max-age=300"
 REVALIDATE = "private, no-cache"
+FRAME_CACHE = "private, max-age=120"
 THUMB_CACHE = {media.FOREVER: IMMUTABLE, media.BRIEF: PLACEHOLDER_CACHE, media.CHECK: REVALIDATE}
 FILE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": IMMUTABLE}
 
@@ -33,6 +34,12 @@ class MediaPatch(BaseModel):
     hidden: StrictBool | None = None
     role: str | None = None
     meta: dict | None = None
+
+
+class MaskVideoBody(BaseModel):
+    videoId: str = Field(max_length=100)
+    maskId: str = Field(max_length=100)
+    invert: StrictBool = False
 
 
 class TagsBody(BaseModel):
@@ -222,6 +229,17 @@ def read_file(media_id: str):
         raise ApiError(404, "file_missing", "The file for this item is missing from the library.")
     disposition = "inline" if row["kind"] in mediatypes.INLINE_KINDS else "attachment"
     return FileResponse(path, media_type=row["mime"], filename=row["name"], content_disposition_type=disposition, headers=FILE_HEADERS)
+
+
+@router.post("/media/mask-video")
+async def mask_video(body: MaskVideoBody):
+    return await run_in_threadpool(maskvideo.render, body.videoId, body.maskId, body.invert)
+
+
+@router.get("/media/{media_id}/frame")
+async def read_frame(media_id: str, t: float = 0.0):
+    data = await run_in_threadpool(maskvideo.frame, media_id, t)
+    return Response(data, media_type="image/png", headers={"Cache-Control": FRAME_CACHE, "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/media/{media_id}/thumb")

@@ -121,3 +121,17 @@ def frame(path: Path, at: float, width: int) -> bytes | None:
         if done is not None and done.returncode == 0 and done.stdout.startswith(PNG_SIGNATURE):
             return done.stdout
     return None
+
+
+def frame_at(path: Path, at: float, width: int) -> bytes | None:
+    found = ffmpeg_fetch.locate()
+    if found is None:
+        return None
+    filters = f"scale=w='min(iw,{int(width)})':h=-2,format=rgb24"
+    args = [str(found.ffmpeg), "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{max(at, 0.0):.3f}", "-i", str(path)]
+    args += ["-map", "0:v:0", "-an", "-sn", "-dn", "-frames:v", "1", "-vf", filters, "-f", "image2pipe", "-c:v", "png", "pipe:1"]
+    with FRAME_SLOTS:
+        done = _run(args, found, FRAME_TIMEOUT)
+    if done is not None and done.returncode == 0 and done.stdout.startswith(PNG_SIGNATURE):
+        return done.stdout
+    return None

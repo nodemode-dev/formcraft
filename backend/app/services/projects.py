@@ -22,8 +22,8 @@ from app.services import events, media
 
 log = logging.getLogger("formcraft.projects")
 
-KINDS = ("storyboard", "scene")
-LATER_KINDS = {"canvas": "a Canvas", "board": "a Board", "edit": "an Edit"}
+KINDS = ("storyboard", "scene", "canvas", "board")
+LATER_KINDS = {"edit": "an Edit"}
 FORMAT = "fcrft"
 FORMAT_VERSION = 1
 EXTENSION = ".fcrft"

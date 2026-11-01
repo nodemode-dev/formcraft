@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.4.0
-Last updated: 2026-11-01 · F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Current build version: v0.5.0
+Last updated: 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -54,7 +54,7 @@ backend/
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
     │   ├── events.py              /api/events (SSE)
-    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH)
+    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH; 0.5.0: POST mask-video, GET frame)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
     │   ├── models.py              GET /api/models
     │   ├── plan.py                POST /api/plan
@@ -77,7 +77,8 @@ backend/
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
         ├── ffmpeg_record.py       release and per-file SHA-256 pins for the ffmpeg download (the family record, copied)
         ├── ffmpeg_fetch.py        find ffmpeg (shared folder, PATH, sibling apps), first-run download, capabilities status
-        ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited; 0.4.0: first video stream with packet count
+        ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited; 0.4.0: first video stream with packet count; 0.5.0: frame_at, one frame with no fallback to time zero
+        ├── maskvideo.py           still mask held for a video's length as a hidden MPEG-4 MP4, and the one-frame read for GET frame (0.5.0)
         ├── encoders.py            H.264 encoder profiles, the probe (a real test encode per candidate, cached per ffmpeg file), the ffmpeg command line (0.4.0)
         ├── encode_sessions.py     engine video encode sessions: ffmpeg fed raw RGBA frames on stdin, idle expiry, finish with ffprobe check and library import (0.4.0)
         ├── naming.py              download naming scheme: validate and render
@@ -1847,3 +1848,35 @@ D-03: a visible import whose bytes equal a hidden item returned the hidden item 
 - logged: v0.4.0 · 2026-11-01
 
 `python formcraft_engine.py --selfcheck` exits 0 (45 routes, 112 models, 0 rejected); `python -m compileall app` clean. Not run: a binary FBX from a real exporter (none in the container; the binary branch of `detect` is unchanged), a real fal call, macOS and Windows.
+
+---
+
+## E1 v0.5.0 engine {#e1-v050}
+
+### app/services/projects.py · canvas and board kinds
+- refers-to: app/services/projects.py :: KINDS, LATER_KINDS
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`KINDS` is now `("storyboard", "scene", "canvas", "board")` and `LATER_KINDS` keeps only `edit`. Nothing else changed: the service looks at a kind only in `check_kind` and the import manifest check, and `_ref_nodes` and `foreign_ref` already walk every dict and list, so `{"$media": id}` objects at any depth of a `CanvasDoc` or `BoardDoc` are checked on write, packed on export and rewritten on import. The 32 MB document cap stays. Checked on a scratch engine (port 8741, `FORMCRAFT_DEV=1`): create, list `?kind=`, get, replace, patch cover, export (PNG, PNG and MP4 packed from nested references) and import into an empty data folder (documents equal as JSON, media present and hash-equal, cover restored); `edit` is 400 `invalid_kind` on create and "cannot open yet" on import, an unknown kind the generic sentence, a foreign `$media` 400, a non-object document 400.
+
+### app/services/maskvideo.py · render
+- refers-to: app/services/maskvideo.py :: render, _prepare, _fps, _count, _rate_text; app/routers/media.py :: mask_video, MaskVideoBody
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`POST /api/media/mask-video {videoId, maskId, invert}` answers the `Media` of a hidden MP4 named "<video stem> mask.mp4" (source `generated`). Size comes from the library video (rotation-aware `ffmpeg_run.probe`), frame rate from the first stream's `avg_frame_rate` (else `r_frame_rate`, capped at 120, written as an exact fraction such as 24000/1001), frame count from the packet count (else duration times rate). The mask is flattened over black (so a transparent PNG with opaque white strokes reads white where painted), turned to grey, resized bilinear to the video size, inverted when `invert` is true, then held with `-loop 1` for exactly that many frames. White therefore means "edit" when `invert` is false and the caller asks for black by sending true. Codec is `mpeg4` (MPEG-4 Part 2, `-q:v 2`, yuv420p, faststart), which the family LGPL ffmpeg carries when it has no H.264 encoder; the service never tries H.264. After encoding it reads the file back and refuses (500 `mask_video_failed`, nothing added) when size or frame count differ from the source. Two renders at a time (semaphore); timeout is 60 s or one second per 10 frames. Limits: 8192 px an edge and 36000 frames (413 `video_too_large`). Errors: 400 `invalid_request` (types), 404 `video_not_found` and `mask_not_found`, 400 `not_a_video` and `not_an_image`, 400 `invalid_mask`, 400 `video_unreadable`, 409 `no_ffmpeg`. Identical inputs give identical bytes and so the same library item. Checked: 3 s 1280x720 30 fps and 3 s 720x1280 30 fps clips gave mpeg4, same size, 30/1, 90 packets, 3.0 s, and a frame showed the white ellipse (edit) and, for the inverted transparent mask, black over the painted box and white elsewhere; a 642x362 24000/1001 clip kept size, rate and 48 frames; a truncated file was 400; with no ffmpeg on PATH the route was 409. Not run: a build without the `mpeg4` encoder (none exists in the standard LGPL set), a clip over 15 minutes.
+
+### app/services/maskvideo.py · frame
+- refers-to: app/services/maskvideo.py :: frame; app/services/ffmpeg_run.py :: frame_at; app/routers/media.py :: read_frame, FRAME_CACHE
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`GET /api/media/{id}/frame?t=` answers a PNG at the video's own width (up to 8192). `t` is clamped to 0 and to one and a half frame periods before the end, because an input seek past the last frame yields no frame. `ffmpeg_run.frame` falls back to time zero on failure, which would silently show the wrong picture, so a separate `frame_at` has no such fallback; the service retries a little earlier (0.1, 0.3, 1.0 s) before giving 500 `frame_failed`. Not a video 400 `not_a_video`, unknown id 404, `t` that is not a finite number 400, no ffmpeg 409. Cache-Control is `private, max-age=120`: the file is content-addressed, but the brief asked for brief caching and a frame is cheap to re-make. Checked at 0, 1.5, 99 and -5 seconds on a 3 s clip (all 200, 1280x720, the last two distinct from the first).
+
+### formcraft_engine.py · route count
+- refers-to: formcraft_engine.py :: --selfcheck routes
+- kind: explainer
+- logged: v0.5.0 · 2026-11-01
+
+`routes` counts OpenAPI paths and is computed, so no code changed: the two new paths (`/api/media/mask-video`, `/api/media/{media_id}/frame`) take a healthy build from 45 to 47. Run: `--selfcheck` printed 47 routes, app ok.
