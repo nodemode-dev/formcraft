@@ -3,7 +3,7 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use regex::Regex;
@@ -112,7 +112,11 @@ fn start_packaged(handle: &AppHandle) -> Result<u16, String> {
 }
 
 fn run(handle: &AppHandle, mut command: Command) -> Result<u16, String> {
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .env("FORMCRAFT_PARENT_PID", std::process::id().to_string())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -121,14 +125,15 @@ fn run(handle: &AppHandle, mut command: Command) -> Result<u16, String> {
     let mut child = command.spawn().map_err(|err| format!("The engine could not be started ({err})."))?;
     let (tx, rx) = mpsc::channel();
     let pattern = Regex::new(PORT_LINE).map_err(|err| err.to_string())?;
+    let tail = Arc::new(Mutex::new(String::new()));
     let mut streams = 0;
     if let Some(out) = child.stdout.take() {
         streams += 1;
-        pump(out, tx.clone(), pattern.clone());
+        pump(out, tx.clone(), pattern.clone(), tail.clone());
     }
     if let Some(err) = child.stderr.take() {
         streams += 1;
-        pump(err, tx.clone(), pattern);
+        pump(err, tx.clone(), pattern, tail.clone());
     }
     drop(tx);
     if let Ok(mut slot) = handle.state::<Engine>().child.lock() {
@@ -143,7 +148,8 @@ fn run(handle: &AppHandle, mut command: Command) -> Result<u16, String> {
             Ok(Seen::Closed) => {
                 closed += 1;
                 if closed >= streams {
-                    return Err("The engine stopped before it was ready.".to_string());
+                    let last = tail.lock().map(|line| line.clone()).unwrap_or_default();
+                    return Err(if last.is_empty() { "The engine stopped before it was ready.".to_string() } else { format!("The engine stopped before it was ready.\n\n{last}") });
                 }
             }
             Err(_) => return Err("The engine did not report its port in time.".to_string()),
@@ -151,7 +157,7 @@ fn run(handle: &AppHandle, mut command: Command) -> Result<u16, String> {
     }
 }
 
-fn pump(stream: impl Read + Send + 'static, seen: Sender<Seen>, pattern: Regex) {
+fn pump(stream: impl Read + Send + 'static, seen: Sender<Seen>, pattern: Regex, tail: Arc<Mutex<String>>) {
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stream);
         let mut raw = Vec::new();
@@ -162,6 +168,11 @@ fn pump(stream: impl Read + Send + 'static, seen: Sender<Seen>, pattern: Regex) 
                 break;
             }
             let text = String::from_utf8_lossy(&raw);
+            if !found && !text.trim().is_empty() {
+                if let Ok(mut slot) = tail.lock() {
+                    *slot = text.trim().chars().take(300).collect();
+                }
+            }
             #[cfg(debug_assertions)]
             eprint!("[engine] {text}");
             if !found {

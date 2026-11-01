@@ -25,13 +25,17 @@ fn close_splash(handle: &tauri::AppHandle) {
 }
 
 fn fail(handle: &tauri::AppHandle, message: String) {
-    close_splash(handle);
+    eprintln!("formcraft: {message}");
+    if let Some(splash) = handle.get_webview_window("splash") {
+        let _ = splash.hide();
+    }
     handle
         .dialog()
         .message(message)
         .title("formcraft")
         .kind(MessageDialogKind::Error)
         .blocking_show();
+    close_splash(handle);
     engine::stop(handle);
     handle.exit(1);
 }

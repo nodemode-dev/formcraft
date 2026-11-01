@@ -55,16 +55,37 @@ def selfcheck() -> int:
 def watch_parent() -> None:
     if os.name != "posix":
         return
-    parent = os.getppid()
-    if parent <= 1:
-        return
     import shutil
     import threading
     import time
 
+    from app.core import runtime
+
+    parent = os.getppid()
+    shell = runtime.parent_pid()
+    if parent <= 1 and not shell:
+        return
+    seal = runtime.identity(shell) if shell else ""
+
+    def gone() -> bool:
+        if parent > 1 and os.getppid() != parent:
+            return True
+        if not shell:
+            return False
+        if not runtime.alive(shell):
+            return True
+        now = runtime.identity(shell)
+        return bool(seal and now and now != seal)
+
     def run() -> None:
-        while os.getppid() == parent:
-            time.sleep(2)
+        while not gone():
+            time.sleep(1)
+        try:
+            from app.core import config
+
+            runtime.release(config.data_dir())
+        except Exception:
+            pass
         unpacked = getattr(sys, "_MEIPASS", "")
         if os.path.basename(unpacked).startswith("_MEI"):
             shutil.rmtree(unpacked, ignore_errors=True)
@@ -79,7 +100,7 @@ def main() -> int:
     from app.core import runtime
 
     runtime.apply_switches(sys.argv[1:])
-    if getattr(sys, "frozen", False) or os.environ.get("FORMCRAFT_WATCH_PARENT") == "1":
+    if getattr(sys, "frozen", False) or os.environ.get("FORMCRAFT_WATCH_PARENT") == "1" or runtime.parent_pid():
         watch_parent()
     bundled = os.path.join(resource_dir(), "frontend_dist")
     if os.path.isdir(bundled):

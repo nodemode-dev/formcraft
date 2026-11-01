@@ -3,7 +3,7 @@
 Living log of all comment content, explainers, rationale, TODOs, and removed or not-ported code for the Tauri shell (`src-tauri/`, `frontend/public/splash.html`, `assets/formcraft_icon.*`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · E1: pick_save_path (native save dialog). Before that, wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
+Last updated: 2026-11-01 · F2: Tauri npm pins aligned with the crate (D-01), `FORMCRAFT_PARENT_PID` and the failure dialog that stayed on screen (D-02). Before that, E1: pick_save_path (native save dialog). Before that, wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
 
 Origin: the shell files below are ported and adapted from the owner's formvis shell (`src-tauri/`, Apache-2.0, same owner, Copyright 2026 NodeAgentc, Inc.). Only the parts formcraft needs were taken; the rest is listed under "Not ported" in `src/main.rs`.
 
@@ -75,6 +75,8 @@ assets/formcraft_icon.png         the master rendered at 1024
 - logged: v0.1.0 · 2026-11-01
 
 Every direct dependency is pinned with `=`, per the build rules. formvis ships tauri 2.11.6 with tauri-build 2.6.3 and tauri-plugin-dialog 2.7.3; a fresh resolve of those three with no lock file pulled a newer `tauri-runtime` whose monitor calls return `Result`, and `tauri` 2.11.6 failed with 19 type errors. Resolved by moving the trio to the matching newest set: tauri 2.12.5, tauri-build 2.7.4, tauri-plugin-dialog 2.8.4 (checked clean). `Cargo.lock` is committed so transitive crates stay put. objc2 stays at 0.6.4 and objc2-app-kit and objc2-foundation at 0.3.2, as formvis.
+
+F2 (verifier defect D-01): the crate pin has two npm partners that `tauri build` compares it with: `@tauri-apps/api` (a dependency of `frontend/package.json`) and `@tauri-apps/cli` (a devDependency there, and the fallback `FORMCRAFT_TAURI_CLI_VERSION` in `setup/lib.sh` and `setup/install_desktop.bat`). All three must share the crate's major and minor. They were 2.11.1 and 2.11.4 against the crate's 2.12.5, which stopped every `desktop build` after the frontend build and engine freeze with "Found version mismatched Tauri packages". They are now both 2.12.4 (the newest 2.x on npm; npm has no 2.12.5) and the real build passed with the crate at 2.12.5, so the check tolerates a patch difference. When the crate pin moves, move the three npm-side pins with it. See `frontend/HASHOUT_LOG.md`, package.json entry.
 
 ### Cargo.toml · tauri features
 - refers-to: Cargo.toml :: tauri features
@@ -217,7 +219,9 @@ Added over formvis: the main window may only navigate inside the engine origin (
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-An engine that does not start (no port line, early exit, 120 s limit) or a window that cannot be built closes the splash, shows a native error dialog with the reason, stops the engine and exits with code 1. formvis only said "failed to start"; the reason sentence is added so a dev run says what to set.
+An engine that does not start (no port line, early exit, 120 s limit) or a window that cannot be built hides the splash, shows a native error dialog with the reason, then closes the splash, stops the engine and exits with code 1. formvis only said "failed to start"; the reason sentence is added so a dev run says what to set. The reason is also printed to stderr first, so a terminal launch shows it even if no dialog can be drawn.
+
+F2 (verifier defect D-02, the silent exit): the splash used to be closed before the dialog. The splash is the only window at that point, and Tauri ends the app when its last window closes, so the event loop stopped while the boot thread was still waiting for the dialog (which is queued onto the main thread, `show_message_dialog` runs `run_on_main_thread`). `RunEvent::Exit` ran at once, the process left within 3 ms of the engine's exit and no dialog was ever drawn; strace of the AppImage under a virtual display showed the exit hook (`window.json` flushed, then `engine::stop`'s `kill`) within 3 ms of the engine's exit, and no window other than the splash was ever mapped. After the fix the same run mapped a 698 by 198 dialog 1.6 s after launch showing the engine's own sentence, and the shell left when OK was clicked. The splash is now only hidden (a hidden window still keeps the loop alive) and closed after the dialog returns. Rule: on the failure path never close the last window before the dialog has been answered.
 
 ### src/main.rs · wave 2 wiring
 - refers-to: src/main.rs :: main (plugin, manage, invoke_handler, setup, app.run), open_main (on_page_load)
@@ -257,6 +261,13 @@ formvis matched any `http://127.0.0.1:PORT` in the output; formcraft's pattern i
 - logged: v0.1.0 · 2026-11-01
 
 Asked to stop first (formvis 1.86.2): the frozen engine is a launcher with the server as its child, and a forced kill reaches only the launcher, which then can neither stop the server nor remove the gigabyte it unpacked. SIGTERM is passed on to the server; it gets a second and a half (polled with `try_wait`, since an unreaped child still answers `kill -0`) before the forced kill. `kill` is the system command, as formvis does it, to avoid a libc dependency. Windows: forced kill only.
+
+### src/engine.rs · run, FORMCRAFT_PARENT_PID, tail
+- refers-to: src/engine.rs :: run, pump (the `tail` argument)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+F2 (verifier defect D-02). `run` sets `FORMCRAFT_PARENT_PID` to `std::process::id()` for every engine it spawns, dev or packaged. The frozen engine is the PyInstaller bootloader plus a child that runs the server; the child's own parent is the bootloader, which outlives a shell killed hard, so the engine's old `getppid` watch never fired and the two processes (and `engine.lock`) outlived the shell. The engine now follows the shell's pid itself (see `backend/HASHOUT_LOG.md`, `watch_parent`); the shell's only part is passing it. `std::process::id()` is the shell binary's own pid (under the AppImage the runtime execs `AppRun`, which execs the binary, so it is the `formcraft` process, not a launcher). `pump` also keeps the last non-empty line either pipe printed before the port line (at most 300 characters, in an `Arc<Mutex<String>>` shared by both pipe threads, no longer updated once that pipe has found the port). When both pipes close before a port is seen, the error text is "The engine stopped before it was ready." plus that line, so a refused start says why in the dialog (for example "formcraft is already running on <folder> (engine process N)." or a Python traceback's last line) instead of only that it stopped.
 
 ### src/engine.rs · http_get, json_body
 - refers-to: src/engine.rs :: http_get, json_body, healthy, reported_data_dir

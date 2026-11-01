@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import signal
 import sys
 import time
 from logging.handlers import RotatingFileHandler
@@ -74,7 +75,7 @@ def stop_logging() -> None:
                 handler.close()
 
 
-def _alive(pid: int) -> bool:
+def alive(pid: int) -> bool:
     if pid <= 0:
         return False
     if sys.platform == "win32":
@@ -96,15 +97,79 @@ def _alive(pid: int) -> bool:
         return True
 
 
+def identity(pid: int) -> str:
+    if not sys.platform.startswith("linux"):
+        return ""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rpartition(")")[2].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def parent_pid() -> int:
+    try:
+        value = int(os.environ.get("FORMCRAFT_PARENT_PID", "") or 0)
+    except ValueError:
+        return 0
+    return value if value > 1 else 0
+
+
+def _is_engine(pid: int, info: dict) -> bool:
+    token = info.get("token") or ""
+    if token:
+        return identity(pid) == token
+    if not sys.platform.startswith("linux"):
+        return True
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return b"formcraft" in f.read().lower()
+    except OSError:
+        return True
+
+
+def _orphaned(info: dict) -> bool:
+    try:
+        parent = int(info.get("parent") or 0)
+    except (TypeError, ValueError):
+        return False
+    if parent <= 1:
+        return False
+    if not alive(parent):
+        return True
+    was = info.get("parent_token") or ""
+    now = identity(parent)
+    return bool(was and now and was != now)
+
+
+def _retire(pid: int) -> bool:
+    for sig, wait in ((signal.SIGTERM, 4.0), (getattr(signal, "SIGKILL", signal.SIGTERM), 2.0)):
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            return True
+        except OSError:
+            return False
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            if not alive(pid):
+                return True
+            time.sleep(0.1)
+    return not alive(pid)
+
+
 def claim(data: Path) -> Path:
     lock = data / LOCK_NAME
     try:
-        held = int(json.loads(lock.read_text()).get("pid", 0))
-    except (OSError, ValueError, AttributeError):
-        held = 0
-    if held and held != os.getpid() and _alive(held):
-        raise AlreadyRunning(f"formcraft is already running on {data} (engine process {held}).")
-    lock.write_text(json.dumps({"pid": os.getpid(), "started": int(STARTED)}))
+        info = json.loads(lock.read_text())
+        held = int(info.get("pid", 0))
+    except (OSError, ValueError, AttributeError, TypeError):
+        info, held = {}, 0
+    if held and held != os.getpid() and alive(held) and _is_engine(held, info):
+        if not (info.get("token") and _orphaned(info) and _retire(held)):
+            raise AlreadyRunning(f"formcraft is already running on {data} (engine process {held}).")
+    parent = parent_pid()
+    lock.write_text(json.dumps({"pid": os.getpid(), "started": int(STARTED), "token": identity(os.getpid()), "parent": parent, "parent_token": identity(parent) if parent else ""}))
     return lock
 
 
