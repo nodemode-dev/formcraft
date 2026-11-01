@@ -1,0 +1,41 @@
+import type { ShellMounts } from '../app';
+import { commands } from '../engine/commands';
+import { CaptionButtons } from './caption-buttons';
+import { DocTabs } from './doc-tabs';
+import { MenuBar } from './menu';
+import { buildMenus, registerEditCommands, registerMenusInWindow } from './menus';
+import { NativeMenus, wantsNativeMenus } from './native-menu';
+import { TitleTools } from './titlebar-tools';
+import '../styles/menu.css';
+import '../styles/titlebar.css';
+
+export interface TitleBarHandle {
+  refresh(): void;
+  setDocument(name: string | null, modified: boolean): void;
+}
+
+let mounted: TitleBarHandle | null = null;
+
+export function mountTitleBar(m: ShellMounts): TitleBarHandle {
+  if (mounted) return mounted;
+  registerEditCommands();
+  registerMenusInWindow();
+  new CaptionButtons(m.titlebar);
+  const tools = new TitleTools(m.titleTools);
+  const tabs = new DocTabs(m.tabs, m.docTitle);
+  new MenuBar(m.menubar, buildMenus());
+  let native: NativeMenus | null = null;
+  if (wantsNativeMenus()) {
+    native = new NativeMenus(() => buildMenus(true));
+    void native.build().catch(() => undefined);
+    commands.on('change', () => native?.refresh());
+  }
+  mounted = {
+    refresh: () => {
+      tools.refresh();
+      native?.refresh();
+    },
+    setDocument: (name, modified) => tabs.setDocument(name, modified),
+  };
+  return mounted;
+}

@@ -1,0 +1,74 @@
+import { commands, type Command } from '../engine/commands';
+import { shortcuts } from '../engine/shortcuts';
+import { studios } from '../engine/studios';
+import { isMac } from './dom';
+import { t } from './i18n';
+import type { MenuDef, MenuItem } from './menu';
+import { MENUS_IN_WINDOW_KEY, inTauri, menusInWindow, runTextEdit, textFieldFocused } from './native-menu';
+import { toast } from './toasts';
+
+export function registerMissing(list: Command[]): void {
+  const fresh = list.filter((c) => !commands.get(c.id));
+  if (!fresh.length) return;
+  commands.register(fresh);
+  shortcuts.adopt(fresh);
+}
+
+export function registerEditCommands(): void {
+  const edit = (id: string, label: string, keys: string[]): Command => ({
+    id,
+    label,
+    keys,
+    group: 'Edit',
+    enabled: textFieldFocused,
+    run: () => runTextEdit(id),
+  });
+  registerMissing([
+    edit('undo', 'Undo', ['Mod+KeyZ']),
+    edit('redo', 'Redo', ['Mod+Shift+KeyZ', 'Mod+KeyY']),
+    edit('cut', 'Cut', ['Mod+KeyX']),
+    edit('copy', 'Copy', ['Mod+KeyC']),
+    edit('paste', 'Paste', ['Mod+KeyV']),
+    edit('select-all', 'Select All', ['Mod+KeyA']),
+  ]);
+}
+
+export function registerMenusInWindow(): void {
+  registerMissing([
+    {
+      id: 'menus-in-window',
+      label: 'Menus in Window',
+      group: 'View',
+      enabled: () => inTauri() && isMac,
+      checked: menusInWindow,
+      run: () => {
+        const next = !menusInWindow();
+        try {
+          localStorage.setItem(MENUS_IN_WINDOW_KEY, next ? '1' : '0');
+        } catch {
+          return;
+        }
+        toast(t(next ? 'The menus stay in the window from the next start.' : 'The menus go to the menu bar from the next start.'), 'info', { key: 'menus-in-window' });
+        commands.refresh();
+      },
+    },
+  ]);
+}
+
+const studioIds = (): string[] => studios.roots().filter((s) => s.kind === 'studio').map((s) => `studio-${s.id}`);
+const pageIds = (): string[] => studios.pages('create').map((s) => `page-${s.id}`);
+const toolIds = (): string[] => studios.all().filter((s) => s.kind === 'tool').map((s) => `tool-${s.id}`);
+
+export function buildMenus(native = false): MenuDef[] {
+  const file = (): MenuItem[] => ['new', 'open', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
+  return [
+    { label: 'File', items: file },
+    { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all'] },
+    { label: 'View', items: ['theme-toggle', '-', 'custom-title-bar', 'menus-in-window'] },
+    { label: 'Studio', items: () => [...studioIds(), '-', 'library'] },
+    { label: 'Create', items: pageIds },
+    { label: 'Tools', items: toolIds },
+    { label: 'Window', items: ['home', '-', 'window-minimize', 'window-maximize', '-', 'jobs-toggle'] },
+    { label: 'Help', items: ['search-commands', 'shortcuts', '-', 'about'] },
+  ];
+}
