@@ -7,7 +7,7 @@ FORMCRAFT_VITE_PORT=5290
 FORMCRAFT_ASGI="app.main:app"
 FORMCRAFT_ENGINE_ENTRY="formcraft_engine.py"
 FORMCRAFT_ENGINE_NAME="formcraft-engine"
-FORMCRAFT_TAURI_CLI_VERSION="2.11.4"
+FORMCRAFT_TAURI_CLI_VERSION="2.12.4"
 FORMCRAFT_APT_PACKAGES="libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf pkg-config"
 
 fc_say() { printf '[formcraft] %s\n' "$*"; }

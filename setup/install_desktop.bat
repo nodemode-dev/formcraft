@@ -27,9 +27,9 @@ if exist "%TAURI%" goto hastauri
 findstr /c:"@tauri-apps/cli" frontend\package.json >nul 2>nul
 if not errorlevel 1 goto listed
 cd /d "%ROOT%\frontend"
-call npm install --save-dev --save-exact @tauri-apps/cli@2.11.4
+call npm install --save-dev --save-exact @tauri-apps/cli@2.12.4
 if errorlevel 1 exit /b 1
-echo [formcraft] added @tauri-apps/cli 2.11.4 as a devDependency in frontend\package.json
+echo [formcraft] added @tauri-apps/cli 2.12.4 as a devDependency in frontend\package.json
 goto tauridone
 :listed
 cd /d "%ROOT%\frontend"

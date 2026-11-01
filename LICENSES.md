@@ -109,7 +109,7 @@ Licences were read from each package's installed `package.json` and licence file
 | --- | --- | --- | --- | --- |
 | @fontsource/inter (Inter font files, Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter) | 5.3.0 | SIL OFL-1.1 | App bundle, `frontend/dist/assets` (woff2 and woff; subsets latin, latin-ext, cyrillic, cyrillic-ext, greek, greek-ext, vietnamese; weights 400, 500, 600) | Carry the copyright line and the OFL-1.1 text (section 12 and `NOTICE`); fonts are unmodified and never sold on their own; the Reserved Font Name rule applies only to modified versions |
 | @fontsource/jetbrains-mono (JetBrains Mono font files, Copyright 2020 The JetBrains Mono Project Authors, https://github.com/JetBrains/JetBrainsMono) | 5.3.0 | SIL OFL-1.1 | App bundle, `frontend/dist/assets` (woff2 and woff; weights 400 and 700; subsets latin, latin-ext, cyrillic, greek, vietnamese; a few small woff2 files are inlined into the stylesheet as data URIs) | Same as Inter |
-| @tauri-apps/api (Copyright (c) 2017 - Present Tauri Apps Contributors in its MIT file) | 2.11.1 | Apache-2.0 OR MIT (dual; Apache-2.0 chosen, both licence files ship in the package) | App bundle: lazy chunks loaded only inside the desktop shell (`core`, `window`, `menu`, `event`) | Keep the notice and the Apache-2.0 text (`LICENSE`); the package has no NOTICE file |
+| @tauri-apps/api (Copyright (c) 2017 - Present Tauri Apps Contributors in its MIT file) | 2.12.4 | Apache-2.0 OR MIT (dual; Apache-2.0 chosen, both licence files ship in the package) | App bundle: lazy chunks loaded only inside the desktop shell (`core`, `window`, `menu`, `event`) | Keep the notice and the Apache-2.0 text (`LICENSE`); the package has no NOTICE file |
 | Vite preload helper (a small helper inlined into the entry chunk by the build; Copyright (c) 2019-present, VoidZero Inc. and Vite contributors) | 8.3.5 | MIT | App bundle, `frontend/dist/assets/index-*.js` | Keep the MIT notice (section 13) alongside the build-tool rows |
 
 The window's family code, icons and sounds are in sections 8 and 9.
@@ -128,7 +128,8 @@ None of these is shipped, with one exception: PyInstaller's bootloader is part o
 | setuptools | 84.2.1 (pip dependency of PyInstaller) | MIT | Build time only | None beyond listing |
 | packaging | 26.3 (pip dependency of PyInstaller) | Apache-2.0 OR BSD-2-Clause | Build time only | None beyond listing |
 | tauri-build | 2.7.4 | MIT OR Apache-2.0 | Build script only, not shipped | None at runtime |
-| @tauri-apps/cli | 2.11.4 (installed by `install-desktop`, pinned in `setup/lib.sh`, only when `frontend/package.json` does not already list it) | Apache-2.0 OR MIT | Dev and build time only (`frontend/node_modules`), never in the app | None for the distribution |
+| @tauri-apps/cli | 2.12.4 (exact devDependency in `frontend/package.json`; `setup/lib.sh` and `setup/install_desktop.bat` carry the same version as a fallback) | Apache-2.0 OR MIT | Dev and build time only (`frontend/node_modules`), never in the app | None for the distribution |
+| @tauri-apps/cli-&lt;platform&gt; (eleven optional binary packages of the CLI recorded in the lock file; npm installs only the one for the machine) | 2.12.4 | Apache-2.0 OR MIT | Dev and build time only, never in the app | None for the distribution |
 | vite | 8.3.5 (installed) | MIT | Build machine only | None for the distribution |
 | rolldown | 1.2.16 (installed) | MIT | Build machine only | None for the distribution |
 | @rolldown/binding-linux-x64-gnu | 1.2.16 (installed) | MIT | Build machine only; platform binaries differ per operating system (macOS and Windows CI install their own) | None for the distribution |
@@ -235,7 +236,6 @@ Listed so that nobody has to ask. None is a dependency and none ships a file.
 
 - Rust package count: the shell record counted 412 packages across all targets; the later shell record says `Cargo.lock` went from 412 to 450 when `tauri-plugin-single-instance` was added, and the lock file now holds 450. This file uses 450.
 - The title-bar record names its tabs file `ui/tabs.ts`; the file in the tree is `ui/doc-tabs.ts`. This file uses `ui/doc-tabs.ts`.
-- `@tauri-apps/cli` 2.11.4: the root-scripts record says the row belongs to the window record if `frontend/package.json` lists it. It does not (the package is installed only by `install-desktop`, pinned in `setup/lib.sh`), so it stays in section 4.
 - The window record lists only the `core` and `window` lazy chunks of `@tauri-apps/api`; the title-bar work added `menu`, and `app.ts` also imports `event`. Section 3 lists all four.
 - `setup/collect_licenses.py`, named as the way to collect the Rust licence texts for the installer, does not exist in the tree yet.
 - No record covers the system web views on macOS (WKWebView) or Windows (WebView2); only WebKitGTK on Linux is listed. One record mentions that the Linux binary loads libdbus-1 through GTK and WebKitGTK, and no record gives its licence. No rows were added for either.
