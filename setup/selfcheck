@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_venv_activate
+fc_need_node
+[ -f "$FORMCRAFT_ROOT/backend/$FORMCRAFT_ENGINE_ENTRY" ] || fc_die "backend/$FORMCRAFT_ENGINE_ENTRY not found"
+[ -d "$FORMCRAFT_ROOT/frontend/node_modules" ] || fc_die "frontend dependencies missing, run ./formcraft install"
+engine=0
+types=0
+fc_say "engine selfcheck"
+( cd "$FORMCRAFT_ROOT/backend" && python "$FORMCRAFT_ENGINE_ENTRY" --selfcheck ) || engine=$?
+fc_say "frontend typecheck"
+if node -e 'const p=require(process.argv[1]);process.exit(p.scripts&&p.scripts.typecheck?0:1)' "$(fc_native_path "$FORMCRAFT_ROOT/frontend/package.json")"; then
+  ( cd "$FORMCRAFT_ROOT/frontend" && npm run typecheck ) || types=$?
+else
+  ( cd "$FORMCRAFT_ROOT/frontend" && npx --no-install tsc --noEmit ) || types=$?
+fi
+[ "$engine" = 0 ] || fc_say "engine selfcheck failed ($engine)"
+[ "$types" = 0 ] || fc_say "frontend typecheck failed ($types)"
+if [ "$engine" != 0 ] || [ "$types" != 0 ]; then exit 1; fi
+fc_say "selfcheck passed"

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+[ -d "$FORMCRAFT_ROOT/frontend/node_modules" ] || fc_die "frontend dependencies missing, run ./formcraft install"
+cd "$FORMCRAFT_ROOT/frontend"
+exec npm run dev

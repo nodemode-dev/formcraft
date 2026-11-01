@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+desktop=0
+for arg in "$@"; do
+  case "$arg" in
+    --desktop) desktop=1 ;;
+    *) fc_die "unknown boot option: $arg (only --desktop is accepted)" ;;
+  esac
+done
+cd "$FORMCRAFT_ROOT"
+[ -f backend/venv/bin/activate ] || [ -f backend/venv/Scripts/activate ] || fc_die "backend venv missing, run ./formcraft install"
+[ -d frontend/node_modules ] || fc_die "frontend dependencies missing, run ./formcraft install"
+tauri="$(fc_tauri_bin)"
+if [ "$desktop" = 1 ]; then
+  fc_rust_ok || fc_die "Rust is not installed, run ./formcraft install-desktop"
+  [ -x "$tauri" ] || fc_die "the Tauri CLI is missing, run ./formcraft install-desktop"
+  [ "$FORMCRAFT_ENGINE_PORT" = 8290 ] || fc_die "--desktop attaches to the engine on port 8290, unset FORMCRAFT_PORT"
+  fc_dev_sidecar
+  if [ ! -f frontend/dist/index.html ]; then
+    fc_say "frontend/dist is missing and the window loads the engine-served build, building it once"
+    "$FORMCRAFT_ROOT/setup/build_frontend"
+  fi
+fi
+for port in "$FORMCRAFT_ENGINE_PORT" "$FORMCRAFT_VITE_PORT"; do
+  if fc_port_busy "$port"; then fc_die "port $port is already in use, stop the other process first"; fi
+done
+fc_venv_activate
+export FORMCRAFT_DEV=1
+export FORMCRAFT_PORT="$FORMCRAFT_ENGINE_PORT"
+export FORMCRAFT_BACKEND_PORT="$FORMCRAFT_ENGINE_PORT"
+export FORMCRAFT_VITE_PORT
+
+pids=()
+stopped=0
+fc_stop() {
+  [ "$stopped" = 0 ] || return 0
+  stopped=1
+  trap - EXIT INT TERM
+  local p n alive
+  for p in "${pids[@]}"; do
+    kill -TERM -- "-$p" 2>/dev/null || kill -TERM "$p" 2>/dev/null || true
+  done
+  n=0
+  while [ "$n" -lt 25 ]; do
+    alive=0
+    for p in "${pids[@]}"; do
+      if kill -0 "$p" 2>/dev/null; then alive=1; fi
+    done
+    [ "$alive" = 1 ] || break
+    sleep 0.2
+    n=$((n + 1))
+  done
+  for p in "${pids[@]}"; do
+    kill -KILL -- "-$p" 2>/dev/null || true
+  done
+  fc_say "stopped"
+}
+trap fc_stop EXIT
+trap 'fc_stop; exit 130' INT TERM
+
+set -m
+"$FORMCRAFT_ROOT/setup/boot_backend" &
+engine_pid=$!
+pids+=("$engine_pid")
+disown "$engine_pid"
+"$FORMCRAFT_ROOT/setup/boot_frontend" &
+vite_pid=$!
+pids+=("$vite_pid")
+disown "$vite_pid"
+
+fc_say "starting the engine on http://127.0.0.1:$FORMCRAFT_ENGINE_PORT and Vite on http://localhost:$FORMCRAFT_VITE_PORT"
+status=0
+limit="${FORMCRAFT_BOOT_WAIT:-60}"
+fc_wait_http "http://127.0.0.1:$FORMCRAFT_ENGINE_PORT/api/health" "$limit" "$engine_pid" || status=$?
+if [ "$status" != 0 ]; then
+  if [ "$status" = 2 ]; then fc_die "the engine exited before it answered /api/health, see its output above"; fi
+  fc_die "the engine did not answer /api/health within $limit seconds, see its output above"
+fi
+fc_wait_http "http://localhost:$FORMCRAFT_VITE_PORT/" "$limit" "$vite_pid" || status=$?
+if [ "$status" != 0 ]; then
+  if [ "$status" = 2 ]; then fc_die "Vite exited before it answered, see its output above"; fi
+  fc_die "Vite did not answer within $limit seconds, see its output above"
+fi
+fc_say "ready"
+fc_say "  engine   http://127.0.0.1:$FORMCRAFT_ENGINE_PORT/api/health"
+
+if [ "$desktop" = 1 ]; then
+  fc_say "  frontend http://localhost:$FORMCRAFT_VITE_PORT/"
+  fc_say "opening the desktop window, close it or press Ctrl+C to stop everything"
+  code=0
+  ( cd "$FORMCRAFT_ROOT" && "$tauri" dev ) || code=$?
+  fc_stop
+  exit "$code"
+fi
+
+fc_say "  open     http://localhost:$FORMCRAFT_VITE_PORT/  (add --desktop to open the window instead)"
+fc_say "press Ctrl+C to stop both"
+while kill -0 "$engine_pid" 2>/dev/null && kill -0 "$vite_pid" 2>/dev/null; do
+  sleep 1
+done
+fc_say "the engine or Vite exited on its own, stopping the other"
+fc_stop
+exit 1

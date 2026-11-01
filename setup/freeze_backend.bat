@@ -1,0 +1,44 @@
+@echo off
+setlocal EnableExtensions
+cd /d "%~dp0.."
+set "ROOT=%CD%"
+if exist "%USERPROFILE%\.cargo\bin" set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
+if not exist backend\venv\Scripts\activate.bat goto novenv
+call backend\venv\Scripts\activate.bat
+python -c "import PyInstaller" >nul 2>nul
+if errorlevel 1 goto nopyi
+if not exist backend\formcraft_engine.py goto noentry
+set "TRIPLE=%FORMCRAFT_TARGET%"
+if defined TRIPLE goto havetriple
+for /f "tokens=2" %%t in ('rustc -vV ^| findstr /b "host:"') do set "TRIPLE=%%t"
+:havetriple
+if not defined TRIPLE goto norustc
+if not exist frontend\dist\index.html call setup\build_frontend.bat
+if errorlevel 1 exit /b 1
+cd /d "%ROOT%\backend"
+set "EXTRA="
+if exist app\data set EXTRA=--add-data "%ROOT%\backend\app\data;data"
+if defined FORMCRAFT_PYI_ARCH set EXTRA=%EXTRA% --target-arch %FORMCRAFT_PYI_ARCH%
+for %%p in (build\pyinstaller dist-engine) do if exist %%p rmdir /s /q %%p
+pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring %EXTRA% "%ROOT%\backend\formcraft_engine.py"
+if errorlevel 1 exit /b 1
+if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
+copy /y dist-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" >nul
+if errorlevel 1 exit /b 1
+"%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" --selfcheck
+if errorlevel 1 exit /b 1
+echo [formcraft] sidecar ready: %ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe
+exit /b 0
+
+:novenv
+echo [formcraft] error: backend venv missing, run formcraft.bat install
+exit /b 1
+:nopyi
+echo [formcraft] error: PyInstaller missing, run formcraft.bat install-desktop
+exit /b 1
+:noentry
+echo [formcraft] error: backend\formcraft_engine.py not found
+exit /b 1
+:norustc
+echo [formcraft] error: rustc not found, install Rust or set FORMCRAFT_TARGET
+exit /b 1

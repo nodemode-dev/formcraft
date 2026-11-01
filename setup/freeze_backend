@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+sign_engine() {
+  local ent="$FORMCRAFT_ROOT/src-tauri/entitlements.plist" f info signed=0 kept=0
+  local files=()
+  [ -f "$ent" ] || fc_die "APPLE_SIGNING_IDENTITY is set but src-tauri/entitlements.plist is missing"
+  while IFS= read -r f; do
+    if file -b "$f" | grep -Eq 'Mach-O.*(executable|shared library|bundle)'; then files+=("$f"); fi
+  done < <(find "$1" -type f | awk -F/ '{print NF "\t" $0}' | sort -rn | cut -f2-)
+  for f in "${files[@]}"; do
+    info="$(codesign -d --verbose=4 "$f" 2>&1 || true)"
+    if printf '%s\n' "$info" | grep -q '^Timestamp=' \
+      && printf '%s\n' "$info" | grep -Eq '^CodeDirectory .*flags=[^ ]*runtime' \
+      && ! printf '%s\n' "$info" | grep -q '^Signature=adhoc' \
+      && codesign -d --entitlements - "$f" 2>/dev/null | grep -q 'com.apple.security.cs.disable-library-validation'; then
+      kept=$((kept + 1))
+      continue
+    fi
+    codesign --force --timestamp --options runtime --entitlements "$ent" --sign "$APPLE_SIGNING_IDENTITY" "$f"
+    signed=$((signed + 1))
+  done
+  for f in "${files[@]}"; do codesign --verify "$f" || fc_die "engine file failed its signature check: $f"; done
+  fc_say "engine signed: ${#files[@]} Mach-O files, $signed signed here, $kept already signed by PyInstaller"
+}
+fc_cargo_path
+fc_venv_activate
+python -c "import PyInstaller" 2>/dev/null || fc_die "PyInstaller missing, run ./formcraft install-desktop"
+[ -f "$FORMCRAFT_ROOT/backend/$FORMCRAFT_ENGINE_ENTRY" ] || fc_die "backend/$FORMCRAFT_ENGINE_ENTRY not found"
+[ -f "$FORMCRAFT_ROOT/frontend/dist/index.html" ] || "$FORMCRAFT_ROOT/setup/build_frontend"
+os="$(fc_os)"
+triple=""
+if [ "$os" != macos ]; then
+  triple="$(fc_target_triple)" || fc_die "rustc not found; install Rust or set FORMCRAFT_TARGET"
+fi
+cd "$FORMCRAFT_ROOT/backend"
+sep=":"
+if [ "$os" = windows ]; then sep=";"; fi
+ext="$(fc_exe)"
+src="$(fc_native_path "$FORMCRAFT_ROOT")"
+extra=()
+if [ -d "$FORMCRAFT_ROOT/backend/app/data" ]; then extra+=(--add-data "$src/backend/app/data${sep}data"); fi
+if [ -n "${FORMCRAFT_PYI_ARCH:-}" ]; then extra+=(--target-arch "$FORMCRAFT_PYI_ARCH"); fi
+mode=--onefile
+if [ "$os" = macos ]; then
+  mode=--onedir
+  if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+    extra+=(--codesign-identity "$APPLE_SIGNING_IDENTITY" --osx-entitlements-file "$FORMCRAFT_ROOT/src-tauri/entitlements.plist")
+  fi
+fi
+for p in build/pyinstaller dist-engine; do rm -rf "$p"; done
+pyinstaller --noconfirm --clean "$mode" --name "$FORMCRAFT_ENGINE_NAME" \
+  --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
+  --add-data "$src/frontend/dist${sep}frontend_dist" \
+  --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring \
+  "${extra[@]}" \
+  "$src/backend/$FORMCRAFT_ENGINE_ENTRY"
+if [ "$mode" = --onedir ]; then
+  out="$FORMCRAFT_ROOT/src-tauri/engine"
+  rm -rf "$out"
+  cp -R "dist-engine/$FORMCRAFT_ENGINE_NAME" "$out"
+  if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then sign_engine "$out"; fi
+  "$out/$FORMCRAFT_ENGINE_NAME" --selfcheck
+  fc_say "engine folder ready: $out"
+  exit 0
+fi
+mkdir -p "$FORMCRAFT_ROOT/src-tauri/binaries"
+out="$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-${triple}${ext}"
+cp "dist-engine/${FORMCRAFT_ENGINE_NAME}${ext}" "$out"
+"$out" --selfcheck
+fc_say "sidecar ready: $out"

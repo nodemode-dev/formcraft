@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -e
+FORMCRAFT_CALLER_DIR="$PWD"
+export FORMCRAFT_CALLER_DIR
+cd "$(dirname "$0")"
+usage() {
+  printf 'formcraft %s · form-family studio\n' "$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json 2>/dev/null | head -n 1)"
+  cat << 'EOF'
+
+usage: ./formcraft [command] [options]
+
+  (none) | boot [--desktop]  engine (8290, FORMCRAFT_DEV=1) and Vite (5290) together; --desktop opens the window (it loads the engine-served frontend/dist, built once if missing), otherwise the browser address is printed
+  install [--lite]           backend venv with pip install, then frontend npm install (--lite is accepted, there are no heavy extras yet)
+  install-desktop            check Rust (and WebKitGTK on Linux), install PyInstaller into the venv, add the Tauri CLI to frontend/ only if missing
+  engine                     boot the engine only, in dev mode with reload (FORMCRAFT_DEV=0 to serve the built window)
+  frontend                   boot Vite only
+  build                      production build of the frontend into frontend/dist
+  freeze                     freeze the engine: a folder in src-tauri/engine on macOS, a sidecar in src-tauri/binaries elsewhere
+  desktop build [--config FILE] [--target TRIPLE]  build the frontend, freeze the engine, then tauri build; extra arguments go to tauri build
+  selfcheck                  engine --selfcheck and the frontend typecheck
+  version                    every version site and whether they agree (exit 1 if not)
+  help                       this text
+
+environment: FORMCRAFT_PORT (engine port, default 8290), FORMCRAFT_DATA_DIR (data folder), FORMCRAFT_BOOT_WAIT (seconds boot waits for each server, default 60), FORMCRAFT_TARGET (Rust triple for the sidecar name), FORMCRAFT_PYI_ARCH (PyInstaller target arch)
+EOF
+}
+cmd="${1:-boot}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  boot|dev) exec setup/boot_all "$@" ;;
+  install) exec setup/install_all "$@" ;;
+  install-desktop) exec setup/install_desktop "$@" ;;
+  engine|backend) exec setup/boot_backend "$@" ;;
+  frontend) exec setup/boot_frontend "$@" ;;
+  build) exec setup/build_frontend "$@" ;;
+  freeze) exec setup/freeze_backend "$@" ;;
+  desktop)
+    sub="${1:-}"
+    [ $# -gt 0 ] && shift
+    case "$sub" in
+      build) exec setup/desktop_build "$@" ;;
+      *) printf '[formcraft] unknown desktop command: %s (use: desktop build)\n\n' "${sub:-none}" >&2; usage; exit 2 ;;
+    esac ;;
+  selfcheck) exec setup/selfcheck "$@" ;;
+  version|--version|-V) exec setup/version "$@" ;;
+  help|-h|--help) usage ;;
+  *) printf '[formcraft] unknown command: %s\n\n' "$cmd" >&2; usage; exit 2 ;;
+esac

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+did=()
+fc_rust_ok || fc_die "Rust is not installed. Install it from https://rustup.rs then run ./formcraft install-desktop again"
+did+=("Rust present: rustc $(rustc --version | awk '{print $2}')")
+if [ "$(fc_os)" = linux ] && ! fc_webkit_ok; then
+  fc_say "Tauri needs system libraries. On Debian or Ubuntu run:"
+  fc_say "sudo apt install $FORMCRAFT_APT_PACKAGES"
+  fc_say "On Fedora the WebKitGTK package is webkit2gtk4.1-devel, on Arch webkit2gtk-4.1"
+  fc_die "WebKitGTK 4.1 development files not found"
+fi
+if [ "$(fc_os)" = linux ]; then did+=("WebKitGTK 4.1 present"); fi
+fc_need_node
+fc_venv_activate
+cd "$FORMCRAFT_ROOT/backend"
+[ -f requirements_desktop.txt ] || fc_die "backend/requirements_desktop.txt not found"
+before="$(fc_pyver pyinstaller)"
+python -m pip install -q -r requirements_desktop.txt
+after="$(fc_pyver pyinstaller)"
+if [ -z "$before" ]; then
+  did+=("installed PyInstaller $after into backend/venv")
+elif [ "$before" != "$after" ]; then
+  did+=("changed PyInstaller $before to $after in backend/venv")
+else
+  did+=("PyInstaller $after already installed")
+fi
+tauri="$(fc_tauri_bin)"
+cd "$FORMCRAFT_ROOT/frontend"
+if [ -x "$tauri" ]; then
+  did+=("Tauri CLI already present: $("$tauri" --version)")
+else
+  listed="$(node -e 'const p=require(process.argv[1]);const n="@tauri-apps/cli";process.stdout.write((p.devDependencies&&p.devDependencies[n])||(p.dependencies&&p.dependencies[n])?"yes":"no")' "$(fc_native_path "$FORMCRAFT_ROOT/frontend/package.json")")"
+  if [ "$listed" = yes ]; then
+    npm install
+    did+=("Tauri CLI is listed in frontend/package.json, ran npm install to restore it")
+  else
+    npm install --save-dev --save-exact "@tauri-apps/cli@$FORMCRAFT_TAURI_CLI_VERSION"
+    did+=("added @tauri-apps/cli $FORMCRAFT_TAURI_CLI_VERSION as a devDependency in frontend/package.json")
+  fi
+  [ -x "$tauri" ] || fc_die "the Tauri CLI is still missing after npm install"
+  did+=("Tauri CLI now: $("$tauri" --version)")
+fi
+for line in "${did[@]}"; do fc_say "$line"; done
+fc_say "desktop toolchain ready"

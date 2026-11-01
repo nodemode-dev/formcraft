@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+source setup/lib.sh
+check_only=0
+desktop=0
+pass=()
+for arg in "$@"; do
+  case "$arg" in
+    --check) check_only=1 ;;
+    --desktop) desktop=1 ;;
+    --lite) pass+=(--lite) ;;
+    -h|--help)
+      printf 'usage: ./formcraft_oc_install [--lite] [--desktop] [--check]\n'
+      printf '  checks git, Python 3.11+, Node 20.19+ (or 22.12+) and npm, then runs ./formcraft install\n'
+      printf '  --desktop  also require Rust (and WebKitGTK on Linux) and run ./formcraft install-desktop\n'
+      printf '  --check    check the prerequisites and stop\n'
+      exit 0 ;;
+    *) fc_die "unknown option: $arg (use --lite, --desktop, --check)" ;;
+  esac
+done
+
+fail=0
+row_ok() { printf '  ok     %s\n' "$1"; }
+row_fail() { printf '  FAIL   %s · %s\n' "$1" "$2"; fail=1; }
+row_note() { printf '  note   %s · %s\n' "$1" "$2"; }
+row_desktop() { if [ "$desktop" = 1 ]; then row_fail "$1" "$2"; else row_note "$1" "$2 (only needed for desktop builds)"; fi; }
+
+fc_say "prerequisites · $(fc_os)"
+if command -v git >/dev/null 2>&1; then row_ok "git"; else row_fail "git" "install it from https://git-scm.com"; fi
+if py="$(fc_python)"; then row_ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else row_fail "python" "Python 3.11 or newer is required"; fi
+if fc_node_ok; then row_ok "node $(node -v)"; else row_fail "node" "Node 20.19+ or 22.12+ is required (found: $(node -v 2>/dev/null || echo none))"; fi
+if command -v npm >/dev/null 2>&1; then row_ok "npm $(npm -v)"; else row_fail "npm" "it ships with Node"; fi
+if fc_rust_ok; then row_ok "rust $(rustc --version | awk '{print $2}')"; else row_desktop "rust" "install it from https://rustup.rs"; fi
+case "$(fc_os)" in
+  linux)
+    if fc_webkit_ok; then
+      row_ok "webkitgtk 4.1"
+    else
+      row_desktop "webkitgtk 4.1" "sudo apt install $FORMCRAFT_APT_PACKAGES"
+    fi ;;
+  macos)
+    if xcode-select -p >/dev/null 2>&1; then row_ok "xcode command line tools"; else row_desktop "xcode command line tools" "run xcode-select --install"; fi ;;
+esac
+if [ "$fail" = 1 ]; then fc_die "fix the FAIL lines above and run this again"; fi
+if [ "$check_only" = 1 ]; then fc_say "prerequisites ready"; exit 0; fi
+
+setup/install_all "${pass[@]}"
+if [ "$desktop" = 1 ]; then setup/install_desktop; fi

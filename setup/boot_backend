@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_venv_activate
+export FORMCRAFT_DEV="${FORMCRAFT_DEV:-1}"
+export FORMCRAFT_PORT="$FORMCRAFT_ENGINE_PORT"
+cd "$FORMCRAFT_ROOT/backend"
+exec python -m uvicorn "$FORMCRAFT_ASGI" --reload --reload-dir app --host 127.0.0.1 --port "$FORMCRAFT_ENGINE_PORT"

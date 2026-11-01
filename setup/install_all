@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+lite=0
+for arg in "$@"; do
+  case "$arg" in
+    --lite) lite=1 ;;
+    *) fc_die "unknown install option: $arg (only --lite is accepted)" ;;
+  esac
+done
+py="$(fc_python)" || fc_die "Python 3.11 or newer is required"
+fc_need_node
+cd "$FORMCRAFT_ROOT/backend"
+if [ ! -f venv/bin/activate ] && [ ! -f venv/Scripts/activate ]; then
+  fc_say "creating backend/venv with $("$py" -V 2>&1)"
+  "$py" -m venv venv
+fi
+fc_venv_activate
+python -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' || fc_die "backend/venv uses Python older than 3.11, delete backend/venv and run ./formcraft install again"
+req=requirements.txt
+if [ "$(fc_os)" = macos ] && [ -f requirements_macos.txt ]; then req=requirements_macos.txt; fi
+[ -f "$req" ] || fc_die "backend/$req not found"
+fc_say "installing the engine from backend/$req"
+python -m pip install --upgrade pip
+python -m pip install -r "$req"
+if [ "$lite" = 1 ]; then
+  fc_say "--lite accepted: there are no optional heavy extras yet, so nothing is skipped"
+fi
+fc_say "installing the frontend"
+cd "$FORMCRAFT_ROOT/frontend"
+npm install
+fc_say "done. Boot with ./formcraft boot"

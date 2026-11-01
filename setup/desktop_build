@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_cargo_path
+args=()
+target=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --config)
+      [ $# -ge 2 ] || fc_die "--config needs a file path or a JSON string"
+      if [ -n "$2" ]; then args+=(--config "$(fc_config_arg "$2")"); fi
+      shift 2 ;;
+    --config=*)
+      if [ -n "${1#--config=}" ]; then args+=(--config "$(fc_config_arg "${1#--config=}")"); fi
+      shift ;;
+    --target)
+      [ $# -ge 2 ] || fc_die "--target needs a Rust target triple"
+      target="$2"
+      args+=(--target "$2")
+      shift 2 ;;
+    --target=*)
+      target="${1#--target=}"
+      args+=("$1")
+      shift ;;
+    *)
+      args+=("$1")
+      shift ;;
+  esac
+done
+if [ -n "$target" ]; then
+  FORMCRAFT_TARGET="$target"
+  export FORMCRAFT_TARGET
+fi
+fc_rust_ok || fc_die "Rust is not installed, run ./formcraft install-desktop"
+tauri="$(fc_tauri_bin)"
+[ -x "$tauri" ] || fc_die "the Tauri CLI is missing, run ./formcraft install-desktop"
+"$FORMCRAFT_ROOT/setup/build_frontend"
+"$FORMCRAFT_ROOT/setup/freeze_backend"
+cd "$FORMCRAFT_ROOT"
+if [ ! -f src-tauri/icons/icon.icns ] || [ ! -f src-tauri/icons/icon.ico ]; then
+  [ -f assets/formcraft_icon.png ] || fc_die "src-tauri/icons is incomplete and assets/formcraft_icon.png is missing"
+  "$tauri" icon assets/formcraft_icon.png
+fi
+"$tauri" build "${args[@]}"
+if [ -n "$target" ]; then
+  fc_say "bundles are in src-tauri/target/$target/release/bundle"
+else
+  fc_say "bundles are in src-tauri/target/release/bundle"
+fi

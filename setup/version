@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+py="$(fc_python)" || fc_die "Python 3.11 or newer is required"
+exec "$py" "$FORMCRAFT_ROOT/setup/versions.py" "$@"

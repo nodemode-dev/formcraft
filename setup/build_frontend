@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_need_node
+cd "$FORMCRAFT_ROOT/frontend"
+[ -d node_modules ] || npm install
+npm run build
+fc_say "built frontend/dist"
