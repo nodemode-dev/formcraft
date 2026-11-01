@@ -2,6 +2,23 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.3.0 · 2026-11-01
+
+### Added
+
+- The Library studio: folders (nested, coloured, starred, with covers), tags, favourites, hidden items, renaming, search and sort, a grid that stays smooth at ten thousand items, marquee and keyboard selection, a context menu, bulk actions and drag and drop onto folders; runs with several results show as one group.
+- Characters: save a person or a look from an image and mention it with @ on the Image and Video pages; its image is sent as a reference.
+- Prompt history on the create pages, and the prompt of each generation in the Jobs list.
+- 3D object and World pages on Create, with a model viewer (GLB, glTF) and a Gaussian splat viewer (SPZ, PLY, SPLAT, KSPLAT, SOG) in the lightbox, and covers for 3D items in the feed and the library.
+- Tools: Angles with an orbit sphere, Remove background, Remove a region with mask painting, a Frame extractor, and Storyboard (shots, a timeline, playback, keyboard transport and a sketch tool).
+- Projects as `.fcrft` files that carry their media: New Project, Open Project (a native dialog in the desktop app), files opened from the system or dropped on the window, and recent projects on Home.
+- Lightbox tags and favourites, and hand-offs from the lightbox to Remove background, 3D object and World.
+
+### Not yet
+
+- Removing a region from a video needs a mask video, which arrives with the video tools (Phase 15). FBX preview and conversion arrive in Phase 12; Open in Scene with the Scene studio.
+- No run against the real fal or World Labs services was possible from the build environment.
+
 ## 0.2.0 · 2026-11-01
 
 ### Added

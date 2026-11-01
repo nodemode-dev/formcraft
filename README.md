@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.2.0-f97316" alt="version v0.2.0" />
+  <img src="https://img.shields.io/badge/version-v0.3.0-f97316" alt="version v0.3.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -17,7 +17,11 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 ## Highlights
 
 - **Create images, video & audio** 32 image, 35 video & 12 music, sound & voice models on fal, picked from one list w/ the options each model really has, references from your library, & a dollar estimate before every run
-- **A checked model catalogue** 112 models as data, each field, limit & price read from the provider's own schema & price page, w/ 3D object, world & tool models ready for their pages
+- **3D objects & worlds** image or text to 3D objects & explorable worlds, shown in built-in model & Gaussian splat viewers w/ covers in the feed & library
+- **Tools** Angles w/ an orbit sphere, Remove background, Remove a region w/ mask painting, a Frame extractor, & Storyboard w/ shots, a timeline, playback & sketching
+- **A real library** folders, tags, favourites, characters, prompt history & drag & drop over a grid that stays smooth at ten thousand items
+- **Projects** `.fcrft` files that carry their media w/ them, opened from Home, the File menu or your file manager
+- **A checked model catalogue** 112 models as data, each field, limit & price read from the provider's own schema & price page
 - **Your keys, your machine** generation runs on fal & the World Labs API w/ keys kept in the system password store; the library, jobs & settings stay on this computer
 - **A real job queue** every job has a state, real progress when the provider reports it, cancel, a timeout & recovery after a restart, all visible in the status bar's Jobs list
 - **One library** imports & results are stored by content, w/ thumbnails, video posters & durations, & saved copies that never overwrite a file
@@ -83,7 +87,7 @@ formcraft/
 
 ## Status
 
-In build: v0.2.0 makes Create work. Add a fal key in Preferences, Connections, then generate images, video & audio from the Create studio; results land in the feed & the library. Request shapes were checked against fal's published schemas & a mock of its API; no run has been made against the real service from this build environment. The 3D object & world pages, the tools & the other studios are placeholders until their phases; the library manager, the tools & the 3D pages are next. Not yet run on a real Mac or Windows PC.
+In build: v0.3.0 adds the Library studio, characters, prompt history, projects, the 3D object & World pages w/ viewers, & the tools (Angles, Remove background, Remove a region, Frame extractor, Storyboard). Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Request shapes were checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Canvas, Scene, Board & Edit are placeholders until their phases; the 3D scene engine is next. Not yet run on a real Mac or Windows PC.
 
 ## Family
 

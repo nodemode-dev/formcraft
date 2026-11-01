@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "formcraft"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 FRONTEND_PORT = 5290
 BACKEND_PORT = 8290
 SUBFOLDERS = ("library", "thumbs", "downloads", "db", "settings", "logs")
