@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { icon } from '../icons';
 import { coverKey, ensureCover, onCover } from '../viewers/cover';
 import { DRAG_PX, EDGE_PX, FADE_MS, GLIDE_MS, KIND_ICON, SCROLL_MAX, badgeText, ease, groupFor, groupKey, stillMotion, thumbKind, thumbWidth } from './grid-shared';
+import { batchGroups, type Batch } from './library-store';
 
 export interface GridHooks {
   selection(selected: ReadonlyMap<string, Media>): void;
@@ -15,7 +16,7 @@ export interface GridHooks {
   drag(e: PointerEvent, ids: string[]): void;
 }
 
-interface Section { key: string; label: string; start: number; end: number; top: number; height: number; rows: number; head: number }
+interface Section { key: string; label: string; start: number; end: number; items: number; top: number; height: number; rows: number; head: number }
 
 interface Tile {
   node: HTMLElement;
@@ -23,19 +24,22 @@ interface Tile {
   glyph: HTMLElement;
   badge: HTMLElement;
   name: HTMLElement;
+  group: HTMLElement;
+  gnum: HTMLElement;
   id: string;
   kind: MediaKind | '';
   i: number;
   x: number;
   y: number;
   epoch: number;
+  layout: number;
   token: number;
   thumb: '' | 'busy' | 'done' | 'fail';
 }
 
 interface Job { tile: Tile; token: number; id: string; url: string }
 interface Marquee { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; raf: number; k: number }
-interface Pending { id: number; x: number; y: number; media: Media; moved: boolean }
+interface Pending { id: number; x: number; y: number; media: Media; slot: number; moved: boolean }
 
 const OVERSCAN_MIN = 240;
 const OVERSCAN_MAX = 720;
@@ -56,6 +60,7 @@ const PROTOTYPE = (() => {
     `<div class="fc-ls-tile" role="option" aria-selected="false">` +
     `<span class="fc-ls-media"><img class="fc-ls-img" alt="" decoding="async" draggable="false"><span class="fc-ls-glyph"></span></span>` +
     `<span class="fc-ls-badge" hidden></span><span class="fc-ls-name"></span>` +
+    `<span class="fc-ls-group" role="button" aria-expanded="false" hidden>${icon('layers', 12)}<span class="fc-ls-gnum"></span></span>` +
     `<span class="fc-ls-fav" aria-hidden="true">${icon('star', 14)}</span><span class="fc-ls-check" aria-hidden="true">${icon('check', 12)}</span></div>`;
   return holder.content.firstElementChild as HTMLElement;
 })();
@@ -74,6 +79,13 @@ export class VirtualGrid {
 
   private entries: Media[] = [];
   private idx = new Map<string, number>();
+  private slots: number[] = [];
+  private slotIdx = new Map<number, number>();
+  private order: number[] = [];
+  private flat: Media[] | null = null;
+  private batchAt = new Map<number, Batch>();
+  private readonly opened = new Set<string>();
+  private layoutId = 0;
   private sections: Section[] = [];
   private total = 0;
   private cols = 5;
@@ -134,7 +146,8 @@ export class VirtualGrid {
   }
 
   get items(): readonly Media[] {
-    return this.entries;
+    if (!this.flat) this.flat = this.order.map((k) => this.entries[k]);
+    return this.flat;
   }
 
   get picked(): ReadonlyMap<string, Media> {
@@ -248,9 +261,10 @@ export class VirtualGrid {
     const i = this.idx.get(m.id);
     if (i === undefined) return false;
     this.entries[i] = m;
+    this.flat = null;
     if (this.selected.has(m.id)) this.selected.set(m.id, m);
     const tile = this.mounted.get(m.id);
-    if (tile) this.bind(tile, i);
+    if (tile) this.bind(tile, tile.i);
     if (this.hoverId === m.id) setClass(this.hoverStar, 'is-on', m.favorite);
     return true;
   }
@@ -309,6 +323,83 @@ export class VirtualGrid {
     this.idx = new Map(this.entries.map((m, i) => [m.id, i]));
   }
 
+  private at(slot: number): Media | undefined {
+    const e = this.slots[slot];
+    return e === undefined ? undefined : this.entries[e];
+  }
+
+  private batchOfSlot(slot: number): Batch | undefined {
+    const e = this.slots[slot];
+    return e === undefined ? undefined : this.batchAt.get(e);
+  }
+
+  private folded(slot: number): Batch | undefined {
+    const b = this.batchOfSlot(slot);
+    return b && !this.opened.has(b.job) ? b : undefined;
+  }
+
+  private slotOf(id: string): number {
+    const e = this.idx.get(id);
+    if (e === undefined) return -1;
+    const b = this.batchAt.get(e);
+    return this.slotIdx.get(b && !this.opened.has(b.job) ? b.members[0] : e) ?? -1;
+  }
+
+  private members(slot: number): Media[] {
+    const b = this.folded(slot);
+    if (b) return b.members.map((k) => this.entries[k]);
+    const m = this.at(slot);
+    return m ? [m] : [];
+  }
+
+  private compose(): void {
+    this.batchAt = new Map();
+    this.slotIdx = new Map();
+    this.slots = [];
+    this.order = [];
+    this.flat = null;
+    if (this.grouped) for (const b of batchGroups(this.entries)) for (const k of b.members) this.batchAt.set(k, b);
+    for (let e = 0; e < this.entries.length; e++) {
+      const b = this.batchAt.get(e);
+      if (!b) {
+        this.slotIdx.set(e, this.slots.length);
+        this.slots.push(e);
+        this.order.push(e);
+      } else if (b.members[0] === e) {
+        const open = this.opened.has(b.job);
+        for (const k of b.members) {
+          if (open || k === e) {
+            this.slotIdx.set(k, this.slots.length);
+            this.slots.push(k);
+          }
+          this.order.push(k);
+        }
+      }
+    }
+  }
+
+  private stamp(slot: number): number {
+    const b = this.batchOfSlot(slot);
+    const m = b ? this.entries[b.members[0]] : this.at(slot);
+    return Date.parse(m?.createdAt ?? '') || 0;
+  }
+
+  private toggleBatch(slot: number): void {
+    const b = this.batchOfSlot(slot);
+    if (!b) return;
+    const lead = this.entries[b.members[0]];
+    const keep = { id: lead.id, off: this.posOf(slot).y - (this.el.scrollTop - this.boxTop) };
+    const rover = this.at(this.rover)?.id ?? '';
+    if (this.opened.has(b.job)) this.opened.delete(b.job);
+    else this.opened.add(b.job);
+    this.glide(() => {
+      this.rebuild();
+      this.restore(keep);
+      if (rover) this.rover = Math.max(0, this.slotOf(rover));
+      this.render();
+    });
+  }
+
   private pruneSelection(): void {
     let dropped = false;
     for (const id of Array.from(this.selected.keys())) {
@@ -346,16 +437,18 @@ export class VirtualGrid {
   }
 
   private rebuild(): void {
+    this.compose();
+    this.layoutId++;
     this.sections = this.build();
     this.geometry();
   }
 
   private build(): Section[] {
     const out: Section[] = [];
-    const n = this.entries.length;
+    const n = this.slots.length;
     if (!n) return out;
     if (!this.grouped) {
-      out.push({ key: 'all', label: '', start: 0, end: n, top: 0, height: 0, rows: 0, head: 0 });
+      out.push({ key: 'all', label: '', start: 0, end: n, items: this.entries.length, top: 0, height: 0, rows: 0, head: 0 });
       return out;
     }
     const now = new Date();
@@ -364,16 +457,18 @@ export class VirtualGrid {
     let cur: Section | null = null;
     let curKey = '';
     for (let i = 0; i < n; i++) {
-      const ts = Date.parse(this.entries[i].createdAt) || 0;
+      const ts = this.stamp(i);
       const key = groupKey(ts, sod);
-      if (cur && key === curKey) continue;
-      if (cur) cur.end = i;
-      let unique = key;
-      for (let k = 2; used.has(unique); k++) unique = `${key}#${k}`;
-      used.add(unique);
-      cur = { key: unique, label: groupFor(ts, sod).label, start: i, end: n, top: 0, height: 0, rows: 0, head: 0 };
-      curKey = key;
-      out.push(cur);
+      if (!cur || key !== curKey) {
+        if (cur) cur.end = i;
+        let unique = key;
+        for (let k = 2; used.has(unique); k++) unique = `${key}#${k}`;
+        used.add(unique);
+        cur = { key: unique, label: groupFor(ts, sod).label, start: i, end: n, items: 0, top: 0, height: 0, rows: 0, head: 0 };
+        curKey = key;
+        out.push(cur);
+      }
+      cur.items += this.folded(i)?.members.length ?? 1;
     }
     return out;
   }
@@ -421,7 +516,7 @@ export class VirtualGrid {
     if (n.style.height !== px) n.style.height = px;
     setHidden(q(n, '.fc-ls-head'), !this.grouped);
     setText(q(n, '.fc-ls-gtitle'), t(s.label));
-    setText(q(n, '.fc-ls-gcount'), String(s.end - s.start));
+    setText(q(n, '.fc-ls-gcount'), String(s.items));
   }
 
   private sectionAt(y: number): number {
@@ -469,18 +564,18 @@ export class VirtualGrid {
   }
 
   private anchor(skip?: Set<string>): { id: string; off: number } | null {
-    if (!this.ready || !this.entries.length) return null;
+    if (!this.ready || !this.slots.length) return null;
     const y = this.el.scrollTop - this.boxTop;
     let i = this.indexAt(0, y + this.headPx() + 1);
-    while (i >= 0 && i < this.entries.length && skip?.has(this.entries[i].id)) i++;
-    const m = this.entries[i];
+    while (i >= 0 && i < this.slots.length && skip?.has((this.at(i) as Media).id)) i++;
+    const m = this.at(i);
     return m ? { id: m.id, off: this.posOf(i).y - y } : null;
   }
 
   private restore(a: { id: string; off: number } | null): void {
     if (!a) return;
-    const i = this.idx.get(a.id);
-    if (i === undefined) return;
+    const i = this.slotOf(a.id);
+    if (i < 0) return;
     this.el.scrollTop = this.posOf(i).y + this.boxTop - a.off;
   }
 
@@ -502,7 +597,7 @@ export class VirtualGrid {
         for (let c = 0; c < this.cols; c++) {
           const i = sec.start + r * this.cols + c;
           if (i >= sec.end) break;
-          need.set(this.entries[i].id, i);
+          need.set((this.at(i) as Media).id, i);
         }
       }
     }
@@ -514,6 +609,8 @@ export class VirtualGrid {
         this.mounted.set(id, fresh);
         this.bind(fresh, i);
         this.layer.appendChild(fresh.node);
+      } else if (tile.layout !== this.layoutId) {
+        this.bind(tile, i);
       } else if (tile.epoch !== this.epoch || tile.i !== i) {
         this.place(tile, i);
       }
@@ -536,12 +633,15 @@ export class VirtualGrid {
       glyph: q(node, '.fc-ls-glyph'),
       badge: q(node, '.fc-ls-badge'),
       name: q(node, '.fc-ls-name'),
+      group: q(node, '.fc-ls-group'),
+      gnum: q(node, '.fc-ls-gnum'),
       id: '',
       kind: '',
       i: -1,
       x: 0,
       y: 0,
       epoch: -1,
+      layout: -1,
       token: 0,
       thumb: '',
     };
@@ -557,7 +657,7 @@ export class VirtualGrid {
   }
 
   private bind(tile: Tile, i: number): void {
-    const m = this.entries[i];
+    const m = this.at(i) as Media;
     const node = tile.node;
     const changed = tile.id !== m.id;
     if (changed) {
@@ -586,6 +686,21 @@ export class VirtualGrid {
       tile.kind = m.kind;
       setHtml(tile.glyph, thumbs ? '' : icon(KIND_ICON[m.kind] ?? 'newFile', 22), thumbs ? 'thumb' : m.kind);
     }
+    const b = this.batchOfSlot(i);
+    const shut = b !== undefined && !this.opened.has(b.job);
+    const chip = b !== undefined && this.entries[b.members[0]].id === m.id;
+    setClass(node, 'is-batch', shut);
+    setClass(node, 'in-batch', b !== undefined && !shut);
+    setClass(node, 'has-chip', chip);
+    setHidden(tile.group, !chip);
+    if (b && chip) {
+      setText(tile.gnum, String(b.members.length));
+      setAttr(tile.group, 'aria-expanded', String(!shut));
+      const hint = shut ? t('Show all {n} files from this run').replace('{n}', String(b.members.length)) : t('Hide the files from this run');
+      setAttr(tile.group, 'title', hint);
+      setAttr(tile.group, 'aria-label', hint);
+    }
+    tile.layout = this.layoutId;
     this.place(tile, i);
     if (changed && thumbs) this.reuseSeen(tile, m);
     if (changed && (m.kind === 'model' || m.kind === 'splat')) void ensureCover(m, { still: () => this.mounted.has(m.id) });
@@ -638,7 +753,7 @@ export class VirtualGrid {
     const now = Date.now();
     let again = false;
     for (const tile of this.mounted.values()) {
-      const m = this.entries[tile.i];
+      const m = this.at(tile.i);
       if (!m || !thumbKind(m.kind)) continue;
       if (tile.thumb === 'fail') {
         const f = this.failed.get(m.id);
@@ -687,7 +802,7 @@ export class VirtualGrid {
         } else {
           tile.thumb = 'fail';
           this.failed.set(id, { at: Date.now(), tries: (this.failed.get(id)?.tries ?? 0) + 1 });
-          const kind = this.entries[tile.i]?.kind ?? 'other';
+          const kind = this.at(tile.i)?.kind ?? 'other';
           setHtml(tile.glyph, icon(KIND_ICON[kind] ?? 'newFile', 22), kind);
         }
       }
@@ -724,13 +839,13 @@ export class VirtualGrid {
   }
 
   private paintRover(): void {
-    const m = this.entries[this.rover];
+    const m = this.at(this.rover);
     for (const tile of this.mounted.values()) setClass(tile.node, 'is-rover', m !== undefined && tile.id === m.id);
     setAttr(this.el, 'aria-activedescendant', m && this.mounted.has(m.id) ? `fl-${m.id}` : null);
   }
 
   private setRover(i: number): void {
-    this.rover = clamp(i, 0, this.entries.length - 1);
+    this.rover = clamp(i, 0, this.slots.length - 1);
     this.ensureVisible(this.rover);
     this.render();
     this.paintRover();
@@ -752,7 +867,7 @@ export class VirtualGrid {
   private showHover(tile: Tile): void {
     if (this.hoverId === tile.id) return;
     this.hoverId = tile.id;
-    const m = this.entries[tile.i];
+    const m = this.at(tile.i);
     this.hoverBar.style.translate = `${tile.x + this.tile - 4}px ${tile.y + 4}px`;
     setClass(this.hoverStar, 'is-on', !!m?.favorite);
     setHidden(this.hoverBar, false);
@@ -793,27 +908,27 @@ export class VirtualGrid {
     this.el.addEventListener('pointercancel', (e) => this.up(e, false));
     this.el.addEventListener('click', (e) => this.click(e));
     this.el.addEventListener('dblclick', (e) => {
-      if ((e.target as Element).closest('.fc-ls-hover')) return;
+      if ((e.target as Element).closest('.fc-ls-hover, .fc-ls-group')) return;
       const tile = this.tileFrom(e);
-      const m = tile ? this.entries[tile.i] : undefined;
+      const m = tile ? this.at(tile.i) : undefined;
       if (m) this.hooks.open(m);
     });
     this.el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const tile = this.tileFrom(e);
-      const m = tile ? this.entries[tile.i] : undefined;
+      const m = tile ? this.at(tile.i) : undefined;
       if (!tile || !m) return;
       this.rover = tile.i;
       this.paintRover();
       if (!this.selected.has(m.id)) {
         this.anchorId = m.id;
-        this.setSelection(new Map([[m.id, m]]));
+        this.setSelection(new Map(this.members(tile.i).map((x) => [x.id, x])));
       }
       this.hooks.menu(e.clientX, e.clientY);
     });
     this.el.addEventListener('keydown', (e) => this.key(e));
     this.el.addEventListener('focus', () => {
-      if (this.rover < 0 && this.entries.length) this.rover = 0;
+      if (this.rover < 0 && this.slots.length) this.rover = 0;
       if (this.rover >= 0) this.paintRover();
     });
   }
@@ -825,12 +940,12 @@ export class VirtualGrid {
   private down(e: PointerEvent): void {
     if (e.button !== 0 || this.marquee || this.pending) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (!target || target.closest('.fc-ls-hover')) return;
+    if (!target || target.closest('.fc-ls-hover, .fc-ls-group')) return;
     const tile = this.tileFrom(e);
     if (tile) {
-      const m = this.entries[tile.i];
+      const m = this.at(tile.i);
       if (!m) return;
-      const p: Pending = { id: e.pointerId, x: e.clientX, y: e.clientY, media: m, moved: false };
+      const p: Pending = { id: e.pointerId, x: e.clientX, y: e.clientY, media: m, slot: tile.i, moved: false };
       this.pending = p;
       const done = (ev: PointerEvent): void => {
         if (ev.pointerId !== p.id) return;
@@ -871,7 +986,7 @@ export class VirtualGrid {
       this.hideHover();
       if (!this.selected.has(p.media.id)) {
         this.anchorId = p.media.id;
-        this.setSelection(new Map([[p.media.id, p.media]]));
+        this.setSelection(new Map(this.members(p.slot).map((x) => [x.id, x])));
       }
       this.hooks.drag(e, Array.from(this.selected.keys()));
       return;
@@ -978,7 +1093,7 @@ export class VirtualGrid {
           if (x + this.tile < l || x > r) continue;
           const i = sec.start + row * this.cols + col;
           if (i >= sec.end) break;
-          into.set(this.entries[i].id, this.entries[i]);
+          for (const x of this.members(i)) into.set(x.id, x);
         }
       }
     }
@@ -990,14 +1105,16 @@ export class VirtualGrid {
     const btn = target.closest<HTMLElement>('.fc-ls-hbtn');
     if (btn) {
       const m = this.get(this.hoverId);
-      if (!m) return;
+      const slot = m ? this.slotOf(m.id) : -1;
+      if (!m || slot < 0) return;
+      const group = this.members(slot);
       if (btn.dataset.act === 'fav') {
-        this.hooks.favorite([m.id], !m.favorite);
+        this.hooks.favorite(group.map((x) => x.id), !m.favorite);
         return;
       }
       if (!this.selected.has(m.id)) {
         this.anchorId = m.id;
-        this.setSelection(new Map([[m.id, m]]));
+        this.setSelection(new Map(group.map((x) => [x.id, x])));
       }
       const r = btn.getBoundingClientRect();
       this.hooks.menu(r.left, r.bottom + 4);
@@ -1005,21 +1122,28 @@ export class VirtualGrid {
     }
     if (this.suppressClick) return;
     const tile = this.tileFrom(e);
-    const m = tile ? this.entries[tile.i] : undefined;
+    const m = tile ? this.at(tile.i) : undefined;
     if (!tile || !m) return;
+    if (target.closest('.fc-ls-group')) {
+      this.toggleBatch(tile.i);
+      return;
+    }
     const mod = isMac ? e.metaKey : e.ctrlKey;
     this.rover = tile.i;
     this.paintRover();
-    const from = this.anchorId ? this.idx.get(this.anchorId) : undefined;
-    if (e.shiftKey && from !== undefined) {
+    const from = this.anchorId ? this.slotOf(this.anchorId) : -1;
+    if (e.shiftKey && from >= 0) {
       const next = mod ? new Map(this.selected) : new Map<string, Media>();
-      for (let i = Math.min(from, tile.i); i <= Math.max(from, tile.i); i++) next.set(this.entries[i].id, this.entries[i]);
+      for (let i = Math.min(from, tile.i); i <= Math.max(from, tile.i); i++) for (const x of this.members(i)) next.set(x.id, x);
       this.setSelection(next);
       return;
     }
     const next = new Map(this.selected);
-    if (next.has(m.id)) next.delete(m.id);
-    else next.set(m.id, m);
+    const on = next.has(m.id);
+    for (const x of this.members(tile.i)) {
+      if (on) next.delete(x.id);
+      else next.set(x.id, x);
+    }
     this.anchorId = m.id;
     this.setSelection(next);
   }
@@ -1043,7 +1167,7 @@ export class VirtualGrid {
   private key(e: KeyboardEvent): void {
     if (e.target !== this.el) return;
     const mod = isMac ? e.metaKey : e.ctrlKey;
-    const n = this.entries.length;
+    const n = this.slots.length;
     if (mod && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       this.selectAll();
@@ -1062,7 +1186,7 @@ export class VirtualGrid {
       return;
     }
     if (!n) return;
-    const m = this.entries[this.rover];
+    const m = this.at(this.rover);
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (!this.selected.size) return;
       e.preventDefault();
@@ -1079,14 +1203,23 @@ export class VirtualGrid {
       if (!m) return;
       e.preventDefault();
       const next = new Map(this.selected);
-      if (next.has(m.id)) next.delete(m.id);
-      else next.set(m.id, m);
+      const on = next.has(m.id);
+      for (const x of this.members(this.rover)) {
+        if (on) next.delete(x.id);
+        else next.set(x.id, x);
+      }
       this.anchorId = m.id;
       this.setSelection(next);
       return;
     }
+    if ((e.key === 'g' || e.key === 'G') && !mod && !e.altKey && !e.shiftKey) {
+      if (!this.batchOfSlot(this.rover)) return;
+      e.preventDefault();
+      this.toggleBatch(this.rover);
+      return;
+    }
     if ((e.key === 'f' || e.key === 'F') && !mod && !e.altKey) {
-      const ids = this.selected.size ? Array.from(this.selected.keys()) : m ? [m.id] : [];
+      const ids = this.selected.size ? Array.from(this.selected.keys()) : m ? this.members(this.rover).map((x) => x.id) : [];
       const first = this.get(ids[0]);
       if (!first) return;
       e.preventDefault();
@@ -1096,7 +1229,7 @@ export class VirtualGrid {
     if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
       if (!m) return;
       e.preventDefault();
-      if (!this.selected.has(m.id)) this.setSelection(new Map([[m.id, m]]));
+      if (!this.selected.has(m.id)) this.setSelection(new Map(this.members(this.rover).map((x) => [x.id, x])));
       const r = this.mounted.get(m.id)?.node.getBoundingClientRect() ?? this.el.getBoundingClientRect();
       this.hooks.menu(r.left + r.width / 2, r.top + r.height / 2);
       return;
@@ -1116,10 +1249,11 @@ export class VirtualGrid {
     e.preventDefault();
     this.setRover(to);
     if (!e.shiftKey) return;
-    const base = this.anchorId ? (this.idx.get(this.anchorId) ?? start) : start;
-    if (!this.anchorId) this.anchorId = this.entries[start].id;
+    const held = this.anchorId ? this.slotOf(this.anchorId) : -1;
+    const base = held >= 0 ? held : start;
+    if (!this.anchorId) this.anchorId = (this.at(start) as Media).id;
     const next = new Map<string, Media>();
-    for (let i = Math.min(base, to); i <= Math.max(base, to); i++) next.set(this.entries[i].id, this.entries[i]);
+    for (let i = Math.min(base, to); i <= Math.max(base, to); i++) for (const x of this.members(i)) next.set(x.id, x);
     this.setSelection(next);
   }
 

@@ -19,6 +19,8 @@ const SOURCE_KEY = 'source';
 const BLACK_EDITS = /\bmask is black where\b|\bblack (?:marks|is) the (?:edit|erase|erased|removed) (?:area|region)\b/i;
 
 export function editColour(model: WindowModel | null): EditColour {
+  const declared = model?.inputs.mask?.edit;
+  if (declared === 'white' || declared === 'black') return declared;
   return model && BLACK_EDITS.test(model.note ?? '') ? 'black' : 'white';
 }
 

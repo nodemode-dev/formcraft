@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
 Current build version: v0.3.0
-Last updated: 2026-11-01 · v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Last updated: 2026-11-01 · v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -85,6 +85,7 @@ frontend/
     │   │   ├── cost-view.ts       CostView: the estimate popover (total, per job, jobs, basis, model price, plan warnings, one estimate line), one card per anchor, repainted in place
     │   │   ├── help-view.ts       HelpView: the per-page tips popover (four short tips, the Enter tip follows the preference)
     │   │   ├── dock-tools.ts      DockTools: the Library and Help pill beside the page switcher, Library runs the browse-library command
+    │   │   ├── scene-note.ts      SceneNote: the disabled "Open in Scene" pill on the 3D object and World pages (title says it arrives with the Scene studio)
     │   │   ├── page-switcher.ts   PageSwitcher: one nav with five buttons (Image, Video, Audio, 3D object, World); the Phase 8 tag and dimming are gone in v0.3.0
     │   │   ├── solids.ts          3D and world page rules: folded image deck for source image plus views, the Auto layout image cap, the mesh-input block, the front-view note
     │   │   └── covers.ts          makes covers for finished mesh and splat results (live when a job ends with the page open, a sweep of recent results on next view)
@@ -262,6 +263,7 @@ frontend/
 - [Storyboard tool: ui/tools/storyboard/*, io/api-projects.ts (v0.3.0, W7)](#v030-w7)
 - [Home and projects: ui/projects/*, Home, menus (v0.3.0, W8)](#v030-w8)
 - [src/app.ts (v0.3.0)](#v030-app)
+- [F1 v0.3.0 fixes: lightbox hand-offs, batch groups, mask polarity, hidden import, character dedupe](#f1-v030)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -3225,6 +3227,118 @@ Tokens only; the one `z-index` is `--z-raised` (the delete button over its card)
 
 ---
 
+## F1 v0.3.0 fixes {#f1-v030}
+
+Agent F1 closed ledger gaps in the window: D2-01 with PRM-048 and D2-05 (the lightbox had no hand-offs to Remove background, 3D object and World, and no Open in Scene note), D2-02 with PLT-039 (a generation batch took one tile per file), D2-07 (mask polarity came from a note regex) and D2-08 (hidden imports were a visible import followed by a hide), plus one change the orchestrator added after F2 landed (a character's image is now a private hidden copy with another media id, so the Create page could send the same picture twice). One file is new (`ui/create/scene-note.ts`); `ui/tools/hidden-import.ts` was replaced whole instead of by single-region edits (a process slip, disclosed here; the 31 lines were written by hand, no tooling). Everything else is a single-region hand edit.
+
+### src/engine/handoff.ts · registerIntake, toRemoveBackground, makeObject, makeWorld
+- refers-to: src/engine/handoff.ts :: registerIntake, toRemoveBackground, takesImage, solidModelForImage, toSolid, makeObject, makeWorld; src/ui/tools/remove-background.ts :: receiveBackgroundSource
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`makeVideo` already wrote the destination's input into the prompt store and then switched studios (`go`), which is how R-PGS-073 is met: the destination reads the store when it becomes visible, so the image is there on its first paint. `makeObject` and `makeWorld` follow the same path. The model is chosen so the hand-off never lands on a page that cannot take the picture: the page's current model if it accepts an image (`sourceImage` or `referenceImages`) and does not require a mesh, else the page default if available, else the first available model that takes an image. The key is `sourceImage` when the model has it (Hunyuan and most object models) and `referenceImages` otherwise (Rodin, Marble, TripoSplat). Checked on the scratch engine: Object landed on Hunyuan 3D 3.1 Pro with one reference (the add tile read 1/2), World on Marble 1.0 Draft with one reference (1/8).
+
+Remove background is a tool that holds its own state, not a page with a store, so the engine layer must not import `ui/tools`. The tool registers a receiver at mount (`registerIntake('remove-background', receiveBackgroundSource)`, called from `mountRemoveBackground`, which `app.ts` runs at start for every tool) and `toRemoveBackground(media)` calls it and only then activates the studio. The receiver returns false when a cut-out is still running (a toast says so) and the studio is then not switched, so a click never loses a run in flight.
+
+### src/ui/lightbox/lightbox.ts · ACTIONS, HAND_OFFS, TAKE, applicable, renderActions
+- refers-to: src/ui/lightbox/lightbox.ts :: LightboxAction, ACTIONS, HAND_OFFS, TAKE, applicable, Lightbox.fire, Lightbox.renderActions
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The four new buttons live in the lightbox, not in the callers, so `ui/library/library-actions.ts` (whose `open` lists `make-video`, `download`, `reveal`, `delete`) needed no edit and every caller gets them: the Library studio, the three Create feeds and any later one. The rule is `HAND_OFFS`: they are offered whenever the caller passed any action at all (`config.actions.length > 0`), because a caller that passes `actions: []` (the deck preview, the mention preview, the character avatar) wants a plain viewer. `TAKE` holds what runs for the three real ones: it runs inside `fire()`, closes the lightbox only when the hand-off took the item, and otherwise falls through to the caller's `onAction` as before. A button with the `disabled` attribute returns at the top of `fire()`.
+
+`applicable()`: Make video, Remove background, Make 3D object and Make 3D world are for images; Open in Scene is for `model` and `splat`; Recreate is now also for generated `model` and `splat` (the v0.3.0 open item said it was hidden for them; the feed card's icon already worked). The Library studio's own list still has no `recreate`, so Recreate shows on the Create pages (checked on the Object and World pages: Recreate, Open in Scene (disabled), Download, Delete) and not in the studio, which is `library-actions.ts` and not changed here.
+
+Open in Scene is a disabled button with `title` and `data-en-title` "Arrives with the Scene studio" (translated by `relabel`), so it explains itself and does nothing until the Scene studio exists. The disabled look is the shell's `.cv-btn:disabled` (opacity 0.45); no lightbox CSS was added.
+
+The action bar wraps (`flex-wrap`) and now holds up to four rows for an image at the 280 px info column. Stepping between items of different kinds changes the bar's height (an image has six buttons, a mesh three), which moves the info rows above it; measured 0.019 over two steps, input-attributed, and the kind-driven rows (size, duration, prompt) moved before this change too. Not reserved: a fixed bar height would waste a row on every model.
+
+### src/ui/tools/remove-background.ts · take, receiveBackgroundSource
+- refers-to: src/ui/tools/remove-background.ts :: RemoveBackgroundPage.take, receiveBackgroundSource, mountRemoveBackground
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`take(media)` does what choosing the file in the tool does, in the same order: set the aspect ratio, set the original image's `src`, `shell.setSource(media)` and start the cut-out. All of it runs in the click task, before `studios.activate`, so the tool is shown with the picture already in the stage (checked at 4x CPU: at the synchronous probe after the click the host was `remove-background`, the `.fc-bg-orig` source was the clicked file and `complete` with a width, the stage was `busy`; the lightbox itself closes on its 0.16 s transition, so it is still in the DOM for a few frames, as it is after Make video). The cut-out result lands in the library as the tool always does (a "Bria RMBG 2.0" item appeared).
+
+### src/ui/create/scene-note.ts, page.ts, styles/create.css · SceneNote
+- refers-to: src/ui/create/scene-note.ts :: SceneNote; src/ui/create/page.ts :: CreatePage (dock row, `def.solid`); src/styles/create.css :: .fc-cr-scene
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A disabled glass pill "Open in Scene" with the scene glyph sits in the dock row's first grid column on the 3D object and World pages only (`def.solid`), so the page switcher keeps its centre (the row is `1fr auto 1fr`; the Library and Help pill is in the third column). Its title and `data-en-title` say "Arrives with the Scene studio". The pill is 36 px tall like the switcher and holds its place from the first paint. Checked at 1360, 820 and 560 px: no overlap with the switcher (at 560 px the dock stacks and the pill sits above it). It is a `<button disabled>` so it is not in the tab order and a click does nothing.
+
+### src/ui/create/page.ts · learnOrigin, characterPlan
+- refers-to: src/ui/create/page.ts :: CreatePage.characterPlan, CreatePage.learnOrigin, CreatePage.origin, CreatePage.asked; backend/app/services/characters.py :: image_id, create (copy_hidden)
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Since F2 a character's `imageId` is a hidden copy with a derived media id, so `taken.has(c.imageId)` no longer saw the same picture already in the deck, and a mention would have added it a second time. The `Character` object carries no source id, so the check is by content. Media ids are `sha256(bytes)[:32]` and the copy is byte for byte, so the source id can be recovered: `learnOrigin(imageId)` fetches the copy once, hashes it with `crypto.subtle` and keeps the first 32 hex digits in `origin`; `characterPlan` treats the character as already present when the deck holds either the copy's id or that content id, and records both once it adds it. The first plan that meets a character starts the hash and repaints when it arrives (`onCharacters`), so by the time someone types the mention and presses Generate it is known. If the hash fails (no secure context, a missing file) the plan falls back to comparing ids, which is the old behaviour.
+
+Checked on the Image page with model Nano Banana Pro: a character made from "a quiet forest road" (copy id 166799d6..., source 36b809e5...), the same picture in the deck and `@Forest Ranger` in the prompt: the request sent `referenceImages: [36b809e5...]` once; with an empty deck it sent the copy once. Left open: if Generate is pressed in the first few milliseconds after a character appears and before any plan ran, the copy would still be added next to the source.
+
+### src/ui/library/library-store.ts · Batch, batchGroups
+- refers-to: src/ui/library/library-store.ts :: Batch, batchGroups
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+A batch is the set of loaded items with the same `jobId` (two or more). It is computed across the whole list, not as runs of neighbours: concurrent jobs interleave by `createdAt` (seen on the scratch library, a fox batch of four and a lighthouse batch of three were mixed with a third job's file), so a contiguous-run rule would have missed most batches and the lightbox's `goGroup` (which steps over equal `jobId` neighbours) would have broken inside one. `members` are indices into the list the caller passed, first member first (the newest, since the list is newest first). A job with one loaded file is not a batch. The grid and the modal both use this one function; the grid passes its sorted entries, the modal its entries.
+
+### src/ui/library/virtual-grid.ts · compose, slots, toggleBatch, bind (PLT-039, D2-02)
+- refers-to: src/ui/library/virtual-grid.ts :: VirtualGrid.compose, slots, slotIdx, order, flat, items, stamp, folded, members, toggleBatch, bind, build, click, key; src/ui/library/library-store.ts :: batchGroups; src/styles/library-studio.css :: .fc-ls-group
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The grid used to lay out one tile per entry. It now lays out one tile per slot. `compose()` runs inside `rebuild()` (so on every set, append, insert and remove) and builds `slots` (slot to entry index), `slotIdx` (entry index to slot, a map because an expanded batch breaks ascending order) and `order` (the display order of all entries). Date view only (`grouped`); other sorts keep one slot per entry. A collapsed batch is one slot, its lead the first member, with a layers glyph and the count in a chip, a 4 px accent bar along the bottom and an `aria-expanded` chip; expanded, the members become slots right after the lead, which keeps the chip (now accent coloured) to collapse again and gets a faint accent border on every member. The members are placed at the lead's position and take its date section (`stamp`), so a batch never splits across "Today" and "Yesterday".
+
+Expanding is in place: `toggleBatch` anchors on the lead (its viewport offset), runs the change under `glide()` (the existing FLIP animation used by removals) and restores the anchor, so the lead and everything above it do not move; measured at a 520 px scroll, the lead stayed at y 558 with scrollTop unchanged through expand and collapse, and layout-shift entries were 0 at 4x CPU. The tile pool re-binds a mounted tile when `layout` differs from `layoutId`, so a tile that stays mounted across a compose repaints its chip and classes.
+
+Selection: clicking, shift-ranging, the marquee, the context menu and keyboard selection act on a slot's `members()`, so a collapsed tile selects all of its files (the count line reads "4 selected" and the menu's Download and Delete take four); Select all still covers every entry. The chip toggles by click (pointerdown and double click ignore it) and the `g` key toggles the batch under the rover. There is no Expand or Collapse item in the context menu: that menu is built in `library-studio.ts`, which this change did not touch.
+
+The lightbox is given `items`, a cached list of the entries in `order`, so the siblings of a batch are adjacent and the existing `goGroup` (ArrowUp and ArrowDown), the thumbnail strip and the "n / total" count work as they are. Checked: opening the lead of a four-file batch shows `4 / 12` and four strip thumbnails, ArrowRight steps through the four siblings (5, 6, 7 of 12) and then to the next item (8, strip empty), ArrowUp goes back to the start of the batch and ArrowDown to the next group. The list is invalidated in `compose` and `patch`.
+
+Live changes: deleting a batch's lead through the engine moved the lead to the next member and the chip went 3 to 2, then to a plain tile at one file (no layout shift); new arrivals stay behind the "N new items" control as before and release grouped.
+
+### src/ui/library/library-modal.ts · render, shut, covered, toggleBatch (PLT-039)
+- refers-to: src/ui/library/library-modal.ts :: LibraryModal.render, shown, batchOf, opened, shut, covered, toggleBatch, activate, fillTile, onGridKey, paintDrag; src/styles/library-modal.css :: .fc-lib-run
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Same rule as the studio, in the picker's CSS grid. `render()` emits, for each lead, either the lead alone (collapsed) or all members at the lead's position (expanded, in `opened`, cleared in `present()`), counts the group header by files (`members.length`), and keeps `shown`, the display order, which shift-range selection uses (minus collapsed leads, which cannot be selected). Clicking a collapsed lead expands it instead of selecting (a pick of four files is still possible by expanding and choosing, or by the marquee, which takes all members of a collapsed tile); the chip toggles; `g` toggles at the focused tile. The picker's room limit still applies to every path. Expansion uses the dialog's `glide`. Checked in the image picker of Remove background and of the Image page deck: the batch chips show 4 and 3, expanding gives eight tiles with the four members next to the lead, collapse restores the first positions exactly, shift-range over expanded members selected three, the marquee across the first row selected ten files (one row of five tiles holding two batches), the "0 / 14 selected" line followed the picks. The layout-shift entries for expand are input-attributed (0.057, tiles after the batch move down), none unexpected.
+
+The chip's class is `fc-lib-run`, not `fc-lib-group`: the date sections of the picker are already `<section class="fc-lib-group">`, and the first draft of the chip rule (position absolute) collapsed the whole grid. Found by opening the picker, fixed before the end of the task.
+
+### src/styles/library-studio.css, library-modal.css · batch chip
+- refers-to: src/styles/library-studio.css :: .fc-ls-group, .fc-ls-tile.is-batch, .fc-ls-tile.in-batch; src/styles/library-modal.css :: .fc-lib-run, .fc-lib-tile.is-batch, .fc-lib-tile.in-batch
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+In the studio the chip is at the top left, beside the selection check (offset `2 * space-1 + 18px`), because the hover bar (favourite and More) is drawn over the top right of the hovered tile and covered a top-right chip exactly (a click on the chip was intercepted by the hover bar in the first check). The picker has no hover bar, so its chip is at the top right and moves the "Added" tag and the file-type badge of non-thumbnail tiles left of itself (`has-chip`). Colours, radii, the 4 px bar and the z-index (`--z-raised`) all come from tokens.
+
+### src/ui/tools/remove-region.ts, src/io/api.ts · editColour, InputLimit.edit (D2-07)
+- refers-to: src/ui/tools/remove-region.ts :: editColour, BLACK_EDITS; src/io/api.ts :: InputLimit.edit
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`InputLimit` gained `edit?: 'white' | 'black'`, the catalogue's statement of which colour marks the area to change on a mask input (F2's contract: absent means white; ideogram-4-5 is black, the others listed are white). `editColour` returns the declared value when it is `white` or `black` and only otherwise falls back to the old note regex, so a model without the key (`gpt-image-1-5`) and an older engine still behave as before. Checked by painting a stroke in Remove a region, pressing Remove and reading the mask the tool sent (`payload.request.media.mask`, a hidden `region-mask.png`) with PIL: FLUX Pro Erase as served (white declared) gave white under the stroke and black elsewhere; the same model with `edit: "black"` injected into `/api/models` gave black under the stroke and white elsewhere; with the key removed and the note rewritten to "The mask is black where content is erased" it gave black (regex fallback); with the key removed and the plain note it gave white. No remove-region model is black in the catalogue (ideogram-4-5 is an Image page model), so the black path was exercised through the injected answer.
+
+### src/ui/tools/hidden-import.ts · importBlob (D2-08)
+- refers-to: src/ui/tools/hidden-import.ts :: importBlob, showAgain; src/ui/tools/remove-region.ts :: generate; src/ui/tools/frame-extractor.ts
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Removed: the earlier version imported visibly and then PATCHed the item hidden, kept a set of ids it had hidden and a grace window to cover a library event that arrived in between. The engine now takes `POST /api/media/import?hidden=1`, which stores the item hidden from the start and emits no library event, so the grid never sees the mask. `importBlob(blob, name, { hidden })` sends that one request. A hidden import of a file already visible leaves it visible (checked on the engine). A visible import (the frame extractor's "keep" path) of bytes whose row is still hidden comes back `hidden: true` from the engine, so `showAgain` sends the one PATCH that shows it again; if that fails the item is returned as it was. Checked: pressing Remove in Remove a region made exactly one media write, `POST /api/media/import?hidden=1`, and no library event reached the page between the click and the job.
+
+### Checked
+- Setup: engine on 8551 (`FORMCRAFT_DEV=1`, scratch data folder, `FORMCRAFT_DIST` a scratch build of the final source), the D1 provider mock on 8561 to 8565 (fal queue, files, platform API, World Labs) so Hunyuan, Marble and TripoSplat jobs produced a real GLB, SPZ and PLY, Chromium through Playwright at 1360 by 860 with a layout-shift observer (input-attributed entries kept apart) and CDP CPU throttling at 4x.
+- Hand-offs from the Library lightbox on an image: Remove background (host `remove-background`, source set and `complete` at the synchronous probe, run started), Make 3D object (Object page, Hunyuan 3D 3.1 Pro, one reference), Make 3D world (World page, Marble 1.0 Draft, one reference of eight), Make video as before. On the Create pages the deck card is in place at the first frame and its thumbnail attaches a few frames later with the deck's own fade, the same timing as Make video (the deck's code, not changed). Layout-shift entries 0 for all four.
+- Open in Scene: disabled with its title in the lightbox on mesh and splat items, and on the Object and World pages; Recreate offered on those items on the Object and World pages.
+- Batches in the studio: 12 items drawn as 7 tiles with chips 4 and 3, expand to 10 and collapse back to identical positions, the `g` key, click on a collapsed tile selects four, context menu on it works on four, a 57-item library scrolled to 520 px kept the lead in place; modal as above. Layout-shift entries 0 unexpected in every run.
+- `npm run typecheck`: clean. `npm run build`: succeeded (the frontend's large-chunk warning is the existing splat chunk).
+- Seen and not caused here: `pageerror: Error: Worker terminate` from `splat-core` `dispose` appears in about one run in two when a splat lightbox is closed and another opened soon after (reproduced from the World page without any hand-off); `No available adapters` from the software WebGL in the test browser.
+- Not run: WebKit and WebView2, a real Tauri window, a real fal or World Labs key, languages other than English, the light theme for the new chips and pill.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -3305,9 +3419,9 @@ Built in v0.3.0 and no longer open: Angles, Remove background, Remove a region, 
 
 - Shortcuts: add a `storyboard` surface to `SURFACES` in `engine/shortcuts.ts` and `SURFACE_TEXT` in `ui/keyview.ts` so the cheat sheet lists the five transport shortcuts under Storyboard (see the Storyboard section).
 - Document tab and title: nothing calls `mountTitleBar(m).setDocument(name, modified)` when a project opens or changes; File menu Save, Save As, Export and Close Project commands do not exist (the Storyboard bar has its own name, save state, New, Open and Export); File > Open Recent and Rename on a Home card are not built (Home and projects section).
-- Lightbox: Recreate is hidden for `model` and `splat` (the feed card's own icon works); "Open in Scene" is not offered because `LightboxAction` is a closed list (Create pages section).
+- Lightbox: closed by F1 v0.3.0 (Recreate for `model` and `splat`, a disabled Open in Scene, hand-offs to Remove background, 3D object and World). Still open: the Library studio's own action list (`ui/library/library-actions.ts`, `open`) passes no `recreate`, so Recreate shows on the Create pages only, and the studio's context menu has no Expand or Collapse batch item (`ui/library/library-studio.ts`); the `g` key and the chip do it.
 - Viewers: Draco and KTX2 files are refused with a plain message (decoders would have to ship as same-origin files, an owner decision); FBX, OBJ, STL, USDZ and Collada import but are not previewed; the `.sog` extension has no engine mapping; the splat orientation default (y-down files) and the character and animation upload fields of R-PRM-086 are untested or not built (3D and splat viewers section).
 - Library studio: no scrubber rail for very long lists; Select all covers the items loaded so far (Library studio section).
-- Remove a region: images only (no video model is wired, see its decision entry); mask polarity is read from the model note until the catalogue has a `maskEdit` field; a rotated JPEG can give a mask of other dimensions than the stored file.
+- Remove a region: images only (no video model is wired, see its decision entry); mask polarity is read from `inputs.mask.edit` since F1 v0.3.0 (the note regex is only a fallback for a model without the key); a rotated JPEG can give a mask of other dimensions than the stored file.
 - Not exercised outside Chromium and Linux: WebGL, WebAssembly and `clip-path` animation paths of the viewers and tool pages in WebKit (macOS, Linux) and WebView2; the native open dialog on macOS and Windows; every v0.3.0 window was run against scratch engines and provider mocks, with no real fal or World Labs key.
 - Licences: the Spark WebAssembly module's Rust crate licences were not audited (LICENSES.md, sections 3 and 11).

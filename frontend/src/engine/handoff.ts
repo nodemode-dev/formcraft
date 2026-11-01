@@ -1,4 +1,4 @@
-import type { GenerateRequest } from '../io/api';
+import type { GenerateRequest, Media, WindowModel } from '../io/api';
 import { acceptsInput, models } from './models';
 import { isCreatePage, promptStore, type CreatePageId, type InputMode, type MediaValue, type PageState } from './prompt-store';
 import { studios } from './studios';
@@ -66,3 +66,44 @@ export function makeVideo(imageId: string): void {
   if (id) patch.modelId = id;
   go('video', patch);
 }
+
+type Intake = (media: Media) => boolean;
+
+const intakes = new Map<string, Intake>();
+
+export function registerIntake(tool: string, take: Intake): void {
+  intakes.set(tool, take);
+}
+
+export function toRemoveBackground(media: Media): boolean {
+  const take = intakes.get('remove-background');
+  if (!take || !take(media)) return false;
+  studios.activate('remove-background');
+  return true;
+}
+
+function takesImage(model: WindowModel): boolean {
+  return (acceptsInput(model, 'sourceImage') || acceptsInput(model, 'referenceImages')) && (model.inputs.sourceMesh?.min ?? 0) < 1;
+}
+
+function solidModelForImage(page: 'object' | 'world'): WindowModel | undefined {
+  const current = promptStore.get(page).modelId || models.selected(page)?.id || '';
+  const have = current ? models.get(current) : undefined;
+  if (have && takesImage(have)) return have;
+  const preferred = models.defaultFor(page);
+  const fallback = preferred ? models.get(preferred) : undefined;
+  if (fallback && fallback.available && takesImage(fallback)) return fallback;
+  const list = models.list(page).filter(takesImage);
+  return list.find((m) => m.available) ?? list[0];
+}
+
+function toSolid(page: 'object' | 'world', imageId: string): void {
+  const model = solidModelForImage(page);
+  const key = model && acceptsInput(model, 'sourceImage') ? 'sourceImage' : 'referenceImages';
+  const patch: Partial<PageState> = { media: { [key]: imageId } };
+  if (model) patch.modelId = model.id;
+  go(page, patch);
+}
+
+export const makeObject = (imageId: string): void => toSolid('object', imageId);
+export const makeWorld = (imageId: string): void => toSolid('world', imageId);

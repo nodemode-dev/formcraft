@@ -6,7 +6,7 @@ import { optionLabel } from '../../engine/labels';
 import { models } from '../../engine/models';
 import { promptStore, type CreatePageId, type InputMode, type MediaValue, type StateKey } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
-import { ApiError, generate, getJob, getMedia, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
+import { ApiError, generate, getJob, getMedia, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
 import { characterAvatarUrl } from '../../io/api-characters';
 import { confirmAndDelete } from '../delete-media';
 import { confirmAction } from '../dialogs';
@@ -31,6 +31,7 @@ import { DockTools } from './dock-tools';
 import { coverJob, sweepCovers } from './covers';
 import { ModeSwitch } from './mode-switch';
 import { PageSwitcher } from './page-switcher';
+import { SceneNote } from './scene-note';
 import { block, deckInputs, deckNote, toDeck, toRequest } from './solids';
 
 const ALL_KEYS: ReadonlySet<StateKey> = new Set<StateKey>(['text', 'modelId', 'options', 'media', 'mode']);
@@ -110,6 +111,8 @@ export class CreatePage {
   private focusPending = false;
   private deferred = new Set<StateKey>();
   private pending: { sig: string; id: string } | null = null;
+  private readonly origin = new Map<string, string>();
+  private readonly asked = new Set<string>();
 
   constructor(page: CreatePageId) {
     this.page = page;
@@ -143,6 +146,7 @@ export class CreatePage {
     this.box.deckSlot.append(this.deck.el, this.note);
     this.dock = q(this.root, '.fc-cr-box');
     const row = el('<div class="fc-cr-row"></div>');
+    if (this.def.solid) row.append(new SceneNote().el);
     row.append(new PageSwitcher().el, new DockTools(page).el);
     this.dock.append(this.box.el, row);
 
@@ -387,6 +391,22 @@ export class CreatePage {
     return out;
   }
 
+  private learnOrigin(imageId: string): void {
+    if (this.asked.has(imageId)) return;
+    this.asked.add(imageId);
+    void (async () => {
+      try {
+        const res = await fetch(mediaFileUrl(imageId));
+        if (!res.ok) return;
+        const sum = await crypto.subtle.digest('SHA-256', await res.arrayBuffer());
+        this.origin.set(imageId, Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32));
+        this.onCharacters();
+      } catch {
+        return;
+      }
+    })();
+  }
+
   private characterPlan(value: MediaValue): { add: string[]; names: string[]; dropped: string[]; total: number } {
     const plan = { add: [] as string[], names: [] as string[], dropped: [] as string[], total: 0 };
     const slots = this.deck.referenceRoom();
@@ -398,11 +418,14 @@ export class CreatePage {
     for (const m of mentioned(this.box.text, this.characterMentions())) {
       const c = characters.byLabel(m.label);
       if (!c) continue;
-      if (taken.has(c.imageId)) {
+      const home = this.origin.get(c.imageId);
+      if (home === undefined) this.learnOrigin(c.imageId);
+      if (taken.has(c.imageId) || (home !== undefined && taken.has(home))) {
         plan.names.push(m.label);
       } else if (room > 0) {
         room--;
         taken.add(c.imageId);
+        if (home !== undefined) taken.add(home);
         plan.add.push(c.imageId);
         plan.names.push(m.label);
       } else {

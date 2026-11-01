@@ -1,4 +1,5 @@
 import '../../styles/lightbox.css';
+import { makeObject, makeWorld, toRemoveBackground } from '../../engine/handoff';
 import { jobs } from '../../engine/jobs';
 import { getJob, mediaFileUrl, mediaThumbUrl, type Job, type Media } from '../../io/api';
 import { onLibrary } from '../../io/events';
@@ -11,7 +12,7 @@ import { FavouriteToggle, TagsEditor } from './tags-editor';
 import { previewable } from '../viewers/kinds';
 import { ThreeView } from '../viewers/lightbox-views';
 
-export type LightboxAction = 'recreate' | 'make-video' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
+export type LightboxAction = 'recreate' | 'make-video' | 'remove-background' | 'make-object' | 'make-world' | 'open-scene' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
 export interface LightboxOptions { actions: LightboxAction[]; onAction(action: string, media: Media): void }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -540,17 +541,38 @@ class CardView implements Viewer {
   }
 }
 
-const ACTIONS: ReadonlyArray<{ id: LightboxAction; text: string; icon: string; kind: string }> = [
+const SCENE_NOTE = 'Arrives with the Scene studio';
+
+const ACTIONS: ReadonlyArray<{ id: LightboxAction; text: string; icon: string; kind: string; note?: string }> = [
   { id: 'recreate', text: 'Recreate', icon: 'refresh', kind: '' },
   { id: 'make-video', text: 'Make video', icon: 'video', kind: '' },
+  { id: 'remove-background', text: 'Remove background', icon: 'removeBackground', kind: '' },
+  { id: 'make-object', text: 'Make 3D object', icon: 'cube', kind: '' },
+  { id: 'make-world', text: 'Make 3D world', icon: 'globe', kind: '' },
+  { id: 'open-scene', text: 'Open in Scene', icon: 'scene', kind: '', note: SCENE_NOTE },
   { id: 'download', text: 'Download', icon: 'download', kind: '' },
   { id: 'reveal', text: 'Show in folder', icon: 'folderOpen', kind: '' },
   { id: 'delete', text: 'Delete', icon: 'trash', kind: ' cv-btn-danger' },
 ];
 
+const HAND_OFFS: ReadonlyArray<LightboxAction> = ['remove-background', 'make-object', 'make-world', 'open-scene'];
+
+const TAKE: Partial<Record<LightboxAction, (m: Media) => boolean>> = {
+  'remove-background': (m) => toRemoveBackground(m),
+  'make-object': (m) => {
+    makeObject(m.id);
+    return true;
+  },
+  'make-world': (m) => {
+    makeWorld(m.id);
+    return true;
+  },
+};
+
 function applicable(id: LightboxAction, m: Media): boolean {
-  if (id === 'recreate') return m.source === 'generated' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio');
-  if (id === 'make-video') return m.kind === 'image';
+  if (id === 'recreate') return m.source === 'generated' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'model' || m.kind === 'splat');
+  if (id === 'make-video' || id === 'remove-background' || id === 'make-object' || id === 'make-world') return m.kind === 'image';
+  if (id === 'open-scene') return m.kind === 'model' || m.kind === 'splat';
   return true;
 }
 
@@ -613,7 +635,7 @@ class Lightbox {
   constructor() {
     const edges = EDGES.map((e) => `<div class="fc-lb-edge" data-e="${e}"></div>`).join('');
     const rowHtml = ROWS.map(([k, name]) => `<div class="fc-lb-row" data-k="${k}" hidden><span data-en="${name}">${word(name)}</span><span class="fc-lb-val"></span></div>`).join('');
-    const actionHtml = ACTIONS.map((a) => `<button class="cv-btn${a.kind}" type="button" data-act="${a.id}" hidden>${icon(a.icon, 14)}<span data-en="${a.text}">${word(a.text)}</span></button>`).join('');
+    const actionHtml = ACTIONS.map((a) => `<button class="cv-btn${a.kind}" type="button" data-act="${a.id}"${a.note ? ` ${label(a.note, 'title')} disabled` : ''} hidden>${icon(a.icon, 14)}<span data-en="${a.text}">${word(a.text)}</span></button>`).join('');
     this.root = el(
       `<div class="fc-lb" role="dialog" aria-label="${word('Media viewer')}" tabindex="-1" hidden>` +
         `<div class="fc-lb-bar"><span class="fc-lb-kind"></span><span class="fc-lb-title"></span><span class="fc-lb-count"></span>` +
@@ -993,7 +1015,12 @@ class Lightbox {
 
   private fire(action: LightboxAction): void {
     const m = this.items[this.index];
-    if (!m) return;
+    if (!m || this.actionBtns.get(action)?.hasAttribute('disabled')) return;
+    const take = TAKE[action];
+    if (take) {
+      if (take(m)) this.close();
+      return;
+    }
     try {
       this.config.onAction(action, m);
     } catch (err) {
@@ -1195,7 +1222,8 @@ class Lightbox {
   private renderActions(m: Media): void {
     let any = false;
     for (const [id, btn] of this.actionBtns) {
-      const show = this.config.actions.includes(id) && applicable(id, m);
+      const offered = HAND_OFFS.includes(id) ? this.config.actions.length > 0 : this.config.actions.includes(id);
+      const show = offered && applicable(id, m);
       setHidden(btn, !show);
       if (show) any = true;
     }

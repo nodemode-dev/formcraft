@@ -1,5 +1,5 @@
 import { Emitter } from '../../engine/emitter';
-import { ApiError } from '../../io/api';
+import { ApiError, type Media } from '../../io/api';
 import { listFolders, listTags, type Folder, type TagCount } from '../../io/api-library';
 import { onCollection, onConnection, onLibrary } from '../../io/events';
 
@@ -7,6 +7,24 @@ const FOLDER_MS = 140;
 const COUNT_MS = 900;
 
 type Events = { change: [] };
+
+export interface Batch { job: string; members: number[] }
+
+export function batchGroups(items: readonly Media[]): Batch[] {
+  const by = new Map<string, Batch>();
+  const out: Batch[] = [];
+  items.forEach((m, i) => {
+    if (!m.jobId) return;
+    let b = by.get(m.jobId);
+    if (!b) {
+      b = { job: m.jobId, members: [] };
+      by.set(m.jobId, b);
+      out.push(b);
+    }
+    b.members.push(i);
+  });
+  return out.filter((b) => b.members.length > 1);
+}
 
 const byName = (a: Folder, b: Folder): number => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 const order = (a: Folder, b: Folder): number => (a.starred === b.starred ? byName(a, b) : a.starred ? -1 : 1);

@@ -122,6 +122,7 @@ export interface InputLimit {
   maxMB?: number;
   types?: string[];
   requiredWithout?: string;
+  edit?: 'white' | 'black';
 }
 
 export type ModelInputs = Partial<Record<InputName, InputLimit>>;

@@ -1,9 +1,11 @@
+import { registerIntake } from '../../engine/handoff';
 import { models } from '../../engine/models';
 import { mediaFileUrl, mediaThumbUrl, type GenerateRequest, type Media, type WindowModel } from '../../io/api';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setStyleVar, setText, swapMedia } from '../dom';
 import { icon } from '../icons';
 import { onLanguage, relabel, t } from '../i18n';
 import { saveMedia } from '../save-media';
+import { toast } from '../toasts';
 import { CostChip, PlanLoop, ToolShell, runGenerate, toolButton, trackJob, uuid, type StripItem } from './tool-shell';
 
 const PAGE = 'remove-background';
@@ -103,6 +105,18 @@ class RemoveBackgroundPage {
 
   get el(): HTMLElement {
     return this.shell.el;
+  }
+
+  take(media: Media): boolean {
+    if (this.busy) {
+      toast(t('A cut-out is still running. Try again when it finishes.'), 'info', { key: 'rb-busy' });
+      return false;
+    }
+    this.ratio(media);
+    this.orig.src = mediaFileUrl(media.id);
+    this.shell.setSource(media);
+    void this.process(media);
+    return true;
   }
 
   private current(): Run | null {
@@ -331,8 +345,13 @@ class RemoveBackgroundPage {
 
 let page: RemoveBackgroundPage | null = null;
 
+export function receiveBackgroundSource(media: Media): boolean {
+  return page ? page.take(media) : false;
+}
+
 export function mountRemoveBackground(host: HTMLElement): void {
   if (page) return;
   page = new RemoveBackgroundPage();
   host.replaceChildren(page.el);
+  registerIntake('remove-background', receiveBackgroundSource);
 }

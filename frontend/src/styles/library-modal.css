@@ -72,6 +72,13 @@
 .fc-lib-tag { position: absolute; top: var(--space-1); right: var(--space-1); padding: 0 5px; border-radius: var(--radius-sm); background: var(--bg-scrim); color: var(--text-on-accent); font-size: var(--fs-10); line-height: 16px; }
 .fc-lib-check { position: absolute; top: var(--space-1); left: var(--space-1); z-index: var(--z-raised); display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); box-shadow: var(--shadow-sm); visibility: hidden; pointer-events: none; }
 .fc-lib-tile.is-selected .fc-lib-check { visibility: visible; }
+.fc-lib-run { position: absolute; top: var(--space-1); right: var(--space-1); z-index: var(--z-raised); display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px 0 5px; border-radius: var(--radius-pill); background: var(--bg-scrim); color: var(--text-on-accent); font-size: var(--fs-10); font-variant-numeric: tabular-nums; line-height: 1; transition: background-color var(--transition-fast); }
+.fc-lib-run[hidden] { display: none; }
+.fc-lib-tile.in-batch .fc-lib-run, .fc-lib-tile.is-batch:hover .fc-lib-run { background: var(--accent-color); }
+.fc-lib-tile.is-batch::before { content: ''; position: absolute; right: 0; bottom: 0; left: 0; z-index: var(--z-raised); height: 4px; background: var(--accent-line); pointer-events: none; }
+.fc-lib-tile.in-batch { border-color: var(--accent-line); }
+.fc-lib-tile.has-chip .fc-lib-tag { right: calc(var(--space-1) * 2 + 40px); }
+.fc-lib-tile:not(.has-thumb).has-chip .fc-lib-badge { right: calc(var(--space-1) * 2 + 40px); }
 
 .fc-lib-skel { display: none; padding-top: var(--space-3); }
 .fc-lib.is-pending:not(.has-items) .fc-lib-skel { display: grid; }

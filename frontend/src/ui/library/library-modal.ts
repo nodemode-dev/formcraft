@@ -8,7 +8,7 @@ import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
 import { coverKey, ensureCover, onCover } from '../viewers/cover';
-import { library } from './library-store';
+import { batchGroups, library, type Batch } from './library-store';
 import {
   COL_MAX, COL_MIN, DRAG_PX, EDGE_PX, FADE_MS, FLUSH_MAX, FLUSH_MS, GLIDE_MS, KIND_ICON, MORE_MARGIN, NARROW_PX, PAGE, Pager, SCROLL_MAX, SEARCH_MS, WIDE_PX,
   attr, badgeText, ease, groupFor, label, newer, readColumns, readPref, stillMotion, word, writePref,
@@ -20,7 +20,7 @@ type Mode = 'pick' | 'browse';
 type TabId = 'all' | 'image' | 'video' | 'audio' | '3d';
 interface TabDef { id: TabId; label: string; kinds: MediaKind[] | null }
 interface Entry { m: Media; ts: number }
-interface Group { key: string; label: string; rows: Entry[] }
+interface Group { key: string; label: string; rows: Entry[]; count: number }
 interface Cell { id: string; l: number; t: number; r: number; b: number }
 interface Drag { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; cells: Cell[]; raf: number; k: number }
 
@@ -51,6 +51,9 @@ class LibraryModal extends Dialog {
   private contain = readPref(KEY_FIT) === 'contain';
   private entries: Entry[] = [];
   private readonly byId = new Map<string, Entry>();
+  private readonly batchOf = new Map<string, Batch>();
+  private readonly opened = new Set<string>();
+  private shown: Entry[] = [];
   private readonly tiles = new Map<string, HTMLElement>();
   private readonly selected = new Map<string, Media>();
   private readonly held = new Map<string, Media>();
@@ -218,6 +221,7 @@ class LibraryModal extends Dialog {
     this.folderId = '';
     this.tagName = '';
     this.anchor = '';
+    this.opened.clear();
     this.selected.clear();
     this.held.clear();
     this.pendingAdd.clear();
@@ -316,11 +320,16 @@ class LibraryModal extends Dialog {
       const tile = target.closest<HTMLElement>('.fc-lib-tile');
       if (!tile || !tile.dataset.key) return;
       if (this.suppressClick) return;
+      if (target.closest('.fc-lib-run')) {
+        this.toggleBatch(this.batchOf.get(tile.dataset.key));
+        return;
+      }
       this.activate(tile.dataset.key, ev.shiftKey, isMac ? ev.metaKey : ev.ctrlKey);
     });
     this.root.addEventListener('dblclick', (ev) => {
       const tile = ev.target instanceof Element ? ev.target.closest<HTMLElement>('.fc-lib-tile') : null;
       if (!tile?.dataset.key || this.mode !== 'pick' || this.max !== 1) return;
+      if (ev.target instanceof Element && ev.target.closest('.fc-lib-run')) return;
       const entry = this.byId.get(tile.dataset.key);
       if (!entry || this.exclude.has(entry.m.id)) return;
       this.selected.clear();
@@ -597,19 +606,31 @@ class LibraryModal extends Dialog {
     const sod = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const groups: Group[] = [];
     let cur: Group | null = null;
+    this.batchOf.clear();
+    for (const b of batchGroups(this.entries.map((e) => e.m))) for (const k of b.members) this.batchOf.set(this.entries[k].m.id, b);
+    this.shown = [];
     for (const e of this.entries) {
+      const b = this.batchOf.get(e.m.id);
+      if (b && this.entries[b.members[0]] !== e) continue;
       const g = groupFor(e.ts, sod);
       if (!cur || cur.key !== g.key) {
-        cur = { key: g.key, label: g.label, rows: [] };
+        cur = { key: g.key, label: g.label, rows: [], count: 0 };
         groups.push(cur);
       }
-      cur.rows.push(e);
+      const run = b && this.opened.has(b.job) ? b.members.map((k) => this.entries[k]) : [e];
+      for (const r of run) {
+        cur.rows.push(r);
+        this.shown.push(r);
+      }
+      cur.count += b ? b.members.length : 1;
     }
     patchList(this.groupsEl, groups, {
       key: (g) => g.key,
       create: (g) => this.buildGroup(g),
       update: (n, g) => this.fillGroup(n, g),
     });
+    const held = this.batchOf.get(this.rover);
+    if (held && this.covered(this.rover)) this.rover = this.entries[held.members[0]].m.id;
     if (!this.byId.has(this.rover)) this.rover = this.entries[0]?.m.id ?? '';
     for (const [id, node] of this.tiles) {
       const want = id === this.rover ? 0 : -1;
@@ -628,7 +649,7 @@ class LibraryModal extends Dialog {
 
   private fillGroup(n: HTMLElement, g: Group): void {
     setText(q(n, '.fc-lib-gtitle'), t(g.label));
-    setText(q(n, '.fc-lib-gcount'), String(g.rows.length));
+    setText(q(n, '.fc-lib-gcount'), String(g.count));
     patchList(q(n, '.fc-lib-grid'), g.rows, {
       key: (e) => e.m.id,
       create: (e) => this.revive(e),
@@ -648,6 +669,7 @@ class LibraryModal extends Dialog {
         `<span class="fc-lib-media"><img class="fc-lib-img" alt="" decoding="async" draggable="false"><span class="fc-lib-glyph">${icon(KIND_ICON[e.m.kind] ?? 'newFile', 22)}</span></span>` +
         `<span class="fc-lib-badge" hidden></span><span class="fc-lib-name"></span>` +
         `<span class="fc-lib-tag" hidden ${attr('Added')}>${word('Added')}</span>` +
+        `<span class="fc-lib-run" aria-hidden="true" hidden>${icon('layers', 12)}<span class="fc-lib-rnum"></span></span>` +
         `<span class="fc-lib-check" aria-hidden="true">${icon('check', 12)}</span></button>`,
     );
     node.dataset.key = e.m.id;
@@ -677,6 +699,42 @@ class LibraryModal extends Dialog {
     setAttr(n, 'aria-pressed', String(on));
     setAttr(n, 'aria-disabled', added ? 'true' : null);
     setHidden(q(n, '.fc-lib-tag'), !added);
+    const b = this.batchOf.get(m.id);
+    const shut = b !== undefined && !this.opened.has(b.job);
+    const chip = b !== undefined && this.entries[b.members[0]].m.id === m.id;
+    setClass(n, 'is-batch', shut);
+    setClass(n, 'in-batch', b !== undefined && !shut);
+    setClass(n, 'has-chip', chip);
+    setHidden(q(n, '.fc-lib-run'), !chip);
+    setAttr(n, 'aria-expanded', shut ? 'false' : null);
+    if (b && chip) {
+      setText(q(n, '.fc-lib-rnum'), String(b.members.length));
+      const hint = shut ? t('Show all {n} files from this run').replace('{n}', String(b.members.length)) : t('Hide the files from this run');
+      setAttr(q(n, '.fc-lib-run'), 'title', hint);
+      if (shut) {
+        setAttr(n, 'title', hint);
+        setAttr(n, 'aria-label', `${m.name}. ${hint}`);
+      }
+    }
+  }
+
+  private shut(id: string): Batch | undefined {
+    const b = this.batchOf.get(id);
+    return b && !this.opened.has(b.job) && this.entries[b.members[0]].m.id === id ? b : undefined;
+  }
+
+  private covered(id: string): boolean {
+    const b = this.batchOf.get(id);
+    return b !== undefined && !this.opened.has(b.job) && this.entries[b.members[0]].m.id !== id;
+  }
+
+  private toggleBatch(b: Batch | undefined): void {
+    if (!b) return;
+    this.glide(() => {
+      if (this.opened.has(b.job)) this.opened.delete(b.job);
+      else this.opened.add(b.job);
+      this.render();
+    });
   }
 
   private loadThumb(node: HTMLElement): void {
@@ -785,10 +843,16 @@ class LibraryModal extends Dialog {
 
   private activate(id: string, shift: boolean, mod: boolean): void {
     const entry = this.byId.get(id);
-    if (!entry || this.exclude.has(id)) return;
+    if (!entry) return;
+    const folded = this.shut(id);
+    if (folded) {
+      this.toggleBatch(folded);
+      return;
+    }
+    if (this.exclude.has(id)) return;
     const next = new Map(this.selected);
     if (shift && this.anchor && this.anchor !== id && this.byId.has(this.anchor)) {
-      const order = this.entries.map((e) => e.m.id);
+      const order = this.shown.filter((e) => !this.shut(e.m.id)).map((e) => e.m.id);
       const from = order.indexOf(this.anchor);
       const to = order.indexOf(id);
       if (from >= 0 && to >= 0) {
@@ -847,6 +911,14 @@ class LibraryModal extends Dialog {
     if ((e.key === 'Delete' || e.key === 'Backspace') && this.mode === 'browse' && this.selected.size) {
       e.preventDefault();
       void this.removeSelected();
+      return;
+    }
+    if ((e.key === 'g' || e.key === 'G') && !mod && !e.altKey && !e.shiftKey) {
+      const key = target?.closest<HTMLElement>('.fc-lib-tile')?.dataset.key;
+      const b = key ? this.batchOf.get(key) : undefined;
+      if (!b) return;
+      e.preventDefault();
+      this.toggleBatch(b);
       return;
     }
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
@@ -1135,7 +1207,10 @@ class LibraryModal extends Dialog {
       if (c.r < l || c.l > r || c.b < tp || c.t > b) continue;
       if (next.size >= room) break;
       const entry = this.byId.get(c.id);
-      if (entry) next.set(c.id, entry.m);
+      if (!entry) continue;
+      const folded = this.shut(c.id);
+      const group = folded ? folded.members.map((k) => this.entries[k]) : [entry];
+      for (const e of group) if (!this.exclude.has(e.m.id) && next.size < room) next.set(e.m.id, e.m);
     }
     this.setSelection(next);
   }
