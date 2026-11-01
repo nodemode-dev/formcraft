@@ -8,7 +8,7 @@ Planning. No application code exists until the owner approves `DEV_PLAN.md`. Pla
 
 ## Clean room
 
-- This repository is written only from the behaviour specification in the planning sidecar (`FORMSCENE_SPEC.md` and `FEATURE_LEDGER.md`). Those describe outcomes, never code.
+- This repository is written only from the code-free study documents in the planning sidecar: the encyclopedia, `FORMSCENE_SPEC.md` and `FEATURE_LEDGER.md`. They describe outcomes, never code.
 - Never open, clone, fetch, quote or paste another application's source, assets, strings or documentation while working here. Never mirror another codebase's file layout or naming.
 - The application studied for the specification is never named anywhere in this repository: not in code, comments, UI text, docs, commit messages, branch names or file names.
 - A gap in the specification is answered by a separate analyst outside this repository and lands as a specification amendment in the sidecar, then as code here.
