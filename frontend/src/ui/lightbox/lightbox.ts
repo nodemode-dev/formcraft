@@ -7,6 +7,7 @@ import { delayedIndicator, el, escapeHtml, patchList, q, setAttr, setClass, setH
 import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
 import { AudioPlayer, clockText, trackPlayback } from '../media/audio-player';
+import { openInScene } from '../scene/bridge';
 import { toast } from '../toasts';
 import { FavouriteToggle, TagsEditor } from './tags-editor';
 import { previewable } from '../viewers/kinds';
@@ -541,15 +542,13 @@ class CardView implements Viewer {
   }
 }
 
-const SCENE_NOTE = 'Arrives with the Scene studio';
-
 const ACTIONS: ReadonlyArray<{ id: LightboxAction; text: string; icon: string; kind: string; note?: string }> = [
   { id: 'recreate', text: 'Recreate', icon: 'refresh', kind: '' },
   { id: 'make-video', text: 'Make video', icon: 'video', kind: '' },
   { id: 'remove-background', text: 'Remove background', icon: 'removeBackground', kind: '' },
   { id: 'make-object', text: 'Make 3D object', icon: 'cube', kind: '' },
   { id: 'make-world', text: 'Make 3D world', icon: 'globe', kind: '' },
-  { id: 'open-scene', text: 'Open in Scene', icon: 'scene', kind: '', note: SCENE_NOTE },
+  { id: 'open-scene', text: 'Open in Scene', icon: 'scene', kind: '' },
   { id: 'download', text: 'Download', icon: 'download', kind: '' },
   { id: 'reveal', text: 'Show in folder', icon: 'folderOpen', kind: '' },
   { id: 'delete', text: 'Delete', icon: 'trash', kind: ' cv-btn-danger' },
@@ -567,12 +566,16 @@ const TAKE: Partial<Record<LightboxAction, (m: Media) => boolean>> = {
     makeWorld(m.id);
     return true;
   },
+  'open-scene': (m) => {
+    void openInScene(m);
+    return true;
+  },
 };
 
 function applicable(id: LightboxAction, m: Media): boolean {
   if (id === 'recreate') return m.source === 'generated' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'model' || m.kind === 'splat');
   if (id === 'make-video' || id === 'remove-background' || id === 'make-object' || id === 'make-world') return m.kind === 'image';
-  if (id === 'open-scene') return m.kind === 'model' || m.kind === 'splat';
+  if (id === 'open-scene') return m.kind === 'model' || m.kind === 'splat' || m.kind === 'image' || m.kind === 'video';
   return true;
 }
 

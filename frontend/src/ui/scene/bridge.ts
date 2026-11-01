@@ -30,6 +30,14 @@ export function sceneLoaded(): boolean {
   return current !== null;
 }
 
+export const sceneUnsaved = (): boolean => current?.store.dirty ?? false;
+
+export async function sceneReadyToClose(): Promise<boolean> {
+  if (!current || !current.store.dirty) return true;
+  const { askAboutUnsaved } = await import('./chrome/files');
+  return askAboutUnsaved(current, 'close');
+}
+
 export function onSceneReady(fn: Listener): () => void {
   if (current) {
     fn(current);
@@ -51,11 +59,23 @@ export async function openInScene(media: Media): Promise<string | null> {
   studios.activate('scene');
   try {
     const ctx = await sceneApi();
-    const { placeMedia } = await import('./view/place');
+    const { placeMedia } = await import('./presets/place');
     return placeMedia(ctx, media);
   } catch (err) {
     console.error('[scene] open', err);
     toast(t('The Scene studio could not be opened.'), 'error', { key: 'scene-open' });
     return null;
+  }
+}
+
+export async function dropFilesInScene(files: File[], clientX: number, clientY: number): Promise<string[]> {
+  try {
+    const ctx = await sceneApi();
+    const { dropFiles } = await import('./presets/drop');
+    return await dropFiles(ctx, files, clientX, clientY);
+  } catch (err) {
+    console.error('[scene] drop', err);
+    toast(t('The files could not be added to the scene.'), 'error', { key: 'scene-drop' });
+    return [];
   }
 }
