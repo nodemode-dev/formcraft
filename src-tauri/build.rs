@@ -1,4 +1,13 @@
-const APP_COMMANDS: &[&str] = &["app_ready", "set_window_title", "text_edit", "engine_info", "reveal_path"];
+const APP_COMMANDS: &[&str] = &[
+    "app_ready",
+    "set_window_title",
+    "text_edit",
+    "engine_info",
+    "reveal_path",
+    "open_url",
+    "pick_folder",
+    "take_open_paths",
+];
 
 fn main() {
     tauri_build::try_build(

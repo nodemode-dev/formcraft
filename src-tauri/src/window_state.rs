@@ -89,7 +89,7 @@ fn remember(window: &tauri::Window) {
             kept.place.height = f64::from(size.height) / scale;
         }
     }
-    if kept.written.map_or(true, |at| at.elapsed() > WRITE_EVERY) {
+    if kept.written.is_none_or(|at| at.elapsed() > WRITE_EVERY) {
         kept.written = Some(Instant::now());
         write(handle, &kept.place);
     }

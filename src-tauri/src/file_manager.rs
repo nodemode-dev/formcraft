@@ -61,7 +61,7 @@ fn file_uri(target: &Path) -> String {
     uri
 }
 
-fn launch(command: &mut Command) -> Result<(), String> {
+pub fn launch(command: &mut Command) -> Result<(), String> {
     let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())

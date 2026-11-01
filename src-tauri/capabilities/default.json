@@ -22,6 +22,9 @@
     "allow-set-window-title",
     "allow-text-edit",
     "allow-engine-info",
-    "allow-reveal-path"
+    "allow-reveal-path",
+    "allow-open-url",
+    "allow-pick-folder",
+    "allow-take-open-paths"
   ]
 }

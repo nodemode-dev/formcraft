@@ -11,9 +11,14 @@ const FALLBACK: Duration = Duration::from_secs(20);
 
 static LAUNCH: OnceLock<Instant> = OnceLock::new();
 static REVEALED: AtomicBool = AtomicBool::new(false);
+static SHOWN: AtomicBool = AtomicBool::new(false);
 
 pub fn mark_launch() {
     let _ = LAUNCH.set(Instant::now());
+}
+
+pub fn shown() -> bool {
+    SHOWN.load(Ordering::SeqCst)
 }
 
 pub const BUILD_VISIBLE: bool = !cfg!(target_os = "macos");
@@ -33,6 +38,7 @@ pub fn conceal<R: Runtime>(window: &WebviewWindow<R>) {
 #[tauri::command(async)]
 pub fn app_ready<R: Runtime>(app: tauri::AppHandle<R>) {
     show_main(&app);
+    crate::opens::release(&app);
 }
 
 fn show_main<R: Runtime>(app: &tauri::AppHandle<R>) {
@@ -52,6 +58,7 @@ fn show_main<R: Runtime>(app: &tauri::AppHandle<R>) {
         let _ = main.show();
         let _ = main.set_focus();
         crate::traffic_lights::place(&main.as_ref().window());
+        SHOWN.store(true, Ordering::SeqCst);
     }
     if let Some(splash) = app.get_webview_window("splash") {
         let _ = splash.close();

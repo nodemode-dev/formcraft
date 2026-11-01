@@ -4,7 +4,10 @@ use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 mod engine;
+mod external;
 mod file_manager;
+mod instance;
+mod opens;
 mod packaged;
 mod reveal;
 mod text_edit;
@@ -68,6 +71,9 @@ fn open_main(handle: &tauri::AppHandle, port: u16) {
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let builder = builder.on_page_load(|window, payload| {
+        if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+            opens::hold(window.app_handle());
+        }
         if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
             traffic_lights::place(&window.as_ref().window());
         }
@@ -92,7 +98,9 @@ fn boot(handle: tauri::AppHandle) {
 fn main() {
     reveal::mark_launch();
     let app = tauri::Builder::default()
+        .plugin(instance::plugin())
         .manage(engine::Engine::default())
+        .manage(opens::Queue::default())
         .manage(window_state::Memory::default())
         .on_window_event(|window, event| {
             window_state::track(window, event);
@@ -107,12 +115,16 @@ fn main() {
             traffic_lights::set_window_title,
             text_edit::text_edit,
             engine::engine_info,
-            file_manager::reveal_path
+            file_manager::reveal_path,
+            external::open_url,
+            external::pick_folder,
+            opens::take_open_paths
         ])
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             reveal::round_splash(&handle);
+            opens::push(&handle, opens::from_args(&std::env::args().collect::<Vec<_>>(), None));
             std::thread::spawn(move || boot(handle));
             Ok(())
         })
@@ -120,6 +132,11 @@ fn main() {
         .expect("error while building the formcraft app");
 
     app.run(|handle, event| {
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = &event {
+            opens::push(handle, opens::from_urls(urls));
+            opens::bring_forward(handle);
+        }
         if let RunEvent::Exit = event {
             window_state::flush(handle);
             engine::stop(handle);

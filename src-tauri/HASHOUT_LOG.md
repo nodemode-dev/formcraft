@@ -3,7 +3,7 @@
 Living log of all comment content, explainers, rationale, TODOs, and removed or not-ported code for the Tauri shell (`src-tauri/`, `frontend/public/splash.html`, `assets/formcraft_icon.*`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · shell ported from the owner's formvis shell (agent B1)
+Last updated: 2026-11-01 · wave 2: open_url, pick_folder, single instance, .fcrft open queue (agent C7); shell ported from the owner's formvis shell (agent B1)
 
 Origin: the shell files below are ported and adapted from the owner's formvis shell (`src-tauri/`, Apache-2.0, same owner, Copyright 2026 NodeAgentc, Inc.). Only the parts formcraft needs were taken; the rest is listed under "Not ported" in `src/main.rs`.
 
@@ -15,7 +15,7 @@ Origin: the shell files below are ported and adapted from the owner's formvis sh
 src-tauri/
 ├── Cargo.toml                    crate manifest, exact pins, per-OS native crates
 ├── Cargo.lock                    generated lock, commit it
-├── build.rs                      app command allow list (remote origin needs allow-<name>)
+├── build.rs                      app command allow list (remote origin needs allow-<name>), eight commands
 ├── tauri.conf.json               splash window, CSP, asset scope, bundle, file association
 ├── tauri.macos.conf.json         macOS bundle override: engine folder as a resource
 ├── entitlements.plist            macOS hardened-runtime entitlements for the frozen engine
@@ -27,6 +27,9 @@ src-tauri/
 └── src/
     ├── main.rs                   builder, boot thread, main window build, exit hook
     ├── engine.rs                 engine attach, spawn, port read, stop, engine_info
+    ├── external.rs               open_url (https, allow-listed hosts) and pick_folder (native folder dialog)
+    ├── instance.rs               single-instance plugin, one running window per data folder
+    ├── opens.rs                  .fcrft open queue, open-paths event, take_open_paths, bring_forward
     ├── packaged.rs               where the frozen engine sits in a bundle
     ├── reveal.rs                 splash timing, reveal, splash rounding, app_ready
     ├── traffic_lights.rs         macOS lights in the 38 px row, set_window_title
@@ -50,6 +53,9 @@ assets/formcraft_icon.png         the master rendered at 1024
 - [capabilities/default.json](#capabilities-default-json)
 - [src/main.rs](#src-main-rs)
 - [src/engine.rs](#src-engine-rs)
+- [src/external.rs](#src-external-rs)
+- [src/instance.rs](#src-instance-rs)
+- [src/opens.rs](#src-opens-rs)
 - [src/packaged.rs](#src-packaged-rs)
 - [src/reveal.rs](#src-reveal-rs)
 - [src/traffic_lights.rs](#src-traffic-lights-rs)
@@ -89,7 +95,14 @@ Features are the ones the ported code touches: NSWindow, NSButton, NSControl, NS
 - kind: alternative
 - logged: v0.1.0 · 2026-11-01
 
-Not carried over: tauri-plugin-shell (the engine is started with std::process, no sidecar API needed), tauri-plugin-updater (release phase, DEV_PLAN item "updater keys"; the compiler contract wants `plugins.updater` present before the first release build), tauri-plugin-single-instance (needs a project open queue, a later phase), fontdb, x11-dl, webkit2gtk, gtk, windows-sys, formvis-render (Type tool, display profile, renderer recovery, recent documents, native GPU renderer).
+Not carried over: tauri-plugin-shell (the engine is started with std::process, no sidecar API needed), tauri-plugin-updater (release phase, DEV_PLAN item "updater keys"; the compiler contract wants `plugins.updater` present before the first release build), fontdb, x11-dl, webkit2gtk, gtk, windows-sys, formvis-render (Type tool, display profile, renderer recovery, recent documents, native GPU renderer).
+
+### Cargo.toml · tauri-plugin-single-instance, rust-version
+- refers-to: Cargo.toml :: tauri-plugin-single-instance, package.rust-version
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Wave 2 (C7) added `tauri-plugin-single-instance =2.5.5` (Apache-2.0 OR MIT, tauri-apps/plugins-workspace, the same plugin formvis uses). Newest stable of the 2.x line when added (2.5.5, published 2026-10-28; 3.0.0-alpha.* skipped); it needs tauri ^2.12, which the lock already had. Adding it to `Cargo.lock` added 38 packages and changed none: the plugin, tracing-attributes, and on Linux only the zbus tree (zbus 5.19.0, zvariant, async-io and friends, rustix) for the D-Bus hand-off. All 38 are MIT, Apache-2.0 or both (rustix and linux-raw-sys: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT). On macOS and Windows the plugin adds only itself and tracing-attributes to what links. `hermit-abi`, `tempfile` and `uds_windows` sit in the lock but are not linked on any of the three shipped targets (`cargo tree --target ... -e normal`). `rust-version` moved from 1.77.2 to 1.90: tauri 2.12.5 (already locked) and the plugin both declare 1.90, so 1.77.2 had been untrue since wave 1; std::path::absolute (1.79) and Option::is_none_or (1.82) are used. No opener plugin: `open_url` goes through the OS (external.rs), which keeps the tree free of the opener plugin's own permissions and crates.
 
 ### Cargo.toml · [profile.release]
 - refers-to: Cargo.toml :: [profile.release], [profile.release.build-override]
@@ -107,7 +120,7 @@ Copied from formvis. Not stripped: on the owner's Mac (rustc 1.97.1) the release
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-The window shows the page the engine serves on 127.0.0.1, which Tauri treats as a remote origin: commands reach it only through a capability with a remote URL list, and an app command needs a generated `allow-<name>` permission. Adding a command means: the name here, the `allow-` permission in `capabilities/default.json`, the function in `generate_handler!`.
+The window shows the page the engine serves on 127.0.0.1, which Tauri treats as a remote origin: commands reach it only through a capability with a remote URL list, and an app command needs a generated `allow-<name>` permission. Adding a command means: the name here, the `allow-` permission in `capabilities/default.json`, the function in `generate_handler!`. Eight commands now: `app_ready`, `set_window_title`, `text_edit`, `engine_info`, `reveal_path`, and from wave 2 `open_url`, `pick_folder`, `take_open_paths`. A check from the page (origin `http://127.0.0.1:8290`): all eight answer; `plugin:dialog|open` is refused with "not allowed" (no dialog permission is granted), and `plugin:shell|open` with "Plugin not found".
 
 ---
 
@@ -172,7 +185,7 @@ The engine is a PyInstaller build: Python's native libraries are not always sign
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-`remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The five `allow-*` entries are the app commands. formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (failure message), and the folder picker for the download folder will add `dialog:allow-open` in the phase that builds it.
+`remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The eight `allow-*` entries are the app commands (wave 2 added `allow-open-url`, `allow-pick-folder`, `allow-take-open-paths`). formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (the failure message, and `pick_folder`), so `dialog:allow-open` stays ungranted and a page cannot reach the plugin's own open command; there is no shell-open permission either, `open_url` is the only way out to a browser. `single-instance` has no commands and so no permission. The `open-paths` event needs no grant to send; listening to it uses `core:event:default`, already in `core:default`.
 
 ---
 
@@ -190,7 +203,7 @@ Boot runs on its own thread because starting the engine blocks (up to the 120 s 
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-Added over formvis: the main window may only navigate inside the engine origin (`http://127.0.0.1:<port>`). A link to a web page would otherwise replace the whole app with that page, with the app commands reachable only by its capability URL list. External links need an explicit open-URL command with an allow list; the brief names none this turn.
+Added over formvis: the main window may only navigate inside the engine origin (`http://127.0.0.1:<port>`). A link to a web page would otherwise replace the whole app with that page, with the app commands reachable only by its capability URL list. External links go through the `open_url` command with its allow list (wave 2, src/external.rs).
 
 ### src/main.rs · main window visibility on Windows and Linux
 - refers-to: src/main.rs :: open_main (`visible(reveal::BUILD_VISIBLE)`)
@@ -206,12 +219,19 @@ Added over formvis: the main window may only navigate inside the engine origin (
 
 An engine that does not start (no port line, early exit, 120 s limit) or a window that cannot be built closes the splash, shows a native error dialog with the reason, stops the engine and exits with code 1. formvis only said "failed to start"; the reason sentence is added so a dev run says what to set.
 
+### src/main.rs · wave 2 wiring
+- refers-to: src/main.rs :: main (plugin, manage, invoke_handler, setup, app.run), open_main (on_page_load)
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`instance::plugin()` is the first `.plugin(...)` of the builder (the plugin must come first). `opens::Queue` is managed state. The handler list gained `external::open_url`, `external::pick_folder` and `opens::take_open_paths`. In `setup`, the launch arguments are pushed into the queue before the boot thread starts. The main window's `on_page_load` also calls `opens::hold` on `Started` (a reload makes the queue wait for the next `app_ready`). In the `app.run` closure a `#[cfg(target_os = "macos")]` statement turns `RunEvent::Opened { urls }` (Finder double-click, drop on the Dock icon) into pushed paths and brings the window forward; it is a separate `if let` and not a `match` arm, because on the other systems a `match` with one arm trips clippy's `single_match`.
+
 ### src/main.rs · not ported from formvis
 - refers-to: src/main.rs :: removed formvis items
 - kind: alternative
 - logged: v0.1.0 · 2026-11-01
 
-Left in formvis (`src-tauri/src/main.rs`), not needed by this turn's brief: open queue and launch arguments (`Opens`, `OpenQueue`, `take_pending_opens`, `take_pending_runs`, `paths_from_args`, `runs_from_args`, macOS `RunEvent::Opened`; formcraft needs them when a project can be opened, so `.fcrft` double-click is associated but ignored for now); exit gate and quit handshake (`ExitGate`, `RestartAfterExit`, `confirm_exit`, `ask_page_to_quit`, `formvis://exit-requested`; needed with unsaved projects); updater (`check_for_update`, `install_update`, `FoundUpdate`); system fonts, native renderer, display profile and window zoom commands; Linux display server and graphics backend choices; `note_recent_document`; `pick_image_path` and `file_dialog_report`; single-instance with a per-data-folder id; renderer crash recovery in window_state.rs (`watch_renderer`, `on_renderer_stopped`, `crash_loop`, `shell_choice`, the plain restart page; it needs the webkit2gtk crate on Linux); `integration.rs` (AppImage launcher entries, first run); `display.rs`; `native.rs`; `packaged.rs` `command_line`, `launcher`, `hand_over` (mcp and agents modes); portable Windows web view data; `--no-skin` and `--user-data-dir` and `--portable` arguments.
+Left in formvis (`src-tauri/src/main.rs`), not needed by this turn's brief: launch runs (`LaunchRun`, `take_pending_runs`, `runs_from_args`: `--command`, `--action`, `--script`); formvis' pattern of marking the page ready by `take_pending_opens` (formcraft's queue is released by `app_ready`, see src/opens.rs; the open queue, launch arguments, second-launch hand-off and macOS `RunEvent::Opened` were ported in wave 2); exit gate and quit handshake (`ExitGate`, `RestartAfterExit`, `confirm_exit`, `ask_page_to_quit`, `formvis://exit-requested`; needed with unsaved projects); updater (`check_for_update`, `install_update`, `FoundUpdate`); system fonts, native renderer, display profile and window zoom commands; Linux display server and graphics backend choices; `note_recent_document`; `pick_image_path` and `file_dialog_report` (formcraft's `pick_folder` has no "dialog closed at once" report yet); renderer crash recovery in window_state.rs (`watch_renderer`, `on_renderer_stopped`, `crash_loop`, `shell_choice`, the plain restart page; it needs the webkit2gtk crate on Linux); `integration.rs` (AppImage launcher entries, first run); `display.rs`; `native.rs`; `packaged.rs` `command_line`, `launcher`, `hand_over` (mcp and agents modes); portable Windows web view data; `--no-skin` and `--user-data-dir` and `--portable` arguments.
 
 ---
 
@@ -254,6 +274,58 @@ Returns `{port, dataDir}` (camelCase) to the page. Error "The engine is not runn
 
 ---
 
+## src/external.rs {#src-external-rs}
+
+### src/external.rs · open_url, checked, open
+- refers-to: src/external.rs :: open_url, checked, HOSTS, open, browser
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Opens a link in the default browser, only when it is an https link whose host is exactly one of seven: `fal.ai`, `www.fal.ai`, `docs.fal.ai`, `platform.worldlabs.ai`, `docs.worldlabs.ai`, `worldlabs.ai`, `github.com` (the list in `_WAVE2.md`; a new host is one more entry in `HOSTS`). The text is parsed with `tauri::Url` and the parsed, re-serialised form is what the OS receives, so what was checked is what is opened: a tab or newline hidden in the input is dropped by the parser, the scheme and host are lower-cased, a space is escaped, a backslash after the host is read as a slash (as a browser does). Refused, each with its own plain sentence: over 2048 bytes; not parseable (`//host/path`, a bare host, an option-looking string, empty); a scheme other than https (javascript, file, ftp, http); a host not in the list (`github.com.evil.example`, `evilgithub.com`, `api.github.com`, an IP address, a trailing dot, and `https://github.com@evil.example/` whose real host is evil.example); a login (`user:pw@`) or a port other than the default (`:443` is dropped by the parser and passes). The host check runs first, so an off-list site is always reported as that. A wrong argument type is refused by Tauri before the function runs. Opening: macOS `open <url>`; Windows `rundll32.exe url.dll,FileProtocolHandler <url>` (no shell, so `&` in a query is safe; no console window); elsewhere `xdg-open <url>`. The process is spawned and reaped on a thread by `file_manager::launch` (made `pub`), whose error text is replaced by "The web browser could not be opened." Not the opener plugin: the OS call is three lines per system, adds no crate and no plugin permission, and keeps the allow list in one place (see the Cargo.toml entry). The Windows and macOS branches were compiled and clippy-checked from Linux, never run.
+
+Verified on Linux under Xvfb, called from a page served at the engine origin through `__TAURI_INTERNALS__.invoke`, with a stub `xdg-open` first on PATH that logged its argument: of 35 calls, 11 were accepted (the seven hosts, an uppercase `HTTPS://GitHub.COM/Some Path`, `https://github.com:443/x`, a URL with spaces around it, `https://GITHUB.com\x`) and the stub received exactly their normalised forms (`https://github.com/Some%20Path`, `https://github.com/x`, `https://github.com/trim`, `https://github.com/x`); the 20 refused links and the 2 bad argument types never reached it; `plugin:dialog|open` was refused as not allowed and `plugin:shell|open` as an unknown plugin.
+
+### src/external.rs · pick_folder, dialog_title
+- refers-to: src/external.rs :: pick_folder, dialog_title
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Returns the chosen folder as an absolute path, or null when the person cancels. It uses the dialog plugin's Rust API (`blocking_pick_folder`), so the page is granted no `dialog:*` permission. The command is async and the blocking call runs on the runtime's blocking pool (`spawn_blocking`): never on the main thread (the dialog needs the main loop free) and without holding an async worker for the length of the dialog. `set_parent(main window)` makes it modal on macOS and Windows; rfd documents parent support as Windows, macOS and Linux with the XDG portal only, so with the GTK backend (the Linux default here) the dialog is a separate top-level window and not modal. `set_can_create_directories(true)` lets the person make a folder. The title is the page's text with control characters removed, cut to 120 characters, "Choose a folder" when nothing is left. A path that is not UTF-8 comes back with replacement characters. formvis' "the dialog closed at once, show a report" fallback (`dialog_report`) is not ported.
+
+Verified under Xvfb with openbox, driving the real GTK dialog with xdotool: Escape returned `null`; a title of only control characters opened a dialog named "Choose a folder"; Home, the location bar with `<folder>/`, then Open returned `<folder>`. GTK's file chooser starts in its Recent view, where Open stays disabled until a real folder is current; that is GTK's behaviour. Screenshots: `/home/claude/work/build/shots/C7_pick_folder_cancel.png`, `C7_pick_folder_choose.png`.
+
+---
+
+## src/instance.rs {#src-instance-rs}
+
+### src/instance.rs · plugin, dbus_id, data_folder
+- refers-to: src/instance.rs :: plugin, dbus_id, data_folder
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+One running formcraft per data folder. `tauri-plugin-single-instance` is registered first in `main`, as the plugin asks: it acts inside `Builder::build`, before any window or the setup hook, so a second process creates no window and starts no engine (its only output in a smoke run was GTK's accessibility warning; it exited 0 after about 0.5 s). The callback gets the second launch's arguments and working folder and does `opens::push(opens::from_args(args, cwd))` then `opens::bring_forward`; a second launch with no files only brings the window forward. On Linux the plugin keys on a D-Bus name, so formvis' fix is repeated: the name carries an FNV-1a hash of the data folder, `ai.nodemode.formcraft.d<16 hex>.SingleInstance`, so a launch with another `FORMCRAFT_DATA_DIR` is its own instance (the engine claims the data folder, so one shell per folder is the right unit). `data_folder` copies the engine's rule from `backend/app/core/config.py`: `FORMCRAFT_DATA_DIR` (with `~/`), else `$XDG_DATA_HOME/formcraft` when absolute, else `~/.local/share/formcraft`, made absolute and canonicalised when it exists; if the engine's rule changes, change this with it. macOS (a socket in the temp folder) and Windows (a named mutex and a message window) are keyed by the app identifier only, as in formvis. Without a D-Bus session bus a Linux launch simply runs without hand-off (the plugin logs a warning), so any test of this needs a session (`dbus-run-session`).
+
+Verified on Linux (Xvfb, `dbus-run-session`, debug build, dev engine from `backend/venv`): a second launch exited 0 in 0.45 s and the first stayed up with no new window and no second engine; three further launches (one with a relative path resolved against its own folder, a `file://` URI and a duplicate; one with a path after the page was ready; one with no files) each reached the first and exited 0 in under 0.7 s; a launch with a different `FORMCRAFT_DATA_DIR` stayed up as its own instance with its own bus name while the first was running, and received only its own argument; after both exited gracefully the bus names were gone and a new launch became the primary again.
+
+---
+
+## src/opens.rs {#src-opens-rs}
+
+### src/opens.rs · Queue, push, release, hold, take_open_paths
+- refers-to: src/opens.rs :: Queue, Inner, push, release, hold, take_open_paths, EVENT
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Contract. `.fcrft` paths from the command line (the first launch, read in `setup`), from a second launch (the single-instance callback) and from macOS open-file events (`RunEvent::Opened`) wait in `Queue` until the page calls `app_ready`. `app_ready` (reveal.rs) waits out the splash as before, then calls `opens::release`, which marks the page ready and emits one `open-paths` event to the main window whose payload is a string array of everything waiting. From then on each arrival is emitted at once as its own event. `take_open_paths()` returns and clears whatever is still waiting, for a page that would rather ask. A path is delivered once, by whichever comes first, the event or the command. For the page (the integrator, `app.ts`): register the `open-paths` listener before `app_ready` is called (`revealApp` is the last step of boot), or call `take_open_paths` before it; a listener registered after `app_ready` returned misses the first batch, because nothing is kept once it has been emitted. The main window's `PageLoadEvent::Started` calls `hold`, so a reload puts the queue back to waiting and the next `app_ready` releases it: a launch that arrives while the page reloads is not lost.
+
+Which arguments count. argv[0] and anything starting with `-` are skipped; a `file://` URI is turned into a path (percent-decoded); a relative path is resolved against the second launch's working folder (the first launch's own folder for the first); only existing files whose name ends in `.fcrft`, in any letter case, pass; the path is made absolute with `std::path::absolute` (no symlink resolution, no `\\?\` prefix on Windows); duplicates are dropped; at most 64 wait at a time. The page opens the files; the shell checks nothing about their content.
+
+`bring_forward` unminimises, shows and focuses the main window, but only after `reveal::shown()` is true (set at the end of `show_main`), so a launch during the splash cannot defeat the reveal (on macOS the window is on screen at alpha 0 until then). The emit happens after the lock is released: calling into the runtime while holding a lock the main thread also takes (`take_open_paths` is a main-thread command) is a deadlock waiting for a runtime change; the price is that two arrivals within microseconds could be emitted in swapped order, which does not matter for opening documents.
+
+Verified (Linux, Xvfb, openbox, a test page at the engine origin that listened with `plugin:event|listen` and reported through the engine's access log): launch arguments `one.fcrft`, a missing `.fcrft`, a `.txt` that exists, `--flag`, `with space.FCRFT` queued only the two real project files; a second launch 4 s later (relative `two.fcrft`, a `file://` `three.fcrft`, a duplicate `one.fcrft`) was queued, and with `app_ready` held back 7 s no event arrived until it was called, then one event carried the four paths in arrival order; a launch after `app_ready` arrived as its own event 0.5 s after it started. `take_open_paths` called before `app_ready` returned both queued paths and `app_ready` then emitted nothing; called after, it returned an empty array. Reload: with the page reloading, a minimised window and a second launch, the window went from Iconic to Normal and became the active window, and the event came only after the new page's `app_ready`. The real frontend (`frontend/dist`, no listener yet) started, revealed, survived a second launch with a path, and closed gracefully with the engine stopped. The macOS `Opened` branch was compiled and clippy-checked from Linux, never run on a Mac.
+
+---
+
 ## src/packaged.rs {#src-packaged-rs}
 
 ### src/packaged.rs · engine_program
@@ -287,6 +359,13 @@ Copied from formvis unchanged in behaviour (owner's 2.6 s, formvis 1.96.0). The 
 - logged: v0.1.0 · 2026-11-01
 
 The page calls it once its first content is painted (`dom.ts` `revealApp`, one frame after `body.app-ready`). It is `#[tauri::command(async)]` because `show_main` sleeps out the remainder of `SPLASH_MIN` and the bar finish; a plain command would block the main thread.
+
+### src/reveal.rs · shown, app_ready (wave 2)
+- refers-to: src/reveal.rs :: SHOWN, shown, app_ready
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`SHOWN` is set at the end of `show_main`, after the main window has been shown and focused (`REVEALED` is set at its start, before the sleep, so it cannot tell whether the reveal is finished). `shown()` gates `opens::bring_forward`. `app_ready` now calls `opens::release` after `show_main` returns: the window is visible before a waiting project is handed to the page, and the page has had the splash minimum to register its `open-paths` listener. A second call to `app_ready` (a reloaded page) returns from `show_main` at once and releases the queue again.
 
 ### src/reveal.rs · round_splash
 - refers-to: src/reveal.rs :: round_splash
@@ -328,9 +407,23 @@ macOS: the menu bar's Edit items are app commands with Cmd+Z, Cmd+X, Cmd+C, Cmd+
 
 The main window between launches: size, position and maximised state, kept in `window.json` in the app's config folder. `load` drops a size under 200 px and a position whose title bar would land off every attached screen (the window is then sized to 90 percent of the screen and centred, as on a first run); the maximised state stays. Writes are throttled to one per 2 s while moving or resizing; `flush` writes what is kept for a close or exit between two throttled writes. formvis' interface zoom (`ui_zoom`, `Place.zoom`) is not ported.
 
+### src/window_state.rs · track, is_none_or (wave 2)
+- refers-to: src/window_state.rs :: track
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+One expression changed: `kept.written.map_or(true, ...)` became `kept.written.is_none_or(...)`, because clippy 1.97 rejects the first form (`unnecessary_map_or`) and the wave-2 gate is zero clippy warnings. Same behaviour; needs Rust 1.82, covered by the new `rust-version` 1.90.
+
 ---
 
 ## src/file_manager.rs {#src-file-manager-rs}
+
+### src/file_manager.rs · launch is pub (wave 2)
+- refers-to: src/file_manager.rs :: launch
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`launch` (spawn with null stdio, reap on a thread, never wait) became `pub` so `external::open_url` uses the same code for the browser; its error text is the file manager's, which `open_url` replaces. Nothing else in this file changed.
 
 ### src/file_manager.rs · reveal_path
 - refers-to: src/file_manager.rs :: reveal_path, reveal
