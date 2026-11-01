@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.3.0-f97316" alt="version v0.3.0" />
+  <img src="https://img.shields.io/badge/version-v0.4.0-f97316" alt="version v0.4.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -18,6 +18,9 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 
 - **Create images, video & audio** 32 image, 35 video & 12 music, sound & voice models on fal, picked from one list w/ the options each model really has, references from your library, & a dollar estimate before every run
 - **3D objects & worlds** image or text to 3D objects & explorable worlds, shown in built-in model & Gaussian splat viewers w/ covers in the feed & library
+- **A 3D scene studio** stage rigged characters, props, sets, lights, water, pictures, models & worlds; pose characters bone by bone, animate them on a timeline w/ keyframes & motion clips, frame up to six cameras, then capture a PNG or record an MP4 & send it straight to image or video generation
+- **An original starter kit** 89 characters, creatures, objects, sets, skies, motions & poses, all made in code, nothing borrowed
+- **Mesh tools & FBX** split, segment, clean & remesh 3D models; FBX files turn into GLB on upload & keep their rigs & clips
 - **Tools** Angles w/ an orbit sphere, Remove background, Remove a region w/ mask painting, a Frame extractor, & Storyboard w/ shots, a timeline, playback & sketching
 - **A real library** folders, tags, favourites, characters, prompt history & drag & drop over a grid that stays smooth at ten thousand items
 - **Projects** `.fcrft` files that carry their media w/ them, opened from Home, the File menu or your file manager
@@ -87,7 +90,7 @@ formcraft/
 
 ## Status
 
-In build: v0.3.0 adds the Library studio, characters, prompt history, projects, the 3D object & World pages w/ viewers, & the tools (Angles, Remove background, Remove a region, Frame extractor, Storyboard). Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Request shapes were checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Canvas, Scene, Board & Edit are placeholders until their phases; the 3D scene engine is next. Not yet run on a real Mac or Windows PC.
+In build: v0.4.0 adds the Scene studio (the 3D stage, posing, the timeline, capture & recording, generate from a camera, scenes as projects), the original starter kit, Mesh tools & FBX conversion. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Request shapes were checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. Canvas, Board & Edit are placeholders until their phases; the 2D canvas is next. Not yet run on a real Mac or Windows PC.
 
 ## Family
 

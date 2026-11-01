@@ -2,6 +2,28 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.4.0 · 2026-11-01
+
+### Added
+
+- The Scene studio: stage characters, props, sets, shapes, lights, water, image and video planes, 3D models and worlds in 3D, with a selection outline, a move, rotate and scale gizmo with snapping, a Blender-like grab, a free camera, groups, copy and paste, and 64 steps of undo.
+- Cameras: up to six, camera view with a frame that matches the output exactly, five aspect ratios, a focal length control from 10 to 200 mm, and Build and Record modes.
+- An original starter kit made in code: six rigged characters, five creatures, 29 objects, six sets, six shapes, five skies, 18 motions and 14 poses.
+- Posing: bone markers and a rotation gizmo, a pose library (the kit's poses and your own), and a skeleton overlay that never reaches an output.
+- The timeline: keyframes with easing presets and a curve editor, animation strips that move, trim, loop and cross-fade, embedded clips from your models, an animation library with your own animation files, and playback that matches the recording frame for frame.
+- Output: Capture saves a PNG (optionally with depth and mask images), Record renders an H.264 MP4 at 30 fps, and the result goes straight to Make image or Make video.
+- Generate from the scene: send a camera's frame as the source image of an image model, with a preview of the latest result.
+- Scenes are projects: New, Open, Save, Save as copy, Revert, Export as `.fcrft` (with every file the scene uses), a cover on every save, and a prompt before closing with unsaved work.
+- Open in Scene from the lightbox and the Create pages, and files dropped on the Scene studio land where you drop them.
+- Mesh tools: split a model into parts, clean its topology, segment it or remesh it.
+- FBX files are converted to GLB on upload, and 3D uploads can be marked as an object, character, creature, set or animation.
+
+### Not yet
+
+- Recording on Linux needs a webview with an H.264 encoder or a system ffmpeg with one; the bundled LGPL ffmpeg has none, so Record says so when neither is there.
+- The Canvas, Board and Edit studios arrive in later phases.
+- No run against the real fal or World Labs services, and no run on a real Mac or Windows PC, was possible from the build environment.
+
 ## 0.3.0 · 2026-11-01
 
 ### Added

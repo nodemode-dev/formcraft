@@ -5707,6 +5707,13 @@ Engine and platform:
 - Owner review, low risk: the "Reef fish" creature (`kit/creatures.ts`, `creature.fish`) is a round orange-and-white fish with a forked tail that resembles a well-known animated clownfish; the geometry is original, a more distinct colour scheme would remove the doubt.
 - The Mesh tools open items of S6 are closed by the wiring: `kinds.ts` returns `fbx` and 3D drops go to the upload dialog.
 
+After the fix pass and the D4 regression (every D1 and D2 defect re-run as fixed; the reef fish became an original striped perch in F2; templates are dropped by decision, the starter kit sets serve):
+
+- D4-01, minor: switching the Generate panel between Manual and Prompted moves its prompt box and footer (0.02 to 0.05 with input-driven shifts counted) because Prompted hides the frame, deck and toolbar above them. A held panel height was tried at release and made one direction worse, so it was reverted; the switch is a user-asked content change, but the zero-shift rule still wants Prompted to swap content inside a fixed box (Phase 13 turn).
+- D4-02, minor: the main chunk is 765.8 kB (v0.3.0 735 kB) after the fix passes; three, Spark, mediabunny and the kit stay in lazy chunks. Trim it in a later turn.
+- Shortening the timeline fits clips inside and drops a clip only when no room is left, without a message; the keyframes past the end are dropped in the same undo step (D-12).
+- The synthetic text FBX sample used by the verifiers still converts to a thin pillar in D4's run; the converted skeleton is sound (F5). A real binary FBX was never available.
+
 Process deviations, disclosed and kept:
 
 - S3 finished three small cleanups in its own new files (`objects/model.ts`, `objects/common.ts`, `objects/palette.ts`) with `sed -i` and a short Python script instead of hand Edits, against SEDO; the result was re-read and compiled. Recorded in BUILD_NOTES.
