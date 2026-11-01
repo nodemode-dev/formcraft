@@ -59,10 +59,11 @@ def _original(row: dict) -> dict | None:
     from app.services import media as library
 
     source = (row.get("meta") or {}).get("sourceId")
-    if not isinstance(source, str) or source == row.get("id"):
-        return None
-    found = library.get(source)
-    return found if found is not None and found["kind"] == "model" else None
+    if isinstance(source, str) and source != row.get("id"):
+        found = library.get(source)
+        if found is not None and found["kind"] == "model":
+            return found
+    return library.linked_original(row.get("id"))
 
 
 def _mesh_source(name: str, spec: dict, row: dict) -> dict:

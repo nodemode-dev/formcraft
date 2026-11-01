@@ -61,7 +61,7 @@ export class ModelViewer {
       if (this.dead) throw new Error('superseded');
       await this.pace?.();
       if (this.dead) throw new Error('superseded');
-      const canvas = this.shell.newCanvas();
+      const canvas = this.shell.newCanvas(mod.takeCanvas());
       let core: ModelCore;
       try {
         core = new mod.ModelCore(canvas, this.shell.host, themeColors(this.el), true, this.pace !== null);

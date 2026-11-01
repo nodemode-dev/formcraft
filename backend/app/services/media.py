@@ -383,6 +383,53 @@ def backfill_probe(limit: int = 300) -> int:
     return changed
 
 
+def linked_original(media_id: str | None) -> dict | None:
+    if not media_id:
+        return None
+    try:
+        row = db.one(
+            "SELECT * FROM media WHERE deleted_at IS NULL AND kind = 'model' AND id != ? AND json_extract(meta, '$.glbId') = ? ORDER BY created_at DESC LIMIT 1",
+            (media_id, media_id),
+        )
+    except sqlite3.Error:
+        return None
+    return item(row) if row is not None else None
+
+
+def reclassify_models(limit: int = 500) -> int:
+    rows = db.many(
+        "SELECT id, name, bytes, rel_path FROM media WHERE deleted_at IS NULL AND kind = 'other' AND ext = 'fbx' ORDER BY created_at DESC LIMIT ?",
+        (limit,),
+    )
+    changed = 0
+    for row in rows:
+        try:
+            with open(library_dir() / row["rel_path"], "rb") as f:
+                head = f.read(mediatypes.HEAD_BYTES)
+        except OSError:
+            continue
+        found = mediatypes.detect(head, row["name"], row["bytes"] or 0)
+        if found.kind != "model" or found.ext != "fbx":
+            continue
+        db.run("UPDATE media SET kind = 'model' WHERE id = ? AND kind = 'other'", (row["id"],))
+        events.publish("library", {"op": "changed", "id": row["id"]})
+        changed += 1
+    if changed:
+        log.info("moved %d FBX files in the library to 3D models", changed)
+    return changed
+
+
+def _reveal(row, name: str) -> dict:
+    media_id = row["id"]
+    db.run("UPDATE media SET hidden = 0, name = ?, created_at = ? WHERE id = ? AND hidden = 1", (name, db.now_iso(), media_id))
+    events.publish("library", {"op": "added", "id": media_id})
+    for found in db.many("SELECT folder_id FROM media_folders WHERE media_id = ?", (media_id,)):
+        events.collection("folder", "changed", found["folder_id"])
+    for found in db.many("SELECT t.name FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE mt.media_id = ?", (media_id,)):
+        events.collection("tag", "changed", found["name"])
+    return fresh(media_id)
+
+
 def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: str | None, prompt: str | None, hidden: bool = False) -> tuple[dict, bool]:
     existing = db.one("SELECT * FROM media WHERE id = ?", (media_id,))
     if existing is not None:
@@ -395,6 +442,8 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
             if not hidden:
                 events.publish("library", {"op": "added", "id": media_id})
             return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
+        if existing["hidden"] and not hidden:
+            return _reveal(existing, name), False
         return item(existing), False
     with open(tmp, "rb") as f:
         head = f.read(mediatypes.HEAD_BYTES)

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { download } from './download';
-import { Stage, disposeTree, type StageColors } from './stage';
+import { Stage, disposeTree, takeCanvas, type StageColors } from './stage';
+
+export { takeCanvas };
 
 export interface ClipInfo { name: string; duration: number }
 export interface ModelInfo { clips: ClipInfo[]; hasMesh: boolean; hasRig: boolean }
@@ -69,7 +71,7 @@ export class ModelCore {
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement | null, colors: StageColors, interactive: boolean, later = false) {
     this.accent = colors.accent;
-    this.stage = new Stage({ canvas, host, colors, lit: true, later, antialias: true, interactive });
+    this.stage = new Stage({ canvas, host, colors, lit: true, later, antialias: true, interactive, pool: true });
     this.stage.scene.add(this.pivot);
     this.stage.hook = (dt) => this.advance(dt);
   }

@@ -3,7 +3,7 @@ import { commands } from '../../engine/commands';
 import { VERSION } from '../../version';
 import { t } from '../i18n';
 
-export const LATER: Readonly<Record<string, string>> = { 'background-change': 'Phase 15' };
+export const LATER: Readonly<Record<string, string>> = { 'background-change': 'Coming later' };
 
 const NEW_THROUGH: Readonly<Record<string, number>> = {
   angles: 3,

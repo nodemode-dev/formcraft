@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { calm } from './idle';
 
 export interface StageColors { background: number; grid: number; accent: number }
 
@@ -12,9 +13,11 @@ export interface StageOptions {
   later?: boolean;
   antialias: boolean;
   interactive: boolean;
+  pool?: boolean;
 }
 
 const FOV = 50;
+const KEEP_MS = 45000;
 const PAD = 1.1;
 const DIAGONAL = new THREE.Vector3(1, 0.7, 1).normalize();
 const POLL_MS = 8;
@@ -73,6 +76,47 @@ export function rootZoom(): number {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 
+interface Spare { renderer: THREE.WebGLRenderer; timer: number }
+
+let spare: Spare | null = null;
+const claimed = new WeakMap<HTMLCanvasElement, THREE.WebGLRenderer>();
+
+async function retire(renderer: THREE.WebGLRenderer): Promise<void> {
+  await calm();
+  const canvas = renderer.domElement;
+  const lost = renderer.getContext().isContextLost();
+  renderer.dispose();
+  if (!lost) renderer.forceContextLoss();
+  canvas.width = 1;
+  canvas.height = 1;
+}
+
+function park(renderer: THREE.WebGLRenderer): void {
+  if (spare || renderer.getContext().isContextLost()) {
+    void retire(renderer);
+    return;
+  }
+  const entry: Spare = { renderer, timer: 0 };
+  entry.timer = window.setTimeout(() => {
+    if (spare === entry) spare = null;
+    void retire(renderer);
+  }, KEEP_MS);
+  spare = entry;
+}
+
+export function takeCanvas(): HTMLCanvasElement | null {
+  const found = spare;
+  if (!found) return null;
+  spare = null;
+  window.clearTimeout(found.timer);
+  if (found.renderer.getContext().isContextLost()) {
+    void retire(found.renderer);
+    return null;
+  }
+  claimed.set(found.renderer.domElement, found.renderer);
+  return found.renderer.domElement;
+}
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -97,13 +141,18 @@ export class Stage {
   private framed = false;
   private released = false;
   private dead = false;
+  private readonly pooled: boolean;
 
   constructor(opts: StageOptions) {
     this.canvas = opts.canvas;
     this.host = opts.host;
     this.colors = opts.colors;
-    this.renderer = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: opts.antialias, alpha: false, powerPreference: 'high-performance' });
+    this.pooled = opts.pool === true;
+    const kept = claimed.get(opts.canvas);
+    claimed.delete(opts.canvas);
+    this.renderer = kept ?? new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: opts.antialias, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setClearColor(opts.colors.background, 1);
+    if (kept) this.renderer.clear();
     this.scene.background = new THREE.Color(opts.colors.background);
     if (opts.lit) {
       this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -387,6 +436,11 @@ export class Stage {
     this.scene.background = null;
     this.scene.clear();
     forgetShared(this.renderer);
+    if (this.pooled) {
+      this.canvas.remove();
+      park(this.renderer);
+      return;
+    }
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.width = 1;

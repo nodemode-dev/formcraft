@@ -37,6 +37,7 @@ async def lifespan(_: FastAPI):
     loop.run_in_executor(None, secrets.warm)
     loop.run_in_executor(None, media.sweep_partials)
     loop.run_in_executor(None, media.purge_trash)
+    loop.run_in_executor(None, media.reclassify_models)
     loop.run_in_executor(None, ffmpeg_fetch.start, media.backfill_probe)
     loop.run_in_executor(None, encoders.warm)
     try:

@@ -82,8 +82,8 @@ export class ViewerShell {
     relabel(this.el);
   }
 
-  newCanvas(): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
+  newCanvas(reuse: HTMLCanvasElement | null = null): HTMLCanvasElement {
+    const canvas = reuse ?? document.createElement('canvas');
     canvas.className = 'fc-vw-canvas';
     this.host.replaceChildren(canvas);
     return canvas;

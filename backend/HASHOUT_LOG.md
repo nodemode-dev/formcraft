@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
 Current build version: v0.4.0
-Last updated: 2026-11-01 · S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Last updated: 2026-11-01 · F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -135,6 +135,7 @@ backend/
 - [v0.2.0 verification fixes](#v020-fixes)
 - [F2 v0.3.0 fixes](#f2-v030-fixes)
 - [S5 v0.4.0 engine checks](#s5-v040)
+- [F5 v0.4.0 fixes: ASCII FBX is a 3D model, FBX original for the part-split model, a visible import shows a hidden twin](#f5-v040)
 
 ---
 
@@ -1805,3 +1806,44 @@ Encode, libx264 path: 1280 by 720, 30 fps, 90 frames in nine PUTs of ten; finish
 Mesh inputs (provider mock): all four `mesh.json` models plan. `hunyuan-3d-3-1-part` (FBX only): an FBX direct, a hidden FBX, a GLB with its FBX original (the original is substituted), a GLB without one (a clear message with the converted-from note), an image or a splat (a kind message). `smart-topology` takes GLB and refuses FBX. `tripo-segment` and `tripo-remesh` take GLB, FBX and the others. Generated through the mock: every job succeeded, the mock reported no violations, and for the part-split model with a GLB chosen the uploaded file was the FBX original and its URL was in `input_file_url`.
 
 Not run: libopenh264, VideoToolbox, Media Foundation, NVENC, QSV and VAAPI encoding; macOS and Windows; a frozen build; a live fal call. Gaps worth knowing: fal's upload limit is 90 MB while the catalogue's `maxMB` for the mesh tools is 100, 150 or 200 (documented earlier, unchanged); `smart-topology` needs the window to set its `inputFileType` to `obj` for OBJ files; an FBX original referenced only through `meta.sourceId` is not packed into a `.fcrft` (see the projects todo).
+
+---
+
+## F5 v0.4.0 fixes {#f5-v040}
+
+Agent F5 (fix pass of the second v0.4.0 verification, D1). Engine side: D-02 and D-03. Every change to an existing file is a single-region hand Edit. No new file. Proved on a scratch engine on port 8661 with the fal mock on 8662 to 8666 (scratch data folders, a dummy key), with the window driven by Playwright Chromium.
+
+### app/services/mediatypes.py · _ascii_fbx, detect
+- refers-to: app/services/mediatypes.py :: _ascii_fbx, detect
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+D-02: the FBX original was stored with kind `other`, so every 3D check refused it (`media_kind`: "must be a 3D model; 'hero.fbx' is another kind of file") and the planner, which only follows `meta.sourceId` to an item of kind `model`, then said the original "is no longer in the library". Cause: `detect` knew only the binary header (`Kaydara FBX Binary`). The test file `hero.fbx` is an ASCII FBX (first line `; FBX 7.5.0 project file`, written by Assimp), and ASCII FBX is a normal export option in Blender, Maya and 3ds Max; such a file fell through to the extension fallback, which gives `other` and the stored extension `bin`. `_ascii_fbx` accepts a head (after an optional byte order mark and blank space) that starts with `; FBX ` and says `project file` in its first 64 bytes, or any comment-led head that holds a `\nFBXHeaderExtension:` line in its first 8 KB and is printable text. A file named `.fbx` with some other content is still `other`. The mime stays `application/octet-stream` (the extension table is unchanged) and the stored `ext` is `fbx`, which is what the planner's `_model_ext` reads. Checked: `hero.fbx` and `moves.fbx` import as `model`, a text file named `fake.fbx` imports as `other`.
+
+### app/services/media.py · reclassify_models
+- refers-to: app/services/media.py :: reclassify_models; app/main.py :: lifespan
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Items imported before the fix are stored as `other` with `ext = 'fbx'`. This is a correction on start, not a schema migration: a migration would bump the schema (a backup copy, and an older formcraft would refuse the database with `SchemaTooNew`), and the data it fixes is a single flag. `reclassify_models` runs once per start in the executor next to `sweep_partials` (one line in `main.py`): it reads the 500 newest live rows of kind `other` with ext `fbx`, re-runs `detect` on the first 64 KB of each stored file, and for those that now read as a model sets `kind = 'model'` and publishes a `changed` event. The stored file keeps its `.bin` path (the path is not used to serve or to classify). A row whose file is missing or whose content is still not FBX is left alone. Checked on a data folder that held the old `other` item: after a restart the same id reads `model` and the plan from it succeeds, and the same plan from the GLB succeeds.
+
+### app/planner/inputs.py, app/services/media.py · _original, linked_original
+- refers-to: app/planner/inputs.py :: _original; app/services/media.py :: linked_original
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+D-02, second half: choosing the GLB for the FBX-only part-split model. `_mesh_source` already swaps a GLB for its original when the GLB's type is not taken by the model; the swap failed only because the original was not a `model`. With the classification fixed it works from `meta.sourceId` alone. `_original` now also looks the other way: a live 3D item whose `meta.glbId` is the chosen GLB's id (`linked_original`, one query on `json_extract(meta, '$.glbId')`, newest first, never the item itself, any SQLite error answers none). The window writes the link in two separate requests, `sourceId` on the GLB and `glbId` on the hidden FBX, and two of its paths (`mesh-tools.fromFbx`, the scene drop in `ui/scene/presets/drop.ts`) go on to the second request even when the first failed; a later PATCH of the GLB's `meta` also replaces the whole object. Either leaves only the `glbId` side, and the tool is no longer stranded by it. A GLB with no original in either direction still gets the clear message, and a deleted original still reads "no longer in the library". Proved through the mock: `hunyuan-3d-3-1-part` planned and run from the GLB (the upload was `hero.fbx`, the request `fal-ai/hunyuan-3d/v3.1/part` with `input_file_url`, no schema violation, job succeeded), from the FBX directly (same request), from a GLB whose own `sourceId` was removed (reverse link), and `hunyuan-3d-3-1-smart-topology` from the same GLB (takes the GLB itself) and refused for the FBX.
+
+### app/services/media.py · _place, _reveal
+- refers-to: app/services/media.py :: _place, _reveal
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+D-03: a visible import whose bytes equal a hidden item returned the hidden item (ids are the content hash), so the Capture in the Scene studio said "Saved to the library" for a file that never showed (the Generate box had saved the same camera frame hidden a moment before). `_place` now unhides it: a live existing row that is hidden, imported with `hidden` false, goes through `_reveal`, which sets `hidden = 0`, takes the new name (a hidden item's name was never shown, so the name the person gave wins), sets `created_at` to now (it arrives at the top of the date order like any new file), publishes `library added` (the window lists a new visible item on `added`, a `changed` event for an item it does not hold is not enough) and the folder and tag collection `changed` events that `update(hidden=...)` already sends, and answers the item with `created` false (nothing was copied; role and meta are kept). A hidden import never hides a visible item. Checked what relied on hidden items: a project cover (the cover endpoint re-encodes, so the check imported the stored cover bytes visibly): the item became visible, the project still points at it, and replacing the cover afterwards left it in the library (`_drop_orphan_cover` removes hidden covers only, so a cover the person imported is never removed under them); the Generate working frame: nothing deletes it, the job holds only the uploaded URL; the FBX original: the planner follows the link whether or not it is hidden, and the library then shows the FBX next to its GLB, which is what importing the same FBX visibly asks for; `.fcrft` import skips rows that are already live before it ingests, so it never reaches this path; a generated file that equals a hidden item now shows (the "already in your library" warning still holds). End to end in the window: Generate then Capture of the same view, the second `POST /api/media/import` answered the same id with `hidden: false`, the review said saved, the library list gained the file.
+
+### Checked here (container, Linux x86_64, Python 3.13)
+- refers-to: the entries above
+- kind: explainer
+- logged: v0.4.0 · 2026-11-01
+
+`python formcraft_engine.py --selfcheck` exits 0 (45 routes, 112 models, 0 rejected); `python -m compileall app` clean. Not run: a binary FBX from a real exporter (none in the container; the binary branch of `detect` is unchanged), a real fal call, macOS and Windows.

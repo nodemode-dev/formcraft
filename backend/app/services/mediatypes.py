@@ -92,6 +92,13 @@ def _mpeg_audio(head: bytes) -> Detected | None:
     return None
 
 
+def _ascii_fbx(head: bytes) -> bool:
+    lead = head.lstrip(b"\xef\xbb\xbf \t\r\n")
+    if lead.startswith(b"; FBX ") and b"project file" in lead[:64]:
+        return True
+    return lead.startswith(b";") and b"\nFBXHeaderExtension:" in head[:8192] and _printable(head[:4096])
+
+
 def detect(head: bytes, name: str, size: int) -> Detected:
     ext = _extension(name)
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -137,6 +144,8 @@ def detect(head: bytes, name: str, size: int) -> Detected:
     if head[:4] == b"glTF":
         return _make("model", "glb")
     if head.startswith(b"Kaydara FBX Binary"):
+        return _make("model", "fbx")
+    if _ascii_fbx(head):
         return _make("model", "fbx")
     if head[:4] in (b"ply\n", b"ply\r"):
         return _ply(head)

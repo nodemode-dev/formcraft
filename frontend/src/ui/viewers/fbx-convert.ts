@@ -91,6 +91,17 @@ async function toBuffer(input: Blob | ArrayBuffer | Uint8Array): Promise<ArrayBu
   return input;
 }
 
+const BINARY_HEAD = 'Kaydara FBX Binary';
+const SPACED_PROPERTY = /^([ \t]*P:[^\n"]*(?:"[^"\n]*"[ \t]*,[ \t]*){4})([^"\n]*)$/gm;
+
+function tidyAscii(buffer: ArrayBuffer): ArrayBuffer {
+  const head = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, BINARY_HEAD.length));
+  if (String.fromCharCode(...head) === BINARY_HEAD) return buffer;
+  const text = new TextDecoder().decode(buffer);
+  const tidy = text.replace(SPACED_PROPERTY, (_whole, lead: string, tail: string) => lead + tail.replace(/[ \t]+/g, ''));
+  return tidy === text ? buffer : (new TextEncoder().encode(tidy).buffer as ArrayBuffer);
+}
+
 function texturesOf(root: Object3D): Set<Texture> {
   const found = new Set<Texture>();
   root.traverse((node) => {
@@ -193,7 +204,7 @@ function standardise(three: Three, root: Object3D): void {
 }
 
 export async function fbxToGlb(input: Blob | ArrayBuffer | Uint8Array): Promise<Converted> {
-  const buffer = await toBuffer(input);
+  const buffer = tidyAscii(await toBuffer(input));
   await wait(0);
   const [three, loaders, exporters] = await Promise.all([import('three'), import('three/addons/loaders/FBXLoader.js'), import('three/addons/exporters/GLTFExporter.js')]);
   const blobs = new Set<string>();
