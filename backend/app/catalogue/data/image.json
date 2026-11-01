@@ -1,0 +1,1282 @@
+{
+  "schema": 1,
+  "group": "image",
+  "checked": "2026-11-01",
+  "defaults": { "image": "nano-banana-pro" },
+  "models": [
+    {
+      "id": "nano-banana-pro",
+      "label": "Nano Banana Pro",
+      "family": "Nano Banana",
+      "maker": "Google",
+      "blurb": "Sharp text rendering and strong edits, up to 4K, with up to 14 references.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-11",
+      "docs": "https://fal.ai/models/fal-ai/nano-banana-pro",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 50000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 14 } },
+      "routes": [
+        { "endpoint": "fal-ai/nano-banana-pro/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/nano-banana-pro", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"], "default": "auto" },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["1K", "2K", "4K"], "default": "1K" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 4, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true },
+        { "key": "webSearch", "custom": true, "label": "Web search", "field": "enable_web_search", "type": "bool", "default": false, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.15,
+        "by": [ { "when": { "resolution": "4K" }, "usd": 0.30 } ],
+        "add": [ { "when": { "webSearch": true }, "usd": 0.015, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "4K costs double the standard rate. Web search adds 0.015 per request.",
+        "source": "https://fal.ai/models/fal-ai/nano-banana-pro/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 25,
+      "note": "The text and edit endpoints default the ratio differently (1:1 versus auto); auto is accepted by both."
+    },
+    {
+      "id": "nano-banana-2-1",
+      "label": "Nano Banana 2.1",
+      "family": "Nano Banana",
+      "maker": "Google",
+      "blurb": "Flash-speed Gemini image model with 4K output, web grounding and a thinking dial.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/google/nano-banana-2.1",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 50000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 14 } },
+      "routes": [
+        { "endpoint": "google/nano-banana-2.1/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "google/nano-banana-2.1", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"], "default": "auto" },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["1K", "2K", "4K"], "default": "1K" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 4, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true },
+        { "key": "thinking", "custom": true, "label": "Thinking", "field": "thinking_level", "type": "enum", "values": ["minimal", "medium", "high"], "default": "medium", "advanced": true },
+        { "key": "webSearch", "custom": true, "label": "Web search", "field": "enable_web_search", "type": "bool", "default": false, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.040,
+        "by": [ { "when": { "resolution": "2K" }, "usd": 0.059 }, { "when": { "resolution": "4K" }, "usd": 0.134 } ],
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.002, "per": "unit" } ],
+        "multiply": ["count"],
+        "note": "Billed by tokens. Figures are the provider's examples for a short prompt at medium thinking; each reference image adds about 0.002, and high thinking costs more.",
+        "source": "https://fal.ai/models/google/nano-banana-2.1",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15
+    },
+    {
+      "id": "nano-banana-2",
+      "label": "Nano Banana 2",
+      "family": "Nano Banana",
+      "maker": "Google",
+      "blurb": "Quick Gemini image model with a 0.5K draft size and extreme banner ratios.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-02",
+      "docs": "https://fal.ai/models/fal-ai/nano-banana-2",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 50000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 14 } },
+      "routes": [
+        { "endpoint": "fal-ai/nano-banana-2/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/nano-banana-2", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"], "default": "auto" },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["0.5K", "1K", "2K", "4K"], "default": "1K" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 4, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true },
+        { "key": "thinking", "custom": true, "label": "Thinking", "field": "thinking_level", "type": "enum", "values": ["minimal", "high"], "advanced": true },
+        { "key": "webSearch", "custom": true, "label": "Web search", "field": "enable_web_search", "type": "bool", "default": false, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.08,
+        "by": [ { "when": { "resolution": "0.5K" }, "usd": 0.06 }, { "when": { "resolution": "2K" }, "usd": 0.12 }, { "when": { "resolution": "4K" }, "usd": 0.16 } ],
+        "add": [ { "when": { "webSearch": true }, "usd": 0.015, "per": "request" }, { "when": { "thinking": "high" }, "usd": 0.002, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "Standard 1K rate is 0.08; 0.5K is 0.75 times, 2K is 1.5 times and 4K is 2 times. Web search adds 0.015 and high thinking adds 0.002.",
+        "source": "https://fal.ai/models/fal-ai/nano-banana-2/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12
+    },
+    {
+      "id": "nano-banana",
+      "label": "Nano Banana",
+      "family": "Nano Banana",
+      "maker": "Google",
+      "blurb": "The original Gemini image model: cheap text-to-image and multi-image editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-08",
+      "docs": "https://fal.ai/models/fal-ai/nano-banana",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 50000 },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/nano-banana/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/nano-banana", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"] },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 4, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.0398,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/nano-banana/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "No aspect default: the text endpoint defaults to 1:1 and the edit endpoint to auto (match the input). No reference limit is published. This model has no resolution control."
+    },
+    {
+      "id": "gpt-image-2-5-flare",
+      "label": "GPT Image 2.5 Flare",
+      "family": "GPT Image",
+      "maker": "OpenAI",
+      "blurb": "OpenAI's current general image model with six quality tiers and clean transparency.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/openai/gpt-image-2.5/flare/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "openai/gpt-image-2.5/flare/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
+        { "endpoint": "openai/gpt-image-2.5/flare/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": null, "type": "enum", "values": ["1K", "2K", "3K", "4K"], "default": "1K", "requires": { "aspectRatio": ["1:1", "4:3", "3:4", "16:9", "9:16"] } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["auto", "low", "medium", "high", "xhigh", "max"], "default": "high" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 10, "default": 1 },
+        { "key": "background", "field": "background", "type": "enum", "values": ["auto", "transparent", "opaque"], "default": "auto" },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": null,
+        "by": [
+          { "when": { "quality": "low", "resolution": "1K" }, "usd": 0.00588 },
+          { "when": { "quality": "low", "resolution": "2K" }, "usd": 0.00615 },
+          { "when": { "quality": "low", "resolution": ["3K", "4K"] }, "usd": 0.01113 },
+          { "when": { "quality": "medium", "resolution": "1K" }, "usd": 0.01317 },
+          { "when": { "quality": "medium", "resolution": "2K" }, "usd": 0.01434 },
+          { "when": { "quality": "medium", "resolution": ["3K", "4K"] }, "usd": 0.02595 },
+          { "when": { "quality": "high", "resolution": "1K" }, "usd": 0.05268 },
+          { "when": { "quality": "high", "resolution": "2K" }, "usd": 0.05529 },
+          { "when": { "quality": "high", "resolution": ["3K", "4K"] }, "usd": 0.10008 },
+          { "when": { "quality": "xhigh", "resolution": "1K" }, "usd": 0.09366 },
+          { "when": { "quality": "xhigh", "resolution": "2K" }, "usd": 0.09828 },
+          { "when": { "quality": "xhigh", "resolution": ["3K", "4K"] }, "usd": 0.17790 },
+          { "when": { "quality": "max", "resolution": "1K" }, "usd": 0.21072 },
+          { "when": { "quality": "max", "resolution": "2K" }, "usd": 0.22110 },
+          { "when": { "quality": "max", "resolution": ["3K", "4K"] }, "usd": 0.40026 }
+        ],
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.008, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "Token billed. The provider publishes six sizes only, so each tier uses the nearest one: 1K uses 1024x1024, 2K uses 2560x1440, 3K and 4K use 3840x2160. Other shapes can differ. Quality auto is not priced (it can reach the max column). Every reference image adds about 0.008 (0.012 for 4K sources); the estimate counts one. Prompt text is extra.",
+        "source": "https://fal.ai/models/openai/gpt-image-2.5/flare/text-to-image",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 40,
+      "note": "Size rule: the resolution tier has no provider field of its own. When the ratio is not auto, the planner sends image_size as {width, height} with the long edge 1024, 2048, 3072 or 3840 for 1K to 4K, both edges multiples of 16 (round down), longest edge at most 3840, total pixels 655,360 to 8,294,400 and long:short ratio at most 3:1. When the ratio is auto it sends the string auto and ignores the tier. The mask is white where the edit happens."
+    },
+    {
+      "id": "gpt-image-2-5-sunburst",
+      "label": "GPT Image 2.5 Sunburst",
+      "family": "GPT Image",
+      "maker": "OpenAI",
+      "blurb": "Sister variant of GPT Image 2.5 with the same inputs, sizes and prices.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "openai/gpt-image-2.5/sunburst/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
+        { "endpoint": "openai/gpt-image-2.5/sunburst/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": null, "type": "enum", "values": ["1K", "2K", "3K", "4K"], "default": "1K", "requires": { "aspectRatio": ["1:1", "4:3", "3:4", "16:9", "9:16"] } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["auto", "low", "medium", "high", "xhigh", "max"], "default": "high" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 10, "default": 1 },
+        { "key": "background", "field": "background", "type": "enum", "values": ["auto", "transparent", "opaque"], "default": "auto" },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": null,
+        "by": [
+          { "when": { "quality": "low", "resolution": "1K" }, "usd": 0.00588 },
+          { "when": { "quality": "low", "resolution": "2K" }, "usd": 0.00615 },
+          { "when": { "quality": "low", "resolution": ["3K", "4K"] }, "usd": 0.01113 },
+          { "when": { "quality": "medium", "resolution": "1K" }, "usd": 0.01317 },
+          { "when": { "quality": "medium", "resolution": "2K" }, "usd": 0.01434 },
+          { "when": { "quality": "medium", "resolution": ["3K", "4K"] }, "usd": 0.02595 },
+          { "when": { "quality": "high", "resolution": "1K" }, "usd": 0.05268 },
+          { "when": { "quality": "high", "resolution": "2K" }, "usd": 0.05529 },
+          { "when": { "quality": "high", "resolution": ["3K", "4K"] }, "usd": 0.10008 },
+          { "when": { "quality": "xhigh", "resolution": "1K" }, "usd": 0.09366 },
+          { "when": { "quality": "xhigh", "resolution": "2K" }, "usd": 0.09828 },
+          { "when": { "quality": "xhigh", "resolution": ["3K", "4K"] }, "usd": 0.17790 },
+          { "when": { "quality": "max", "resolution": "1K" }, "usd": 0.21072 },
+          { "when": { "quality": "max", "resolution": "2K" }, "usd": 0.22110 },
+          { "when": { "quality": "max", "resolution": ["3K", "4K"] }, "usd": 0.40026 }
+        ],
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.008, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "Token billed, identical to Flare. The provider publishes six sizes only, so each tier uses the nearest one: 1K uses 1024x1024, 2K uses 2560x1440, 3K and 4K use 3840x2160. Quality auto is not priced. Every reference image adds about 0.008 (0.012 for 4K sources); the estimate counts one. Prompt text is extra.",
+        "source": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/text-to-image",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 40,
+      "note": "Same size rule as GPT Image 2.5 Flare: the planner computes image_size as {width, height} from the ratio and the resolution tier, or sends auto and ignores the tier. The mask is white where the edit happens."
+    },
+    {
+      "id": "gpt-image-2",
+      "label": "GPT Image 2",
+      "family": "GPT Image",
+      "maker": "OpenAI",
+      "blurb": "OpenAI's reasoning-aware image model, strong at dense text and layouts.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-04",
+      "docs": "https://fal.ai/models/openai/gpt-image-2",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 16 }, "mask": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "openai/gpt-image-2/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_url", "list": false } } },
+        { "endpoint": "openai/gpt-image-2", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": null, "type": "enum", "values": ["1K", "2K", "3K", "4K"], "default": "1K", "requires": { "aspectRatio": ["1:1", "4:3", "3:4", "16:9", "9:16"] } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["auto", "low", "medium", "high"], "default": "high" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 10, "default": 1 },
+        { "key": "background", "field": "background", "type": "enum", "values": ["auto", "transparent", "opaque"], "default": "auto" },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": null,
+        "by": [
+          { "when": { "quality": "low", "resolution": "1K" }, "usd": 0.006 },
+          { "when": { "quality": "low", "resolution": "2K" }, "usd": 0.007 },
+          { "when": { "quality": "low", "resolution": ["3K", "4K"] }, "usd": 0.012 },
+          { "when": { "quality": "medium", "resolution": "1K" }, "usd": 0.053 },
+          { "when": { "quality": "medium", "resolution": "2K" }, "usd": 0.056 },
+          { "when": { "quality": "medium", "resolution": ["3K", "4K"] }, "usd": 0.101 },
+          { "when": { "quality": "high", "resolution": "1K" }, "usd": 0.211 },
+          { "when": { "quality": "high", "resolution": "2K" }, "usd": 0.222 },
+          { "when": { "quality": "high", "resolution": ["3K", "4K"] }, "usd": 0.401 }
+        ],
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.008, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "The provider publishes six sizes only, so each tier uses the nearest one: 1K uses 1024x1024, 2K uses 2560x1440, 3K and 4K use 3840x2160. Quality auto is not priced. An edit with one reference adds roughly 0.008 to 0.012. Prompt text is extra.",
+        "source": "https://fal.ai/models/openai/gpt-image-2",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "Same size rule as GPT Image 2.5 Flare: the planner computes image_size as {width, height} from the ratio and the resolution tier, or sends auto and ignores the tier. The mask is white where the edit happens. Quality stops at high (no xhigh or max)."
+    },
+    {
+      "id": "gpt-image-1-5",
+      "label": "GPT Image 1.5",
+      "family": "GPT Image",
+      "maker": "OpenAI",
+      "blurb": "Earlier OpenAI image model with three fixed shapes and an input-fidelity switch.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/gpt-image-1.5",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
+      "inputs": { "referenceImages": { "min": 0 }, "mask": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/gpt-image-1.5/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_image_url", "list": false } } },
+        { "endpoint": "fal-ai/gpt-image-1.5", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "3:2", "2:3"], "wire": { "1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536" } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["low", "medium", "high"], "default": "high" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "background", "field": "background", "type": "enum", "values": ["auto", "transparent", "opaque"], "default": "auto" },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "inputFidelity", "custom": true, "label": "Input fidelity", "field": "input_fidelity", "type": "enum", "values": ["low", "high"], "default": "high", "routes": ["fal-ai/gpt-image-1.5/edit"], "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.133,
+        "by": [
+          { "when": { "quality": "high", "aspectRatio": "3:2" }, "usd": 0.199 },
+          { "when": { "quality": "high", "aspectRatio": "2:3" }, "usd": 0.200 },
+          { "when": { "quality": "medium", "aspectRatio": "3:2" }, "usd": 0.050 },
+          { "when": { "quality": "medium", "aspectRatio": "2:3" }, "usd": 0.051 },
+          { "when": { "quality": "medium" }, "usd": 0.034 },
+          { "when": { "quality": "low", "aspectRatio": ["3:2", "2:3"] }, "usd": 0.013 },
+          { "when": { "quality": "low" }, "usd": 0.009 }
+        ],
+        "add": [
+          { "when": { "inputs": { "referenceImages": true }, "inputFidelity": "high" }, "usd": 0.0244, "per": "request" },
+          { "when": { "inputs": { "referenceImages": true }, "inputFidelity": "low" }, "usd": 0.0011, "per": "request" }
+        ],
+        "multiply": ["count"],
+        "note": "Priced for the square when no shape is chosen. Each 1024x1024 reference adds about 0.0244 at high input fidelity or 0.0011 at low. Text tokens are billed on top.",
+        "source": "https://fal.ai/models/fal-ai/gpt-image-1.5/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 30,
+      "note": "No aspect default: the text endpoint defaults to 1024x1024 and the edit endpoint to auto (match the input). Auto is only valid on the edit endpoint, so it is not offered. No reference limit is published. The mask is white where the edit happens."
+    },
+    {
+      "id": "seedream-5-pro",
+      "label": "Seedream 5.0 Pro",
+      "family": "Seedream",
+      "maker": "ByteDance",
+      "blurb": "ByteDance's top Seedream tier with prompt optimisation and up to ten references.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-07",
+      "docs": "https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "bytedance/seedream/v5/pro/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "bytedance/seedream/v5/pro/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto_2K", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": "image_size", "type": "enum", "values": ["1K", "1.5K", "2K"], "default": "2K", "wire": { "1K": "auto_1K", "1.5K": "auto_1.5K", "2K": "auto_2K" }, "requires": { "aspectRatio": ["auto"] } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "promptEnhance", "field": "enhance_prompt_mode", "type": "enum", "values": ["standard", "fast"], "default": "standard", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.135,
+        "by": [ { "when": { "resolution": ["1K", "1.5K"] }, "usd": 0.0675 } ],
+        "multiply": ["count"],
+        "note": "Provider marks this price tentative: 0.0675 per image up to 1536x1536 pixels, 0.135 above that up to 2048x2048. Editing charges 0.0045 for every reference after the first. A fixed ratio is priced as 2K because its pixel size is not published.",
+        "source": "https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "The resolution option writes image_size after the ratio option and only applies when the ratio is auto (auto_1K, auto_1.5K, auto_2K); a fixed ratio sends a named preset whose pixel size the provider does not publish. promptEnhance here is the provider's enhance_prompt_mode (standard or fast), always on."
+    },
+    {
+      "id": "seedream-5-flash",
+      "label": "Seedream 5.0 Flash",
+      "family": "Seedream",
+      "maker": "ByteDance",
+      "blurb": "Low-cost, fast Seedream 5 for quick drafts and bulk runs.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/bytedance/seedream/v5/flash/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "bytedance/seedream/v5/flash/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "bytedance/seedream/v5/flash/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto_2K", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": "image_size", "type": "enum", "values": ["1K", "1.5K", "2K"], "default": "2K", "wire": { "1K": "auto_1K", "1.5K": "auto_1.5K", "2K": "auto_2K" }, "requires": { "aspectRatio": ["auto"] } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.027,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/bytedance/seedream/v5/flash/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The resolution option writes image_size after the ratio option and only applies when the ratio is auto; a fixed ratio sends a named preset whose pixel size the provider does not publish."
+    },
+    {
+      "id": "seedream-5-lite",
+      "label": "Seedream 5.0 Lite",
+      "family": "Seedream",
+      "maker": "ByteDance",
+      "blurb": "Seedream 5 at a lower price, with 2K to 4K auto sizes.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-07",
+      "docs": "https://fal.ai/models/bytedance/seedream/v5/lite/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "bytedance/seedream/v5/lite/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "bytedance/seedream/v5/lite/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto_2K", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": "image_size", "type": "enum", "values": ["2K", "3K", "4K"], "default": "2K", "wire": { "2K": "auto_2K", "3K": "auto_3K", "4K": "auto_4K" }, "requires": { "aspectRatio": ["auto"] } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.035,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/bytedance/seedream/v5/lite/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "The resolution option writes image_size after the ratio option and only applies when the ratio is auto; a fixed ratio sends a named preset whose pixel size the provider does not publish. The provider's sequential multi-image mode (max_images) is not exposed."
+    },
+    {
+      "id": "seedream-4-5",
+      "label": "Seedream 4.5",
+      "family": "Seedream",
+      "maker": "ByteDance",
+      "blurb": "Seedream 4.5 with 2K and 4K auto sizes and multi-reference editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "fal-ai/bytedance/seedream/v4.5/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/bytedance/seedream/v4.5/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto_2K", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": "image_size", "type": "enum", "values": ["2K", "4K"], "default": "2K", "wire": { "2K": "auto_2K", "4K": "auto_4K" }, "requires": { "aspectRatio": ["auto"] } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.04,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "The resolution option writes image_size after the ratio option and only applies when the ratio is auto; a fixed ratio sends a named preset whose pixel size the provider does not publish. The provider's multi-image mode (max_images) is not exposed."
+    },
+    {
+      "id": "seedream-4",
+      "label": "Seedream 4",
+      "family": "Seedream",
+      "maker": "ByteDance",
+      "blurb": "First Seedream 4 release: low price, 4K sizes and up to ten references.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-09",
+      "docs": "https://fal.ai/models/fal-ai/bytedance/seedream/v4/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "fal-ai/bytedance/seedream/v4/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/bytedance/seedream/v4/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16"], "default": "auto", "wire": { "auto": "auto_2K", "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "resolution", "field": "image_size", "type": "enum", "values": ["2K", "4K"], "default": "2K", "wire": { "2K": "auto_2K", "4K": "auto_4K" }, "requires": { "aspectRatio": ["auto"] } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "promptEnhance", "field": "enhance_prompt_mode", "type": "enum", "values": ["standard", "fast"], "default": "standard", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.03,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/bytedance/seedream/v4/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "The resolution option writes image_size after the ratio option and only applies when the ratio is auto; a fixed ratio sends a named preset whose pixel size the provider does not publish. promptEnhance here is the provider's enhance_prompt_mode (standard or fast). The provider's multi-image mode (max_images) is not exposed."
+    },
+    {
+      "id": "flux-3",
+      "label": "FLUX.3",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Black Forest Labs' newest flagship: precise layout, 4K output and ten-image editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/blackforestlabs/flux-3/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "blackforestlabs/flux-3/edit-image", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "blackforestlabs/flux-3/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2"], "default": "auto" },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["768sq", "1K", "1.5K", "2K", "4K"], "default": "1K", "wire": { "768sq": "768sq", "1K": "1k", "1.5K": "1.5k", "2K": "2k", "4K": "4k" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "promptEnhance", "field": "enable_prompt_expansion", "type": "bool", "default": false },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "int", "min": 0, "max": 4, "default": 2, "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": null,
+        "by": [ { "when": { "resolution": "1K" }, "usd": 0.048 } ],
+        "multiply": ["count"],
+        "note": "Only the 1K price (0.048 for one megapixel) is published; the provider says the price varies by resolution and does not list the other tiers. One flat price per image whatever the number of references.",
+        "source": "https://fal.ai/models/blackforestlabs/flux-3/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "The endpoints have no batch field, so count sends separate requests. 4K can take several minutes. Aspect auto follows the first reference image when editing."
+    },
+    {
+      "id": "flux-3-klein",
+      "label": "FLUX.3 Klein",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Small, fast FLUX.3 for cheap drafts, with layout boxes and ten-image editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/blackforestlabs/flux-3/klein/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 10 } },
+      "routes": [
+        { "endpoint": "blackforestlabs/flux-3/klein/edit-image", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "blackforestlabs/flux-3/klein/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "promptEnhance", "field": "enable_prompt_expansion", "type": "bool", "default": true },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.009,
+        "multiply": ["count"],
+        "note": "The provider's planned rates per image are 0.008 at 768x768, 0.009 at 1K, 0.011 at 1.5K, 0.014 at 2K and 0.036 at 4K; the same rates apply to editing. Shown for 1K.",
+        "source": "https://fal.ai/models/blackforestlabs/flux-3/klein/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8,
+      "note": "No ratio default: the text endpoint defaults to square_hd and the edit endpoint keeps the size of a single reference image. Prompt expansion is on by default at the provider. Each side may be 256 to 4096 pixels; the preset pixel sizes are not published."
+    },
+    {
+      "id": "flux-2-max",
+      "label": "FLUX.2 Max",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Highest-fidelity FLUX.2 tier for photoreal work and detailed edits.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/flux-2-max",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-2-max/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/flux-2-max", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.07,
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.03, "per": "unit" } ],
+        "multiply": ["count"],
+        "note": "The first processed megapixel costs 0.07 and each further megapixel 0.03; on edits every input image counts as processed megapixels. Shown for a one megapixel result, with one input megapixel added on edits.",
+        "source": "https://fal.ai/models/fal-ai/flux-2-max/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 25,
+      "note": "No batch field, so count sends separate requests. No ratio default: the text endpoint defaults to landscape_4_3 and the edit endpoint to auto (model decides). No reference limit is published; preset pixel sizes are not published."
+    },
+    {
+      "id": "flux-2-pro",
+      "label": "FLUX.2 Pro",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Balanced FLUX.2 tier: strong photorealism and multi-image edits at a mid price.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-11",
+      "docs": "https://fal.ai/models/fal-ai/flux-2-pro",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-2-pro/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/flux-2-pro", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.03,
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.015, "per": "unit" } ],
+        "multiply": ["count"],
+        "note": "0.03 for the first output megapixel plus 0.015 for each further input or output megapixel, rounded up (1 megapixel is 1024x1024). Shown for a one megapixel result, with one input megapixel added on edits.",
+        "source": "https://fal.ai/models/fal-ai/flux-2-pro/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "No batch field, so count sends separate requests. No ratio default: the text endpoint defaults to landscape_4_3 and the edit endpoint to auto (model decides). No reference limit is published; preset pixel sizes are not published."
+    },
+    {
+      "id": "flux-kontext-max",
+      "label": "FLUX.1 Kontext [max]",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "In-context editor that keeps the subject while changing scene, style or text.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-05",
+      "docs": "https://fal.ai/models/fal-ai/flux-pro/kontext/max",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-pro/kontext/max/multi", "when": { "referenceImages": { "min": 2 } }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/flux-pro/kontext/max", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false } } },
+        { "endpoint": "fal-ai/flux-pro/kontext/max/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 1, "max": 20, "default": 3.5, "advanced": true },
+        { "key": "promptEnhance", "field": "enhance_prompt", "type": "bool", "default": false },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.08,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/kontext/max/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "Three endpoints: text only, one image, or several images (multi). No ratio default: the text endpoint defaults to 1:1 and the edit endpoints follow the input. No reference limit is published for the multi endpoint."
+    },
+    {
+      "id": "flux-kontext-pro",
+      "label": "FLUX.1 Kontext [pro]",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Cheaper Kontext tier for fast in-context edits and multi-image prompts.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-05",
+      "docs": "https://fal.ai/models/fal-ai/flux-pro/kontext",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-pro/kontext/multi", "when": { "referenceImages": { "min": 2 } }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/flux-pro/kontext", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false } } },
+        { "endpoint": "fal-ai/flux-pro/kontext/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 1, "max": 20, "default": 3.5, "advanced": true },
+        { "key": "promptEnhance", "field": "enhance_prompt", "type": "bool", "default": false },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.04,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/kontext/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "Three endpoints: text only, one image, or several images (multi). No ratio default: the text endpoint defaults to 1:1 and the edit endpoints follow the input. No reference limit is published for the multi endpoint."
+    },
+    {
+      "id": "flux-1-1-ultra",
+      "label": "FLUX1.1 [pro] ultra",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "High-resolution FLUX 1.1 with a raw photographic mode and one image prompt.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2024-12",
+      "docs": "https://fal.ai/models/fal-ai/flux-pro/v1.1-ultra",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-pro/v1.1-ultra", "when": {}, "media": { "referenceImages": { "field": "image_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"], "default": "16:9" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "strength", "field": "image_prompt_strength", "type": "number", "min": 0, "max": 1, "default": 0.1, "advanced": true },
+        { "key": "raw", "custom": true, "label": "Raw look", "field": "raw", "type": "bool", "default": false },
+        { "key": "promptEnhance", "field": "enhance_prompt", "type": "bool", "default": false },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.06,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/v1.1-ultra/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "A single endpoint: an attached image is sent as image_url, an image prompt that steers the result (strength sets its pull), not an edit."
+    },
+    {
+      "id": "flux-1-1-pro",
+      "label": "FLUX1.1 [pro]",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Fast, dependable FLUX 1.1 text-to-image with named size presets.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-01",
+      "docs": "https://fal.ai/models/fal-ai/flux-pro/v1.1",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": {},
+      "routes": [
+        { "endpoint": "fal-ai/flux-pro/v1.1", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "4:3", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "promptEnhance", "field": "enhance_prompt", "type": "bool", "default": false },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "safetyTolerance", "field": "safety_tolerance", "type": "enum", "values": [1, 2, 3, 4, 5, 6], "default": 2, "wire": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" }, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.04,
+        "multiply": ["count"],
+        "note": "Billed at 0.04 per megapixel; shown for a one megapixel image. Preset pixel sizes are not published.",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/v1.1/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8
+    },
+    {
+      "id": "flux-1-dev",
+      "label": "FLUX.1 [dev]",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Open-weight FLUX.1 with step and guidance control, plus image-to-image restyling.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-04",
+      "docs": "https://fal.ai/models/fal-ai/flux/dev",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux/dev/image-to-image", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false } } },
+        { "endpoint": "fal-ai/flux/dev", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "4:3", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" }, "routes": ["fal-ai/flux/dev"] },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "strength", "field": "strength", "type": "number", "min": 0.01, "max": 1, "default": 0.95, "routes": ["fal-ai/flux/dev/image-to-image"] },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 1, "max": 20, "default": 3.5, "advanced": true },
+        { "key": "steps", "field": "num_inference_steps", "type": "int", "min": 1, "max": 50, "default": 28, "routes": ["fal-ai/flux/dev"], "advanced": true },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.025,
+        "by": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.03 } ],
+        "multiply": ["count"],
+        "note": "Billed per megapixel: 0.025 for text-to-image and 0.03 for image-to-image. Shown for a one megapixel image.",
+        "source": "https://fal.ai/models/fal-ai/flux/dev/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8,
+      "note": "The image-to-image endpoint has no size field (it follows the input) and takes exactly one image."
+    },
+    {
+      "id": "flux-1-schnell",
+      "label": "FLUX.1 [schnell]",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Four-step FLUX.1 for near-instant drafts at a very low price.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2024-11",
+      "docs": "https://fal.ai/models/fal-ai/flux/schnell",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": {},
+      "routes": [
+        { "endpoint": "fal-ai/flux/schnell", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "4:3", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "steps", "field": "num_inference_steps", "type": "int", "min": 1, "max": 12, "default": 4, "advanced": true },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.003,
+        "multiply": ["count"],
+        "note": "Billed at 0.003 per megapixel; shown for a one megapixel image.",
+        "source": "https://fal.ai/models/fal-ai/flux/schnell/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 3,
+      "note": "The schnell redux (image variation, no prompt) endpoint is not routed because this schema has no way to mark a route as prompt-less."
+    },
+    {
+      "id": "qwen-image-3",
+      "label": "Qwen Image 3",
+      "family": "Qwen Image",
+      "maker": "Alibaba",
+      "blurb": "Qwen's latest image model: strong bilingual text and up to three reference edits.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-07",
+      "docs": "https://fal.ai/models/alibaba/qwen-image-3/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 5000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 3 } },
+      "routes": [
+        { "endpoint": "alibaba/qwen-image-3/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "alibaba/qwen-image-3/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 6, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "negativePrompt", "field": "negative_prompt", "type": "string" },
+        { "key": "promptEnhance", "field": "enable_prompt_expansion", "type": "bool", "default": true },
+        { "key": "seed", "field": "seed", "type": "int", "min": 0, "max": 2147483647, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.04,
+        "multiply": ["count"],
+        "note": "0.04 per image at 1K and 0.075 at 2K. The endpoint has no resolution field, so the planner cannot tell which tier a size bills at; shown for 1K.",
+        "source": "https://fal.ai/models/alibaba/qwen-image-3/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "No ratio default: the text endpoint defaults to square_hd and the edit endpoint lets the model decide. The negative prompt is limited to 500 characters. Total pixels must stay between 512x512 and 2048x2048."
+    },
+    {
+      "id": "qwen-image-2512",
+      "label": "Qwen Image 2512",
+      "family": "Qwen Image",
+      "maker": "Alibaba",
+      "blurb": "Open Qwen Image with negative prompts, step control and the 2511 edit model.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/qwen-image-2512",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0 } },
+      "routes": [
+        { "endpoint": "fal-ai/qwen-image-edit-2511", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "fal-ai/qwen-image-2512", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "negativePrompt", "field": "negative_prompt", "type": "string" },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 1, "max": 20, "advanced": true },
+        { "key": "steps", "field": "num_inference_steps", "type": "int", "min": 1, "max": 50, "default": 28, "advanced": true },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.02,
+        "by": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.03 } ],
+        "multiply": ["count"],
+        "note": "Billed per megapixel: 0.02 for text-to-image (rounded up to the next megapixel) and 0.03 for the 2511 edit endpoint. Shown for a one megapixel image.",
+        "source": "https://fal.ai/models/fal-ai/qwen-image-2512/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "Edits use Qwen Image Edit 2511. No ratio default: the text endpoint defaults to landscape_4_3 and the edit endpoint keeps the input size. Guidance defaults to 4 for text and 4.5 for edits, so no default is set. No reference limit is published."
+    },
+    {
+      "id": "ideogram-4-5",
+      "label": "Ideogram V4.5",
+      "family": "Ideogram",
+      "maker": "Ideogram",
+      "blurb": "Typography-first image model with three quality tiers and masked, precise edits.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/ideogram/v4.5",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 10000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 1 }, "mask": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "ideogram/v4.5/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } },
+        { "endpoint": "ideogram/v4.5", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["low", "medium", "high"], "default": "medium" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 8, "default": 1 },
+        { "key": "promptEnhance", "field": "enable_prompt_expansion", "type": "bool", "default": true, "routes": ["ideogram/v4.5"] },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.06,
+        "by": [ { "when": { "quality": "low" }, "usd": 0.03 }, { "when": { "quality": "high" }, "usd": 0.22 } ],
+        "multiply": ["count"],
+        "note": "Priced by quality tier; image size does not change the price. The edit endpoint also offers a very low tier at 0.008 that is not exposed here.",
+        "source": "https://fal.ai/models/ideogram/v4.5/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "Editing takes one source image (sent as image_url); the mask is BLACK where the edit happens and white where pixels are kept, the opposite of most models. No ratio default: the text endpoint defaults to square_hd and the edit endpoint keeps the source geometry. Always sends output as the endpoint's default format."
+    },
+    {
+      "id": "ideogram-4",
+      "label": "Ideogram V4.0",
+      "family": "Ideogram",
+      "maker": "Ideogram",
+      "blurb": "Ideogram V4 with turbo, balanced and quality speeds and strength-based restyling.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-06",
+      "docs": "https://fal.ai/models/ideogram/v4",
+      "prompt": { "field": "prompt", "required": true, "maxChars": null },
+      "inputs": { "referenceImages": { "min": 0, "max": 1 } },
+      "routes": [
+        { "endpoint": "ideogram/v4/image-to-image", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_url", "list": false } } },
+        { "endpoint": "ideogram/v4", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "quality", "field": "rendering_speed", "type": "enum", "values": ["low", "medium", "high"], "default": "medium", "wire": { "low": "TURBO", "medium": "BALANCED", "high": "QUALITY" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "jpeg" },
+        { "key": "strength", "field": "strength", "type": "number", "min": 0, "max": 1, "default": 0.8, "routes": ["ideogram/v4/image-to-image"] },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.015,
+        "by": [ { "when": { "quality": "low" }, "usd": 0.0075 }, { "when": { "quality": "high" }, "usd": 0.025 } ],
+        "multiply": ["count"],
+        "note": "Billed per megapixel by rendering speed: turbo 0.0075, balanced 0.015, quality 0.025. Shown for a one megapixel image.",
+        "source": "https://fal.ai/models/ideogram/v4/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The quality option maps to the provider's rendering speed (turbo, balanced, quality). No ratio default: the text endpoint defaults to square_hd and image-to-image keeps the input size."
+    },
+    {
+      "id": "recraft-4-1-pro",
+      "label": "Recraft V4.1 Pro",
+      "family": "Recraft",
+      "maker": "Recraft",
+      "blurb": "Recraft's top tier for design-grade images with accurate text.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/recraft/v4.1/pro/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 10000 },
+      "inputs": {},
+      "routes": [
+        { "endpoint": "fal-ai/recraft/v4.1/pro/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "1:1", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.21,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/recraft/v4.1/pro/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "Text-to-image only. The endpoint has no batch field, so count sends separate requests."
+    },
+    {
+      "id": "recraft-4-1",
+      "label": "Recraft V4.1",
+      "family": "Recraft",
+      "maker": "Recraft",
+      "blurb": "Standard Recraft V4.1 for illustration, posters and brand-style imagery.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/recraft/v4.1/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 10000 },
+      "inputs": {},
+      "routes": [
+        { "endpoint": "fal-ai/recraft/v4.1/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "1:1", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.035,
+        "multiply": ["count"],
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/recraft/v4.1/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "Text-to-image only. The endpoint has no batch field, so count sends separate requests."
+    },
+    {
+      "id": "recraft-4-1-flash",
+      "label": "Recraft V4.1 Flash",
+      "family": "Recraft",
+      "maker": "Recraft",
+      "blurb": "Very cheap, very quick Recraft for ideation and large batches.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/recraft/v4.1/flash/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 10000 },
+      "inputs": {},
+      "routes": [
+        { "endpoint": "recraft/v4.1/flash/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "4:3", "3:4", "16:9", "9:16"], "default": "1:1", "wire": { "1:1": "square_hd", "4:3": "landscape_4_3", "3:4": "portrait_4_3", "16:9": "landscape_16_9", "9:16": "portrait_16_9" } },
+        { "key": "count", "field": null, "type": "int", "min": 1, "max": 4, "default": 1 }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.007,
+        "multiply": ["count"],
+        "note": "Flat price per generated image.",
+        "source": "https://fal.ai/models/recraft/v4.1/flash/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 5,
+      "note": "Text-to-image only. The endpoint has no batch field, so count sends separate requests."
+    },
+    {
+      "id": "grok-imagine-image-2",
+      "label": "Grok Imagine Image 2.0",
+      "family": "Grok Imagine",
+      "maker": "xAI",
+      "blurb": "xAI's image model with 1K to 2K output, many ratios and five-image editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-08",
+      "docs": "https://fal.ai/models/xai/grok-imagine-image/v2.0/text-to-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 8000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 5 } },
+      "routes": [
+        { "endpoint": "xai/grok-imagine-image/v2.0/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "xai/grok-imagine-image/v2.0/text-to-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "2:1", "20:9", "19.5:9", "21:9", "5:2", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:19.5", "9:20", "1:2"] },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["1K", "1.5K", "2K"], "default": "1K", "wire": { "1K": "1k", "1.5K": "1.5k", "2K": "2k" } },
+        { "key": "quality", "field": "quality", "type": "enum", "values": ["low", "medium", "auto"], "default": "medium" },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 10, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png", "webp"], "default": "jpeg" }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": null,
+        "by": [
+          { "when": { "resolution": "1K", "quality": "low" }, "usd": 0.04 },
+          { "when": { "resolution": "1K", "quality": "medium" }, "usd": 0.06 },
+          { "when": { "resolution": "2K", "quality": "low" }, "usd": 0.06 },
+          { "when": { "resolution": "2K", "quality": "medium" }, "usd": 0.08 }
+        ],
+        "add": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.01, "per": "request" } ],
+        "multiply": ["count"],
+        "note": "Priced for 1K and 2K at low and medium quality; the 1.5K tier and quality auto are not priced by the provider. Each input image adds 0.01 on edits.",
+        "source": "https://fal.ai/models/xai/grok-imagine-image/v2.0/text-to-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "No ratio default: the text endpoint defaults to 1:1 and the edit endpoint to auto (nearest supported ratio of the input)."
+    },
+    {
+      "id": "grok-imagine-image",
+      "label": "Grok Imagine Image",
+      "family": "Grok Imagine",
+      "maker": "xAI",
+      "blurb": "First Grok Imagine image model: low price, fast, three-image editing.",
+      "kind": "image",
+      "pages": ["image"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/xai/grok-imagine-image",
+      "prompt": { "field": "prompt", "required": true, "maxChars": 8000 },
+      "inputs": { "referenceImages": { "min": 0, "max": 3 } },
+      "routes": [
+        { "endpoint": "xai/grok-imagine-image/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true } } },
+        { "endpoint": "xai/grok-imagine-image", "when": {}, "media": {} }
+      ],
+      "options": [
+        { "key": "aspectRatio", "field": "aspect_ratio", "type": "enum", "values": ["auto", "2:1", "20:9", "19.5:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:19.5", "9:20", "1:2"] },
+        { "key": "resolution", "field": "resolution", "type": "enum", "values": ["1K", "2K"], "default": "1K", "wire": { "1K": "1k", "2K": "2k" } },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png", "webp"], "default": "jpeg" }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.02,
+        "by": [ { "when": { "inputs": { "referenceImages": true } }, "usd": 0.022 } ],
+        "multiply": ["count"],
+        "note": "0.02 per image for text-to-image; edits cost 0.022 (0.02 output plus 0.002 for the input image). The text page does not state a separate 2K price.",
+        "source": "https://fal.ai/models/xai/grok-imagine-image/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8,
+      "note": "No ratio default: the text endpoint defaults to 1:1 and the edit endpoint to auto."
+    }
+  ]
+}

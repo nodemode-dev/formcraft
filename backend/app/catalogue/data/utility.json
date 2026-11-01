@@ -1,0 +1,429 @@
+{
+  "schema": 1,
+  "group": "utility",
+  "checked": "2026-11-01",
+  "defaults": { "angles": "qwen-edit-2511-angles", "remove-background": "bria-rmbg-2", "remove-region": "flux-pro-erase", "upscale": "bria-increase-resolution" },
+  "models": [
+    {
+      "id": "qwen-edit-2511-angles",
+      "label": "Qwen Image Edit 2511 Multiple Angles",
+      "family": "Qwen Image Edit",
+      "maker": "Alibaba",
+      "blurb": "Re-renders one picture from a new camera angle, with a wide vertical range.",
+      "kind": "image",
+      "pages": ["angles"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/fal-ai/qwen-image-edit-2511-multiple-angles",
+      "prompt": { "field": "additional_prompt", "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/qwen-image-edit-2511-multiple-angles", "when": {}, "media": { "sourceImage": { "field": "image_urls", "list": true } } }
+      ],
+      "options": [
+        { "key": "horizontalAngle", "field": "horizontal_angle", "type": "number", "min": 0, "max": 360, "default": 0 },
+        { "key": "verticalAngle", "field": "vertical_angle", "type": "number", "min": -30, "max": 90, "default": 0 },
+        { "key": "zoom", "field": "zoom", "type": "number", "min": 0, "max": 10, "default": 5 },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "negativePrompt", "field": "negative_prompt", "type": "string", "advanced": true },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 1, "max": 20, "default": 4.5, "advanced": true },
+        { "key": "steps", "field": "num_inference_steps", "type": "int", "min": 1, "max": 50, "default": 28, "advanced": true },
+        { "key": "loraScale", "custom": true, "label": "Camera effect strength", "field": "lora_scale", "type": "number", "min": 0, "max": 4, "default": 1, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.035,
+        "multiply": ["count"],
+        "note": "Billed at 0.035 per megapixel of output; shown for a one megapixel result. The output follows the input size.",
+        "source": "https://fal.ai/models/fal-ai/qwen-image-edit-2511-multiple-angles/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "A fal-hosted camera LoRA on the Qwen Image Edit 2511 base. The text field only appends to the prompt the endpoint builds from the angles, so it may stay empty. Horizontal 0 is the front, 90 the right side, 180 the back, 270 the left side."
+    },
+    {
+      "id": "flux-2-angles",
+      "label": "FLUX.2 LoRA Multiple Angles",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Turns a single object picture to a new viewpoint, elevated up to 60 degrees.",
+      "kind": "image",
+      "pages": ["angles"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-11",
+      "docs": "https://fal.ai/models/fal-ai/flux-2-lora-gallery/multiple-angles",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-2-lora-gallery/multiple-angles", "when": {}, "media": { "sourceImage": { "field": "image_urls", "list": true } } }
+      ],
+      "options": [
+        { "key": "horizontalAngle", "field": "horizontal_angle", "type": "number", "min": 0, "max": 360, "default": 0 },
+        { "key": "verticalAngle", "field": "vertical_angle", "type": "number", "min": 0, "max": 60, "default": 0 },
+        { "key": "zoom", "field": "zoom", "type": "number", "min": 0, "max": 10, "default": 5 },
+        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
+        { "key": "seed", "field": "seed", "type": "int", "advanced": true },
+        { "key": "guidance", "field": "guidance_scale", "type": "number", "min": 0, "max": 20, "default": 2.5, "advanced": true },
+        { "key": "steps", "field": "num_inference_steps", "type": "int", "min": 4, "max": 50, "default": 40, "advanced": true },
+        { "key": "loraScale", "custom": true, "label": "Camera effect strength", "field": "lora_scale", "type": "number", "min": 0, "max": 2, "default": 1, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.021,
+        "multiply": ["count"],
+        "note": "Billed at 0.021 per processed megapixel; shown for a one megapixel result. The output follows the input size.",
+        "source": "https://fal.ai/models/fal-ai/flux-2-lora-gallery/multiple-angles/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 30,
+      "note": "A fal-hosted camera LoRA on a FLUX.2 base; the endpoint takes no prompt. The vertical angle cannot go below eye level (0 to 60 only). Horizontal 0 is the front, 90 the right side, 180 the back, 270 the left side."
+    },
+    {
+      "id": "bria-rmbg-2",
+      "label": "Bria RMBG 2.0",
+      "family": "Bria",
+      "maker": "Bria",
+      "blurb": "Clean subject cutout on a transparent background at a low flat price.",
+      "kind": "image",
+      "pages": ["remove-background"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2024-12",
+      "docs": "https://fal.ai/models/fal-ai/bria/background/remove",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/bria/background/remove", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.018,
+        "note": "The endpoint also takes an optional text steer for the cutout, billed at 0.03 per image; that field is not exposed here.",
+        "source": "https://fal.ai/models/fal-ai/bria/background/remove/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 5
+    },
+    {
+      "id": "bria-guided-background-removal",
+      "label": "Bria Guided Remove Background",
+      "family": "Bria",
+      "maker": "Bria",
+      "blurb": "Cutout that can follow a plain-words hint about what to keep or drop.",
+      "kind": "image",
+      "pages": ["remove-background"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/bria/guided-remove-background",
+      "prompt": { "field": "prompt", "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "bria/guided-remove-background", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "autocrop", "custom": true, "label": "Crop to subject", "field": "autocrop", "type": "bool", "default": false }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.03,
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/bria/guided-remove-background/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8,
+      "note": "The optional hint says what to add, drop or narrow in the cutout (for example drop a lamp); with no hint it cuts out the obvious subject. The image field has a sample default at the provider, so the planner must always send the source image."
+    },
+    {
+      "id": "pixelcut-background-remover",
+      "label": "Pixelcut Background Remover",
+      "family": "Pixelcut",
+      "maker": "Pixelcut",
+      "blurb": "Fast cutout for products and portraits, returned as a transparent image.",
+      "kind": "image",
+      "pages": ["remove-background"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-03",
+      "docs": "https://fal.ai/models/pixelcut/background-removal",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1, "types": ["image/jpeg", "image/png"] } },
+      "routes": [
+        { "endpoint": "pixelcut/background-removal", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [],
+      "fixed": { "output_format": "rgba", "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.016,
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/pixelcut/background-removal/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 5,
+      "note": "The provider defaults sync_mode to true, which returns a data URL instead of a file link, so it is fixed to false. The other output formats (alpha mask, zip) are not used."
+    },
+    {
+      "id": "ideogram-remove-background",
+      "label": "Ideogram Remove Background",
+      "family": "Ideogram",
+      "maker": "Ideogram",
+      "blurb": "Keeps the foreground subject and clears the rest to transparency.",
+      "kind": "image",
+      "pages": ["remove-background"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/ideogram/remove-background",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1, "maxMB": 10, "types": ["image/jpeg", "image/png", "image/webp"] } },
+      "routes": [
+        { "endpoint": "fal-ai/ideogram/remove-background", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.01,
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/ideogram/remove-background/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 5
+    },
+    {
+      "id": "flux-pro-erase",
+      "label": "FLUX Pro Erase",
+      "family": "FLUX",
+      "maker": "Black Forest Labs",
+      "blurb": "Erases the marked area, including text, and rebuilds the background behind it.",
+      "kind": "image",
+      "pages": ["remove-region"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/flux-pro/v1/erase",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/flux-pro/v1/erase", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "maskGrowth", "custom": true, "label": "Mask growth (pixels)", "field": "dilate_pixels", "type": "int", "min": 0, "max": 100, "default": 10 }
+      ],
+      "fixed": { "output_format": "png", "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.03,
+        "add": [ { "when": {}, "usd": 0.012, "per": "request" } ],
+        "note": "0.03 for the first output megapixel and 0.004 for each further one; the input counts at 0.004 per megapixel with a 3 megapixel minimum, which is the 0.012 added here.",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/v1/erase/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 12,
+      "note": "The mask is white where content is erased and black where it is kept, and it must have the same dimensions as the image. Growing the mask edge by a few pixels gives cleaner results."
+    },
+    {
+      "id": "finegrain-eraser",
+      "label": "Finegrain Eraser",
+      "family": "Finegrain",
+      "maker": "Finegrain",
+      "blurb": "Removes a masked object together with its shadow and reflection, in three tiers.",
+      "kind": "image",
+      "pages": ["remove-region"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-04",
+      "docs": "https://fal.ai/models/fal-ai/finegrain-eraser/mask",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 }, "mask": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "fal-ai/finegrain-eraser/mask", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "quality", "field": "mode", "type": "enum", "values": ["low", "medium", "high"], "labels": { "low": "Express", "medium": "Standard", "high": "Premium" }, "default": "medium", "wire": { "low": "express", "medium": "standard", "high": "premium" } },
+        { "key": "seed", "field": "seed", "type": "int", "min": 0, "max": 999, "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.13,
+        "by": [ { "when": { "quality": "low" }, "usd": 0.04 }, { "when": { "quality": "high" }, "usd": 0.22 } ],
+        "note": "Express 0.04, Standard 0.13 and Premium 0.22 per image.",
+        "source": "https://fal.ai/models/fal-ai/finegrain-eraser/mask/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "The mask is a binary image with white where content is erased."
+    },
+    {
+      "id": "ideogram-object-removal",
+      "label": "Ideogram Object Removal",
+      "family": "Ideogram",
+      "maker": "Ideogram",
+      "blurb": "Deletes the masked object and fills the gap, with no settings to tune.",
+      "kind": "image",
+      "pages": ["remove-region"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-07",
+      "docs": "https://fal.ai/models/fal-ai/ideogram/object-removal",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1, "maxMB": 10 }, "mask": { "min": 1, "max": 1, "maxMB": 10 } },
+      "routes": [
+        { "endpoint": "fal-ai/ideogram/object-removal", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false }, "mask": { "field": "mask_url", "list": false } } }
+      ],
+      "options": [],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.03,
+        "note": "Flat price per generation.",
+        "source": "https://fal.ai/models/fal-ai/ideogram/object-removal/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The mask is black and white at the source image size, white where pixels are removed and black where they are kept."
+    },
+    {
+      "id": "bria-increase-resolution",
+      "label": "Bria Increase Resolution",
+      "family": "Bria",
+      "maker": "Bria",
+      "blurb": "Plain 2x or 4x enlargement that keeps the picture as it was, up to 8192 pixels.",
+      "kind": "image",
+      "pages": ["upscale"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/bria/increase-resolution",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "bria/increase-resolution", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "scale", "custom": true, "label": "Scale factor", "field": "desired_increase", "type": "enum", "values": [2, 4], "default": 2 },
+        { "key": "outputFormat", "field": "output_type", "type": "enum", "values": ["png", "jpeg"], "default": "png" },
+        { "key": "preserveAlpha", "custom": true, "label": "Keep transparency", "field": "preserve_alpha", "type": "bool", "default": true, "requires": { "outputFormat": ["png"] } },
+        { "key": "preserveColor", "custom": true, "label": "Match source colour", "field": "preserve_color", "type": "bool", "default": false, "advanced": true }
+      ],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.04,
+        "note": "Flat price per image at either factor.",
+        "source": "https://fal.ai/models/bria/increase-resolution/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The result can be at most 8192 by 8192 pixels."
+    },
+    {
+      "id": "topaz-precision-upscale",
+      "label": "Topaz Upscale Image Precision",
+      "family": "Topaz",
+      "maker": "Topaz Labs",
+      "blurb": "Photo upscaling up to 4x with models tuned for photos, CGI, text or faces.",
+      "kind": "image",
+      "pages": ["upscale"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-08",
+      "docs": "https://fal.ai/models/topaz/upscale/image/precision",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "topaz/upscale/image/precision", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "scale", "custom": true, "label": "Scale factor", "field": "upscale_factor", "type": "number", "min": 1, "max": 4, "default": 2 },
+        { "key": "upscaleModel", "custom": true, "label": "Upscale model", "field": "model", "type": "enum", "values": ["Standard V2", "High Fidelity V3", "High Fidelity V2", "Low Resolution V2", "CGI", "Text Refine", "Faces"], "default": "Standard V2" },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["jpeg", "png"], "default": "png" },
+        { "key": "faceEnhancement", "custom": true, "label": "Enhance faces", "field": "face_enhancement", "type": "bool", "default": true, "advanced": true }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.08,
+        "note": "0.08 per started 24 megapixels of output (up to 24 MP 0.08, up to 48 MP 0.16, up to 72 MP 0.24), the same for every model.",
+        "source": "https://fal.ai/models/topaz/upscale/image/precision/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 25,
+      "note": "The provider's optional strength, sharpen, denoise and compression-fix sliders are not exposed."
+    },
+    {
+      "id": "crystal-upscaler",
+      "label": "Crystal Upscaler",
+      "family": "Clarity",
+      "maker": "Clarity AI",
+      "blurb": "Upscaler aimed at faces and portrait photos, with an optional creativity dial.",
+      "kind": "image",
+      "pages": ["upscale"],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-11",
+      "docs": "https://fal.ai/models/clarityai/crystal-upscaler",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1 } },
+      "routes": [
+        { "endpoint": "clarityai/crystal-upscaler", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [
+        { "key": "scale", "custom": true, "label": "Scale factor", "field": "scale_factor", "type": "number", "min": 1, "max": 200, "default": 2 },
+        { "key": "creativity", "custom": true, "label": "Creativity", "field": "creativity", "type": "number", "min": 0, "max": 10, "default": 0 },
+        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpg"], "default": "png" }
+      ],
+      "fixed": {},
+      "outputs": { "kind": "image", "paths": ["images[].url"] },
+      "price": {
+        "unit": "image", "usd": 0.016,
+        "note": "Billed at 0.016 per megapixel (the page does not say input or output); shown for one megapixel, so large results cost more.",
+        "source": "https://fal.ai/models/clarityai/crystal-upscaler/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "The scale limit of 200 is the schema's; real output size is capped by the provider. Creativity 0 keeps the source closest."
+    },
+    {
+      "id": "recraft-crisp-upscale",
+      "label": "Recraft Crisp Upscale",
+      "family": "Recraft",
+      "maker": "Recraft",
+      "blurb": "One-click detail-sharpening upscale for small images and faces, with no controls.",
+      "kind": "image",
+      "pages": ["upscale"],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-05",
+      "docs": "https://fal.ai/models/fal-ai/recraft/upscale/crisp",
+      "prompt": { "field": null, "required": false, "maxChars": null },
+      "inputs": { "sourceImage": { "min": 1, "max": 1, "types": ["image/png"] } },
+      "routes": [
+        { "endpoint": "fal-ai/recraft/upscale/crisp", "when": {}, "media": { "sourceImage": { "field": "image_url", "list": false } } }
+      ],
+      "options": [],
+      "fixed": { "sync_mode": false },
+      "outputs": { "kind": "image", "paths": ["image.url"] },
+      "price": {
+        "unit": "image", "usd": 0.004,
+        "note": "Flat price per image.",
+        "source": "https://fal.ai/models/fal-ai/recraft/upscale/crisp/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 8,
+      "note": "The source must be a PNG, so the planner converts other formats first. The endpoint has no scale control; the output size is the provider's choice."
+    }
+  ]
+}

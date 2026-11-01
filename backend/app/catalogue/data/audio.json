@@ -1,0 +1,1228 @@
+{
+  "schema": 1,
+  "group": "audio",
+  "checked": "2026-11-01",
+  "defaults": {
+    "audio": "mureka-9-5-song"
+  },
+  "models": [
+    {
+      "id": "mureka-9-5-song",
+      "label": "Mureka 9.5 Song",
+      "family": "Mureka",
+      "maker": "Mureka",
+      "blurb": "Full songs from a style prompt, with optional lyrics and a vocal gender choice.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/mureka/v9.5/generate/song",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 1024
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "mureka/v9.5/generate/song",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "field": "lyrics",
+          "type": "string"
+        },
+        {
+          "key": "durationSec",
+          "field": "duration",
+          "type": "int",
+          "min": 120,
+          "max": 300
+        },
+        {
+          "key": "vocalGender",
+          "custom": true,
+          "label": "Vocal gender",
+          "field": "gender",
+          "type": "enum",
+          "values": [
+            "female",
+            "male"
+          ],
+          "labels": {
+            "female": "Female",
+            "male": "Male"
+          }
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.5,
+        "by": [
+          {
+            "when": {
+              "lyrics": true
+            },
+            "usd": 0.15
+          }
+        ],
+        "note": "Each request returns one song: $0.50 from a prompt alone, $0.15 when lyrics are supplied.",
+        "source": "https://fal.ai/models/mureka/v9.5/generate/song/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "Prompt limit is 1,024 characters when lyrics are given and 2,000 without; lyrics up to 5,000. Duration is optional, 120 to 300 seconds (left unset the model decides). The endpoint's genre list (13 values, sent as an array, not allowed together with lyrics), reference-track, melody and cloned-voice inputs are not offered: describe the style in the prompt. Time is a rough estimate."
+    },
+    {
+      "id": "mureka-9-5-instrumental",
+      "label": "Mureka 9.5 Instrumental",
+      "family": "Mureka",
+      "maker": "Mureka",
+      "blurb": "Instrumental tracks from a text description of mood, style and instruments.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/mureka/v9.5/generate/instrumental",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 1024
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "mureka/v9.5/generate/instrumental",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.15,
+        "note": "Each request returns one instrumental track.",
+        "source": "https://fal.ai/models/mureka/v9.5/generate/instrumental/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "The uploaded-instrumental alternative to the prompt needs an id from a separate Mureka upload step and is not offered. Time is a rough estimate."
+    },
+    {
+      "id": "elevenlabs-music-2-5",
+      "label": "ElevenLabs Music v2.5",
+      "family": "ElevenLabs Music",
+      "maker": "ElevenLabs",
+      "blurb": "Songs or instrumentals from one text prompt, with a length control up to ten minutes.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/elevenlabs/music/v2.5",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 4100
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "elevenlabs/music/v2.5",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "durationSec",
+          "field": "music_length_ms",
+          "type": "enum",
+          "values": [
+            15,
+            30,
+            60,
+            90,
+            120,
+            180,
+            240,
+            300,
+            600
+          ],
+          "wire": {
+            "15": 15000,
+            "30": 30000,
+            "60": 60000,
+            "90": 90000,
+            "120": 120000,
+            "180": 180000,
+            "240": 240000,
+            "300": 300000,
+            "600": 600000
+          }
+        },
+        {
+          "key": "instrumental",
+          "field": "force_instrumental",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.6,
+        "by": [
+          {
+            "when": {
+              "durationSec": [
+                15,
+                30,
+                60
+              ]
+            },
+            "usd": 0.6
+          },
+          {
+            "when": {
+              "durationSec": [
+                90,
+                120
+              ]
+            },
+            "usd": 1.2
+          },
+          {
+            "when": {
+              "durationSec": 180
+            },
+            "usd": 1.8
+          },
+          {
+            "when": {
+              "durationSec": 240
+            },
+            "usd": 2.4
+          },
+          {
+            "when": {
+              "durationSec": 300
+            },
+            "usd": 3.0
+          },
+          {
+            "when": {
+              "durationSec": 600
+            },
+            "usd": 6.0
+          }
+        ],
+        "note": "Billed at $0.60 per output minute, rounded up to the next whole minute; rows below apply that rule to each length. With no length chosen the estimate assumes one minute.",
+        "source": "https://fal.ai/models/elevenlabs/music/v2.5/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "No separate lyrics field: sung words go inside the prompt. The endpoint accepts 3 to 600 seconds as milliseconds; the listed lengths are a subset, and wire values are numbers. The composition-plan input and output format are not offered (endpoint defaults apply). Time is a rough estimate."
+    },
+    {
+      "id": "minimax-music-3",
+      "label": "MiniMax Music 3",
+      "family": "MiniMax Music",
+      "maker": "MiniMax",
+      "blurb": "Sung tracks from lyrics plus a style description, up to five minutes long.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-08",
+      "docs": "https://fal.ai/models/minimax/music-3",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": null
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "minimax/music-3",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "field": "lyrics",
+          "type": "string",
+          "required": true
+        },
+        {
+          "key": "durationSec",
+          "field": "duration",
+          "type": "int",
+          "min": 1,
+          "max": 300,
+          "default": 60
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        },
+        {
+          "key": "guidance",
+          "field": "guidance_scale",
+          "type": "number",
+          "min": 0,
+          "max": 20,
+          "default": 1.7,
+          "advanced": true
+        },
+        {
+          "key": "steps",
+          "field": "num_inference_steps",
+          "type": "int",
+          "min": 1,
+          "max": 100,
+          "default": 30,
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "second",
+        "usd": 0.002,
+        "multiply": [
+          "durationSec"
+        ],
+        "note": "Billed per second of audio at $0.002. Duration is an upper bound, the model may stop earlier, so the estimate uses the requested length.",
+        "source": "https://fal.ai/models/minimax/music-3/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "The endpoint requires the lyrics field (the schema marks it required); put structure tags such as [verse] and [chorus] on their own lines. No instrumental switch is documented. Output is a 44.1 kHz stereo WAV. Time is a rough estimate."
+    },
+    {
+      "id": "lyria-3-5",
+      "label": "Lyria 3.5",
+      "family": "Lyria",
+      "maker": "Google",
+      "blurb": "Full songs with vocals from a descriptive prompt, optionally inspired by an image.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/google/lyria-3.5",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 5000
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "google/lyria-3.5",
+          "when": {},
+          "media": {
+            "referenceImages": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.1,
+        "note": "Flat price per generation.",
+        "source": "https://fal.ai/models/google/lyria-3.5/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "Genre, tempo, vocals, language and structure (for example section markers like [0:00-0:30]) are all written in the prompt; negative prompts are not supported. The result JSON also carries a lyrics string. Time is a rough estimate."
+    },
+    {
+      "id": "stable-audio-3",
+      "label": "Stable Audio 3",
+      "family": "Stable Audio",
+      "maker": "Stability AI",
+      "blurb": "Stereo music up to about six minutes from text, or a source clip reshaped by a prompt.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/stable-audio-3/medium/text-to-audio",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceAudio": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/stable-audio-3/medium/audio-to-audio",
+          "when": {
+            "sourceAudio": true
+          },
+          "media": {
+            "sourceAudio": {
+              "field": "audio_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/stable-audio-3/medium/text-to-audio",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "durationSec",
+          "field": "duration",
+          "type": "int",
+          "min": 1,
+          "max": 380,
+          "default": 30
+        },
+        {
+          "key": "strength",
+          "field": "init_noise_level",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.9,
+          "routes": [
+            "fal-ai/stable-audio-3/medium/audio-to-audio"
+          ]
+        },
+        {
+          "key": "negativePrompt",
+          "field": "negative_prompt",
+          "type": "string"
+        },
+        {
+          "key": "promptEnhance",
+          "field": "enable_prompt_expansion",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "outputFormat",
+          "field": "output_format",
+          "type": "enum",
+          "values": [
+            "mp3",
+            "wav",
+            "flac",
+            "ogg",
+            "opus",
+            "m4a",
+            "aac"
+          ],
+          "default": "mp3"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        },
+        {
+          "key": "steps",
+          "field": "num_inference_steps",
+          "type": "int",
+          "min": 1,
+          "max": 100,
+          "default": 8,
+          "advanced": true
+        },
+        {
+          "key": "guidance",
+          "field": "guidance_scale",
+          "type": "number",
+          "min": 0,
+          "max": 25,
+          "default": 1,
+          "routes": [
+            "fal-ai/stable-audio-3/medium/text-to-audio"
+          ],
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.0376,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "sourceAudio": true
+              }
+            },
+            "usd": 0.0417
+          }
+        ],
+        "note": "Flat price per generated audio ($0.0376 from text, $0.0417 from a source clip); the page states no duration factor.",
+        "source": "https://fal.ai/models/fal-ai/stable-audio-3/medium/text-to-audio/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 20,
+      "note": "With a source clip the audio-to-audio endpoint is used; Strength is the noise level (high replaces more of the source, low stays close to it). This is the closest fal route to remixing or sampling a reference clip. Audio-to-audio price source: https://fal.ai/models/fal-ai/stable-audio-3/medium/audio-to-audio/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "minimax-music-2-6",
+      "label": "MiniMax Music 2.6",
+      "family": "MiniMax Music",
+      "maker": "MiniMax",
+      "blurb": "Songs from lyrics and a style description, with an instrumental switch.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-04",
+      "docs": "https://fal.ai/models/fal-ai/minimax-music/v2.6",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 2000
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "fal-ai/minimax-music/v2.6",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "field": "lyrics",
+          "type": "string"
+        },
+        {
+          "key": "instrumental",
+          "field": "is_instrumental",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "lyricsOptimizer",
+          "custom": true,
+          "label": "Write lyrics from the prompt",
+          "field": "lyrics_optimizer",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.15,
+        "note": "Flat price per generated audio.",
+        "source": "https://fal.ai/models/fal-ai/minimax-music/v2.6/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "The prompt must be at least 10 characters. Lyrics (up to 3,500 characters) are needed unless Instrumental or Write lyrics is on. The nested audio settings object (bitrate, sample rate, format) is not offered. Time is a rough estimate."
+    },
+    {
+      "id": "elevenlabs-sound-effects-2",
+      "label": "ElevenLabs Sound Effects v2",
+      "family": "ElevenLabs Sound Effects",
+      "maker": "ElevenLabs",
+      "blurb": "Short sound effects from a text description, with an optional smooth loop.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-09",
+      "docs": "https://fal.ai/models/fal-ai/elevenlabs/sound-effects/v2",
+      "prompt": {
+        "field": "text",
+        "required": true,
+        "maxChars": 450
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "durationSec",
+          "field": "duration_seconds",
+          "type": "int",
+          "min": 1,
+          "max": 22
+        },
+        {
+          "key": "loop",
+          "field": "loop",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "promptInfluence",
+          "custom": true,
+          "label": "Prompt influence",
+          "field": "prompt_influence",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.3,
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "second",
+        "usd": 0.002,
+        "multiply": [
+          "durationSec"
+        ],
+        "note": "Billed per second of audio at $0.002. If no length is chosen the model picks one (0.5 to 22 s) and no estimate is possible.",
+        "source": "https://fal.ai/models/fal-ai/elevenlabs/sound-effects/v2/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The endpoint accepts 0.5 to 22 seconds; the whole-second range is offered. Time is a rough estimate."
+    },
+    {
+      "id": "stable-audio-3-sfx",
+      "label": "Stable Audio 3 Small SFX",
+      "family": "Stable Audio",
+      "maker": "Stability AI",
+      "blurb": "Quick sound effects from text, or a source sound reshaped by a prompt.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/stable-audio-3/small/sfx/text-to-audio",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceAudio": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/stable-audio-3/small/sfx/audio-to-audio",
+          "when": {
+            "sourceAudio": true
+          },
+          "media": {
+            "sourceAudio": {
+              "field": "audio_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/stable-audio-3/small/sfx/text-to-audio",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "durationSec",
+          "field": "duration",
+          "type": "int",
+          "min": 1,
+          "max": 120,
+          "default": 30
+        },
+        {
+          "key": "strength",
+          "field": "init_noise_level",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.9,
+          "routes": [
+            "fal-ai/stable-audio-3/small/sfx/audio-to-audio"
+          ]
+        },
+        {
+          "key": "negativePrompt",
+          "field": "negative_prompt",
+          "type": "string"
+        },
+        {
+          "key": "promptEnhance",
+          "field": "enable_prompt_expansion",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "outputFormat",
+          "field": "output_format",
+          "type": "enum",
+          "values": [
+            "mp3",
+            "wav",
+            "flac",
+            "ogg",
+            "opus",
+            "m4a",
+            "aac"
+          ],
+          "default": "mp3"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        },
+        {
+          "key": "steps",
+          "field": "num_inference_steps",
+          "type": "int",
+          "min": 1,
+          "max": 100,
+          "default": 8,
+          "advanced": true
+        },
+        {
+          "key": "guidance",
+          "field": "guidance_scale",
+          "type": "number",
+          "min": 0,
+          "max": 25,
+          "default": 1,
+          "routes": [
+            "fal-ai/stable-audio-3/small/sfx/text-to-audio"
+          ],
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.0206,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "sourceAudio": true
+              }
+            },
+            "usd": 0.024
+          }
+        ],
+        "note": "Flat price per generated audio ($0.0206 from text, $0.024 from a source sound); the page states no duration factor.",
+        "source": "https://fal.ai/models/fal-ai/stable-audio-3/small/sfx/text-to-audio/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "Audio-to-audio price source: https://fal.ai/models/fal-ai/stable-audio-3/small/sfx/audio-to-audio/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "mirelo-sfx-2",
+      "label": "Mirelo SFX 2.0",
+      "family": "Mirelo SFX",
+      "maker": "Mirelo",
+      "blurb": "Sound effects and ambience from text, up to ten minutes, with several variations.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-10",
+      "docs": "https://fal.ai/models/mirelo-ai/sfx2.0/text-to-audio",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 2000
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "mirelo-ai/sfx2.0/text-to-audio",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "durationSec",
+          "field": "duration",
+          "type": "int",
+          "min": 1,
+          "max": 600,
+          "default": 30
+        },
+        {
+          "key": "count",
+          "field": "num_samples",
+          "type": "int",
+          "min": 1,
+          "max": 4,
+          "default": 1
+        },
+        {
+          "key": "negativePrompt",
+          "field": "negative_prompt",
+          "type": "string"
+        },
+        {
+          "key": "outputFormat",
+          "field": "upload_audio_format",
+          "type": "enum",
+          "values": [
+            "wav",
+            "mp3",
+            "aac",
+            "flac"
+          ],
+          "default": "wav"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio[].url"
+        ]
+      },
+      "price": {
+        "unit": "second",
+        "usd": 0.01,
+        "multiply": [
+          "durationSec",
+          "count"
+        ],
+        "note": "Billed per second of audio, per sample. $0.010 per second through 2026-12-13 (33% off), then the standard $0.015 per second.",
+        "source": "https://fal.ai/models/mirelo-ai/sfx2.0/text-to-audio/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "The endpoint's own default is 2 samples (billed per sample); the studio default is 1. The endpoint accepts 0.1 to 600 seconds; whole seconds are offered. Time is a rough estimate."
+    },
+    {
+      "id": "seed-audio-1",
+      "label": "Seed Audio 1.0",
+      "family": "Seed Audio",
+      "maker": "ByteDance",
+      "blurb": "Speech and spoken audio with preset voices, reference clips or a reference image.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-06",
+      "docs": "https://fal.ai/models/bytedance/seed-audio-1.0",
+      "prompt": {
+        "field": "prompt",
+        "required": true,
+        "maxChars": 2048
+      },
+      "inputs": {
+        "referenceAudios": {
+          "min": 0,
+          "max": 3,
+          "maxSec": 30,
+          "maxMB": 10,
+          "types": [
+            "audio/wav",
+            "audio/mpeg",
+            "audio/ogg"
+          ]
+        },
+        "referenceImages": {
+          "min": 0,
+          "max": 1,
+          "maxMB": 10,
+          "types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "bytedance/seed-audio-1.0",
+          "when": {},
+          "media": {
+            "referenceAudios": {
+              "field": "audio_urls",
+              "list": true
+            },
+            "referenceImages": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "voice",
+          "field": "voice",
+          "type": "enum",
+          "values": [
+            "stokie_en",
+            "vivi_mixed_en_zh_ja_es_id",
+            "mindy_en_es_id_pt_zh",
+            "kian_en_zh",
+            "cedric_en_zh",
+            "sophie_en_zh",
+            "jean_en_zh",
+            "magnus_en_zh",
+            "mabel_en_zh",
+            "nadia_en_zh",
+            "opal_en_zh",
+            "pearl_en_zh",
+            "quentin_en_zh",
+            "corinne_mixed_en_zh",
+            "esther_mixed_en_zh",
+            "lyla_mixed_en_zh",
+            "tracy_es_zh",
+            "sandy_es_mixed_en_zh",
+            "felix_zh",
+            "celeste_zh",
+            "monkey_king_zh"
+          ]
+        },
+        {
+          "key": "outputFormat",
+          "field": "output_format",
+          "type": "enum",
+          "values": [
+            "wav",
+            "mp3",
+            "pcm",
+            "ogg_opus"
+          ],
+          "labels": {
+            "wav": "WAV",
+            "mp3": "MP3",
+            "pcm": "PCM",
+            "ogg_opus": "Ogg Opus"
+          },
+          "default": "mp3"
+        },
+        {
+          "key": "sampleRate",
+          "field": "sample_rate",
+          "type": "enum",
+          "values": [
+            8000,
+            16000,
+            24000,
+            32000,
+            44100,
+            48000
+          ],
+          "default": 24000
+        },
+        {
+          "key": "speed",
+          "field": "speed",
+          "type": "number",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "default": 1
+        },
+        {
+          "key": "volume",
+          "field": "volume",
+          "type": "number",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "default": 1
+        },
+        {
+          "key": "pitch",
+          "field": "pitch",
+          "type": "int",
+          "min": -12,
+          "max": 12,
+          "default": 0
+        },
+        {
+          "key": "multilingual",
+          "custom": true,
+          "label": "Multilingual model",
+          "field": "multilingual",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "minute",
+        "usd": 0.1875,
+        "note": "Billed per minute of generated audio at $0.1875; length depends on the text, so the estimate assumes one minute.",
+        "source": "https://fal.ai/models/bytedance/seed-audio-1.0/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 15,
+      "note": "Up to 3 reference clips (referenced in the prompt as @Audio1 to @Audio3, 30 s and 10 MB each) or one reference image, never both. The voice list is the preset names the endpoint documents as examples; the field also accepts a cloned voice id, which is not offered. PCM clips are accepted by the endpoint but have no MIME entry in the input types. Time is a rough estimate."
+    },
+    {
+      "id": "elevenlabs-v4",
+      "label": "Eleven v4",
+      "family": "ElevenLabs Speech",
+      "maker": "ElevenLabs",
+      "blurb": "Expressive speech with audio tags, voice stability and pronunciation control.",
+      "kind": "audio",
+      "pages": [
+        "audio"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/elevenlabs/tts/eleven-v4",
+      "prompt": {
+        "field": "text",
+        "required": true,
+        "maxChars": 5000
+      },
+      "inputs": {},
+      "routes": [
+        {
+          "endpoint": "elevenlabs/tts/eleven-v4",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "voice",
+          "field": "voice",
+          "type": "enum",
+          "values": [
+            "Rachel",
+            "Aria",
+            "Roger",
+            "Sarah",
+            "Laura",
+            "Charlie",
+            "George",
+            "Callum",
+            "River",
+            "Liam",
+            "Charlotte",
+            "Alice",
+            "Matilda",
+            "Will",
+            "Jessica",
+            "Eric",
+            "Chris",
+            "Brian",
+            "Daniel",
+            "Lily",
+            "Bill"
+          ],
+          "default": "Rachel"
+        },
+        {
+          "key": "outputFormat",
+          "field": "output_format",
+          "type": "enum",
+          "values": [
+            "mp3_44100_128",
+            "mp3_44100_192",
+            "mp3_44100_64",
+            "pcm_44100",
+            "opus_48000_128"
+          ],
+          "labels": {
+            "mp3_44100_128": "MP3 44.1 kHz 128 kbps",
+            "mp3_44100_192": "MP3 44.1 kHz 192 kbps",
+            "mp3_44100_64": "MP3 44.1 kHz 64 kbps",
+            "pcm_44100": "PCM 44.1 kHz",
+            "opus_48000_128": "Opus 48 kHz 128 kbps"
+          },
+          "default": "mp3_44100_128"
+        },
+        {
+          "key": "stability",
+          "custom": true,
+          "label": "Stability",
+          "field": "stability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5
+        },
+        {
+          "key": "similarity",
+          "custom": true,
+          "label": "Similarity",
+          "field": "similarity_boost",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.75
+        },
+        {
+          "key": "language",
+          "custom": true,
+          "label": "Language code (ISO 639-1)",
+          "field": "language_code",
+          "type": "string",
+          "advanced": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 4294967295,
+          "advanced": true
+        },
+        {
+          "key": "textNormalization",
+          "custom": true,
+          "label": "Text normalization",
+          "field": "apply_text_normalization",
+          "type": "enum",
+          "values": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "audio",
+        "paths": [
+          "audio.url"
+        ]
+      },
+      "price": {
+        "unit": "1k-characters",
+        "usd": 0.08,
+        "note": "Billed at $0.08 per 1,000 characters of text.",
+        "source": "https://fal.ai/models/elevenlabs/tts/eleven-v4/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 10,
+      "note": "The voice list is the default plus the names the endpoint documents as examples; other voice names may work but are not listed. Audio tags such as [whispering] go inside the text. Time is a rough estimate."
+    }
+  ]
+}

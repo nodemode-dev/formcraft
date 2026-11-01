@@ -1,0 +1,1051 @@
+{
+  "schema": 1,
+  "group": "world",
+  "checked": "2026-11-01",
+  "defaults": {
+    "world": "marble-1-0-draft"
+  },
+  "models": [
+    {
+      "id": "marble-1-1-plus",
+      "label": "Marble 1.1 Plus",
+      "family": "Marble",
+      "maker": "World Labs",
+      "blurb": "Largest worlds: coverage grows for outdoor and big indoor scenes; cost varies.",
+      "kind": "splat",
+      "pages": [
+        "world"
+      ],
+      "provider": "worldlabs",
+      "tier": "current",
+      "released": "2026-04",
+      "docs": "https://docs.worldlabs.ai/api/models",
+      "prompt": {
+        "field": "text_prompt",
+        "required": false,
+        "maxChars": 2000
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 8,
+          "maxMB": 20,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "panorama": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "referenceVideos": {
+          "min": 0,
+          "max": 1,
+          "maxSec": 30,
+          "maxMB": 100,
+          "types": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceVideos": true
+          },
+          "media": {
+            "referenceVideos": {
+              "field": "video_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "video"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "panorama": true
+          },
+          "media": {
+            "panorama": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image",
+            "is_pano": true
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 2
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "multi_image_prompt",
+              "list": true
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "multi-image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption",
+            "reconstructImages"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 1
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {},
+          "media": {},
+          "body": "world_prompt",
+          "fixed": {
+            "type": "text"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 4294967295,
+          "advanced": true
+        },
+        {
+          "key": "disableRecaption",
+          "field": "world_prompt.disable_recaption",
+          "type": "bool",
+          "custom": true,
+          "label": "Use my prompt as written",
+          "advanced": true
+        },
+        {
+          "key": "reconstructImages",
+          "field": "world_prompt.reconstruct_images",
+          "type": "bool",
+          "custom": true,
+          "label": "Auto layout (up to 8 images)",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "fixed": {
+        "model": "marble-1.1-plus"
+      },
+      "outputs": {
+        "kind": "splat",
+        "paths": [
+          "assets.splats.spz_urls.full_res"
+        ],
+        "thumbnail": "assets.thumbnail_url",
+        "extra": [
+          "assets.splats.spz_urls.500k",
+          "assets.splats.spz_urls.100k",
+          "assets.mesh.collider_mesh_url",
+          "assets.imagery.pano_url"
+        ]
+      },
+      "price": {
+        "unit": "world",
+        "usd": 1.264,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "referenceVideos": true
+              }
+            },
+            "usd": 1.28
+          },
+          {
+            "when": {
+              "inputs": {
+                "panorama": true
+              }
+            },
+            "usd": 1.2
+          },
+          {
+            "when": {
+              "inputs": {
+                "referenceImages": {
+                  "min": 2
+                }
+              }
+            },
+            "usd": 1.28
+          }
+        ],
+        "add": [
+          {
+            "when": {},
+            "usd": 1.2,
+            "per": "request"
+          }
+        ],
+        "note": "Credits at 1,250 per US dollar. Base is 1,500 credits plus the panorama step (none for a panorama, 80 text or one image, 100 several images or video). Larger worlds add 0 to 1,500 credits more, so the estimate adds the full $1.20 as a worst case; the finished operation reports the settled credits.",
+        "source": "https://docs.worldlabs.ai/api/pricing.md",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 300,
+      "note": "Media goes in as World Labs content references (uploaded media assets), and option fields are root-relative paths, so world_prompt.* options are nested. The text route needs a prompt, and more than 4 images needs Auto layout (reconstructImages), which allows 8."
+    },
+    {
+      "id": "marble-1-1",
+      "label": "Marble 1.1",
+      "family": "Marble",
+      "maker": "World Labs",
+      "blurb": "Newer standard model at a fixed price; the usual starting point for a full world.",
+      "kind": "splat",
+      "pages": [
+        "world"
+      ],
+      "provider": "worldlabs",
+      "tier": "current",
+      "released": "2026-04",
+      "docs": "https://docs.worldlabs.ai/api/models",
+      "prompt": {
+        "field": "text_prompt",
+        "required": false,
+        "maxChars": 2000
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 8,
+          "maxMB": 20,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "panorama": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "referenceVideos": {
+          "min": 0,
+          "max": 1,
+          "maxSec": 30,
+          "maxMB": 100,
+          "types": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceVideos": true
+          },
+          "media": {
+            "referenceVideos": {
+              "field": "video_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "video"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "panorama": true
+          },
+          "media": {
+            "panorama": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image",
+            "is_pano": true
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 2
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "multi_image_prompt",
+              "list": true
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "multi-image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption",
+            "reconstructImages"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 1
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {},
+          "media": {},
+          "body": "world_prompt",
+          "fixed": {
+            "type": "text"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 4294967295,
+          "advanced": true
+        },
+        {
+          "key": "disableRecaption",
+          "field": "world_prompt.disable_recaption",
+          "type": "bool",
+          "custom": true,
+          "label": "Use my prompt as written",
+          "advanced": true
+        },
+        {
+          "key": "reconstructImages",
+          "field": "world_prompt.reconstruct_images",
+          "type": "bool",
+          "custom": true,
+          "label": "Auto layout (up to 8 images)",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "fixed": {
+        "model": "marble-1.1"
+      },
+      "outputs": {
+        "kind": "splat",
+        "paths": [
+          "assets.splats.spz_urls.full_res"
+        ],
+        "thumbnail": "assets.thumbnail_url",
+        "extra": [
+          "assets.splats.spz_urls.500k",
+          "assets.splats.spz_urls.100k",
+          "assets.mesh.collider_mesh_url",
+          "assets.imagery.pano_url"
+        ]
+      },
+      "price": {
+        "unit": "world",
+        "usd": 1.264,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "referenceVideos": true
+              }
+            },
+            "usd": 1.28
+          },
+          {
+            "when": {
+              "inputs": {
+                "panorama": true
+              }
+            },
+            "usd": 1.2
+          },
+          {
+            "when": {
+              "inputs": {
+                "referenceImages": {
+                  "min": 2
+                }
+              }
+            },
+            "usd": 1.28
+          }
+        ],
+        "note": "Credits at 1,250 per US dollar. World generation is 1,500 credits plus the panorama step: none for a panorama input, 80 for text or one image, 100 for several images or a video.",
+        "source": "https://docs.worldlabs.ai/api/pricing.md",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 300,
+      "note": "Media goes in as World Labs content references (uploaded media assets), and option fields are root-relative paths, so world_prompt.* options are nested. The text route needs a prompt, and more than 4 images needs Auto layout (reconstructImages), which allows 8."
+    },
+    {
+      "id": "marble-1-0-draft",
+      "label": "Marble 1.0 Draft",
+      "family": "Marble",
+      "maker": "World Labs",
+      "blurb": "Fastest and cheapest run, for testing prompts and framing before a full world.",
+      "kind": "splat",
+      "pages": [
+        "world"
+      ],
+      "provider": "worldlabs",
+      "tier": "current",
+      "docs": "https://docs.worldlabs.ai/api/models",
+      "prompt": {
+        "field": "text_prompt",
+        "required": false,
+        "maxChars": 2000
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 8,
+          "maxMB": 20,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "panorama": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "referenceVideos": {
+          "min": 0,
+          "max": 1,
+          "maxSec": 30,
+          "maxMB": 100,
+          "types": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceVideos": true
+          },
+          "media": {
+            "referenceVideos": {
+              "field": "video_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "video"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "panorama": true
+          },
+          "media": {
+            "panorama": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image",
+            "is_pano": true
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 2
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "multi_image_prompt",
+              "list": true
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "multi-image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption",
+            "reconstructImages"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 1
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {},
+          "media": {},
+          "body": "world_prompt",
+          "fixed": {
+            "type": "text"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 4294967295,
+          "advanced": true
+        },
+        {
+          "key": "disableRecaption",
+          "field": "world_prompt.disable_recaption",
+          "type": "bool",
+          "custom": true,
+          "label": "Use my prompt as written",
+          "advanced": true
+        },
+        {
+          "key": "reconstructImages",
+          "field": "world_prompt.reconstruct_images",
+          "type": "bool",
+          "custom": true,
+          "label": "Auto layout (up to 8 images)",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "fixed": {
+        "model": "marble-1.0-draft"
+      },
+      "outputs": {
+        "kind": "splat",
+        "paths": [
+          "assets.splats.spz_urls.full_res"
+        ],
+        "thumbnail": "assets.thumbnail_url",
+        "extra": [
+          "assets.splats.spz_urls.500k",
+          "assets.splats.spz_urls.100k",
+          "assets.mesh.collider_mesh_url",
+          "assets.imagery.pano_url"
+        ]
+      },
+      "price": {
+        "unit": "world",
+        "usd": 0.184,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "referenceVideos": true
+              }
+            },
+            "usd": 0.2
+          },
+          {
+            "when": {
+              "inputs": {
+                "panorama": true
+              }
+            },
+            "usd": 0.12
+          },
+          {
+            "when": {
+              "inputs": {
+                "referenceImages": {
+                  "min": 2
+                }
+              }
+            },
+            "usd": 0.2
+          }
+        ],
+        "note": "Credits at 1,250 per US dollar. Draft is 150 credits plus the panorama step: none for a panorama input, 80 for text or one image, 100 for several images or a video.",
+        "source": "https://docs.worldlabs.ai/api/pricing.md",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "Media goes in as World Labs content references (uploaded media assets), and option fields are root-relative paths, so world_prompt.* options are nested. The text route needs a prompt, and more than 4 images needs Auto layout (reconstructImages), which allows 8. World Labs publishes no run time for Draft; 60 seconds is a placeholder for the progress bar."
+    },
+    {
+      "id": "marble-1-0",
+      "label": "Marble 1.0",
+      "family": "Marble",
+      "maker": "World Labs",
+      "blurb": "Earlier standard model, still available at the same fixed price as Marble 1.1.",
+      "kind": "splat",
+      "pages": [
+        "world"
+      ],
+      "provider": "worldlabs",
+      "tier": "older",
+      "docs": "https://docs.worldlabs.ai/api/models",
+      "prompt": {
+        "field": "text_prompt",
+        "required": false,
+        "maxChars": 2000
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 8,
+          "maxMB": 20,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "panorama": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "referenceVideos": {
+          "min": 0,
+          "max": 1,
+          "maxSec": 30,
+          "maxMB": 100,
+          "types": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceVideos": true
+          },
+          "media": {
+            "referenceVideos": {
+              "field": "video_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "video"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "panorama": true
+          },
+          "media": {
+            "panorama": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image",
+            "is_pano": true
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 2
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "multi_image_prompt",
+              "list": true
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "multi-image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption",
+            "reconstructImages"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {
+            "referenceImages": {
+              "min": 1
+            }
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_prompt",
+              "list": false
+            }
+          },
+          "body": "world_prompt",
+          "fixed": {
+            "type": "image"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        },
+        {
+          "endpoint": "marble/v1/worlds:generate",
+          "when": {},
+          "media": {},
+          "body": "world_prompt",
+          "fixed": {
+            "type": "text"
+          },
+          "options": [
+            "seed",
+            "disableRecaption"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 4294967295,
+          "advanced": true
+        },
+        {
+          "key": "disableRecaption",
+          "field": "world_prompt.disable_recaption",
+          "type": "bool",
+          "custom": true,
+          "label": "Use my prompt as written",
+          "advanced": true
+        },
+        {
+          "key": "reconstructImages",
+          "field": "world_prompt.reconstruct_images",
+          "type": "bool",
+          "custom": true,
+          "label": "Auto layout (up to 8 images)",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "fixed": {
+        "model": "marble-1.0"
+      },
+      "outputs": {
+        "kind": "splat",
+        "paths": [
+          "assets.splats.spz_urls.full_res"
+        ],
+        "thumbnail": "assets.thumbnail_url",
+        "extra": [
+          "assets.splats.spz_urls.500k",
+          "assets.splats.spz_urls.100k",
+          "assets.mesh.collider_mesh_url",
+          "assets.imagery.pano_url"
+        ]
+      },
+      "price": {
+        "unit": "world",
+        "usd": 1.264,
+        "by": [
+          {
+            "when": {
+              "inputs": {
+                "referenceVideos": true
+              }
+            },
+            "usd": 1.28
+          },
+          {
+            "when": {
+              "inputs": {
+                "panorama": true
+              }
+            },
+            "usd": 1.2
+          },
+          {
+            "when": {
+              "inputs": {
+                "referenceImages": {
+                  "min": 2
+                }
+              }
+            },
+            "usd": 1.28
+          }
+        ],
+        "note": "Credits at 1,250 per US dollar. World generation is 1,500 credits plus the panorama step: none for a panorama input, 80 for text or one image, 100 for several images or a video.",
+        "source": "https://docs.worldlabs.ai/api/pricing.md",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 300,
+      "note": "Media goes in as World Labs content references (uploaded media assets), and option fields are root-relative paths, so world_prompt.* options are nested. The text route needs a prompt, and more than 4 images needs Auto layout (reconstructImages), which allows 8."
+    },
+    {
+      "id": "triposplat",
+      "label": "TripoSplat",
+      "family": "TripoSplat",
+      "maker": "Tripo",
+      "blurb": "One image to a Gaussian splat of the main subject, saved as PLY or SPLAT.",
+      "kind": "splat",
+      "pages": [
+        "world"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-06",
+      "docs": "https://fal.ai/models/tripo3d/triposplat",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "tripo3d/triposplat",
+          "when": {},
+          "media": {
+            "referenceImages": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "splatCount",
+          "field": "num_gaussians",
+          "type": "int",
+          "min": 32768,
+          "max": 262144,
+          "default": 262144
+        },
+        {
+          "key": "outputFormat",
+          "field": "output_format",
+          "type": "enum",
+          "values": [
+            "ply",
+            "splat"
+          ],
+          "labels": {
+            "ply": "PLY",
+            "splat": "SPLAT"
+          },
+          "default": "ply"
+        },
+        {
+          "key": "steps",
+          "field": "num_inference_steps",
+          "type": "int",
+          "min": 1,
+          "max": 50,
+          "default": 20,
+          "advanced": true
+        },
+        {
+          "key": "guidance",
+          "field": "guidance_scale",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "default": 3,
+          "advanced": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "splat",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "extra": [
+          "preprocessed_image.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.05,
+        "note": "The page prices it at $0.05 per generation, flat.",
+        "source": "https://fal.ai/models/tripo3d/triposplat/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 30,
+      "note": "The result file is a .ply or .splat, not SPZ, and its key is named model_mesh. The page states no run time; 30 seconds is a placeholder for the progress bar."
+    }
+  ]
+}

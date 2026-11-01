@@ -1,0 +1,2197 @@
+{
+  "schema": 1,
+  "group": "mesh",
+  "checked": "2026-11-01",
+  "defaults": {
+    "object": "hunyuan-3d-3-1-pro"
+  },
+  "models": [
+    {
+      "id": "hunyuan-3d-3-1-pro",
+      "label": "Hunyuan 3D 3.1 Pro",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Textured or plain meshes from a text prompt or an image, with a back view option.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "maxMB": 8,
+          "types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "requiredWithout": "prompt"
+        },
+        "views": {
+          "min": 0,
+          "max": 1,
+          "maxMB": 8,
+          "types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "input_image_url",
+              "list": false
+            },
+            "views": {
+              "field": "back_image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/pro/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "generate_type",
+          "type": "bool",
+          "default": true,
+          "wire": {
+            "true": "Normal",
+            "false": "Geometry"
+          }
+        },
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false,
+          "requires": {
+            "textured": [
+              true
+            ]
+          }
+        },
+        {
+          "key": "faceCount",
+          "field": "face_count",
+          "type": "int",
+          "min": 40000,
+          "max": 1500000,
+          "step": 10000
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "model_urls.fbx.url",
+          "model_urls.obj.url",
+          "model_urls.usdz.url",
+          "model_urls.texture.url",
+          "model_urls.mtl.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.375,
+        "add": [
+          {
+            "when": {
+              "pbr": true
+            },
+            "usd": 0.15,
+            "per": "request"
+          },
+          {
+            "when": {
+              "inputs": {
+                "views": true
+              }
+            },
+            "usd": 0.15,
+            "per": "request"
+          },
+          {
+            "when": {
+              "faceCount": true
+            },
+            "usd": 0.15,
+            "per": "request"
+          }
+        ],
+        "note": "Base $0.375 per generation (text and image). PBR materials, a back view and a custom face count each add $0.15.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/image-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 120,
+      "note": "Leave Face count unset for the endpoint default of 500,000; a custom value adds the surcharge. The image route takes a front view (128 to 5000 px, up to 8 MB) and ignores the prompt. The endpoint also accepts left, right, top, bottom and two 45-degree views as separate fields; only the back view is mapped because the generic schema carries one extra-view list. Text price source: https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/text-to-3d/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "hunyuan-3d-3-1-rapid",
+      "label": "Hunyuan 3D 3.1 Rapid",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Faster, lower-cost meshes from a text prompt or an image, textured or plain.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 200
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "maxMB": 8,
+          "types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "requiredWithout": "prompt"
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "input_image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/rapid/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "enable_geometry",
+          "type": "bool",
+          "default": true,
+          "wire": {
+            "true": false,
+            "false": true
+          }
+        },
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false,
+          "requires": {
+            "textured": [
+              true
+            ]
+          }
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_urls.glb.url",
+          "model_glb.url",
+          "model_obj.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "material_mtl.url",
+          "texture.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.225,
+        "add": [
+          {
+            "when": {
+              "pbr": true
+            },
+            "usd": 0.15,
+            "per": "request"
+          }
+        ],
+        "note": "Base $0.225 per generation (text and image); PBR materials add $0.15.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "Textured results come back as an OBJ with an MTL and a texture image; geometry-only results come back as a GLB (the model_glb field holds the OBJ when textured). The prompt limit is 200 characters and the image route ignores the prompt. Text price source: https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/text-to-3d/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "tripo-p2",
+      "label": "Tripo P2",
+      "family": "Tripo",
+      "maker": "Tripo",
+      "blurb": "Meshes from text or one image, with PBR textures, quad topology and a face limit.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/tripo3d/p2/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "requiredWithout": "prompt"
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "tripo3d/p2/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "tripo3d/p2/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "texture",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "pbr",
+          "field": "pbr",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "textureQuality",
+          "custom": true,
+          "label": "Texture quality",
+          "field": "texture_quality",
+          "type": "enum",
+          "values": [
+            "fast",
+            "standard",
+            "detailed",
+            "extreme"
+          ],
+          "default": "standard"
+        },
+        {
+          "key": "topology",
+          "field": "quad",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle",
+          "wire": {
+            "triangle": false,
+            "quad": true
+          }
+        },
+        {
+          "key": "faceCount",
+          "field": "face_limit",
+          "type": "int",
+          "min": 48,
+          "max": 50000
+        },
+        {
+          "key": "negativePrompt",
+          "field": "negative_prompt",
+          "type": "string",
+          "routes": [
+            "tripo3d/p2/text-to-3d"
+          ]
+        },
+        {
+          "key": "seed",
+          "field": "model_seed",
+          "type": "int",
+          "advanced": true
+        },
+        {
+          "key": "autoSize",
+          "custom": true,
+          "label": "Real-world size",
+          "field": "auto_size",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "thumbnail": "rendered_image.url",
+        "extra": [
+          "model_urls.glb.url",
+          "model_urls.fbx.url",
+          "model_urls.pbr_model.url",
+          "model_urls.base_model.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 1.1,
+        "by": [
+          {
+            "when": {
+              "textured": false,
+              "pbr": false
+            },
+            "usd": 1.0
+          },
+          {
+            "when": {
+              "textureQuality": "detailed"
+            },
+            "usd": 1.2
+          },
+          {
+            "when": {
+              "textureQuality": "extreme"
+            },
+            "usd": 1.3
+          }
+        ],
+        "note": "$1.10 with fast or standard textures, $1.20 detailed, $1.30 extreme, $1.00 with textures and PBR both off. PBR turns textures on; quad topology adds nothing.",
+        "source": "https://fal.ai/models/tripo3d/p2/image-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 90,
+      "note": "Quad meshes support up to 25,000 faces. The model file may be GLB or FBX. Texture-version, delight, UV and export-orientation fields are not offered. Text price source: https://fal.ai/models/tripo3d/p2/text-to-3d/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "tripo-h3-1",
+      "label": "Tripo H3.1",
+      "family": "Tripo",
+      "maker": "Tripo",
+      "blurb": "Meshes from text, one image or up to four views, with quality tiers and quad output.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-04",
+      "docs": "https://fal.ai/models/tripo3d/h3.1/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "requiredWithout": "prompt"
+        },
+        "views": {
+          "min": 0,
+          "max": 3
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "tripo3d/h3.1/multiview-to-3d",
+          "when": {
+            "sourceImage": true,
+            "views": {
+              "min": 1
+            }
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_urls",
+              "list": true
+            },
+            "views": {
+              "field": "image_urls",
+              "list": true
+            }
+          }
+        },
+        {
+          "endpoint": "tripo3d/h3.1/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "tripo3d/h3.1/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "texture",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "pbr",
+          "field": "pbr",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "textureQuality",
+          "custom": true,
+          "label": "Texture quality",
+          "field": "texture_quality",
+          "type": "enum",
+          "values": [
+            "standard",
+            "detailed"
+          ],
+          "default": "standard"
+        },
+        {
+          "key": "geometryQuality",
+          "custom": true,
+          "label": "Geometry quality",
+          "field": "geometry_quality",
+          "type": "enum",
+          "values": [
+            "standard",
+            "detailed"
+          ],
+          "default": "standard"
+        },
+        {
+          "key": "topology",
+          "field": "quad",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle",
+          "wire": {
+            "triangle": false,
+            "quad": true
+          }
+        },
+        {
+          "key": "faceCount",
+          "field": "face_limit",
+          "type": "int",
+          "min": 1000,
+          "max": 2000000
+        },
+        {
+          "key": "negativePrompt",
+          "field": "negative_prompt",
+          "type": "string",
+          "routes": [
+            "tripo3d/h3.1/text-to-3d"
+          ]
+        },
+        {
+          "key": "seed",
+          "field": "model_seed",
+          "type": "int",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "thumbnail": "rendered_image.url",
+        "extra": [
+          "model_urls.glb.url",
+          "model_urls.fbx.url",
+          "model_urls.pbr_model.url",
+          "model_urls.base_model.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.2,
+        "by": [
+          {
+            "when": {
+              "textured": false,
+              "pbr": false,
+              "inputs": {
+                "sourceImage": true
+              }
+            },
+            "usd": 0.2
+          },
+          {
+            "when": {
+              "textureQuality": "detailed",
+              "inputs": {
+                "sourceImage": true
+              }
+            },
+            "usd": 0.4
+          },
+          {
+            "when": {
+              "inputs": {
+                "sourceImage": true
+              }
+            },
+            "usd": 0.3
+          },
+          {
+            "when": {
+              "textured": false,
+              "pbr": false
+            },
+            "usd": 0.1
+          },
+          {
+            "when": {
+              "textureQuality": "detailed"
+            },
+            "usd": 0.3
+          }
+        ],
+        "add": [
+          {
+            "when": {
+              "geometryQuality": "detailed"
+            },
+            "usd": 0.2,
+            "per": "request"
+          },
+          {
+            "when": {
+              "topology": "quad"
+            },
+            "usd": 0.05,
+            "per": "request"
+          }
+        ],
+        "note": "Text: $0.10 untextured, $0.20 standard textures, $0.30 detailed textures. Image and views: $0.20, $0.30, $0.40. Detailed geometry adds $0.20 and quad adds $0.05. PBR turns textures on.",
+        "source": "https://fal.ai/models/tripo3d/h3.1/text-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "With extra views the multi-view endpoint is used and its image list is the source image followed by the views, in the order front, left, back, right (2 to 4 images in all). Text price source: https://fal.ai/models/tripo3d/h3.1/text-to-3d/llms.txt. The model file may be GLB or FBX. Time is a rough estimate."
+    },
+    {
+      "id": "meshy-7-1",
+      "label": "Meshy 7.1",
+      "family": "Meshy",
+      "maker": "Meshy",
+      "blurb": "Textured meshes from text, one image or up to four views, with topology controls.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/meshy/v7.1/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 600
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/jpeg",
+            "image/png"
+          ],
+          "requiredWithout": "prompt"
+        },
+        "views": {
+          "min": 0,
+          "max": 3,
+          "types": [
+            "image/jpeg",
+            "image/png"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "meshy/v7.1/multi-image-to-3d",
+          "when": {
+            "views": {
+              "min": 1
+            }
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_urls",
+              "list": true
+            },
+            "views": {
+              "field": "image_urls",
+              "list": true
+            }
+          }
+        },
+        {
+          "endpoint": "meshy/v7.1/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "meshy/v7.1/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "should_texture",
+          "type": "bool",
+          "default": true,
+          "routes": [
+            "meshy/v7.1/multi-image-to-3d",
+            "meshy/v7.1/image-to-3d"
+          ]
+        },
+        {
+          "key": "generationMode",
+          "custom": true,
+          "label": "Mode (preview is untextured)",
+          "field": "mode",
+          "type": "enum",
+          "values": [
+            "preview",
+            "full"
+          ],
+          "labels": {
+            "preview": "Preview",
+            "full": "Full"
+          },
+          "default": "full",
+          "routes": [
+            "meshy/v7.1/text-to-3d"
+          ]
+        },
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "topology",
+          "field": "topology",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle"
+        },
+        {
+          "key": "faceCount",
+          "field": "target_polycount",
+          "type": "int",
+          "min": 100,
+          "max": 300000,
+          "step": 1000
+        },
+        {
+          "key": "modelType",
+          "custom": true,
+          "label": "Mesh type",
+          "field": "model_type",
+          "type": "enum",
+          "values": [
+            "standard",
+            "lowpoly",
+            "smart-topology",
+            "smart-topology-t2"
+          ],
+          "labels": {
+            "standard": "Standard",
+            "lowpoly": "Low poly",
+            "smart-topology": "Smart Topology T2.5",
+            "smart-topology-t2": "Smart Topology T2"
+          },
+          "default": "standard",
+          "routes": [
+            "meshy/v7.1/text-to-3d",
+            "meshy/v7.1/image-to-3d"
+          ]
+        },
+        {
+          "key": "geometryResolution",
+          "custom": true,
+          "label": "Geometry resolution",
+          "field": "geometry_resolution",
+          "type": "enum",
+          "values": [
+            "standard",
+            "2k",
+            "4k"
+          ],
+          "labels": {
+            "standard": "Standard",
+            "2k": "2K",
+            "4k": "4K"
+          },
+          "routes": [
+            "meshy/v7.1/text-to-3d",
+            "meshy/v7.1/image-to-3d"
+          ],
+          "advanced": true
+        },
+        {
+          "key": "symmetry",
+          "custom": true,
+          "label": "Symmetry",
+          "field": "symmetry_mode",
+          "type": "enum",
+          "values": [
+            "off",
+            "auto",
+            "on"
+          ],
+          "labels": {
+            "off": "Off",
+            "auto": "Auto",
+            "on": "On"
+          },
+          "default": "auto",
+          "advanced": true
+        },
+        {
+          "key": "pose",
+          "custom": true,
+          "label": "Pose",
+          "field": "pose_mode",
+          "type": "enum",
+          "values": [
+            "a-pose",
+            "t-pose"
+          ],
+          "labels": {
+            "a-pose": "A-pose",
+            "t-pose": "T-pose"
+          },
+          "advanced": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "routes": [
+            "meshy/v7.1/text-to-3d"
+          ],
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "model_urls.fbx.url",
+          "model_urls.obj.url",
+          "model_urls.usdz.url",
+          "model_urls.stl.url",
+          "model_urls.blend.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 1.2,
+        "by": [
+          {
+            "when": {
+              "textured": false
+            },
+            "usd": 0.8
+          },
+          {
+            "when": {
+              "generationMode": "preview"
+            },
+            "usd": 0.8
+          }
+        ],
+        "note": "$1.20 for a textured model, $0.80 without textures (preview). Auto-rigging and animation add more but are not offered.",
+        "source": "https://fal.ai/models/meshy/v7.1/text-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 150,
+      "note": "Leave Face count unset to use the endpoint default (30,000; smart-topology types have their own defaults). The multi-view route takes the source image plus up to 3 more views (1 to 4 images in all) and has no mesh type or 4K option. Rigging, animation, texture-guide and remesh fields are not offered. Time is a rough estimate."
+    },
+    {
+      "id": "rodin-2-5",
+      "label": "Rodin 2.5",
+      "family": "Rodin",
+      "maker": "Hyper3D",
+      "blurb": "Detailed meshes from text or up to five images, with a mesh detail and material choice.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 5,
+          "requiredWithout": "prompt"
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hyper3d/rodin/v2.5",
+          "when": {
+            "referenceImages": true
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_urls",
+              "list": true
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/hyper3d/rodin/v2.5/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "meshQuality",
+          "custom": true,
+          "label": "Mesh detail",
+          "field": "quality_mesh_option",
+          "type": "enum",
+          "values": [
+            "Auto",
+            "4K Quad",
+            "8K Quad",
+            "18K Quad",
+            "50K Quad",
+            "100K Quad",
+            "200K Quad",
+            "2K Triangle",
+            "20K Triangle",
+            "50K Triangle",
+            "150K Triangle",
+            "500K Triangle",
+            "1M Triangle",
+            "2M Triangle"
+          ],
+          "default": "Auto"
+        },
+        {
+          "key": "material",
+          "custom": true,
+          "label": "Material",
+          "field": "material",
+          "type": "enum",
+          "values": [
+            "PBR",
+            "Shaded",
+            "All",
+            "None"
+          ],
+          "labels": {
+            "PBR": "PBR",
+            "Shaded": "Shaded",
+            "All": "PBR and shaded",
+            "None": "None (geometry only)"
+          },
+          "default": "All"
+        },
+        {
+          "key": "tier",
+          "custom": true,
+          "label": "Quality tier",
+          "field": "tier",
+          "type": "enum",
+          "values": [
+            "Gen-2.5-Minimum",
+            "Gen-2.5-Extreme-Low",
+            "Gen-2.5-Low",
+            "Gen-2.5-Medium",
+            "Gen-2.5-High",
+            "Gen-2.5-Extreme-High"
+          ],
+          "default": "Gen-2.5-High"
+        },
+        {
+          "key": "outputMeshFormat",
+          "field": "geometry_file_format",
+          "type": "enum",
+          "values": [
+            "glb",
+            "usdz",
+            "fbx",
+            "obj",
+            "stl"
+          ],
+          "default": "glb"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 65535,
+          "advanced": true
+        },
+        {
+          "key": "hdTexture",
+          "custom": true,
+          "label": "HD texture",
+          "field": "hd_texture",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "textureDelight",
+          "custom": true,
+          "label": "Remove baked lighting",
+          "field": "texture_delight",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "creativeMode",
+          "custom": true,
+          "label": "Creative mode",
+          "field": "enable_creative_mode",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "tPose",
+          "custom": true,
+          "label": "T-pose or A-pose",
+          "field": "TAPose",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "extra": [
+          "model_meshes[].url",
+          "textures[].url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.4,
+        "note": "$0.40 per generation; the HighPack add-on (+$0.80) is not offered.",
+        "source": "https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 90,
+      "note": "On the image route the prompt is optional (the model writes one from the images). Valid mesh detail values depend on the tier. Text price source: https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/text-to-3d/llms.txt. Bounding-box, add-on, micro-detail and texture-mode fields are not offered. Time is a rough estimate."
+    },
+    {
+      "id": "rodin-2-5-fast",
+      "label": "Rodin 2.5 Fast",
+      "family": "Rodin",
+      "maker": "Hyper3D",
+      "blurb": "Quick prototype meshes from text or up to five images at a low price.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-06",
+      "docs": "https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/fast",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "referenceImages": {
+          "min": 0,
+          "max": 5,
+          "requiredWithout": "prompt"
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hyper3d/rodin/v2.5/fast",
+          "when": {
+            "referenceImages": true
+          },
+          "media": {
+            "referenceImages": {
+              "field": "image_urls",
+              "list": true
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/hyper3d/rodin/v2.5/text-to-3d/fast",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "meshQuality",
+          "custom": true,
+          "label": "Mesh detail",
+          "field": "quality_mesh_option",
+          "type": "enum",
+          "values": [
+            "Auto",
+            "1K Quad",
+            "4K Quad",
+            "8K Quad",
+            "18K Quad",
+            "20K Quad",
+            "2K Triangle",
+            "4K Triangle",
+            "8K Triangle",
+            "10K Triangle",
+            "20K Triangle"
+          ],
+          "default": "Auto"
+        },
+        {
+          "key": "material",
+          "custom": true,
+          "label": "Material",
+          "field": "material",
+          "type": "enum",
+          "values": [
+            "PBR",
+            "Shaded",
+            "All",
+            "None"
+          ],
+          "labels": {
+            "PBR": "PBR",
+            "Shaded": "Shaded",
+            "All": "PBR and shaded",
+            "None": "None (geometry only)"
+          },
+          "default": "Shaded"
+        },
+        {
+          "key": "tier",
+          "custom": true,
+          "label": "Quality tier",
+          "field": "tier",
+          "type": "enum",
+          "values": [
+            "Gen-2.5-Minimum",
+            "Gen-2.5-Extreme-Low",
+            "Gen-2.5-Low"
+          ],
+          "default": "Gen-2.5-Extreme-Low"
+        },
+        {
+          "key": "outputMeshFormat",
+          "field": "geometry_file_format",
+          "type": "enum",
+          "values": [
+            "glb",
+            "usdz",
+            "fbx",
+            "obj",
+            "stl"
+          ],
+          "default": "glb"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "min": 0,
+          "max": 65535,
+          "advanced": true
+        },
+        {
+          "key": "hdTexture",
+          "custom": true,
+          "label": "HD texture",
+          "field": "hd_texture",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "textureDelight",
+          "custom": true,
+          "label": "Remove baked lighting",
+          "field": "texture_delight",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "creativeMode",
+          "custom": true,
+          "label": "Creative mode",
+          "field": "enable_creative_mode",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        },
+        {
+          "key": "tPose",
+          "custom": true,
+          "label": "T-pose or A-pose",
+          "field": "TAPose",
+          "type": "bool",
+          "default": false,
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "extra": [
+          "model_meshes[].url",
+          "textures[].url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.1,
+        "note": "Flat $0.10 per generation.",
+        "source": "https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/fast/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 40,
+      "note": "On the image route the prompt is optional. Valid mesh detail values depend on the tier. Text price source: https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/text-to-3d/fast/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "trellis-2",
+      "label": "Trellis 2",
+      "family": "Trellis",
+      "maker": "Microsoft",
+      "blurb": "Textured GLB meshes from one image, with resolution and texture size choices.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/trellis-2",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/trellis-2",
+          "when": {},
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "meshResolution",
+          "custom": true,
+          "label": "Resolution",
+          "field": "resolution",
+          "type": "enum",
+          "values": [
+            512,
+            1024,
+            1536
+          ],
+          "default": 1024
+        },
+        {
+          "key": "textureSize",
+          "custom": true,
+          "label": "Texture size",
+          "field": "texture_size",
+          "type": "enum",
+          "values": [
+            1024,
+            2048,
+            4096
+          ],
+          "default": 2048
+        },
+        {
+          "key": "decimationTarget",
+          "custom": true,
+          "label": "Target vertices",
+          "field": "decimation_target",
+          "type": "int",
+          "min": 5000,
+          "max": 2000000,
+          "step": 5000,
+          "default": 500000
+        },
+        {
+          "key": "remesh",
+          "custom": true,
+          "label": "Rebuild topology",
+          "field": "remesh",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.3,
+        "by": [
+          {
+            "when": {
+              "meshResolution": 512
+            },
+            "usd": 0.25
+          },
+          {
+            "when": {
+              "meshResolution": 1536
+            },
+            "usd": 0.35
+          }
+        ],
+        "note": "$0.25 at 512, $0.30 at 1024 and $0.35 at 1536 resolution.",
+        "source": "https://fal.ai/models/fal-ai/trellis-2/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "Image only. The sampling-step, guidance and UV-unwrap tuning fields are not offered. Time is a rough estimate."
+    },
+    {
+      "id": "hunyuan-3d-3-0",
+      "label": "Hunyuan 3D 3.0",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Meshes from text or an image, with a low-poly mode and a back view option.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-12",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 1024
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "requiredWithout": "prompt"
+        },
+        "views": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan3d-v3/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "input_image_url",
+              "list": false
+            },
+            "views": {
+              "field": "back_image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/hunyuan3d-v3/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "generateType",
+          "custom": true,
+          "label": "Output",
+          "field": "generate_type",
+          "type": "enum",
+          "values": [
+            "Normal",
+            "LowPoly",
+            "Geometry"
+          ],
+          "labels": {
+            "Normal": "Textured",
+            "LowPoly": "Low poly",
+            "Geometry": "Geometry only"
+          },
+          "default": "Normal"
+        },
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false,
+          "requires": {
+            "generateType": [
+              "Normal",
+              "LowPoly"
+            ]
+          }
+        },
+        {
+          "key": "topology",
+          "field": "polygon_type",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle",
+          "wire": {
+            "triangle": "triangle",
+            "quad": "quadrilateral"
+          },
+          "requires": {
+            "generateType": [
+              "LowPoly"
+            ]
+          }
+        },
+        {
+          "key": "faceCount",
+          "field": "face_count",
+          "type": "int",
+          "min": 40000,
+          "max": 1500000,
+          "step": 10000
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "model_urls.fbx.url",
+          "model_urls.obj.url",
+          "model_urls.usdz.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.375,
+        "by": [
+          {
+            "when": {
+              "generateType": "Geometry"
+            },
+            "usd": 0.225
+          },
+          {
+            "when": {
+              "generateType": "LowPoly"
+            },
+            "usd": 0.45
+          }
+        ],
+        "add": [
+          {
+            "when": {
+              "pbr": true
+            },
+            "usd": 0.15,
+            "per": "request"
+          },
+          {
+            "when": {
+              "inputs": {
+                "views": true
+              }
+            },
+            "usd": 0.15,
+            "per": "request"
+          },
+          {
+            "when": {
+              "faceCount": true
+            },
+            "usd": 0.15,
+            "per": "request"
+          }
+        ],
+        "note": "$0.225 geometry only, $0.375 textured, $0.45 low poly. PBR materials, extra views and a custom face count each add $0.15.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 120,
+      "note": "Leave Face count unset for the endpoint default of 500,000. The endpoint also takes left and right views as separate fields; only the back view is mapped. Text price source: https://fal.ai/models/fal-ai/hunyuan3d-v3/text-to-3d/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "hunyuan-3d-2-0",
+      "label": "Hunyuan 3D 2.0",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Image to mesh at a low price, plain by default with an optional textured result.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2025-03",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan3d/v2",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan3d/v2",
+          "when": {},
+          "media": {
+            "sourceImage": {
+              "field": "input_image_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "textured_mesh",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "steps",
+          "field": "num_inference_steps",
+          "type": "int",
+          "min": 1,
+          "max": 50,
+          "default": 50,
+          "advanced": true
+        },
+        {
+          "key": "guidance",
+          "field": "guidance_scale",
+          "type": "number",
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "default": 7.5,
+          "advanced": true
+        },
+        {
+          "key": "octreeResolution",
+          "custom": true,
+          "label": "Octree resolution",
+          "field": "octree_resolution",
+          "type": "int",
+          "min": 1,
+          "max": 1024,
+          "default": 256,
+          "advanced": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.16,
+        "by": [
+          {
+            "when": {
+              "textured": true
+            },
+            "usd": 0.48
+          }
+        ],
+        "note": "$0.16 for a plain mesh; a textured mesh is charged three times that.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan3d/v2/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "The multi-view endpoint (front, back and left views all required) is not offered because the generic schema cannot map three named views. Time is a rough estimate."
+    },
+    {
+      "id": "meshy-6",
+      "label": "Meshy 6",
+      "family": "Meshy",
+      "maker": "Meshy",
+      "blurb": "Textured meshes from text or one image at a flat price, with topology controls.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "older",
+      "released": "2026-02",
+      "docs": "https://fal.ai/models/fal-ai/meshy/v6/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 600
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/jpeg",
+            "image/png"
+          ],
+          "requiredWithout": "prompt"
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/meshy/v6/image-to-3d",
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          }
+        },
+        {
+          "endpoint": "fal-ai/meshy/v6/text-to-3d",
+          "when": {},
+          "media": {}
+        }
+      ],
+      "options": [
+        {
+          "key": "textured",
+          "field": "should_texture",
+          "type": "bool",
+          "default": true,
+          "routes": [
+            "fal-ai/meshy/v6/image-to-3d"
+          ]
+        },
+        {
+          "key": "generationMode",
+          "custom": true,
+          "label": "Mode (preview is untextured)",
+          "field": "mode",
+          "type": "enum",
+          "values": [
+            "preview",
+            "full"
+          ],
+          "labels": {
+            "preview": "Preview",
+            "full": "Full"
+          },
+          "default": "full",
+          "routes": [
+            "fal-ai/meshy/v6/text-to-3d"
+          ]
+        },
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "topology",
+          "field": "topology",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle"
+        },
+        {
+          "key": "faceCount",
+          "field": "target_polycount",
+          "type": "int",
+          "min": 100,
+          "max": 300000,
+          "step": 1000
+        },
+        {
+          "key": "modelType",
+          "custom": true,
+          "label": "Mesh type",
+          "field": "model_type",
+          "type": "enum",
+          "values": [
+            "standard",
+            "lowpoly",
+            "smart-topology",
+            "smart-topology-t2"
+          ],
+          "labels": {
+            "standard": "Standard",
+            "lowpoly": "Low poly",
+            "smart-topology": "Smart Topology T2.5",
+            "smart-topology-t2": "Smart Topology T2"
+          },
+          "default": "standard",
+          "routes": [
+            "fal-ai/meshy/v6/text-to-3d",
+            "fal-ai/meshy/v6/image-to-3d"
+          ]
+        },
+        {
+          "key": "symmetry",
+          "custom": true,
+          "label": "Symmetry",
+          "field": "symmetry_mode",
+          "type": "enum",
+          "values": [
+            "off",
+            "auto",
+            "on"
+          ],
+          "labels": {
+            "off": "Off",
+            "auto": "Auto",
+            "on": "On"
+          },
+          "default": "auto",
+          "advanced": true
+        },
+        {
+          "key": "pose",
+          "custom": true,
+          "label": "Pose",
+          "field": "pose_mode",
+          "type": "enum",
+          "values": [
+            "a-pose",
+            "t-pose"
+          ],
+          "labels": {
+            "a-pose": "A-pose",
+            "t-pose": "T-pose"
+          },
+          "advanced": true
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "routes": [
+            "fal-ai/meshy/v6/text-to-3d"
+          ],
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "model_urls.fbx.url",
+          "model_urls.obj.url",
+          "model_urls.usdz.url",
+          "model_urls.stl.url",
+          "model_urls.blend.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 0.8,
+        "note": "Flat $0.80 per generation.",
+        "source": "https://fal.ai/models/fal-ai/meshy/v6/image-to-3d/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 120,
+      "note": "The text endpoint has no texture switch of its own: Mode preview returns untextured geometry. Leave Face count unset for the endpoint default (30,000). Text price source: https://fal.ai/models/fal-ai/meshy/v6/text-to-3d/llms.txt. Time is a rough estimate."
+    },
+    {
+      "id": "hunyuan-3d-3-1-part",
+      "label": "Hunyuan 3D 3.1 Part",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Splits a mesh into separate parts for editing, texturing or rigging.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/part",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceMesh": {
+          "min": 1,
+          "max": 1,
+          "maxMB": 100,
+          "types": [
+            "application/vnd.autodesk.fbx"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/part",
+          "when": {},
+          "media": {
+            "sourceMesh": {
+              "field": "input_file_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "result_files[].url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.45,
+        "note": "Flat $0.45 per generation.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/part/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "FBX input only, up to 100 MB and 30,000 faces; the result is one FBX per part. Time is a rough estimate."
+    },
+    {
+      "id": "hunyuan-3d-3-1-smart-topology",
+      "label": "Hunyuan 3D 3.1 Smart Topology",
+      "family": "Hunyuan 3D",
+      "maker": "Tencent",
+      "blurb": "Rebuilds a mesh with cleaner topology at a chosen density, triangles or quads.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-01",
+      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/smart-topology",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceMesh": {
+          "min": 1,
+          "max": 1,
+          "maxMB": 200,
+          "types": [
+            "model/gltf-binary",
+            "model/obj"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/hunyuan-3d/v3.1/smart-topology",
+          "when": {},
+          "media": {
+            "sourceMesh": {
+              "field": "input_file_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "faceLevel",
+          "custom": true,
+          "label": "Polygon density",
+          "field": "face_level",
+          "type": "enum",
+          "values": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "labels": {
+            "high": "High",
+            "medium": "Medium",
+            "low": "Low"
+          },
+          "default": "medium"
+        },
+        {
+          "key": "topology",
+          "field": "polygon_type",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "labels": {
+            "triangle": "Triangles",
+            "quad": "Quads and triangles"
+          },
+          "default": "triangle",
+          "wire": {
+            "triangle": "triangle",
+            "quad": "quadrilateral"
+          }
+        },
+        {
+          "key": "inputFileType",
+          "custom": true,
+          "label": "Input file type",
+          "field": "input_file_type",
+          "type": "enum",
+          "values": [
+            "glb",
+            "obj"
+          ],
+          "default": "glb"
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_glb.url"
+        ],
+        "extra": [
+          "model_urls.fbx.url",
+          "model_urls.obj.url",
+          "model_urls.usdz.url",
+          "model_urls.texture.url",
+          "model_urls.mtl.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.75,
+        "note": "Flat $0.75 per generation.",
+        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/smart-topology/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 60,
+      "note": "GLB or OBJ input up to 200 MB; Input file type must match the uploaded file (obj for .obj). Time is a rough estimate."
+    },
+    {
+      "id": "tripo-segment",
+      "label": "Tripo Segment",
+      "family": "Tripo",
+      "maker": "Tripo",
+      "blurb": "Splits a mesh into named semantic parts for editing, texturing and rigging.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-08",
+      "docs": "https://fal.ai/models/tripo3d/tripo/segment",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceMesh": {
+          "min": 1,
+          "max": 1,
+          "maxMB": 150,
+          "types": [
+            "model/gltf-binary",
+            "model/obj",
+            "application/vnd.autodesk.fbx",
+            "model/stl"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "tripo3d/tripo/segment",
+          "when": {},
+          "media": {
+            "sourceMesh": {
+              "field": "mesh_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "thumbnail": "rendered_image.url",
+        "extra": [
+          "model_urls.glb.url",
+          "model_urls.fbx.url",
+          "model_urls.pbr_model.url",
+          "model_urls.base_model.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": null,
+        "note": "The page lists $0.01 per 'units' without saying what a unit is, so no price is stated here.",
+        "source": "https://fal.ai/models/tripo3d/tripo/segment/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "GLB, OBJ, FBX or STL input up to 150 MB. The result also lists part names, which the Tripo remesh endpoint can use to keep parts separate. Time is a rough estimate."
+    },
+    {
+      "id": "tripo-remesh",
+      "label": "Tripo Remesh",
+      "family": "Tripo",
+      "maker": "Tripo",
+      "blurb": "Converts a mesh to clean triangle or quad topology at a target face count.",
+      "kind": "mesh",
+      "pages": [
+        "object"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-08",
+      "docs": "https://fal.ai/models/tripo3d/tripo/remesh",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceMesh": {
+          "min": 1,
+          "max": 1,
+          "maxMB": 150,
+          "types": [
+            "model/gltf-binary",
+            "model/obj",
+            "application/vnd.autodesk.fbx",
+            "model/stl"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "tripo3d/tripo/remesh",
+          "when": {},
+          "media": {
+            "sourceMesh": {
+              "field": "mesh_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "topology",
+          "field": "quad",
+          "type": "enum",
+          "values": [
+            "triangle",
+            "quad"
+          ],
+          "default": "triangle",
+          "wire": {
+            "triangle": false,
+            "quad": true
+          }
+        },
+        {
+          "key": "faceCount",
+          "field": "face_limit",
+          "type": "int",
+          "min": 500,
+          "max": 20000,
+          "step": 500
+        },
+        {
+          "key": "bake",
+          "custom": true,
+          "label": "Bake textures",
+          "field": "bake",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "model_mesh.url"
+        ],
+        "thumbnail": "rendered_image.url",
+        "extra": [
+          "model_urls.glb.url",
+          "model_urls.fbx.url",
+          "model_urls.pbr_model.url",
+          "model_urls.base_model.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": null,
+        "note": "The page lists $0.01 per 'units' without saying what a unit is, so no price is stated here.",
+        "source": "https://fal.ai/models/tripo3d/tripo/remesh/llms.txt",
+        "checked": "2026-11-01"
+      },
+      "expectedSec": 45,
+      "note": "GLB, OBJ, FBX or STL input up to 150 MB. Face count is 500 to 20,000, or 500 to 10,000 with quads; quads force FBX output and default to 10,000 faces when none is set. Time is a rough estimate."
+    }
+  ]
+}
