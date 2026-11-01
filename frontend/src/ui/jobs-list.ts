@@ -2,7 +2,7 @@ import '../styles/status.css';
 import { isActive, jobs } from '../engine/jobs';
 import type { Job, JobStatus } from '../io/api';
 import { anyDialogOpen } from './dialogs';
-import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setStyleVar, setText, setTitle } from './dom';
+import { el, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from './dom';
 import { onLanguage, relabel, t, tn } from './i18n';
 import { icon } from './icons';
 import { toast } from './toasts';
@@ -24,6 +24,8 @@ const MARK: Record<JobStatus, string> = {
   cancelled: 'stop',
   timed_out: 'warning',
 };
+
+const STATUSES = Object.keys(MARK) as JobStatus[];
 
 const FOCUSABLE = 'button:not(:disabled)';
 
@@ -79,7 +81,7 @@ function clock(job: Job, now: number): string {
 
 interface Parts {
   row: HTMLElement;
-  mark: HTMLElement;
+  glyphs: Record<JobStatus, HTMLElement>;
   name: HTMLElement;
   time: HTMLElement;
   state: HTMLElement;
@@ -98,12 +100,14 @@ const SHELL =
   '<div class="cv-jobs-foot"><span class="cv-jobs-note" aria-live="polite"></span>' +
   '<button class="cv-btn cv-jobs-clear" type="button" data-en="Dismiss finished">Dismiss finished</button></div></div>';
 
+const GLYPHS = STATUSES.map((s) => `<span class="cv-jobs-glyph" data-mark="${s}" hidden>${icon(MARK[s], 16)}</span>`).join('');
+
 const ROW =
-  '<li class="cv-jobs-row"><span class="cv-jobs-mark"></span><div class="cv-jobs-main">' +
+  `<li class="cv-jobs-row"><span class="cv-jobs-mark">${GLYPHS}</span><div class="cv-jobs-main">` +
   '<div class="cv-jobs-line"><span class="cv-jobs-name"></span><span class="cv-jobs-time"></span></div>' +
   '<div class="cv-jobs-sub"><span class="cv-jobs-state"></span>' +
   '<span class="cv-bar cv-jobs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i><b></b></span>' +
-  '<span class="cv-jobs-pct"></span></div><p class="cv-jobs-err" hidden></p></div>' +
+  '<span class="cv-jobs-pct"></span></div><p class="cv-jobs-err"></p></div>' +
   '<button class="cv-btn cv-jobs-act" type="button"></button></li>';
 
 export class JobsList {
@@ -168,6 +172,7 @@ export class JobsList {
     if (this.isOpen) return;
     relabel(this.root);
     this.root.hidden = false;
+    setClass(document.documentElement, 'has-jobs-open', true);
     this.place();
     this.sync();
     document.addEventListener('pointerdown', this.onOutside, true);
@@ -182,6 +187,7 @@ export class JobsList {
     if (!this.isOpen) return;
     const inside = this.root.contains(document.activeElement);
     this.root.hidden = true;
+    setClass(document.documentElement, 'has-jobs-open', false);
     document.removeEventListener('pointerdown', this.onOutside, true);
     document.removeEventListener('keydown', this.onEscape, true);
     window.removeEventListener('resize', this.onResize);
@@ -345,9 +351,11 @@ export class JobsList {
 
   private build(job: Job): HTMLElement {
     const row = el(ROW);
+    const glyphs = {} as Record<JobStatus, HTMLElement>;
+    for (const s of STATUSES) glyphs[s] = q(row, `.cv-jobs-glyph[data-mark="${s}"]`);
     const parts: Parts = {
       row,
-      mark: q(row, '.cv-jobs-mark'),
+      glyphs,
       name: q(row, '.cv-jobs-name'),
       time: q(row, '.cv-jobs-time'),
       state: q(row, '.cv-jobs-state'),
@@ -366,7 +374,7 @@ export class JobsList {
     const active = isActive(job);
     const title = job.title || job.kind;
     setAttr(p.row, 'data-status', status);
-    setHtml(p.mark, icon(MARK[status], 16), status);
+    for (const s of STATUSES) setHidden(p.glyphs[s], s !== status);
     setText(p.name, title);
     setTitle(p.name, title);
     setText(p.time, clock(job, Date.now()));
@@ -393,7 +401,6 @@ export class JobsList {
     const message = raw && status === 'queued' ? t('Will retry after: {message}').replace('{message}', raw) : raw;
     setText(p.err, message);
     setTitle(p.err, message);
-    setHidden(p.err, !message);
 
     const busy = this.pending.has(job.id);
     setText(p.act, active ? t(busy ? 'Cancelling' : 'Cancel') : t('Dismiss'));

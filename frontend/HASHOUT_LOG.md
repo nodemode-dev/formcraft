@@ -123,6 +123,7 @@ frontend/
   - [ui/cheatsheet.ts](#cheatsheet)
   - [ui/sounds.ts, public/sounds/*.wav](#sounds)
 - [Gap closing (E2): job toasts, downloads, file selection, studio restore, About, cheatsheet](#e2)
+- [Window fixes (F1): arrivals, keyboard filter, Jobs popover, dialog scrim](#f1)
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [Verification record](#verification)
@@ -150,7 +151,7 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | `--z-temp` | 500 | temporary floating panels | none |
 | `--z-companion` | 800 | floating companions | none |
 | `--z-taskbar` | 900 | contextual task bar | none |
-| `--z-modal` | 1000 | dialogs and their scrim | `.cv-scrim` |
+| `--z-modal` | 1000 | dialogs and their scrim (plus `--cv-dlg-layer`, 1 for the first open dialog, 2 for one opened over it) | `.cv-scrim` |
 | `--z-settings` | 1500 | Preferences above ordinary dialogs | none |
 | `--z-context` | 2000 | context menus above modals | none |
 | `--z-toast` | 3000 | toasts, `#toast-root` | `#toast-root` |
@@ -249,7 +250,9 @@ Window event `nm:ui-settings-changed` (CustomEvent) fires after a theme, accent 
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-Exact pins, no ranges. Runtime: `@fontsource/inter` 5.3.0, `@fontsource/jetbrains-mono` 5.3.0, `@tauri-apps/api` 2.11.1. Dev: `typescript` 7.0.2, `vite` 8.3.5. `engines.node` is `>=20.19` (Vite 8's floor). `build` runs `tsc --noEmit && vite build` so a type error fails the build. `@tauri-apps/cli` is deliberately absent: the Tauri CLI belongs to the root and shell side. `npm audit` reported 0 findings on 2026-11-01.
+Exact pins, no ranges. Runtime: `@fontsource/inter` 5.3.0, `@fontsource/jetbrains-mono` 5.3.0, `@tauri-apps/api` 2.12.4. Dev: `@tauri-apps/cli` 2.12.4, `typescript` 7.0.2, `vite` 8.3.5. `engines.node` is `>=20.19` (Vite 8's floor). `build` runs `tsc --noEmit && vite build` so a type error fails the build. `npm audit` reported 0 findings on 2026-11-01 and again after the Tauri change below.
+
+Tauri change (F2, fixes verifier defect D-01): `tauri build` refuses a shell whose `tauri` crate and `@tauri-apps/api` differ in version ("Found version mismatched Tauri packages"). The crate is pinned `=2.12.5` in `src-tauri/Cargo.toml`, so the npm side moved from 2.11.1 to 2.12.4, the newest 2.x on npm (there is no 2.12.5 package; the check compares major and minor, and 2.12.4 against 2.12.5 passed in the real build). `@tauri-apps/cli` 2.12.4 is now listed here as an exact devDependency (it was absent before, and `install-desktop` added 2.11.4 on its own, which left the CLI, the crate and the API on three different versions). With the CLI listed, `./formcraft install` restores it with the rest and `install-desktop` only reports it; the fallback pin in `setup/lib.sh` and `setup/install_desktop.bat` (used only when this file does not list the CLI) is 2.12.4 too, so the repo and the script agree. Both packages are `Apache-2.0 OR MIT`, read from the registry and from the installed `package.json`; the lock file carries the CLI's eleven per-platform binary packages (same licence, same version) so Mac, Windows and Linux installs resolve from the lock. Rule for later bumps: change the crate pin, `@tauri-apps/api`, `@tauri-apps/cli` and `FORMCRAFT_TAURI_CLI_VERSION` together. No call site changed: `tsc --noEmit && vite build` passed on the new package inside the real `desktop build`, and the built window carries the lazy chunks `core`, `window`, `menu` and `event` plus a shared `dpi` chunk.
 
 ### tsconfig.json · include
 - refers-to: tsconfig.json :: include, types
@@ -1143,6 +1146,73 @@ Tokens only, no raw `z-index`. `prefs.css`: `.fc-save-preview`, `.fc-sp-folder`,
 
 ---
 
+## Window fixes (F1) {#f1}
+
+Agent F1 closed the window defects D-04 to D-08 from the independent verification (`/home/claude/work/build/D1_VERIFICATION.md`). D-09 (the Mac key glyphs in `engine/shortcuts.ts` and `ui/keyview.ts`) is left as it was, for the owner. No file was added; every change is a single-region hand edit. The numbers below come from one harness (Playwright Chromium 153, viewport 1360 by 860, CDP `Emulation.setCPUThrottlingRate` 4, the engine on 8310 serving the built window, `FORMCRAFT_DEV` unset, scratch data folder, 30 generated PNGs in the library), run first against a build of the source as it stood before the fixes and then against `frontend/dist` after.
+
+### src/ui/home-files.ts · arrivals held, own import inserted at the top (D-04)
+- refers-to: src/ui/home-files.ts :: Feed.isOwn, Feed.importing, Feed.upsert, HomeFiles.screen, canInsert, release, measure, glide, visible, render; src/ui/importer.ts :: onImportBusy, importsRunning; src/styles/home.css :: .cv-hf-newbtn, .cv-hf-sel.has-new, .cv-hf.is-compact .cv-hf-bar
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Before: every library change patched the grid at once, so new items took the first cells and the visible ones jumped (3 files imported at the top: layout shift 0.236, the first card moved 638 px in one frame; scrolled 400 px: 0.294; 3 files arriving from an engine job at the top: 0.236).
+
+Now each `HomeFiles` keeps two sets: `known` (ids it may show) and `held` (ids that arrived and wait). Nothing is held during the first load (`settled` turns true after the first `ready` render), and a page that becomes active admits everything, so cold start, reload and page switches behave as before. After that a new id is classified in `screen()`, which runs at the start of every render:
+
+- not part of this page (for example a non-generated file on Outputs): marked known, nothing shown;
+- the page shows nothing yet (empty list): admitted, because there is nothing to move;
+- came from this window's own import (`Feed.own`, filled by `onMediaImported`) and the view is at its origin (`.cv-home-main` `scrollTop` at most 1, and for the Start strip also `scrollLeft` at most 1), the sort is Newest (the strip always is) and motion is allowed (no `prefers-reduced-motion`, no `animations-disabled`): admitted in one batch;
+- anything else (engine arrivals such as job results, library events from elsewhere, a scrolled view, another sort, reduced motion): held. The count is shown in a `cv-hf-newbtn` ("N new items") that lives in the toolbar slot left of the filter, on top of the selection hint and the selection actions in the same grid cell, so it needs no new row; the cell has `min-height: var(--ctl-md)`, so showing or hiding the button moves nothing. A click admits all held ids at once (`release`) and moves focus to the first card if the button had it. On the Start strip the toolbar is shown with only that slot (28 px reserved above the cards, whose own top padding went from 16 px to 0; the strip's `min-height` of `--cv-hf-strip-h` is unchanged, so filled and empty strips are still the same height).
+
+Admitted arrivals are inserted by `patchList` as before; around it `measure()` reads the rects of the existing cards before and `glide()` after. Each card that moved gets a Web Animations transform from the old position to none (220 ms, `--ease-glass` read once from the token), and each new card an opacity animation (180 ms). The first painted frame therefore shows the old positions, and `transform` animations are not layout shift (a standalone test page, run first, showed 0.191 for a plain insert and no entry at all for the same insert with a compensating `transform` or `translate`). Only cards in or near the viewport are animated. Under reduced motion nothing is animated and, by the rule above, own imports are held too.
+
+An import in flight is told apart from engine arrivals by `importsRunning()`: the engine announces the new files on the event stream before the HTTP answer of the upload arrives, so while `importsRunning() > 0` unknown ids stay unclassified (shown nowhere, counted nowhere); when the import ends, `importer.ts` emits `busy` with 0, the feed re-renders, the ids that came back through `onMediaImported` are own and are inserted, the rest are held. Without this the "N new items" button would flash on for every own import.
+
+After: own import at the top, 3 files: 0 layout-shift entries, the 30 visible cards glide 638 px by transform, the button stays hidden; scrolled 400 px: held ("3 new items"), `scrollTop` unchanged, 0 entries, click inserts them with 0 entries; engine job at the top: held, the grid measured 0 (the single 0.0007 entry is the job toast changing width); empty library plus an engine job: items shown, no button; reduced motion: held; Start strip: own import inserted at the front (first names `new_E1.png`, `new_E0.png`), engine arrival held; list view shows the button. Chrome marked the own-import shifts of the first run as input-attributed (the synthetic file chooser `change` event), so the harness reports the unfiltered sum as well; the "before" numbers above are those sums.
+
+Not done: the nav counts (Recent, Library) still follow the feed at once, so they can be ahead of the grid until the button is used.
+
+### src/ui/importer.ts · busy signal
+- refers-to: src/ui/importer.ts :: onImportBusy, importsRunning, beginBusy, endBusy
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`beginBusy` and `endBusy` now emit `busy` with the running count; `importsRunning()` and `onImportBusy()` are exported. `imported` is still emitted before `endBusy` runs in the `finally`, which is the order the feed relies on.
+
+### src/ui/keybinds-panel.ts · list height pinned while filtering (D-05)
+- refers-to: src/ui/keybinds-panel.ts :: KeybindsPanel (search input handler, `list`); src/styles/keybinds.css :: .fc-kb-list
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The list is a scroll box with `max-height: min(56vh, 520px)`. Filtering shrank its content, so the box shrank and everything below it in the Keyboard section and the sections after it moved (list 482 px to 110 px with "Toggle Light", to 20 px with no match; the next section moved 716 to 345 and 255; layout shift 0.264 for a programmatic fill, 0.396 typed). When the query goes from empty to non-empty the handler writes the list's resolved `height` (`getComputedStyle(...).height`, which is fractional and in the element's own pixels, so interface zoom does not matter) into its inline `min-height`; when the query is cleared the property is removed. Measured the same way after: list 482 px in every state, next section top 716 in every state, shifts 0.035 for the programmatic fill and 0 counted for typing (0.145 flagged as input). What remains is the rows inside the fixed box swapping places as the filter changes, which is the filter itself and not a neighbour moving.
+
+### src/ui/jobs-list.ts, src/styles/status.css · reserved error line, status glyphs built once (D-06, D-07)
+- refers-to: src/ui/jobs-list.ts :: ROW, GLYPHS, STATUSES, JobsList.build, paint; src/styles/status.css :: .cv-jobs-err, .cv-jobs-glyph
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The error line was `hidden` until a job had a message and then grew the row (61.2 px to 80.6 px, layout shift 0.019 and 0.008 in the verification run, the same two rows in this harness). It is now always present: `height: calc(var(--fs-11) * 1.4)`, one line, `text-overflow: ellipsis`, empty when there is no error; the full text is in its `title`. Rows are 80.6 px in every state (79.6 px for the last row, which has no bottom border; they were 61.2 px without an error), so the popover shows about five rows before it scrolls instead of seven. Errors longer than one line (about 58 characters at this width) are cut with an ellipsis; the toast of a failed job and the `title` carry the full text. The error clamp that allowed three lines is gone.
+
+The status mark was `setHtml(mark, icon(...), status)`, so each state change removed one `span.icon` and added another (4 element swaps per run in the harness). The row is now built with all six glyphs (`history`, `loading`, `check`, `error`, `stop`, `warning`) inside `.cv-jobs-glyph` spans and `paint` only toggles `hidden` on them with `setHidden`. Element-level childList records on the list in the same 13 s run: 4 row additions and 4 icon swaps before; 4 row additions and 0 swaps after; `#overlay-root` 0 before and after.
+
+Not changed, still shifting: rows added to an open popover (the popover is anchored at the bottom and grows upward, so its header and the rows move: 0.060 for four jobs created at once against about 0.04 before; taller rows make the same event larger), and the toast stack width and removal shifts (0.002 to 0.009 each). Both were named in D-06 and are outside this fix; see Open items.
+
+### src/styles/shell.css, src/styles/tokens.css, src/ui/jobs-list.ts · toasts beside the Jobs popover (D-08)
+- refers-to: src/styles/shell.css :: #toast-root, :root.has-jobs-open; src/styles/tokens.css :: --cv-jobs-w; src/styles/status.css :: .cv-jobs; src/ui/jobs-list.ts :: JobsList.show, hide
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A failure toast sat over the bottom row of the open popover (overlap up to 20366 px squared in the harness). `JobsList.show` and `hide` toggle `has-jobs-open` on `<html>` (with `setClass`, compare before write); `#toast-root` then gets `translate: calc(-1 * (var(--cv-jobs-w) + var(--space-2))) 0` with a `translate` transition on `--transition-normal`, which moves the whole stack left of the popover by its own width plus 8 px (a transform, not layout). The popover width is now a token, `--cv-jobs-w: min(468px, calc(100vw - 2 * var(--space-2)))`, used by `.cv-jobs` and by the toast rule. Below 900 px there is no room beside it (toast up to 380 px plus popover 468 px), so the stack is anchored under the title bar instead (`top: calc(var(--cv-titlebar-h) + var(--space-3))`, `bottom: auto`). After: overlap 0 px squared with the same failure and time-out toasts.
+
+### src/ui/dialogs.ts, src/styles/dialogs.css · scrim appended once (D-07)
+- refers-to: src/ui/dialogs.ts :: Dialog.open, close, layer; src/styles/dialogs.css :: .cv-scrim
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`open()` appended the scrim to `#overlay-root` on every open. That moved a hidden node (a remove record and an add record: 3, 2 and 2 childList records on the overlay root across three opens of About) but it also did a job: among scrims with the same `z-index` the one appended last is on top, so a dialog opened over another (Delete inside Preview) was on top only because it had been re-appended. `open()` now appends only if the scrim is not connected (the constructor already appends) and writes `--cv-dlg-layer` on the scrim, a counter that starts at 1 for the first open dialog and grows by one for each dialog opened while another is open (reset when the last one closes). `.cv-scrim` uses `z-index: calc(var(--z-modal) + var(--cv-dlg-layer, 0))`, still built from the token. Records on the overlay root across three opens: 1 (the constructor, first open of that dialog), 0, 0. Checked the case that would break without the layer: the Confirm dialog is constructed first (Delete selected, cancelled), the Preview dialog after it (so Preview is later in the DOM), then Delete in Preview opens Confirm over it: z-index 1001 for Preview, 1002 for Confirm, `elementFromPoint` on the Confirm button returns inside Confirm, 0 records on the overlay root while it opened.
+
+---
+
 ## styles/* {#styles}
 
 ### src/styles/tokens.css · :root
@@ -1264,6 +1334,14 @@ E2 (2026-11-01, Linux, Node 22.23.4, Chromium through Playwright, Python sync AP
 - Engine note: a first engine process started before E1 finished served the page with `style-src` and no `style-src-attr`, so the built window drew 300 px icons (inline `style` attributes blocked); after a restart onto E1's final code (`style-src-attr 'unsafe-inline'`) the built window matched the dev window. Nothing to change on this side.
 - Not run: a real Tauri window (the `pick_save_path` and `pick_folder` commands were mocked, so the native dialogs and E1's Rust command were not exercised from here), macOS (Cmd instead of Ctrl for the selection hint and clicks is code-only), Windows, the touch case for selection (there is no long-press path), a multi-language pass of the new strings (English only, every label goes through `t()`).
 
+F1 (2026-11-01, Linux, Node 22.23.4, Chromium 153 through Playwright, 4x CPU throttle, 1360 by 860):
+
+- `npm run typecheck`: clean. `npm run build`: succeeded (index JS 195.09 kB, CSS 96.89 kB), `frontend/dist` rebuilt from the final source.
+- Setup: engine from `backend/venv` on 8310 with `FORMCRAFT_DEV` unset, `FORMCRAFT_DIST` pointing at a build of the pre-fix source for the "before" runs and at `frontend/dist` for the "after" runs, scratch data folder, 30 generated PNGs imported through `POST /api/media/import`; the window served by the engine at `http://127.0.0.1:8310/`. A layout-shift `PerformanceObserver` with sources, rAF samplers for card positions and row heights, MutationObservers on the Jobs list and `#overlay-root`. Own imports went through the real "Import..." command and a Playwright file chooser (set 0.9 s after the click, so the shift is not credited to the click), engine arrivals through `POST /api/jobs` with kind `import`. The scripts live in the session scratch folder, not in the repo.
+- Before then after: top, 3 own files: 0.236 then 0 (30 cards glide 638 px by transform); scrolled 400 px, 3 own files: 0.294 then 0, held behind "3 new items", inserted by the click with 0; top, 3 files from an engine job: 0.236 then 0 on the grid (held); Keyboard filter "Toggle Light": 0.264 then 0.035 (rows inside the fixed box only), neighbours 0 px moved (next section top 345 then 716, the unfiltered value), typed filter 0.396 then 0.145 flagged as input (inside the box); Jobs with a failing import and a time-out: error row 61.2 px then 80.6 px in two rows, now constant at 80.6 px; toast over popover 20366 px squared then 0; row childList records 4 additions and 4 icon swaps then 4 additions and 0 swaps; overlay root over three About opens 3, 2, 2 then 1, 0, 0. Also checked after the fix: reduced motion holds an own import, Start strip own and engine arrival, empty library plus an engine job, nested Confirm over Preview. Console errors and page errors: none.
+- Screenshots in `/home/claude/work/build/shots/`: `f1_jobs_before.png` and `f1_jobs_final.png` (Jobs popover with the failure toast beside it), `f1_strip_before.png` and `f1_strip_after.png` (Start strip), `f1_library_before.png` and `f1_library_after.png`, `f1_start_strip.png`, `f1_start_strip_after.png`, `f1_start_strip_held.png`, `f1_library_list_held.png`.
+- Not run: a real Tauri window (macOS, Windows, WebKitGTK and WebView2 were not exercised; `Element.animate` and the individual `translate` property are assumed from their browser support), a real OS file dialog and drag and drop (the file chooser was driven by Playwright), a real GPU.
+
 ---
 
 ## Open items {#open}
@@ -1280,6 +1358,7 @@ E2 (2026-11-01, Linux, Node 22.23.4, Chromium through Playwright, Python sync AP
 - Space and Enter guard in `wireKeyboard` does not cover a focused checkbox or toggle outside a dialog (a bound Space still dispatches there).
 - Preferences with no reader yet: `enterToGenerate`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); the first six are hidden from Preferences behind notes until their studio mounts the row (see the E2 entry). `reopenLastStudio` and `rememberStudio` are read by `startApp` since E2. Commands registered after `startApp` without keys need their own `shortcuts.define`.
 - E2 leftovers: the desktop paths of `saveMedia` (`pick_save_path`, `pick_folder`) ran only against a mock; selection has no touch gesture; the toast stack shifts older toasts up when one is added (foundation, see the E2 entry); Library and Outputs studios should call `saveMedia` and `confirmAndDelete` rather than their own routes; `download-batch` creation failures are reported by `save-media.ts`, not by the job-create hook.
-- Foundation nits found by wave 2, none edited by it: `Dialog.open` re-appends the scrim to `#overlay-root` on every open (`if (scrim.parentNode !== root)` would skip it); `icons.ts` lacks `pfInterface`, `pfPerformance`, `pfFold` (registered from `prefs-dialog.ts`); the foundation dialogs do not divide `vh` and `vw` sizes by `--cv-zoom`; `JobsList.sync` pre-removes rows that `patchList` now removes itself.
+- F1 leftovers (D-06 in the verification report): rows added to an open Jobs popover still move its header and rows (0.060 for four jobs created at once; a fixed-height popover with transform-animated rows would remove it but changes the look), and the toast stack still shifts when a toast changes width or leaves (0.002 to 0.009 each; it needs transform-positioned toasts). The "N new items" control exists only on the Home file views; the nav counts still follow the feed at once. D-09 (Mac key glyphs) is the owner's call.
+- Foundation nits found by wave 2: `Dialog.open` re-appended the scrim on every open (fixed by F1, see the dialog entry); `icons.ts` lacks `pfInterface`, `pfPerformance`, `pfFold` (registered from `prefs-dialog.ts`); the foundation dialogs do not divide `vh` and `vw` sizes by `--cv-zoom`; `JobsList.sync` pre-removes rows that `patchList` now removes itself.
 - Owner calls: keep or move the Preview dialog (`home-files.ts`); `export-finished` sound has no emitter until the editor exports. The pinned cheatsheet and its button were built by E2 (the owner can still drop them).
 - Cross-side, for the engine log: re-importing a file whose soft-deleted row still exists restores the old row under its old name; an environment override for the allowed dev origins would remove the need to rewrite `Origin` when a test server runs on a port other than 5290 or 5291.

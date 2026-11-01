@@ -1,4 +1,4 @@
-.cv-scrim { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; background: var(--bg-scrim); -webkit-backdrop-filter: blur(14px) saturate(0.9); backdrop-filter: blur(14px) saturate(0.9); }
+.cv-scrim { position: fixed; inset: 0; z-index: calc(var(--z-modal) + var(--cv-dlg-layer, 0)); display: flex; align-items: center; justify-content: center; background: var(--bg-scrim); -webkit-backdrop-filter: blur(14px) saturate(0.9); backdrop-filter: blur(14px) saturate(0.9); }
 .cv-scrim[hidden] { display: none; }
 
 .cv-dialog { width: fit-content; min-width: min(var(--cv-dialog-w, 440px), calc(100vw - 48px)); max-width: calc(100vw - 48px); max-height: calc(100vh - 64px); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 1px solid var(--line-3); border-radius: var(--radius-xl); background: var(--surface-2); color: var(--text-primary); box-shadow: var(--shadow-window); outline: none; }

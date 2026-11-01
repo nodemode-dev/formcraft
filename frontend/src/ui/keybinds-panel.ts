@@ -1,7 +1,7 @@
 import '../styles/keybinds.css';
 import { commands } from '../engine/commands';
 import { PRESETS, SURFACES, shortcuts, type PresetId, type ShortcutAction, type Surface } from '../engine/shortcuts';
-import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setText, setValue } from './dom';
+import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, setValue } from './dom';
 import { icon } from './icons';
 import { onLanguage, relabel, t } from './i18n';
 import { holdSuspend, keycapsHtml, liveActions, liveLabel, surfaceNote, surfaceTitle } from './keyview';
@@ -117,6 +117,7 @@ export class KeybindsPanel {
   private readonly preset: HTMLSelectElement;
   private readonly search: HTMLInputElement;
   private readonly status: HTMLElement;
+  private readonly list: HTMLElement;
   private readonly secs: HTMLElement;
   private readonly empty: HTMLElement;
   private readonly resetAllBtn: HTMLButtonElement;
@@ -142,6 +143,7 @@ export class KeybindsPanel {
     this.preset = q<HTMLSelectElement>(this.el, '[data-role="preset"]');
     this.search = q<HTMLInputElement>(this.el, '[data-role="search"]');
     this.status = q(this.el, '.fc-kb-status');
+    this.list = q(this.el, '.fc-kb-list');
     this.secs = q(this.el, '.fc-kb-secs');
     this.empty = q(this.el, '.fc-kb-empty');
     this.resetAllBtn = q<HTMLButtonElement>(this.el, '[data-do="reset-all"]');
@@ -160,7 +162,10 @@ export class KeybindsPanel {
       if (this.armed && e.target === this.resetAllBtn) this.disarm();
     });
     this.search.addEventListener('input', () => {
-      this.query = this.search.value.trim().toLowerCase();
+      const next = this.search.value.trim().toLowerCase();
+      if (next && !this.query) setStyleVar(this.list, 'min-height', getComputedStyle(this.list).height);
+      else if (!next) setStyleVar(this.list, 'min-height', '');
+      this.query = next;
       this.refresh();
     });
     this.preset.addEventListener('change', () => {

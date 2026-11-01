@@ -129,6 +129,7 @@
   --cv-tabs-h: 34px;
   --cv-status-h: 28px;
   --cv-traffic-w: 78px;
+  --cv-jobs-w: min(468px, calc(100vw - 2 * var(--space-2)));
 
   --fc-rail-w: 56px;
   --fc-panel-w: 320px;

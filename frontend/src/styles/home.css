@@ -122,7 +122,12 @@
 .cv-hf-sel > * { grid-area: 1 / 1; }
 .cv-hf-selhint { overflow: hidden; color: var(--text-muted); font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
 .cv-hf-selact { display: flex; align-items: center; gap: var(--space-2); }
-.cv-hf-sel.is-idle .cv-hf-selact, .cv-hf-sel:not(.is-idle) .cv-hf-selhint { visibility: hidden; }
+.cv-hf-sel.is-idle .cv-hf-selact, .cv-hf-sel:not(.is-idle) .cv-hf-selhint, .cv-hf-sel.has-new .cv-hf-selhint, .cv-hf-sel:not(.is-idle) .cv-hf-newbtn { visibility: hidden; }
+.cv-hf-sel { min-height: var(--ctl-md); }
+.cv-hf-newbtn { justify-self: start; gap: var(--space-2); border-color: var(--accent-line); background: var(--accent-wash); color: var(--text-primary); white-space: nowrap; }
+.cv-hf-newbtn:hover { border-color: var(--accent-color); background: var(--accent-soft); }
+.cv-hf-newbtn[hidden] { display: none; }
+.cv-hf-newbtn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .cv-hf-selcount { min-width: 11ch; color: var(--text-primary); font-size: var(--fs-12); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cv-hf-selact .cv-btn { gap: var(--space-2); white-space: nowrap; }
 .cv-hf-del { color: var(--danger-soft); }
@@ -142,7 +147,10 @@
 .cv-hf.is-list .cv-hf-size { display: block; }
 
 .cv-hf.is-compact { position: relative; }
-.cv-hf.is-compact .cv-hf-bar, .cv-hf.is-compact .cv-hf-head, .cv-hf.is-compact .cv-hf-more { display: none; }
+.cv-hf.is-compact .cv-hf-head, .cv-hf.is-compact .cv-hf-more { display: none; }
+.cv-hf.is-compact .cv-hf-bar { padding-bottom: 0; border-bottom: 0; }
+.cv-hf.is-compact .cv-hf-bar > :not(.cv-hf-sel), .cv-hf.is-compact .cv-hf-selhint, .cv-hf.is-compact .cv-hf-selact { display: none; }
+.cv-hf.is-compact .cv-hf-items { padding-top: 0; }
 .cv-hf.is-compact .cv-hf-items { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--cv-hf-card); align-content: start; min-height: var(--cv-hf-strip-h); overflow-x: auto; overflow-y: hidden; }
 .cv-hf.is-compact .cv-hf-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
 .cv-hf.is-compact .cv-hf-empty[hidden] { display: none; }

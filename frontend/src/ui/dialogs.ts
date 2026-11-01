@@ -1,4 +1,4 @@
-import { el, q, setText } from './dom';
+import { el, q, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { relabel, t } from './i18n';
 
@@ -6,6 +6,7 @@ const SPOTS_KEY = 'formcraft.dialogSpots';
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 let openCount = 0;
+let layer = 0;
 let nextId = 1;
 
 export const anyDialogOpen = (): boolean => openCount > 0;
@@ -74,7 +75,8 @@ export class Dialog {
     if (this.isOpen) return;
     relabel(this.scrim);
     this.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.getElementById('overlay-root')?.appendChild(this.scrim);
+    if (!this.scrim.isConnected) document.getElementById('overlay-root')?.appendChild(this.scrim);
+    setStyleVar(this.scrim, '--cv-dlg-layer', String(++layer));
     this.scrim.hidden = false;
     const spot = Dialog.spots[this.english];
     if (spot) this.moveTo(spot.x, spot.y);
@@ -88,6 +90,7 @@ export class Dialog {
     if (!this.isOpen) return;
     this.scrim.hidden = true;
     openCount = Math.max(0, openCount - 1);
+    if (openCount === 0) layer = 0;
     this.onClose?.();
     if (this.scrim.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     if (this.lastFocus && typeof this.lastFocus.focus === 'function') this.lastFocus.focus();

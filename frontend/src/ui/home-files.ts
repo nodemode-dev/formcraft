@@ -6,7 +6,7 @@ import { Dialog, anyDialogOpen } from './dialogs';
 import { el, escapeHtml, isMac, patchList, pendingClass, q, setAttr, setClass, setHidden, setText, setTitle, setValue, swapMedia } from './dom';
 import { t, tn } from './i18n';
 import { icon } from './icons';
-import { onMediaImported } from './importer';
+import { importsRunning, onImportBusy, onMediaImported } from './importer';
 import { saveMedia } from './save-media';
 
 export type FilesPage = 'recent' | 'library' | 'outputs';
@@ -23,6 +23,8 @@ const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 const FLUSH_MS = 120;
 const FLUSH_MAX = 40;
 const CLOCK_MS = 60000;
+const GLIDE_MS = 220;
+const FADE_MS = 180;
 const POPUPS = '#overlay-root .cv-menu:not([hidden]), #overlay-root .cv-dd-pop:not([hidden]), #overlay-root .cv-flyout:not([hidden]), #overlay-root .cv-search-pop:not([hidden])';
 
 const KIND_LABEL: Record<MediaKind, string> = { image: 'Image', video: 'Video', audio: 'Audio', model: '3D model', splat: 'World', other: 'File' };
@@ -77,6 +79,7 @@ class Feed {
   private readonly gone = new Set<string>();
   private readonly added = new Set<string>();
   private readonly changed = new Set<string>();
+  private readonly own = new Set<string>();
   private readonly emitter = new Emitter<{ change: [] }>();
   private sorted: Entry[] | null = null;
   private queued = false;
@@ -92,7 +95,8 @@ class Feed {
     this.started = true;
     void this.load();
     onLibrary((e) => this.onEvent(e));
-    onMediaImported((items) => this.upsert(items));
+    onMediaImported((items) => this.upsert(items, true));
+    onImportBusy(() => this.touch());
     let lost = false;
     onConnection((s) => {
       if (s === 'retrying') lost = true;
@@ -117,6 +121,14 @@ class Feed {
 
   has(id: string): boolean {
     return this.map.has(id);
+  }
+
+  isOwn(id: string): boolean {
+    return this.own.has(id);
+  }
+
+  get importing(): boolean {
+    return importsRunning() > 0;
   }
 
   entries(): Entry[] {
@@ -172,9 +184,10 @@ class Feed {
     this.onEvent({ op: 'removed', id });
   }
 
-  upsert(items: Media[]): void {
+  upsert(items: Media[], own = false): void {
     for (const m of items) {
       this.gone.delete(m.id);
+      if (own) this.own.add(m.id);
       if (this.put(m)) this.total++;
     }
     this.touch();
@@ -191,6 +204,7 @@ class Feed {
       this.gone.add(e.id);
       this.added.delete(e.id);
       this.changed.delete(e.id);
+      this.own.delete(e.id);
       if (this.map.delete(e.id)) this.total = Math.max(0, this.total - 1);
       this.touch();
       return;
@@ -273,6 +287,21 @@ function whenText(ts: number): string {
 
 function whenFull(ts: number): string {
   return ts ? new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+}
+
+function stillMotion(): boolean {
+  return document.body.classList.contains('animations-disabled') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+let easing = '';
+
+function ease(): string {
+  if (!easing) easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-glass').trim() || 'ease';
+  return easing;
+}
+
+function onScreen(r: DOMRect): boolean {
+  return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
 }
 
 const thumbWatch: IntersectionObserver | null =
@@ -418,8 +447,14 @@ export class HomeFiles {
   private readonly sel: HTMLElement;
   private readonly selHint: HTMLElement;
   private readonly selCount: HTMLElement;
+  private readonly newBtn: HTMLButtonElement;
+  private readonly newText: HTMLElement;
   private readonly cache = new Map<string, HTMLElement>();
   private readonly selected = new Set<string>();
+  private readonly known = new Set<string>();
+  private readonly held = new Set<string>();
+  private readonly arriving = new Set<string>();
+  private settled = false;
   private anchor = '';
   private active = false;
   private shown = PAGE_SIZE;
@@ -431,7 +466,9 @@ export class HomeFiles {
       `<div class="cv-hf${opts.compact ? ' is-compact' : ''}" data-page="${page}">` +
         `<div class="cv-hf-bar">` +
         `<label class="cv-hf-filter">${icon('search', 14)}<input class="cv-hf-input" type="search" spellcheck="false" autocomplete="off" data-en-ph="Filter by name" placeholder="${word('Filter by name')}" ${label('Filter files', 'title')} aria-label="${word('Filter files')}"></label>` +
-        `<div class="cv-hf-sel is-idle"><span class="cv-hf-selhint"></span><div class="cv-hf-selact">` +
+        `<div class="cv-hf-sel is-idle"><span class="cv-hf-selhint"></span>` +
+        `<button class="cv-btn cv-hf-newbtn" type="button" aria-live="polite" hidden>${icon('plus', 14)}<span class="cv-hf-newtext"></span></button>` +
+        `<div class="cv-hf-selact">` +
         `<span class="cv-hf-selcount" role="status" aria-live="polite"></span>` +
         `<button class="cv-btn cv-hf-save" type="button">${icon('download', 14)}<span ${attr('Save selected')}>${word('Save selected')}</span></button>` +
         `<button class="cv-btn cv-hf-del" type="button">${icon('trash', 14)}<span ${attr('Delete selected')}>${word('Delete selected')}</span></button>` +
@@ -458,6 +495,8 @@ export class HomeFiles {
     this.sel = q(this.root, '.cv-hf-sel');
     this.selHint = q(this.root, '.cv-hf-selhint');
     this.selCount = q(this.root, '.cv-hf-selcount');
+    this.newBtn = q<HTMLButtonElement>(this.root, '.cv-hf-newbtn');
+    this.newText = q(this.root, '.cv-hf-newtext');
 
     this.filter.addEventListener('input', () => {
       this.shown = PAGE_SIZE;
@@ -473,6 +512,10 @@ export class HomeFiles {
       const view = target.closest<HTMLElement>('.cv-hf-view');
       if (view) {
         setPrefs({ view: view.dataset.view === 'list' ? 'list' : 'grid' });
+        return;
+      }
+      if (target.closest('.cv-hf-newbtn')) {
+        this.release();
         return;
       }
       if (target.closest('.cv-hf-more')) {
@@ -528,8 +571,10 @@ export class HomeFiles {
     if (this.active !== on) {
       this.active = on;
       window.clearInterval(this.clock);
-      if (on) this.clock = window.setInterval(() => this.render(), CLOCK_MS);
-      else this.clearSelection();
+      if (on) {
+        this.admitAll();
+        this.clock = window.setInterval(() => this.render(), CLOCK_MS);
+      } else this.clearSelection();
     }
     if (on) {
       this.chrome();
@@ -601,31 +646,116 @@ export class HomeFiles {
     setClass(this.root, 'is-list', !this.opts.compact && prefs.view === 'list');
   }
 
-  private visible(): { rows: Entry[]; base: number } {
-    const now = Date.now();
-    let list = feed.entries().filter((e) => inPage(this.page, e, now));
-    const base = list.length;
-    const f = this.filter.value.trim().toLowerCase();
-    if (f) {
-      list = list.filter((e) => e.m.name.toLowerCase().includes(f) || t(KIND_LABEL[e.m.kind] ?? 'File').toLowerCase().includes(f) || e.m.mime.toLowerCase().includes(f));
+  private admitAll(): void {
+    for (const e of feed.entries()) this.known.add(e.m.id);
+    this.held.clear();
+    this.arriving.clear();
+  }
+
+  private canInsert(): boolean {
+    if (stillMotion() || (!this.opts.compact && prefs.sort !== 'newest')) return false;
+    const main = this.root.closest<HTMLElement>('.cv-home-main');
+    if (main && main.scrollTop > 1) return false;
+    return !this.opts.compact || this.items.scrollLeft <= 1;
+  }
+
+  private screen(): void {
+    if (!this.settled) {
+      this.admitAll();
+      return;
     }
+    for (const id of Array.from(this.held)) if (!feed.has(id)) this.held.delete(id);
+    if (this.known.size > feed.size) for (const id of Array.from(this.known)) if (!feed.has(id)) this.known.delete(id);
+    if (feed.importing) return;
+    const now = Date.now();
+    const blank = this.items.childElementCount === 0;
+    const open = blank || this.canInsert();
+    for (const e of feed.entries()) {
+      const id = e.m.id;
+      if (this.known.has(id)) continue;
+      if (!inPage(this.page, e, now)) {
+        this.known.add(id);
+        this.held.delete(id);
+      } else if (blank || (open && feed.isOwn(id))) {
+        this.known.add(id);
+        this.held.delete(id);
+        this.arriving.add(id);
+      } else {
+        this.held.add(id);
+      }
+    }
+  }
+
+  private release(): void {
+    if (!this.held.size) return;
+    const focused = document.activeElement === this.newBtn;
+    for (const id of this.held) {
+      this.known.add(id);
+      this.arriving.add(id);
+    }
+    this.held.clear();
+    this.render();
+    if (focused) this.items.querySelector<HTMLElement>('.cv-hf-open')?.focus({ preventScroll: true });
+  }
+
+  private measure(): Map<Element, DOMRect> {
+    const before = new Map<Element, DOMRect>();
+    for (const c of Array.from(this.items.children)) before.set(c, c.getBoundingClientRect());
+    return before;
+  }
+
+  private glide(before: Map<Element, DOMRect>): void {
+    if (stillMotion() || typeof Element.prototype.animate !== 'function') return;
+    for (const n of Array.from(this.items.children) as HTMLElement[]) {
+      const now = n.getBoundingClientRect();
+      const was = before.get(n);
+      if (this.arriving.has(n.dataset.key ?? '')) {
+        if (onScreen(now)) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: ease() });
+        continue;
+      }
+      if (!was || (was.left === now.left && was.top === now.top) || !(onScreen(was) || onScreen(now))) continue;
+      n.animate([{ transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)` }, { transform: 'none' }], { duration: GLIDE_MS, easing: ease() });
+    }
+  }
+
+  private visible(): { rows: Entry[]; base: number; waiting: number } {
+    const now = Date.now();
+    const f = this.filter.value.trim().toLowerCase();
+    const match = (e: Entry): boolean => !f || e.m.name.toLowerCase().includes(f) || t(KIND_LABEL[e.m.kind] ?? 'File').toLowerCase().includes(f) || e.m.mime.toLowerCase().includes(f);
+    let list: Entry[] = [];
+    let waiting = 0;
+    for (const e of feed.entries()) {
+      if (!inPage(this.page, e, now)) continue;
+      if (this.known.has(e.m.id)) list.push(e);
+      else if (this.held.has(e.m.id) && match(e)) waiting++;
+    }
+    const base = list.length;
+    if (f) list = list.filter(match);
     if (!this.opts.compact) {
       if (prefs.sort === 'name') list.sort((a, b) => a.m.name.localeCompare(b.m.name, undefined, { numeric: true }));
       else if (prefs.sort === 'size') list.sort((a, b) => b.m.bytes - a.m.bytes);
       else if (prefs.sort === 'kind') list.sort((a, b) => t(KIND_LABEL[a.m.kind] ?? 'File').localeCompare(t(KIND_LABEL[b.m.kind] ?? 'File')) || a.m.name.localeCompare(b.m.name, undefined, { numeric: true }));
     }
-    return { rows: list, base };
+    return { rows: list, base, waiting };
   }
 
   private render(): void {
-    const { rows, base } = this.visible();
+    this.screen();
+    const { rows, base, waiting: behind } = this.visible();
     const cap = this.opts.limit ?? this.shown;
     const shown = rows.slice(0, cap);
+    const before = this.arriving.size ? this.measure() : null;
     patchList(this.items, shown, {
       key: (e) => e.m.id,
       create: (e) => this.revive(e),
       update: (n, e) => this.fill(n, e),
     });
+    if (before) this.glide(before);
+    this.arriving.clear();
+    if (feed.state === 'ready') this.settled = true;
+    setHidden(this.newBtn, behind === 0);
+    setClass(this.sel, 'has-new', behind > 0);
+    if (behind > 0) setText(this.newText, tn(behind, '{n} new item', '{n} new items'));
     if (this.selected.size) {
       const visible = new Set(rows.map((e) => e.m.id));
       for (const k of Array.from(this.selected)) if (!visible.has(k)) this.selected.delete(k);

@@ -7,7 +7,7 @@ import { toast } from './toasts';
 
 const BUSY_KEY = 'import-busy';
 
-const emitter = new Emitter<{ imported: [items: Media[]] }>();
+const emitter = new Emitter<{ imported: [items: Media[]]; busy: [running: number] }>();
 
 let running = 0;
 let stopBusy: (() => void) | null = null;
@@ -15,9 +15,12 @@ let dismissBusy: (() => void) | null = null;
 let picker: HTMLInputElement | null = null;
 
 export const onMediaImported = (fn: (items: Media[]) => void): (() => void) => emitter.on('imported', fn);
+export const onImportBusy = (fn: (running: number) => void): (() => void) => emitter.on('busy', fn);
+export const importsRunning = (): number => running;
 
 function beginBusy(): void {
   running++;
+  emitter.emit('busy', running);
   if (running > 1) return;
   stopBusy = delayedIndicator(
     () => {
@@ -32,6 +35,7 @@ function beginBusy(): void {
 
 function endBusy(): void {
   running = Math.max(0, running - 1);
+  emitter.emit('busy', running);
   if (running > 0) return;
   stopBusy?.();
   stopBusy = null;
