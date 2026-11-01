@@ -21,6 +21,8 @@ import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
 import { mountTitleBar } from './ui/titlebar';
 import { mountCreatePages } from './ui/create';
 import { newProject, openDroppedProjects, openProject, openProjectPaths } from './ui/projects';
+import { mountAngles } from './ui/tools/angles';
+import { mountRemoveBackground } from './ui/tools/remove-background';
 import { toast } from './ui/toasts';
 import { APP_NAME } from './version';
 
@@ -301,6 +303,11 @@ function wireDrop(drop: HTMLElement): void {
   });
 }
 
+function mountTool(m: ShellMounts, id: string, mount: (host: HTMLElement) => void): void {
+  const host = m.hosts.get(id);
+  if (host) mount(host);
+}
+
 function openPaths(paths: readonly string[]): void {
   if (!paths.length) return;
   void openProjectPaths(paths);
@@ -356,6 +363,8 @@ export function startApp(): void {
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
   mountCreatePages(m);
+  mountTool(m, 'angles', mountAngles);
+  mountTool(m, 'remove-background', mountRemoveBackground);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
   onFilesDropped((files) => {
