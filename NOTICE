@@ -155,5 +155,13 @@ API documentation (endpoint names, field names, prices). No text from that docum
 copied. Model names belong to their makers and are used only to say which model a request runs
 on; no maker's logo ships in the app. See LICENSES.md, section 14.
 
+Examples media. The four short clips and four reference images in frontend/public/examples/,
+shown on the Examples tab of Background change, are original works of NodeAgentc, Inc.,
+Apache-2.0, made by formcraft's own script: the pictures are drawn from flat shapes and
+gradients with Pillow and the clips are encoded to MP4 with ffmpeg, both run once as build
+tools on the developer's machine and not shipped. No third-party footage, still or audio is
+used. LICENSES.md, section 9, lists the files. Version 0.5.0 added no package to the window,
+the engine or the desktop shell.
+
 Everything else (MIT, BSD, ISC, Apache-2.0, Zlib, PSF and similar licences) asks that its
 copyright notice and licence text be kept, and they ship with the installer; see LICENSES.md.

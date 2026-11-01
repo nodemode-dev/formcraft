@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.4.0
-Last updated: 2026-11-01 · v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Current build version: v0.5.0
+Last updated: 2026-11-01 · v0.5.0 Canvas studio (engine/canvas, ui/canvas: stage and tools, files, generate, results, 3D model nodes), Board studio (engine/board, ui/board: shell, grid, inspector, Present, board canvas view), Background change and video region removal (ui/tools/background-change, remove-region video mode), the app.ts wiring and `maskVideo` in io/api.ts. Before that, v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -20,6 +20,15 @@ frontend/
 ├── public/
 │   ├── favicon.svg            standalone formcraft mark (the app icon is the shell side's)
 │   ├── splash.html            the shell side's splash (not part of this log)
+│   ├── examples/              Background change examples (v0.5.0, V2): original, made by a build script with Pillow and ffmpeg (LICENSES.md, section 9)
+│   │   ├── beach-clip.mp4         384x216, 3 s, 12 fps, 7143 bytes
+│   │   ├── beach-ref.jpg          4643 bytes
+│   │   ├── forest-clip.mp4        7699 bytes
+│   │   ├── forest-ref.jpg         11751 bytes
+│   │   ├── neon-clip.mp4          7262 bytes
+│   │   ├── neon-ref.jpg           11792 bytes
+│   │   ├── snow-clip.mp4          5195 bytes
+│   │   └── snow-ref.jpg           4384 bytes
 │   └── sounds/
 │       ├── job-queued.wav     0.16 s alert, synthesised, 14156 bytes
 │       ├── job-succeeded.wav  0.46 s alert, synthesised, 40616 bytes
@@ -40,6 +49,24 @@ frontend/
     │   ├── prompt-store.ts    promptStore: per-page session state (text, model, options, media, input mode), change and replan events, no DOM
     │   ├── handoff.ts         toImage, toVideo, toAudio, recreate, makeVideo, modeOf: write the destination page state, then activate the page
     │   ├── characters.ts      CharacterStore: the saved characters, pending polling every 5 s, the 3 minute failure rule, label lookup for mentions
+    │   ├── canvas/            DOM-free 2D canvas engine (v0.5.0, C1)
+    │   │   ├── types.ts           CanvasDoc and the node, mask, bundle and event types (orchestrator)
+    │   │   ├── doc.ts             defaults, blankCanvas, blankBase, baseKey, size rules, parseCanvas, serializeCanvas, contentSignature, node cleaners
+    │   │   ├── geometry.ts        node bounds, hit test, marquee test, fit and placement maths, size stepping, shape cycling
+    │   │   ├── nodes.ts           node and mask stroke factories with fresh ids
+    │   │   ├── history.ts         SnapshotHistory: whole-scene snapshots, limit CANVAS_HISTORY_LIMIT
+    │   │   ├── store.ts           CanvasStore: per-base scenes, selection, node operations, mask strokes, results bundles, undo, dirty
+    │   │   ├── actions.ts         the 2D shortcut table (canvas.* ids), gates, defineCanvasShortcuts
+    │   │   └── index.ts           barrel
+    │   ├── board/             DOM-free moodboard engine (v0.5.0, B1)
+    │   │   ├── types.ts           BoardDoc, BoardItem, BoardNode and event types (orchestrator)
+    │   │   ├── doc.ts             Item (BoardItem + aspect), blankBoard, parseBoard (tolerant, returns doc and issues), serializeBoard, newItem, normaliseHex, cleanTag, clampRating, cloneNodes
+    │   │   ├── search.ts          Filters, filtering, matches, tagsOf, RATING_STEPS
+    │   │   ├── layout.ts          columnsFor, layoutBoard (masonry per section lane), visibleCards (windowed), nearestCard
+    │   │   ├── palette.ts         extractPalette(rgba, count): 40x40 sample, 4-bit buckets, merge distance 48, up to 6 swatches
+    │   │   ├── store.ts           BoardStore: items, sections, ratings, tags, search, filters, selection, canvas nodes with 50-step undo, BoardEvents
+    │   │   ├── actions.ts         BOARD_ACTIONS (board.* ids), gates, defineBoardShortcuts for surface board
+    │   │   └── index.ts           re-exports
     │   └── scene/             DOM-free and three-free scene engine (v0.4.0, S1)
     │       ├── types.ts           the document and event contract (orchestrator)
     │       ├── index.ts           re-exports the whole public API
@@ -167,6 +194,14 @@ frontend/
     │   │   ├── remove-region.ts   mountRemoveRegion(host), editColour(model): the Remove a region page (toolbar, model options, Remove, Cancel, history strip, Download)
     │   │   ├── frame-extractor.ts mountFrameExtractor(host), clock, frameTimes: the Frame extractor page (player, start marker, count and spacing, tiles with Save and Turn into video)
     │   │   ├── hidden-import.ts   importBlob(blob, name, {hidden}): imports a generated file as a library item, hiding masks and parked frames
+    │   │   ├── video-compare.ts   VideoCompare: before and after video pair for Remove a region (hold Compare or C to see the original) (v0.5.0, V2)
+    │   │   ├── background-change/ the Background change tool (v0.5.0, V2)
+    │   │   │   ├── index.ts           mountBackgroundChange(host): History and Examples tabs, empty hint, cards, docked prompt box; follow and resume of jobs
+    │   │   │   ├── store.ts           history store and settings, formcraft.backgroundChange.* keys (history, prompt, model, options, tab) in try/catch
+    │   │   │   ├── slot.ts            source video and reference image slot: file, library, drop, clear, 15 s and MP4 checks, uploading state
+    │   │   │   ├── prompt-box.ts      slots, prompt popover, model picker (page background-change), OptionsBar, RunBar, plan loop; composePrompt, scaleCost, refKey, usable
+    │   │   │   ├── cards.ts           result cards, patched in place
+    │   │   │   └── examples.ts        the four example setups, media fetched from public/examples/ and imported hidden on first use
     │   │   ├── mesh-tools.ts      mountMeshTools(host): the Mesh tools page, pick or upload a 3D model, four mesh models, before and after viewers, history strip, FBX parts converted to GLB (v0.4.0, S6)
     │   │   └── storyboard/
     │   │       ├── index.ts        mountStoryboard(host); the Storyboard class: wiring, five transport commands, project opener, file and library pickers, delete with Undo, export
@@ -192,6 +227,81 @@ frontend/
     │   │   ├── open-project.ts    openProject() (native dialog or file input), openProjectPaths(paths), openProjectFiles(files), openDroppedProjects(files)
     │   │   ├── recent.ts          RecentProjects: the Home project list (strip on Start, grid on Recent), cover, kind, time, Delete
     │   │   └── tiles.ts           tile badges (New, Soon, Phase 15) and the disabled Background change command; v0.4.0: Mesh tools badge through 0.4 (NEW_THROUGH)
+    │   ├── canvas/                    the Canvas studio (v0.5.0): app.ts imports only index.ts
+    │   │   ├── index.ts               mountCanvas(host): skeleton once, store, stage, tools, baker, commands, input, toolbar, then every mount* of base, files, generate, model3d, results (eager glob); canvasApi, canvasContext, canvasLoaded, onCanvasReady (C2)
+    │   │   ├── context.ts             CanvasContext and SLOT_NAMES (C2)
+    │   │   ├── stage/                 view canvas and baking (C2)
+    │   │   │   ├── stage.ts               CanvasStage: view canvas, zoom, pan, fit, coordinates, painters, preview, overrides, draw on demand
+    │   │   │   ├── render.ts              pure node and mask drawing shared by the screen and the bake
+    │   │   │   ├── images.ts              ImageCache: media id to decoded image
+    │   │   │   └── bake.ts                Baker: 300 ms debounce, versioned, in-flight await, bitmaps released
+    │   │   ├── tools/                 left toolbar, input and commands (C2)
+    │   │   │   ├── state.ts               ToolState: tool, colour, size, shape, shared by swatch and stroke
+    │   │   │   ├── input.ts               pointer router: pan on every tool, brush, eraser, mask and shape inside the canvas, two-pointer pinch
+    │   │   │   ├── select.ts              select and marquee
+    │   │   │   ├── draw.ts                brush, eraser, mask and shape strokes
+    │   │   │   ├── transform.ts           one frame per selection, eight handles plus rotation, one transformNodes on release
+    │   │   │   ├── drag.ts                move gesture
+    │   │   │   ├── commands.ts            every canvas.* action id with its gate, plus the menu commands
+    │   │   │   ├── menu.ts                context menu (remove background, lock, z-order, duplicate, delete)
+    │   │   │   ├── toolbar.ts             the left toolbar and the inpaint bar, built once and patched in place
+    │   │   │   └── icons.ts               canvas tool glyphs added to ICONS
+    │   │   ├── base/                  base image, empty state, drops (C3)
+    │   │   │   ├── index.ts               mountCanvasApp(ctx): wires every C3 part once per store, registers the canvas project opener
+    │   │   │   ├── bridge.ts              announceCanvas, canvasApi, canvasLoaded, canvasUnsaved, canvasReadyToClose, editInCanvas(media)
+    │   │   │   ├── base-image.ts          setBaseMedia (preload, then setBase with a load token), setBlankBase
+    │   │   │   ├── empty-state.ts         start card: select images, pick from library, blank canvas, open a saved canvas
+    │   │   │   ├── blank-dialog.ts        nine sizes, Create disabled until one is chosen
+    │   │   │   ├── place.ts               upload (85 percent fit, centred), library add, drop at a point (width at most 512), DROP_MIME, DROP_EVENT
+    │   │   │   ├── drops.ts               stage dragover and drop, fc-canvas-drop, onFilesDropped
+    │   │   │   ├── cutout.ts              removeBackground(ctx, nodeId): in-place image swap, one undo step
+    │   │   │   └── util.ts                uuid, reason, stamp, preload, downscale
+    │   │   ├── generate/              prompt box and generate paths (C3)
+    │   │   │   ├── panel.ts               CanvasGenerate: PromptBox, model pick, options, references; pending entry only after the request is accepted
+    │   │   │   ├── paths.ts               inpaint or edit request preparation from ctx.bake
+    │   │   │   └── saved.ts               formcraft.canvas.generate
+    │   │   ├── results/               right-hand results strip (C3)
+    │   │   │   ├── strip.ts               pending first, bundles newest first, confirmations, Reset all, click loads as base
+    │   │   │   └── tracker.ts             jobs matched by job id, sync and reset sweeps
+    │   │   ├── model3d/               3D model nodes (C3)
+    │   │   │   ├── render.ts              lazy three, transparent PNG render, view clamps
+    │   │   │   ├── place.ts               drop a 3D item: render at most 25 percent of the smaller side
+    │   │   │   └── edit.ts                Edit 3D: scale, orbit and fov dials, commit by check, Esc or outside click
+    │   │   └── files/                 canvas projects (C3)
+    │   │       ├── files.ts               CanvasFiles: new, open, save, save as copy, revert, export, cover, startFromMedia
+    │   │       ├── commands.ts            canvas.new, open, save, saveCopy, revert, export, addFromLibrary, resetCanvas
+    │   │       ├── menu.ts                File popover, Save button, dirty dot
+    │   │       ├── picker.ts              saved canvas picker
+    │   │       ├── unsaved.ts             unsaved-changes dialog
+    │   │       └── title.ts               title bar name and dirty state
+    │   ├── board/                     the Board studio (v0.5.0): app.ts imports index.ts
+    │   │   ├── index.ts               mountBoard(host), dropFilesInBoard, dropMediaOnBoard, boardReadyToClose, registerCanvasDrop (B1)
+    │   │   ├── context.ts             BoardContext and slot names (the contract with B2)
+    │   │   ├── bridge.ts              registerCanvasDrop and canvasDrop: lets the board canvas take OS and gallery drops
+    │   │   ├── icons.ts               board glyphs added to ICONS
+    │   │   ├── shell/                 shell.ts (BoardShell), boards.ts (BoardSession: picker, autosave), commands.ts, media.ts, popover.ts, reference.ts (B1)
+    │   │   ├── grid/                  grid.ts (virtualised masonry), card.ts (node pool), toolbar.ts, selbar.ts, add.ts (B1)
+    │   │   ├── inspector/             inspector.ts (drag, resize, expand), palette.ts (B1)
+    │   │   ├── present/               present.ts (B1)
+    │   │   └── canvas/                the board's Canvas view (B2)
+    │   │       ├── index.ts               mountBoardCanvas(ctx, host) returns dispose; mountBoardCanvasWith(port, store, host) for harnesses; registers the dropper with ui/board/bridge.ts
+    │   │       ├── port.ts                CanvasPort (the only surface of the store the view touches), portFromStore
+    │   │       ├── view.ts                CanvasView: viewport, tool, selection, draft, commands, text edit, video play, render loop
+    │   │       ├── pointer.ts             PointerInput: wheel zoom, middle and Space pan, select, marquee, lasso, move with snapping, resize, rotate, double click
+    │   │       ├── render.ts              Renderer: Canvas 2D, dot grid level of detail, nodes, selection, handles, guides, marquee, lasso
+    │   │       ├── geom.ts                matrices, Tree (world transforms of nested groups), hit tests
+    │   │       ├── ops.ts                 node factories, 480 cap, group, ungroup, delete with descendants, applyBox, fit to grid
+    │   │       ├── layout.ts              pack collage, auto-group
+    │   │       ├── snap.ts                snapMove and guides
+    │   │       ├── handles.ts             transform box, eight handles plus rotation
+    │   │       ├── text.ts                font size from width, wrapping, height fit
+    │   │       ├── editor.ts              in-place textarea placed with the node's world matrix
+    │   │       ├── media.ts               image and poster cache (thumb buckets 256, 512, 1024, then the file; video poster from the frame route)
+    │   │       ├── toolbar.ts             glass toolbar, zoom pill, recenter hint
+    │   │       ├── keys.ts                commands for the canvas action ids from engine/board/actions.ts plus extras
+    │   │       ├── add.ts                 upload, library pick, paste, files placed at a point
+    │   │       ├── icons.ts               bc* icons merged into ICONS
+    │   │       └── ids.ts                 id helper
     │   ├── scene/                     the Scene studio (v0.4.0): only index.ts and bridge.ts are imported from outside this folder
     │   │   ├── bridge.ts                  openInScene(media), dropFilesInScene(files, x, y), onSceneReady(fn), sceneApi(), sceneLoaded(), sceneUnsaved(), sceneReadyToClose(); light, no three
     │   │   ├── context.ts                 SceneContext, SceneShell, SLOT_NAMES (types only apart from the name list)
@@ -358,7 +468,7 @@ frontend/
     │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys with a Test button per key (checkKey), ComfyUI address row
     │       └── library-files.ts  LibraryFilesPanel: download folder, naming scheme, auto-download, engine data folder
     └── styles/
-        ├── tokens.css         every colour, space, radius, shadow, size and z-index token; v0.2.0 adds the mention colours --fc-mn-image-1..5, --fc-mn-video-1..3, --fc-mn-audio-1..2; v0.3.0 adds --fc-folder-1..8 (folder colours) and --fc-mn-character-1..3; v0.4.0 adds six scene tokens, --scene-outline, --scene-outline-deep, --scene-matte, --scene-frame-line, --scene-frame-guide and --scene-light-sky (no z-index token)
+        ├── tokens.css         every colour, space, radius, shadow, size and z-index token; v0.2.0 adds the mention colours --fc-mn-image-1..5, --fc-mn-video-1..3, --fc-mn-audio-1..2; v0.3.0 adds --fc-folder-1..8 (folder colours) and --fc-mn-character-1..3; v0.4.0 adds six scene tokens, --scene-outline, --scene-outline-deep, --scene-matte, --scene-frame-line, --scene-frame-guide and --scene-light-sky (no z-index token); v0.5.0 adds --cv-mask-rgb (canvas mask overlay) and --fc-board-guide (board snap guides)
         ├── fonts.css          Inter 400, 500, 600 and JetBrains Mono 400, 700 from fontsource
         ├── shell.css          app grid, title bar, tabs row, studio switcher, stage, hosts, status, buttons
         ├── dialogs.css        scrim, dialog, fields, inputs, slider, check, toggle, swatches, toasts
@@ -394,7 +504,14 @@ frontend/
         ├── scene-panels.css   outliner and inspector (fc-sp-* classes), tokens only (v0.4.0, S10)
         ├── scene-pose.css     pose bar, popover, animation panel, drag badge (v0.4.0, S12)
         ├── scene-presets.css  add button, popover, hint, presets panel, cards, drag ghost (v0.4.0, S9)
-        └── scene-timeline.css bar, editor, rows, lane items, popovers, picker, narrow layout (v0.4.0, S11)
+        ├── scene-timeline.css bar, editor, rows, lane items, popovers, picker, narrow layout (v0.4.0, S11)
+        ├── canvas.css         Canvas studio host skeleton, stage, slots (v0.5.0, C2)
+        ├── canvas-tools.css   left toolbar, inpaint bar, context menu, transform handles (v0.5.0, C2)
+        ├── canvas-generate.css  empty-state card, Edit 3D overlay and dials, file bar, Generate box, results strip, saved-canvas picker (v0.5.0, C3)
+        ├── board.css          Board studio shell, picker, toolbar, inspector dialog, Present (v0.5.0, B1)
+        ├── board-grid.css     grid cards, sections, selection bar, density (v0.5.0, B1)
+        ├── board-canvas.css   the board's Canvas view toolbar, zoom pill, recenter hint, text editor (v0.5.0, B2)
+        └── tools-vfx.css      Background change page, cards and prompt box, Remove a region frame slider and video compare (v0.5.0, V2)
 ```
 
 ---
@@ -477,10 +594,18 @@ frontend/
 - [F1 v0.4.0 fixes: frame and top-bar layout shift, scene opening indicator, copy name, hint bubble, Generate panel fit and modes, 3D drops, floor rest, Create Open in Scene](#f1-v040)
 - [F5 v0.4.0 fixes: FBX conversion NaN skeleton, pooled model renderer (non-blocking lightbox close), Coming later label](#f5-v040)
 - [F3 v0.4.0 fixes: timeline bar against the inspector, trim handles at a join, bottom-right column, Generate panel fit, zero shift leftovers, entrance-free output, timeline shortening, camera view selection](#f3-v040)
+- [Canvas engine: engine/canvas/* (v0.5.0, C1)](#v050-c1)
+- [Canvas stage and tools: ui/canvas/index.ts, context.ts, stage/*, tools/* (v0.5.0, C2)](#v050-c2)
+- [Canvas files, generate and results: ui/canvas/base, generate, results, model3d, files (v0.5.0, C3)](#v050-c3)
+- [Board engine, shell and grid: engine/board/*, ui/board/shell, grid, inspector, present (v0.5.0, B1)](#v050-b1)
+- [Board canvas view: ui/board/canvas/* (v0.5.0, B2)](#v050-b2)
+- [Background change and video regions: ui/tools/background-change/*, remove-region.ts (v0.5.0, V2)](#v050-v2)
+- [src/app.ts (v0.5.0)](#v050-app)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
 - [Open items v0.4.0](#open-v040)
+- [Open items v0.5.0](#open-v050)
 
 ---
 
@@ -5577,6 +5702,377 @@ Shortening the timeline fitted the clips (`fitStripsInside`: shorter or moved ba
 
 ---
 
+## Canvas engine: engine/canvas/* (v0.5.0, C1) {#v050-c1}
+
+Agent C1. Scope: `frontend/src/engine/canvas/**` except `types.ts` (the orchestrator's contract, untouched). DOM-free. The org map above lists the files; import everything from `engine/canvas` (index).
+
+### src/engine/canvas/store.ts · CanvasStore
+- refers-to: src/engine/canvas/store.ts :: CanvasStore, edit, begin, commit, cancel; rows R-CNV-034, 035, 036, 048, 049
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Every mutator runs through `edit()`: outside a gesture it clones the scene first and pushes one history step if anything changed; inside `begin()` and `commit()` mutations are previews and exactly one step is pushed on commit (none if unchanged); `cancel()` restores. The live scene always lives at `doc.scenes[baseKey]`, so per-base memory is just a different key. Switching base clears history and selection (history is per session of a base, not stored). Tool, zoom, pan, background, aspect, results and clipboard are never in history. Locked nodes are protected from transform, delete and z-order, not from duplicate, copy, recolour or unlock. Successive pastes of one copy offset 20, 40, 60 px (the counter resets on copy and on base switch). Erase lines are not hit-testable or marquee-selectable (they are undone, not picked). Dirty is a content signature compare, as in the scene store, so undoing back to the saved state clears the dot only if the serialised content matches.
+
+### src/engine/canvas/doc.ts · parseCanvas
+- refers-to: src/engine/canvas/doc.ts :: parseCanvas, serializeCanvas; row CNV-027
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Never throws; accepts an object or a JSON string. Caps: 2000 nodes, 2000 mask strokes, 20000 coordinates per stroke, 256 scenes, 200 bundles, 16 media per bundle. Nodes missing required content (an image without media, a line under 2 points, an unknown shape) are dropped; duplicate or invalid ids are regenerated; scale 0 becomes 1; `__proto__` scene keys are skipped. `serializeCanvas` drops empty scenes. Pending bundles survive a round trip; C3 calls `store.reconcilePending(isLive)` after opening.
+
+### src/engine/canvas/actions.ts · CANVAS_ACTIONS
+- refers-to: src/engine/canvas/actions.ts :: CANVAS_ACTIONS, canvasFacts, canvasActionOpen, defineCanvasShortcuts; rows CNV-025, R-CNV-051
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Ids are `canvas.<name>` on surface `canvas`: `toolSelect`, `toolShape`, `toolBrush`, `toolMask`, `toolEraser`, `sizeUp`, `sizeDown`, `delete`, `copy`, `paste`, `undo`, `redo`, `commit3d`. The Blender-like keys equal Standard (the specification says they are identical in every preset). Gates are facts the UI supplies through `canvasFacts(store, {editor, maskModel, tool, edit3dOpen, busy})`. Esc `canvas.commit3d` is gated on the Edit 3D overlay and is allowed while typing. A repeated `canvas.toolShape` should call `cycleShape`.
+
+### src/engine/canvas/index.ts · public API
+- refers-to: src/engine/canvas/index.ts :: re-exports
+- kind: explainer
+- logged: v0.5.0 · 2026-11-01
+
+Coordinates: a node's `x, y` is the origin (top-left of the unrotated frame for image, shape and model; lines use points relative to the origin, normally 0, 0); rotation is degrees clockwise about the origin; the displayed size is `width * scaleX` by `height * scaleY`. Canvas pixels, origin top-left.
+
+`CanvasStore(input?)`:
+- State: `doc`, `base`, `baseKey`, `size`, `background`, `aspect`, `scene`, `nodes`, `mask`, `node(id)`, `selected`, `selectedNodes()`, `isSelected`, `hasSelection`, `revision` (bumps on every scene change, used for stale bakes), `editing`, `dirty`, `canUndo`, `canRedo`, `undoLabel`, `redoLabel`, `historySize`, `clipboardCount`, `results`, `pending`, `resultsView()` (pending first, then newest first), `bundleByJob(jobId)`, `sceneOf(key)`.
+- Events (`on(name, fn)` returns an unsubscribe): `reset`, `base`, `scene`, `selection`, `results`, `history`, `dirty`.
+- File: `load(input)` (parse, clears history, not dirty), `serialize()`, `markSaved()`.
+- Base: `nextLoad()`, `isCurrentLoad(t)`, `invalidateLoads()`, `setBase(base | null, token?)` (a stale token returns false and changes nothing; without a token it supersedes in-flight loads; the same base is a no-op returning true), `setAspect`, `setBackground`. Flow: `const t = store.nextLoad(); await preload(); store.setBase(base, t)`; a failed load never calls `setBase`.
+- Selection: `select`, `addToSelection`, `toggleSelection`, `selectAll`, `clearSelection`, `selectInRect(rect, additive?)`.
+- Gestures: `begin(label)`, `commit()`, `cancel()`.
+- Nodes: `addNode`, `addNodes`, `updateNode`, `updateNodes`, `transformNodes` (skips locked), `moveBy`, `moveUp`, `moveDown`, `toFront`, `toBack`, `reorder`, `lock`, `unlock`, `duplicate` (+20 px, selects the copies), `delete` (skips locked), `copy`, `paste`, `recolourShapes`.
+- Mask: `addMaskStroke`, `removeMaskStrokes`, `clearMask`. History: `undo`, `redo` (clear the selection, return a boolean). Resets: `resetCanvas()` (nodes and mask of the current base, undoable), `resetAll()` (a blank doc, history cleared).
+- Results: `addPending(jobId, count, prompt)`, `resolveBundle(jobId, mediaIds)`, `failBundle(jobId, error)`, `removeBundle(id)`, `reconcilePending(isLive)`.
+
+Free functions: `blankCanvas`, `blankBase`, `baseKey`, `canvasSizeOf`, `canvasSize`, `ASPECT_SIZES`, `parseCanvas`, `serializeCanvas`, `serializeCanvasJson`, `NO_BASE_KEY`; factories `newImageNode`, `newShapeNode`, `newLineNode`, `newModelNode`, `newMaskStroke`; geometry `nodeBounds`, `nodeCorners`, `unionBounds`, `hitNode`, `hitTest`, `toWorld`, `toLocal`, `normaliseRect`, `clampRectToCanvas`, `constrainSquare`, `placeFit`, `placeAt`, `insideCanvas`, `fitView`, `cycleShape`, `stepSize`, `sizeRange`, `cleanView`, `MODEL_SCALE`, `MODEL_FOV`; actions `CANVAS_ACTIONS`, `canvasAction`, `canvasFacts`, `canvasActionOpen`, `canvasBindings`, `defineCanvasShortcuts`.
+
+---
+
+## Canvas stage and tools: ui/canvas/index.ts, context.ts, stage/*, tools/*, styles/canvas.css, canvas-tools.css (v0.5.0, C2) {#v050-c2}
+
+Agent C2. `mountCanvas(host)` builds the skeleton once, then creates the store, stage, tools, baker, commands, input and toolbar, then calls every `mount*` export of `base`, `files`, `generate`, `model3d` and `results` `index.ts` through an eager glob. One token line `--cv-mask-rgb` was added to `styles/tokens.css`.
+
+### src/ui/canvas/context.ts · CanvasContext
+- refers-to: src/ui/canvas/context.ts :: CanvasContext, SLOT_NAMES
+- kind: contract
+- logged: v0.5.0 · 2026-11-01
+
+Fields: `store` (C1), `stage`, `tools`, `host`, `root`, `slots` (`left`, `right`, `bottom`, `top`, `modal`, `overlay`), `toast`, `commands`, and `bake(opts?: {maskEdit?: 'white' | 'black'}): Promise<{composite: Blob; mask: Blob | null}>` (mask is null with no strokes; white is the edit area by default). `maskCapable()` is assigned by C3; call `capabilityChanged()` after a model change. `edit3dOpen()`, `busy()` and `commit3d?` may be assigned by C3. `removeBackground?(nodeId)`, `uploadImages?()` and `resetCanvas?()` are assigned by C3 and the toolbar and menu enable on their presence.
+
+`CanvasStage`: `zoom`, `panX`, `panY`, `viewport`, `size`, `gesturing`, `fit()`, `zoomAt(z, vx, vy)`, `zoomCentre(f)`, `setZoom`, `panBy`, `clientToCanvas`, `canvasToClient`, `clientToView`, `viewToCanvas`, `canvasToView`, `setOverrides(map | null)`, `setPreview`, `addPainter('clipped' | 'top', fn)`, `invalidate()`, `images`, `on('view' | 'fitted' | 'gesture')`. View coordinates equal the overlay slot's coordinates.
+
+### src/ui/canvas/stage/stage.ts · CanvasStage
+- refers-to: src/ui/canvas/stage/stage.ts :: CanvasStage; rows CNV-001, 004, 005, R-CNV-002, 011 to 014
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Draws only on demand (rAF coalesced). The draw layer goes through an offscreen layer only when an eraser stroke exists, so destination-out never touches the base. Wheel zoom is exp(-dy * 0.0005); Ctrl and pinch use 1 - dy * 0.002; macOS ignores plain deltas of 10 or less. Fit uses 40 px padding, never above 1, inside the insets measured from the left, right and bottom slots. Auto-fit on a base or size change waits two frames and for a measurable container.
+
+### src/ui/canvas/stage/bake.ts · Baker
+- refers-to: src/ui/canvas/stage/bake.ts :: Baker, HONOUR_BACKGROUND_ON_BLANK; rows CNV-020, R-CNV-040, 041
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+A version counter is bumped on scene, base, reset and image load; stale results are discarded and re-run; `bake()` awaits the in-flight bake of the current version. All canvases are zeroed in `finally`. Deliberate departure: a blank canvas composite uses the canvas background colour (white by default), so the background tool is honoured; flipping `HONOUR_BACKGROUND_ON_BLANK` forces white.
+
+### src/ui/canvas/tools/transform.ts · frame
+- refers-to: src/ui/canvas/tools/transform.ts; rows CNV-008, R-CNV-020
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+One frame (centre, size, angle) per selection: the node's own for one node, the axis-aligned union for several. Gestures only produce overrides; the store receives one `transformNodes` on release (one undo step). Rect-like nodes bake scale into width and height; lines keep scale. Images, lines and models keep proportions (Shift inverts), shapes are free, a multi-selection is always proportional; Shift while rotating snaps 15 degrees. Minimum frame 5 px.
+
+### src/ui/canvas/tools/input.ts · pointer router
+- refers-to: src/ui/canvas/tools/input.ts; rows CNV-005, 007, R-CNV-003, 013
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Middle drag, right drag outside handles and left drag outside the canvas pan on every tool; a right drag suppresses the context menu; a right press selects an unselected node under it. Brush, eraser, mask and shape start only inside the canvas; the shape tool never selects. Two touch pointers pinch. A click without movement draws nothing (R-CNV-021).
+
+### src/ui/canvas/tools/commands.ts · registered commands
+- refers-to: src/ui/canvas/tools/commands.ts; row CNV-025
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Registers every C1 action id with the gate from `canvasActionOpen`, plus the menu commands `canvas.removeBackground`, `lock`, `toFront`, `moveUp`, `moveDown`, `toBack`, `duplicate` and `fit`. The menu shows C1's label "Delete selection". Mask strokes are not selectable, so Delete does not touch them (Reset canvas clears them).
+
+### src/ui/canvas/tools/toolbar.ts · toolbar
+- refers-to: src/ui/canvas/tools/toolbar.ts; rows CNV-006, 009 to 012, 015, R-CNV-015 to 017
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Built once, patched in place. One tool state feeds both the swatch and the stroke, so the shown colour is the drawn colour. The Mask button stays visible with `aria-disabled` and a "Model unsupported" title; clicking explains. The inpaint bar is absolutely placed under the top slot so it never moves the File pill. Recolouring a selected shape uses `store.begin` and `commit` for one undo step.
+
+---
+
+## Canvas files, generate and results: ui/canvas/base, generate, results, model3d, files, styles/canvas-generate.css (v0.5.0, C3) {#v050-c3}
+
+Agent C3. `mountCanvasApp(ctx)` runs from the studio-mount glob in `ui/canvas/index.ts`. Edits outside the folders: `ui/projects/kinds.ts` (canvas is ready), `ui/lightbox/lightbox.ts` (the Edit image action), `ui/create/defs.ts` (image actions).
+
+Public API: `editInCanvas(media)` activates the canvas studio and starts from that image; `DROP_MIME` (`application/x-formcraft-media`) and `DROP_EVENT` (`fc-canvas-drop`, detail `{ ids | items, clientX, clientY }`) for any gallery that wants to drag onto the canvas; `setBaseMedia(ctx, id)`, `filesFor(ctx)`, `ctx.removeBackground(nodeId)`; the document event `fc-canvas-edit3d` with detail `{ open }`.
+
+### src/ui/canvas/generate/paths.ts · prepare
+- refers-to: src/ui/canvas/generate/paths.ts :: prepare; rows GEN-006, GEN-007, PRM-015, PRM-016
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Mask polarity comes from `ctx.bake({ maskEdit })` using the model's `inputs.mask.edit`, so no second inversion exists. An inpaint with layers sends the composite as the image; with no layers it sends the original base media. References are dropped when a mask is sent. Edit models get the composite, hidden-imported, plus the references.
+
+### src/ui/canvas/generate/panel.ts · run
+- refers-to: src/ui/canvas/generate/panel.ts :: CanvasGenerate, run
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+A busy flag blocks Generate while a run starts. The pending entry is added per job after `runGenerate` returns, so a request the engine never took leaves no tile. A submit the provider rejects later arrives as a failed bundle.
+
+### src/ui/canvas/model3d/edit.ts · close
+- refers-to: src/ui/canvas/model3d/edit.ts; row CNV-023
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Esc is handled by a capture-phase window listener so the stage and dialogs never see it while the dials are open. The old render is hidden through `stage.setOverrides` while editing. A re-render keeps the node's width and height (the stretch); that case was not tested.
+
+### src/ui/canvas/files/files.ts · CanvasFiles
+- refers-to: src/ui/canvas/files/files.ts :: CanvasFiles
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The first save asks for a name; later saves overwrite; Save as copy proposes a free name. The cover is the bake downscaled to 512. The empty state hides the top slot, so it carries an Open a saved canvas link.
+
+### src/ui/canvas/results/strip.ts · remove
+- refers-to: src/ui/canvas/results/strip.ts :: remove
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Removing a bundle never deletes media. Removing the only bundle that holds the current base, with nothing pending, resets the canvas.
+
+---
+
+## Board engine, shell and grid: engine/board/*, ui/board/{index,context,bridge}.ts, shell, grid, inspector, present (v0.5.0, B1) {#v050-b1}
+
+Agent B1. Scope: `engine/board/**` except `types.ts`, `ui/board/{index,context}.ts`, `ui/board/{shell,grid,inspector,present}/**`, `styles/board.css`, `styles/board-grid.css`, and one small edit to `ui/projects/kinds.ts` (board is ready and `blankDoc` returns `blankBoard()`). The org map above lists the files.
+
+`BoardContext` (`ui/board/context.ts`): `SLOT_NAMES = ['top', 'view', 'bottom', 'modal']`; `{ store: BoardStore; host: HTMLElement; slots: Slots; toast; commands }`.
+
+`BoardStore` (`engine/board/store.ts`):
+- Read: `doc`, `items`, `sections`, `nodes`, `view`, `density`, `viewport`, `snapping`, `selection`, `nodeSelection`, `filters`, `dirty`, `rev`, `canUndo`, `canRedo`, `historySize`, `tags`; `item(id)`, `node(id)`, `section(id)`, `visible()`.
+- Events (`on`): `BoardEvents` plus `filter`. Load and save: `load(input)` returns issues, `markSaved(rev)`.
+- Items: `addItems`, `addItem`, `updateItem`, `removeItems`, `setRating`, `addTag`, `removeTag`. Sections: `addSection`, `renameSection`, `setCollapsed`, `removeSection`, `moveToSection`.
+- View: `setView`, `setDensity`, `setSnapping`, `setViewport`, `select(ids, mode)`, `clearSelection`, `selectNodes`, `setFilters`, `clearFilters`.
+- Nodes: `edit(fn, {history})`, `beginGesture`, `live`, `commitGesture`, `cancelGesture`, `undo`, `redo`, `clearHistory`, `addNodes`, `removeNodes` (deletes group children).
+
+For B2: `registerCanvasDrop({ files(files, x, y), media(media, x, y) })` from `ui/board/bridge.ts`. Canvas action ids: `board.canvasSelect` (V), `canvasLasso` (L), `canvasText` (T), `canvasSelectAll`, `canvasClear`, `canvasDelete`, `canvasGroup` (Mod+G), `canvasUngroup`, `canvasFit`, `canvasReset`, `canvasUndo`, `canvasRedo`.
+
+### src/engine/board/doc.ts · Item.aspect
+- refers-to: src/engine/board/doc.ts :: Item; src/ui/board/shell/media.ts :: learnAspects
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Items carry an optional `aspect` (height over width) beyond `types.ts` so the masonry can reserve card height before the thumbnail loads. Items without it get it lazily from `getMedia`, and it round-trips through `parseBoard`.
+
+### src/ui/board/grid/grid.ts · GridView paint window
+- refers-to: src/ui/board/grid/grid.ts :: GridView; src/engine/board/layout.ts :: visibleCards
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Cards are positioned by transform in a list sorted by y; the window is found by binary search and cards are recycled from a pool of 96 nodes (rebind), so scrolling 1,000 items touches about 64 nodes and never rebuilds the DOM.
+
+### src/ui/board/shell/boards.ts · BoardSession.start
+- refers-to: src/ui/board/shell/boards.ts :: BoardSession.start; src/io/api.ts :: listProjects
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Boot lists boards with `listProjects('board')` and upserts into `projectStore` instead of calling `projectStore.load()`, which returns early while busy and left the shell on a failed boot after a reload.
+
+### src/ui/board/shell/shell.ts · picker and toolbar text
+- refers-to: src/ui/board/shell/shell.ts; src/styles/board.css :: .fc-bd
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The picker button has a fixed width and the board name and item count stay empty until the session is ready, so the name arriving causes no layout shift (0 measured at 4x CPU).
+
+### src/ui/board/bridge.ts · registerCanvasDrop
+- refers-to: src/ui/board/bridge.ts :: registerCanvasDrop, canvasDrop; src/ui/board/canvas/index.ts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The library's gallery drag zone only accepts folder zones and was outside B1's files, so the board exposes `dropMediaOnBoard` and the board canvas registers a dropper; the gallery wiring (R-CNV-052) is not done (see Open items v0.5.0).
+
+### src/engine/board/actions.ts · canvas action ids
+- refers-to: src/engine/board/actions.ts :: BOARD_ACTIONS; src/ui/board/canvas/keys.ts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+B1 owns every shortcut definition for surface `board` (grid and canvas ids). B2 registers commands against the canvas ids and never calls `shortcuts.define` for them.
+
+### src/ui/projects/kinds.ts · board
+- refers-to: src/ui/projects/kinds.ts; src/engine/board/doc.ts :: blankBoard
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The board kind is ready and `blankDoc` returns `blankBoard()`.
+
+### B1 verification record
+- refers-to: engine on 8746 with scratch data, Playwright
+- kind: explainer
+- logged: v0.5.0 · 2026-11-01
+
+Grid, inspector, Present, add flows and the board picker: 85 and more checks passed. The palette on a red and blue image gave #FE0101 and #0000FE. Pasting a URL made zero external requests. After an engine restart the Stress board kept 996 items, its view and its density. Export then import kept 996 items and 683 media references, with 8 media exported. Layout shift was 0 at 1x and 4x CPU. 1,000 items at 1x: p50 16.7 ms, p95 33.3 ms, 64 cards in the DOM. At 4x CPU in headless software rendering: p50 33.5 ms, p95 83 ms, max 200 ms (not smooth). `npx tsc --noEmit` was clean.
+
+---
+
+## Board canvas view: ui/board/canvas/*, styles/board-canvas.css (v0.5.0, B2) {#v050-b2}
+
+Agent B2. `mountBoardCanvas(ctx, host)` returns a dispose function; calling it twice on one host disposes the first. The view calls `registerCanvasDrop({ files, media })` from B1's `ui/board/bridge.ts`; each returns true only when the point is inside the canvas. One token line `--fc-board-guide: #f43f5e` was added to `styles/tokens.css`.
+
+### src/ui/board/canvas/geom.ts · localMat
+- refers-to: src/ui/board/canvas/geom.ts :: localMat; src/engine/board/types.ts :: BoardNode
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`x`, `y`, `width` and `height` describe the unrotated box in the parent's space; rotation is degrees clockwise about the box centre; a child's `x`, `y` are in its group's local space (the group box origin). Groups never carry scale: scale is baked into size and pushed into descendants (`applyBox`).
+
+### src/ui/board/canvas/text.ts · fontSizeFor
+- refers-to: src/ui/board/canvas/text.ts :: fontSizeFor
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`BoardNode` has no font size. Font size is width / 200 x 24, padding is 6 x the same factor, and the height grows to fit wrapped text (never below the stored height). Resizing a note therefore scales its text.
+
+### src/ui/board/canvas/view.ts · draft
+- refers-to: src/ui/board/canvas/view.ts :: CanvasView
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Gestures work on a view-local draft array and call `store.edit` once on release (one undo step, no store churn while dragging, autosave not triggered mid-drag). A new note exists only as a draft until committed, so Esc leaves no history. Auto-group, Pack and Fit to grid are one `store.edit` each.
+
+### src/ui/board/canvas/snap.ts · snapMove
+- refers-to: src/ui/board/canvas/snap.ts :: snapMove; row R-CNV-080
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Per axis: the nearest edge or centre of another top-level node within 6 / zoom, else the selection box's top-left rounds to the 32 grid (a literal reading of R-CNV-080). Alt bypasses. Snapping applies to moves only.
+
+### src/ui/board/canvas/pointer.ts · dragResize
+- refers-to: src/ui/board/canvas/pointer.ts :: PointerInput
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+A single node resizes in its rotated frame with the opposite handle fixed. Several nodes: the selection's axis-aligned box scales centres and sizes (approximate for rotated members). Rotation of several nodes is rigid about the box centre. Shift snaps rotation to 15 degrees. The lasso selects nodes whose box meets the polygon.
+
+### src/ui/board/canvas/keys.ts · registerCanvasCommands
+- refers-to: src/ui/board/canvas/keys.ts :: registerCanvasCommands; src/engine/board/actions.ts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Registers commands under B1's ids (`board.canvasSelect` to `board.canvasRedo`) only when no command with that id exists, gated by `actionOpen` with facts from the store and by the view being mounted and visible. Extra commands without keys: `board.canvasUpload`, `Library`, `FitGrid`, `Pack`, `AutoGroup`, `Snapping`. Selection lives in `store.nodeSelection` so B1's `node-selection` gate works.
+
+### src/ui/board/canvas/media.ts · MediaCache
+- refers-to: src/ui/board/canvas/media.ts :: MediaCache
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The image bucket follows on-screen pixels (device scale included); upgrades load 160 ms after the last request. Video nodes draw the engine frame poster (falling back to a thumbnail) and play only on demand (double click, or click the badge on a selected video); playing videos are muted and loop.
+
+### src/ui/board/canvas/editor.ts · TextEditor
+- refers-to: src/ui/board/canvas/editor.ts :: TextEditor; row R-CNV-079
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The textarea is laid out in canvas units and placed with a `matrix()` built from the view matrix times the node's world matrix, so it is exact at any zoom, pan and group rotation.
+
+---
+
+## Background change and video regions: ui/tools/background-change/*, remove-region.ts, video-compare.ts, styles/tools-vfx.css (v0.5.0, V2) {#v050-v2}
+
+Agent V2. Edited: `ui/tools/remove-region.ts` (video mode) and `ui/projects/tiles.ts` (`LATER` emptied, `NEW_THROUGH['background-change'] = 5`, so the Home tile and the Tools menu entry are real). `mask-painter.ts` needed no change: it paints on any image URL, so a video frame from `GET /api/media/{id}/frame?t=` is just an image. The example media in `public/examples/` come from the build script `make_examples.py` (kept with the build records, not in this tree). Public: `mountBackgroundChange(host)` from `ui/tools/background-change`; `app.ts` mounts it with `mountTool(m, 'background-change', mountBackgroundChange)` after the `remove-region` line.
+
+### src/ui/tools/background-change/prompt-box.ts · composePrompt
+- refers-to: src/ui/tools/background-change/prompt-box.ts :: composePrompt; V1 build record ("A prompt is required by five of six background models")
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The page prompt is optional (R-CNV-090) but the models want an instruction, so the default swap instruction is always sent for models with a prompt field and the typed text is appended. Ids starting `kling-` and `happy-horse-` use fal's `@Video1` and `@Image1` form (Happy Horse without the video token); `wan-` uses the plain form; `pixverse-swap` has no prompt field and sends none. The card stores only what the user typed, so Try this restores the box as it was.
+
+### src/ui/tools/background-change/prompt-box.ts · scaleCost
+- refers-to: src/ui/tools/background-change/prompt-box.ts :: scaleCost; V1 build record ("cost quotes ONE second")
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Per-second models quote one second. The cost chip and the costly-run confirmation use a clone of the plan scaled by the source length (twice for `kling-4-0-edit-video`, billed on input plus output); `exact` is false and the basis says it was scaled.
+
+### src/ui/tools/background-change/prompt-box.ts · restore order
+- refers-to: src/ui/tools/background-change/prompt-box.ts
+- kind: warning-context
+- logged: v0.5.0 · 2026-11-01
+
+The saved model id is read at construction and persisted only after the catalogue has loaded and the saved id was applied; otherwise the default model's first selection overwrote the saved one.
+
+### src/ui/tools/background-change/index.ts · follow and resume
+- refers-to: src/ui/tools/background-change/index.ts; src/ui/tools/tool-shell.ts :: trackJob
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Cards are driven by `trackJob` (the tool-shell tracker) so they really complete or fail. History persists `jobId`; on reload a pending card is re-attached (`jobs.get` or `getJob`) and becomes failed only if the engine answers 404. Dismiss removes the card on any status and cancels a pending job (best effort).
+
+### src/ui/tools/remove-region.ts · video mode
+- refers-to: src/ui/tools/remove-region.ts; rows R-CNV-088 to 095, PGS-019; the E1 routes mask-video and frame
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Source kinds are image and video. A video source paints on `frame?t=` (a slider; a confirmation before moving off a frame that has paint). The model is switched to one that fits the source kind when a file is chosen. For a model with `maskVideo` the painted mask is exported white where edited, imported hidden, then `POST /api/media/mask-video {videoId, maskId, invert}` with `invert = (edit === 'black')`; the polarity is `inputs.maskVideo.edit` (fallback `inputs.mask.edit`, then white), and the request carries `maskVideo`. A model without `maskVideo` would get the image mask under `mask` as before. LTX inpaint's output length is `frameCount / frameRate`, so `runOptions` sets `frameRate` (chosen, default 24) and `frameCount = round(seconds * frameRate)` clamped to the option range. An empty prompt on a model that requires one sends "Remove the masked object and fill the area with the matching background." Video results show in `VideoCompare` (hold Compare, or C, to see the original); the frame slider is kept in layout (`is-away`) so the toolbar does not move.
+
+### src/ui/tools/background-change/ · known edges
+- refers-to: src/ui/tools/tool-shell.ts; src/ui/tools/remove-region.ts
+- kind: todo
+- logged: v0.5.0 · 2026-11-01
+
+"Change image" and the empty card still say "image" (shared ToolShell strings) while Remove a region now takes video. Bria's video eraser polarity is not stated by fal and is treated as white (the engine default). Layout shift at 4x CPU was 0 from V2's own elements; the shared toast root and the shared history strip (a new tile re-centres the row) shift by under 0.005 when a toast or a result tile appears.
+
+---
+
+## src/app.ts (v0.5.0) {#v050-app}
+
+The orchestrator's wiring after the wave. The wave agents never edit `app.ts`; each listed the lines it needed and the orchestrator made them as hand edits (commit `eb3905d`).
+
+### src/app.ts · canvas and board mounts
+- refers-to: src/app.ts :: imports of mountCanvas and mountBoard, startApp (mountTool calls); src/ui/canvas/index.ts :: mountCanvas; src/ui/board/index.ts :: mountBoard
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The studio rows `canvas` and `board` already existed as placeholders; v0.5.0 mounts them with the same helper as the other studios: `mountTool(m, 'canvas', mountCanvas)` and `mountTool(m, 'board', mountBoard)` after `mountTool(m, 'scene', mountScene)`. Both are imported eagerly (`import { mountCanvas } from './ui/canvas'`, `import { dropFilesInBoard, mountBoard } from './ui/board'`), so the main chunk grew from 766 kB to 1,026 kB; their heavy parts should load on first activation like the scene (listed in Open items v0.5.0).
+
+### src/app.ts · background-change mount
+- refers-to: src/app.ts :: imports, startApp (mountTool); src/ui/tools/background-change/index.ts :: mountBackgroundChange; src/ui/projects/tiles.ts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`mountTool(m, 'background-change', mountBackgroundChange)` after the `remove-region` line. The studio row `background-change` already existed; the Home tile and the Tools menu entry became real through `ui/projects/tiles.ts` (V2).
+
+### src/app.ts · board drops
+- refers-to: src/app.ts :: onFilesDropped callback; src/ui/board/index.ts :: dropFilesInBoard
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The drop router added in v0.4.0 gains one branch: with `studios.activeRoot === 'board'` the files that are not `.fcrft` projects go to `void dropFilesInBoard(rest, x, y)`, which hands them to the board shell (`dropFiles(files, x, y)`) to place at the pointer. There is no canvas branch: the canvas takes drops on its own stage (`ui/canvas/base/drops.ts`), and anything dropped elsewhere with the canvas active goes through `importDropped`.
+
+### src/io/api.ts · InputName maskVideo
+- refers-to: src/io/api.ts :: InputName; backend/app/catalogue/vocab.py :: INPUTS.maskVideo
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+`'maskVideo'` was added to `InputName` (landed with the catalogue commit `e9f0439`) so a plan can carry the engine-rendered mask video for the video region-removal models; V2 had used a cast until then.
+
+### src/ui/projects/kinds.ts · canvas and board ready
+- refers-to: src/ui/projects/kinds.ts :: KINDS, blankDoc
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Canvas (C3) and Board (B1) are `ready: true`; `blankDoc('board')` returns `blankBoard()`. `blankDoc('canvas')` falls through to `{}`, which the canvas parser accepts as a blank canvas.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -5721,3 +6217,30 @@ Process deviations, disclosed and kept:
 - S9 made one `python3` edit to its own new `ui/scene/presets/drag.ts` (it removed the panel parameter and the panel-rect check) instead of a hand Edit; `tsc` was clean afterwards and every other change used the Edit tool.
 - S11 ran one read-only `git status` against the brief; no file or history was changed.
 - S10 ran one `pkill -f` (a kill by process pattern); no file in the repository was changed.
+
+---
+
+## Open items v0.5.0 {#open-v050}
+
+Built in v0.5.0 and no longer open: the Canvas studio (stage and tools, files, Generate, results strip, 3D model nodes), the Board studio (shell, grid, inspector, Present, the board's Canvas view), the Background change page, video region removal, and the engine side (canvas and board project kinds, mask video, frame route). Commits: `0a43eb3` engine (E1), `f70be87` canvas engine (C1), `e9f0439` catalogue (V1, plus `maskVideo` in `io/api.ts` `InputName`), `e9b7d07` Background change and video regions (V2), `be21891` Canvas studio (C2, C3), `1afbeb1` Board studio (B1, B2), `eb3905d` app wiring (mounts, board drops, kinds, tokens).
+
+Known open items for the verifiers and the fix pass:
+
+- Main chunk: the main window chunk grew to 1,026 kB (v0.4.0: 766 kB) because `ui/canvas` and `ui/board` are imported eagerly by `app.ts`. Their heavy parts should load on first activation like the scene (`index.ts` light, the rest lazy).
+- Document tab: it reads "Untitled project" on the Board studio instead of the board's name.
+- Drag sources: the Library studio's own lightbox actions (`ui/library/library-actions.ts`) have no Edit image, and no gallery is a drag source onto the canvas or the board (R-CNV-014, 029, 052, 086 rely on Open from the lightbox, the library picker and OS drops instead).
+- Shared tool shell: it still says "image" in places now that Remove a region takes video ("Change image", the empty card).
+- Window close guard: `canvasReadyToClose` and `boardReadyToClose` exist but `guardClose` in `app.ts` asks only `sceneReadyToClose`, so closing the window does not ask about an unsaved canvas.
+- Video mask: Bria Video Eraser's mask polarity is not stated by fal, and V2 sends white as the edit area. Whether fal accepts an MPEG-4 Part 2 mask video (the only encoder the family LGPL ffmpeg has) is unverified.
+- Blank canvas bake: C2's blank canvas bakes with the chosen background colour (white by default) instead of always white (`HONOUR_BACKGROUND_ON_BLANK` in `ui/canvas/stage/bake.ts`).
+- C1 decisions to confirm: successive pastes step 20, 40, 60 px; switching base clears history; background and aspect are not undoable; locked nodes can be duplicated, copied and recoloured.
+- Board grid performance: at 4x CPU in headless software rasterisation the 1,000-item grid gave p95 83 ms (smooth at 1x).
+- B2: guide lines were confirmed in code only; video play was not tested; text font size derives from the node width.
+- C3: a 3D node's re-render keeping a custom stretch was not tested.
+- Console: two warnings "No available adapters" on load (V2 saw them, untraced).
+- Dropped by decision: remote sync of boards (CNV-051; there is no server, boards are local projects).
+- Licences: v0.5.0 added no package (LICENSES.md, section 3); the Examples media are recorded as original work (section 9).
+
+Process deviations, disclosed and kept:
+
+- B2, C2 and C3 used Python or `sed` edits on their own new files at times instead of hand Edits, against SEDO. Recorded here and in BUILD_NOTES.

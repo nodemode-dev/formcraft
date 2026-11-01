@@ -21,8 +21,8 @@ backend/
     ├── main.py                    FastAPI app, lifespan (registers the gen.* runners and the character runner, loads the catalogue, closes the provider clients), routers (folders, tags, characters, prompts and projects added in 0.3.0, scene in 0.4.0), encoder probe warm-up and encode sessions closed on shutdown (0.4.0), guard, dev CORS, static window
     ├── catalogue/
     │   ├── __init__.py            load and validate the data files, lookups, defaults, window_models (body of GET /api/models)
-    │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0), input names, generic option keys
-    │   ├── validate.py            structural checks of a data file and of each entry; problems reject, notes only inform
+    │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0, background-change in 0.5.0), input names (maskVideo added in 0.5.0), generic option keys
+    │   ├── validate.py            structural checks of a data file and of each entry; problems reject, notes only inform; 0.5.0: the edit polarity key is accepted on maskVideo as well as mask
     │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side; in 0.3.0 mesh.json puts its four mesh-input models on the page mesh-tools
     ├── core/
     │   ├── config.py              VERSION, data folder, subfolders, ports, origins
@@ -137,6 +137,8 @@ backend/
 - [F2 v0.3.0 fixes](#f2-v030-fixes)
 - [S5 v0.4.0 engine checks](#s5-v040)
 - [F5 v0.4.0 fixes: ASCII FBX is a 3D model, FBX original for the part-split model, a visible import shows a hidden twin](#f5-v040)
+- [E1 v0.5.0 engine: canvas and board kinds, mask video, frame route](#e1-v050)
+- [V1 v0.5.0 catalogue: video background change and video region removal models](#v1-v050)
 
 ---
 
@@ -1880,3 +1882,44 @@ D-03: a visible import whose bytes equal a hidden item returned the hidden item 
 - logged: v0.5.0 · 2026-11-01
 
 `routes` counts OpenAPI paths and is computed, so no code changed: the two new paths (`/api/media/mask-video`, `/api/media/{media_id}/frame`) take a healthy build from 45 to 47. Run: `--selfcheck` printed 47 routes, app ok.
+
+---
+
+## V1 v0.5.0 catalogue: video background change and video region removal models {#v1-v050}
+
+Eight entries added to `app/catalogue/data/video.json`; the engine loads 120 models with 0 rejected. Sources were fal's own model search, each endpoint's OpenAPI schema and its `llms.txt` price text, read 2026-11-01. The full findings, limits and the models found and not added are in the build record `V1_MODELS.md` (sidecar, not in this tree).
+
+### app/catalogue/vocab.py · INPUTS.maskVideo, PAGES background-change
+- refers-to: app/catalogue/vocab.py :: PAGES, INPUTS; app/catalogue/validate.py :: _inputs; app/planner/inputs.py :: _row_ok
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The `mask` input is image-only, so the planner rejected a mask video rendered by the engine (`POST /api/media/mask-video`). A separate generic input `maskVideo` (media kind video) keeps both kinds typed, and its polarity lives at `inputs.maskVideo.edit`, validated like `inputs.mask.edit`. The page key `background-change` is new; `remove-region` now holds image models (`sourceImage` and `mask`) and video models (`sourceVideo` and `maskVideo`), told apart by `acceptsInput`.
+
+### app/catalogue/data/video.json · background-change models
+- refers-to: app/catalogue/data/video.json :: pixverse-swap, wan-2-7-edit-video, happy-horse-video-edit, kling-4-0-edit-video, kling-o3-edit-pro, kling-o3-edit-standard; defaults["background-change"]
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+The default is `pixverse-swap` (route fixed to `mode: "background"`, one source video, exactly one reference image, no prompt field). The other five take a required prompt and zero or more reference images; Kling uses fal's `@Video1` and `@Image1` tokens. No model has a duration option and the output follows the source length, so a per-second price quotes one second (`exact` false, the basis says so) and the window scales it by the clip length; Kling 4.0 is billed on input plus output, so twice. Clip limits are in `maxSec` (Wan 2.7 10, Happy Horse 15, Kling O3 15, Kling 4.0 30); minimum lengths and pixel limits that the catalogue cannot enforce are in each entry's note.
+
+### app/catalogue/data/video.json · bria-video-eraser, ltx-2-3-inpaint
+- refers-to: app/catalogue/data/video.json :: bria-video-eraser, ltx-2-3-inpaint
+- kind: rationale
+- logged: v0.5.0 · 2026-11-01
+
+Bria has two routes: with `maskVideo` (`bria/video/erase/mask`) and prompt only (`bria/video/erase/prompt`), clip at most 5 s, 0.14 per second. fal gives no mask colour for it, so `edit` is left out and the validator notes it; the example mask file in fal's schema suggests white is the erased area, which is an observation and is not stored in the catalogue. LTX 2.3 inpaint states white as regenerated, so `edit: "white"`; its output length is `frameCount / frameRate`, so the window must send both; fal does not say how megapixels are counted, so no estimate is shown. Unverified: whether fal accepts the engine's MPEG-4 Part 2 MP4 for a mask video.
+
+### app/catalogue/data/video.json · models found and not added
+- refers-to: app/catalogue/data/video.json
+- kind: alternative
+- logged: v0.5.0 · 2026-11-01
+
+Left out on purpose: video inpainting endpoints whose page names no maker or states no mask polarity (VOID, Wan VACE), the Bria keypoint route (needs point prompts), 4K and older Kling tiers (one line to add later), and edit endpoints that take text only or replace a person rather than the background. Each reason is in `V1_MODELS.md`.
+
+### Plan check against the provider mock
+- refers-to: app/planner :: plan; the provider mock in the scratchpad
+- kind: explainer
+- logged: v0.5.0 · 2026-11-01
+
+All nine planned requests (six background, two Bria routes, one LTX) were posted to a copy of the mock and validated against the fal OpenAPI input schema: status IN_QUEUE, no errors, no unknown fields, no nulls. Bria with neither mask nor prompt and Kling 4.0 with no prompt are refused by the planner.
