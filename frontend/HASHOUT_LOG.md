@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · wave 2 merged (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) plus the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Last updated: 2026-11-01 · E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -56,13 +56,17 @@ frontend/
     │   ├── status.ts          mountStatusBar(m): status slots, Working latch, progress rule, engine and GPU slots, Jobs button, jobs-toggle command
     │   ├── jobs-list.ts       JobsList popover (patchList rows, Cancel, Dismiss, Dismiss finished), tally() shared with the status bar
     │   ├── home.ts            mountHome(m): Home screen (Start, Recent, Library, Outputs), show, hide, sync, homeAutoShow
-    │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, Preview dialog
+    │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, selection (Mod or Shift click) with Save selected and Delete selected, Preview dialog with Delete
+    │   ├── job-toasts.ts      wireJobToasts: one keyed toast per job per transition (queued, succeeded, failed or timed out) and the creation-failure toast
+    │   ├── save-media.ts      saveMedia(ids): the one save path (engine folder, save dialog, browser download, batch), exampleName for the preview line
+    │   ├── delete-media.ts    confirmAndDelete(ids): confirm, delete in chunks, toast, returns the ids that went
+    │   ├── about.ts           showAbout: About dialog with six reserved rows (engine address and versions, system, data and download folders)
     │   ├── importer.ts        importMediaFiles(files), onMediaImported, pickAndImport, registerImportCommand, command import
     │   ├── prefs.ts           validated prefs store, onPrefs, home auto-show key, applyUiPrefs, startPrefs, inDesktop and invokeHost
     │   ├── prefs-dialog.ts    mountPreferences: the 13-section dialog, rail with fold button, wire and port, scroll spy, Reset All Preferences
     │   ├── keybinds-panel.ts  KeybindsPanel: actions by surface, search, record, add, remove, reset one, section and all, preset select
     │   ├── keyview.ts         key cap markup, surface titles, live action list, the recording hold shared by panel and cheatsheet
-    │   ├── cheatsheet.ts      mountCheatsheet: hold Mod alone for 1 s, overlay of the active surface's shortcuts by command group
+    │   ├── cheatsheet.ts      mountCheatsheet: hold Mod alone for the hold time (3 s, 1 to 5 s in Keyboard), overlay of the active surface's shortcuts by command group, Keep open pin
     │   ├── sounds.ts          sounds, SOUND_EVENTS, wireSounds: Web Audio playback, settings, job transitions
     │   └── panels/
     │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys, ComfyUI address row
@@ -77,7 +81,8 @@ frontend/
         ├── menu.css           menubar buttons, popup menu, rows, check, keys, separators
         ├── titlebar.css       title tools, search popover, caption buttons, document tab
         ├── status.css         status slot widths, progress bar (determinate and indeterminate), Jobs button badge, Jobs popover
-        ├── home.css           .cv-home*, .cv-hf*, .cv-key (family), .fc-home-* and .fc-pv-* (formcraft); Home stops above the status bar
+        ├── about.css          About dialog grid: six fixed rows, two-line clamp for folders
+        ├── home.css           .cv-home*, .cv-hf*, .cv-key (family), .fc-home-* and .fc-pv-* (formcraft); Home stops above the status bar; file selection cluster and badge
         ├── prefs.css          Preferences frame, rail, wire, port, section cards, rows, key rows, sound rows
         └── keybinds.css       key caps, rebinding panel, cheatsheet overlay
 ```
@@ -117,6 +122,7 @@ frontend/
   - [ui/keyview.ts](#keyview)
   - [ui/cheatsheet.ts](#cheatsheet)
   - [ui/sounds.ts, public/sounds/*.wav](#sounds)
+- [Gap closing (E2): job toasts, downloads, file selection, studio restore, About, cheatsheet](#e2)
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [Verification record](#verification)
@@ -920,7 +926,7 @@ The engine refuses a mutating request (PUT, POST, DELETE) unless the Origin is o
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-Download folder, auto-download and the naming scheme are three fields of one `PUT /api/settings`; the panel never decides what is valid. The engine checks that the folder is a full path it can create and write, and that a naming pattern uses only known tokens, and answers with a plain sentence which the panel shows under the field as-is. On a refusal the input goes back to the saved value (checked: a relative path gave "The download folder must be a full path." and the field returned to the saved folder) and the saved state is untouched. "Use default" sends an empty folder and the engine answers with its default, which the field then shows. Naming is a select (standard pattern or custom): choosing custom reveals the pattern input pre-filled with `{model}_{date}_{HH}{mm}{SS}` and lists the tokens; a bad token ("Unknown token {bogus}. The tokens are ...") leaves the saved scheme alone, a good pattern saves, and going back to standard sends `default` and hides the input. The notes under the folder and data rows reserve their height (`min-height: 2.9em`) so a message arriving after the fetch does not push the rows below.
+Download folder, auto-download and the naming scheme are three fields of one `PUT /api/settings`; the panel never decides what is valid. The engine checks that the folder is a full path it can create and write, and that a naming pattern uses only known tokens, and answers with a plain sentence which the panel shows under the field as-is. On a refusal the input goes back to the saved value (checked: a relative path gave "The download folder must be a full path." and the field returned to the saved folder) and the saved state is untouched. "Use default" sends an empty folder and the engine answers with its default, which the field then shows. Naming is a select (standard pattern or custom): choosing custom reveals the pattern input pre-filled with `{model}_{date}_{HH}{mm}{SS}` and lists the tokens; a bad token ("Unknown token {bogus}. The tokens are ...") leaves the saved scheme alone, a good pattern saves, and going back to standard sends `default` and hides the input. The notes under the folder and data rows reserve their height so a message arriving after the fetch does not push the rows below (`min-height: calc(2.9em + 2px)` since E2; the original `2.9em` did not count the 2 px top padding, so a two-line note was 2 px taller than the reserve and moved the rows below by 2 px when a one-line message replaced it).
 
 ### src/ui/panels/library-files.ts · desktop versus browser, and the data folder
 - refers-to: src/ui/panels/library-files.ts :: choose, reveal, refresh; src/ui/prefs.ts :: inDesktop
@@ -992,11 +998,11 @@ Extra file, not in the assignment, shared by the rebinding panel and the cheatsh
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-The overlay is built once at mount, hidden, into `#overlay-root`. Nothing in the DOM is touched before the timer fires: a keydown of the Mod key alone (Control, or Command on a Mac, with no Shift, Alt or the other modifier) arms a 1000 ms timer; the timer only shows the overlay. Cancel (clears the timer and hides) on: any other keydown, the Mod keyup or any keyup with Mod no longer held, window blur, tab hidden, pointer press, wheel, context menu. Auto-repeat of the Mod key is ignored, so the hold is measured from the first press. While a panel is recording, `isHoldSuspended()` stops it arming.
+The overlay is built once at mount, hidden, into `#overlay-root`. Nothing in the DOM is touched before the timer fires: a keydown of the Mod key alone (Control, or Command on a Mac, with no Shift, Alt or the other modifier) arms a timer of the hold time (`cheatsheetHoldSec`, 3 s by default, 1 to 5 s from the Keyboard section, read afresh at each arm; it was 1 s before E2); the timer only shows the overlay. Cancel (clears the timer and hides) on: any other keydown, the Mod keyup or any keyup with Mod no longer held, window blur, tab hidden, pointer press, wheel, context menu. Auto-repeat of the Mod key is ignored, so the hold is measured from the first press. While a panel is recording, `isHoldSuspended()` stops it arming.
 
-Content: the active surface's actions, then global ones, grouped by command group, only actions that have a key and a registered command (disabled ones dimmed); patched in place with `patchList` on each show, so a second show changes only the root attribute. Header shows the surface and the preset. It is a peek only: `pointer-events: none`, `aria-hidden`, opacity transition of 120 ms started one frame after unhiding, no leave animation. `z-overlay` places it above dialogs (it shows over an open dialog). Home sits at `calc(var(--z-menu) - 1)`, below `#overlay-root`, so the overlay and the dialogs opened from Home draw above Home.
+Content: the active surface's actions, then global ones, grouped by command group, only actions that have a key and a registered command (disabled ones dimmed); patched in place with `patchList` on each show, so a second show changes only the root attribute. Header shows the surface and the preset. It is a peek unless pinned (see the E2 entry): the root has `pointer-events: none` and `aria-hidden`, the card takes pointer events so the pin can be pressed, opacity transition of 120 ms started one frame after unhiding, no leave animation. `z-overlay` places it above dialogs (it shows over an open dialog). Home sits at `calc(var(--z-menu) - 1)`, below `#overlay-root`, so the overlay and the dialogs opened from Home draw above Home.
 
-Measured: shown at 1002 ms after the first Control keydown (1012 ms at 4x CPU); presses of 60, 150, 300 and 600 ms produced zero mutations under `#overlay-root`; Ctrl+C, Shift held first, Shift or K during the hold, blur before or after, a pointer press all stop it; mac mode shows on Meta only and renders glyph caps. Not built: a pinned or "keep open" mode, and a toggle button for it. Wired: `startApp` calls `mountCheatsheet()` once.
+Measured: shown at 1002 ms after the first Control keydown (1012 ms at 4x CPU); presses of 60, 150, 300 and 600 ms produced zero mutations under `#overlay-root`; Ctrl+C, Shift held first, Shift or K during the hold, blur before or after, a pointer press all stop it; mac mode shows on Meta only and renders glyph caps. The pinned "keep open" mode and its button, first left out, were added by E2. Wired: `startApp` calls `mountCheatsheet()` once. The 1 s figures above are the wave-2 measurement; the E2 measurement of the 3 s default is in the verification record.
 
 ---
 
@@ -1035,6 +1041,105 @@ All four are synthesised from arithmetic, with Python's `wave` module and `math.
 | export-finished | 523.25, 0, 0.10; 659.26, 0.09, 0.10; 783.99, 0.18, 0.10; 1046.5, 0.27, 0.12 (level 0.9) | 1: 1.0, 2: 0.22, 3: 0.06 | 0.56 s |
 
 Sizes 14156, 40616, 45908 and 49436 bytes (limit 60 KB); all under 0.6 s.
+
+---
+
+## Gap closing (E2) {#e2}
+
+Agent E2 closed six Phase 2 and 3 gaps in the window: job toasts, downloads, Home file selection and delete, the dead preferences, the About dialog and the cheatsheet hold time and pin. The engine side (the `askLocation` setting, the `path` and `overwrite` fields of `POST /api/media/{id}/download`, `POST /api/media/download-batch`, the `pick_save_path` command) is E1's and was coded against its contract; the engine used for the checks below had those routes live.
+
+### src/ui/job-toasts.ts · wireJobToasts
+- refers-to: src/ui/job-toasts.ts :: wireJobToasts, queued, succeeded, failed; src/engine/jobs.ts :: syncing; src/io/api.ts :: onJobCreateFailed, reportJobCreateFailure
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`wireJobToasts()` listens to the job store's `change` event and raises one toast per job per status transition. Every toast of a job uses the key `job:<id>`, so "Queued: Save 5 files" turns into "Download finished: Save 5 files" in the same node (checked: same element, one toast, the Jobs action gone). A repeat of the same status does nothing, `running` raises nothing (the status bar shows progress), and `cancelled` raises nothing (the user asked for it; sounds are separate and untouched).
+
+Silence at start-up and on reconnect: `engine/jobs.ts` gained a private `reading` flag and a public getter `syncing`, true while `resync()` applies the engine's list. The handler returns early while it is set, so the first snapshot and every snapshot after the event stream returns stay silent, including jobs that finished while the stream was down. A job first met on a live event also needs `createdAt` within 10 s, a guard against a stale entry arriving late. Dismissed jobs never toast.
+
+Texts: "Queued: {title}" with a Jobs action (4 s); "{Work} finished." or "{Work} finished: {title}" when the title does not already start with the work name (the work name comes from the job kind: Import, Wait, Download, Image generation, and so on; an unknown kind is shown capitalised); a failed or timed-out job shows "{Work}: {engine message}" (12 s) using the job's own error message verbatim, and "{Work} failed." or "{Work} timed out." only when the engine gave none.
+
+Creation failure: `createJob` in `io/api.ts` now catches, calls `reportJobCreateFailure(err, job)` and rethrows, so each caller still sees the error. The toast is "Could not queue {title}. {engine reason}" keyed `job-create-failed:<title or kind>`, so a repeat replaces. Only `createJob` (and `jobs.create` on top of it) is covered; `download-batch` reports its own failure in `save-media.ts`.
+
+### src/ui/save-media.ts · saveMedia
+- refers-to: src/ui/save-media.ts :: saveMedia, saveOne, saveMany, summarize, exampleName; src/io/api.ts :: downloadMedia, downloadBatch; src/ui/prefs.ts :: inDesktop, invokeHost
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+One path for every save (Preview "Save a copy" and Save selected today; the Library and Outputs studios later). `saveMedia(ids)` reads `GET /api/settings` first (if that fails it behaves as if Ask is off) and a module flag ignores a second call while one runs.
+
+One id, Ask off: `POST /api/media/{id}/download` with no path, success toast "Saved to {path}". One id, Ask on, desktop: `getMedia` for the name, then the shell's `pick_save_path({title, defaultName})` with a default name built by `exampleName(namingScheme, ...)` (the engine's naming scheme ported to TypeScript, same tokens and clean-up, so the dialog suggests what the engine would have written); null from the picker means cancel (no request, no toast); a path goes to the engine as `{path, overwrite: true}` because the user has just confirmed the name in the system dialog. One id, Ask on, in a browser: the browser's own download of `/api/media/{id}/file` through a hidden anchor, no engine route, toast "Your browser is downloading the file." The brief named this as the web half of "ask where to save"; the browser decides whether to show a dialog (its own setting), so formcraft cannot promise one and the preview line in Preferences says "your browser asks for a single file".
+
+Several ids: `POST /api/media/download-batch` with `{ids, dir}`. With Ask on in the desktop app `dir` comes from one `pick_folder` (null cancels); otherwise `dir` is null and the engine uses the download folder. More than three ids makes the engine start a `download` job and answer `{jobId}`; the save then shows "Saving N files in the background." with a Jobs action under the job's key, and the job toast takes over, so there is one toast, not two. That toast is written only while the job is still unknown, queued or running: the event stream can deliver the job's end before the HTTP answer, and without that check the stale "in the background" text would overwrite the finished toast (found by the check below). Up to three ids come back inline as `{saved, failed}`; one summary toast under the key `media-save` says "Saved N files to {folder}", or "Saved X of N files." with up to four lines `name: reason` and a count of the rest (warning, or error when nothing was saved, 14 s). A progress toast ("Saving...") is shown only after 300 ms and, once shown, stays at least 250 ms, so a quick save shows none and a slow one does not flicker.
+
+### src/ui/panels/library-files.ts · Ask where to save each file
+- refers-to: src/ui/panels/library-files.ts :: ask, previewBox, paintPreview; src/styles/prefs.css :: .fc-save-preview
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A check row bound to `askLocation` (saved with `PUT /api/settings` like the other two download fields), and a preview block under it of two fixed lines: the folder and an example file name. Off: "Folder: {download folder}" and "Example file name: ..."; on in the desktop app: "Folder: you choose each time." and "Suggested file name: ..."; on in a browser: "Folder: your browser asks for a single file. Several files at once go to {folder}." The example uses the saved naming scheme with sample values (`sample` as model and name, `png`). Both lines have a reserved `min-height` (`calc(2.9em + 2px)` and `calc(1.45em + 2px)`, the 2 px being the note padding that a border-box minimum includes), and they are patched with `setText` only, so toggling the switch changes text and nothing else (checked: preview block height and offset identical off and on, zero elements added or removed in the section, zero layout shift). The switch is disabled with the other controls while a settings write is in flight or the settings could not be read.
+
+### src/ui/home-files.ts · selection, Save selected, Delete selected
+- refers-to: src/ui/home-files.ts :: HomeFiles.pick, clearSelection, removeSelected, paintSelection, Feed.drop; src/ui/delete-media.ts :: confirmAndDelete; src/styles/home.css :: .cv-hf-sel, .cv-hf-check
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Click with Ctrl (Cmd on a Mac) toggles a row, Shift-click selects the range from the last picked row (in the order shown), and a plain click still opens the Preview. The selection is a `Set` of media ids; rows only gain or lose `is-selected` and a check badge (`.cv-hf-check`, built into every row so nothing is created on select). The cluster `.cv-hf-sel` sits in the bar and stacks two layers in one grid cell: the idle hint ("Ctrl-click or Shift-click to select files") and the active controls (count, Save selected, Delete selected, clear); only visibility switches, so the bar is 41 px idle and selecting. The bar wraps (`flex-wrap`) instead of overflowing in a narrow window. Selecting added and removed no row (MutationObserver: 0 and 0) and caused no layout shift.
+
+Escape: a capture-phase handler on `window` clears the selection first and calls `preventDefault`, which Home's own Escape handler already respects (`defaultPrevented`), so that Escape does not also close Home; it stands aside when a dialog or a menu is open or the filter box has text (Home clears the box first). A second Escape then closes Home. `render()` prunes the selection to the rows still shown (a filter that hides a selected row deselects it) and `setActive(false)` clears it, so switching Home pages never carries a selection.
+
+Delete: `confirmAndDelete(ids)` (new file `ui/delete-media.ts`) asks with `confirmAction` ("Delete 2 files?" or "Delete this file?", danger button), deletes through `DELETE /api/media/{id}` in chunks of six, treats a 404 as already gone, and shows "File deleted." or "2 files deleted."; a partial failure shows the count that went and the first engine reason (warning, 12 s). The ids deleted this way are the only rows `Feed.drop` removes. It returns the ids that went. `Feed.drop(id)` then sends the same `removed` op the library event does, so the rows leave through `patchList` at once even if the event stream is down, and the real event that follows finds nothing to do. Checked: deleting 2 of 9 removed exactly 2 nodes, added none and left the other 7 node identities untouched. The Preview dialog has its own Delete (`cv-btn-apart`, so it sits apart from Save a copy and Close), which confirms, drops the row and closes.
+
+### src/ui/home.ts, src/ui/home-files.ts · POPUPS selector (pre-existing bug, fixed)
+- refers-to: src/ui/home.ts :: POPUPS; src/ui/home-files.ts :: POPUPS
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-01
+
+Home's Escape handler returns early when a menu or popover is open: `document.querySelector(POPUPS)`. The selectors named the menu and popover elements, but those are pre-built hidden in `#overlay-root`, so the query matched nine hidden nodes at all times and Escape never closed Home (nor, after E2, cleared a selection). Each selector now ends in `:not([hidden])`. The only change to `home.ts` is that constant. This is a fix in a file E2 did not own, made because the selection Escape depended on it; it also repairs "Escape closes Home" for everyone.
+
+### src/ui/prefs-dialog.ts, src/app.ts · reopenLastStudio and rememberStudio
+- refers-to: src/app.ts :: startApp (saved studio restore); src/ui/prefs-dialog.ts :: reopenRow, rememberRow; src/ui/prefs.ts :: Prefs
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`startApp` reads `loadPrefs()` once before the first `studios.activate`. With `rememberStudio` on, each saved page per parent is re-activated (so each create page keeps its place); with it off the pages start at the first page. The start studio is `create` when `reopenLastStudio` is off (or the saved id is unknown), the saved page when remember is on, and the saved root otherwise. Measured outcomes for a saved state of Audio in Create: on and on gives Audio, reopen on and remember off gives Image (Create's first page), reopen off and remember on gives Create on its remembered page (Audio), both off gives Image; a saved Canvas starts on Canvas only when reopen is on; a saved id that no longer exists falls back to Create. A change applies at the next start, which the note under the switches now says ("for the next time formcraft starts"). Nothing is restored live.
+
+### src/ui/prefs-dialog.ts · controls without a consumer are unmounted
+- refers-to: src/ui/prefs-dialog.ts :: enterRow, tabsRow, countRow, costRow, gpuRow, gpuNote, qualityRow; src/ui/prefs.ts :: Prefs
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`enterToGenerate`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu` and `previewQuality` have no reader yet, so showing a switch for them promised something that did nothing. The rows are still constructed and still synced from the store (so a later phase mounts one with a single `append`), but they are not appended to a section; each section (Behavior, Documents, Generation, Performance) shows one note saying that it arrives with its studio ("Choosing whether Enter starts a run arrives with the Create studio.", "Choosing whether projects open as tabs arrives with projects.", "Images per run, the check before a costly run, and the models and sizes for each kind of generation arrive with the Create studio.", "WebGPU and preview quality arrive with the Canvas and Scene studios."). The prefs store is untouched: the six fields keep their defaults, validation and storage (checked: values set in storage survive another preference being saved). The unused private fields are deliberate and left for the studios that will mount them; remove them if those studios mount their own rows.
+
+### src/ui/about.ts, src/styles/about.css · showAbout
+- refers-to: src/ui/about.ts :: showAbout, build, refresh; src/app.ts :: command about
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The About dialog moved out of `app.ts` into its own file and grew six rows in a definition list: engine address, engine version, window version, operating system, data folder, download folder. The dialog is built once on the first open (the same grid on later opens). The two rows the window knows alone are written at build time: the address is `location.origin` (the page is served by the engine, so in the packaged app this is the engine's address; under the Vite dev server it is the dev server's), the window version is `v` plus `VERSION`. The other four are empty until `GET /api/capabilities` (`version`, `platform`, `dataDir`) and `GET /api/settings` (`downloadDir`) answer, then patched with `setText`; if the engine does not answer a row reads "Not available" in the muted style. The folder rows reserve two lines (`.is-tall`, clamped to two lines with the full value as the tooltip), so a long path never moves the buttons. Checked with both documents held back by the test: row positions, heights and widths identical before and after the values arrive, no element added or removed (4 text and 4 attribute records), no layout shift; also with the engine unreachable.
+
+### src/ui/cheatsheet.ts · hold time and Keep open
+- refers-to: src/ui/cheatsheet.ts :: holdMs, setPinned, pin; src/ui/prefs.ts :: HOLD_RANGE, cheatsheetHoldSec; src/ui/prefs-dialog.ts :: holdRow
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Hold time: the pref `cheatsheetHoldSec` (default 3, whole seconds 1 to 5, `HOLD_RANGE` exported from `prefs.ts`) is read at each arm, so a change applies to the next hold with no remount. The slider is in Preferences, Keyboard, under a "Cheatsheet" group.
+
+Keep open: a button in the card head with a pin icon (registered into `ICONS` from this file, like the rail icons) and two stacked labels, "Keep open" and "Esc to close", one visible at a time; they share a grid cell so the button keeps its width (98.75 px both ways, card size unchanged). While the sheet is up the card takes pointer events, so the button is pressable with Ctrl still held. Pinned: timers are cleared, the Mod keyup, other keys, wheel, a press outside and blur no longer hide it, and the root loses its dim background tint (`.is-pinned`). Escape unpins and hides, and swallows that Escape (capture, `preventDefault` and `stopPropagation`), so a Home underneath stays open; the next Escape closes Home. Pressing the button again unpins and hides. Pinning only toggled attributes (no element added or removed, no layout shift).
+
+### toast stack layout shift (known foundation behaviour)
+- refers-to: src/ui/toasts.ts; src/styles/dialogs.css :: #toast-root
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The layout-shift observer reports a small shift whose only sources are `#toast-root` and `.cv-toast` when a toast is added: the stack is anchored to the bottom, so older toasts move up as a new one is appended. Nothing outside the stack moves. This is how the foundation toasts work and was not changed; the checks assert that no shift comes from outside the stack. E2 changed one thing in that area: `.cv-toast-text` has `white-space: pre-line` so the multi-line save summary breaks at its newlines.
+
+### src/styles/prefs.css, src/styles/home.css, src/styles/keybinds.css · what changed
+- refers-to: src/styles/prefs.css; src/styles/home.css; src/styles/keybinds.css; src/styles/about.css
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Tokens only, no raw `z-index`. `prefs.css`: `.fc-save-preview`, `.fc-sp-folder`, `.fc-sp-name` with reserved heights, and the note reserve fix quoted in the library-files entry. `home.css`: `.cv-hf-bar` wraps with a token gap, the selection cluster and badge, `.is-selected` for grid and list modes. `keybinds.css`: the pin button, the head tools, `pointer-events: auto` on the card, a background-colour transition so the pinned tint change is not a jump. `about.css` is new (grid, rows, clamp, missing style).
 
 ---
 
@@ -1145,6 +1250,20 @@ Each module was exercised through a temporary try page and its own scratch engin
 - Harness note: the engine's origin guard (`core/local_guard.py`) admits browser origins `127.0.0.1` and `localhost` on 5290 and 5291 only, so a POST, PUT or DELETE from a Vite server on another port answers 403 `forbidden_origin` (reads pass because they carry no `Origin`). Home verification used a temporary Vite config whose proxy rewrites `Origin`; the Preferences check found that a proxy with `changeOrigin: true` fails the guard and `changeOrigin: false` passes; the sound checks created jobs by Python HTTP straight to the engine. Nothing to fix for the packaged app, where the page is served by the engine.
 - Orchestrator integration (app.ts, ui/dom.ts, ui/menus.ts, styles/home.css): recorded here from reading the current files after the merge. No browser or typecheck run is claimed for those edits in this log.
 
+E2 (2026-11-01, Linux, Node 22.23.4, Chromium through Playwright, Python sync API):
+
+- `npm run typecheck`: clean. `npm run build`: succeeded (index JS 191.64 kB, CSS 95.90 kB).
+- Setup: a scratch engine from `backend/venv` (`FORMCRAFT_DEV=1`, port 8307, scratch data folder and download folder, E1's routes live), the Vite dev server on 5290 proxying `/api` to it (the origin guard admits 5290), nine to ten generated PNGs imported through `POST /api/media/import`. The built window was also served by the engine on 8307 (smoke test below). The scripts live in the session scratch folder, not in the repo.
+- Every script ran at 1x and at 4x CPU throttle (CDP `Emulation.setCPUThrottlingRate`) with a MutationObserver on the area under test and a layout-shift observer that records sources. Counts, both throttles identical: job toasts 16 of 16; Home files 32 of 32; Ask where to save 29 of 29 (web pass and a desktop pass against a mocked `__TAURI_INTERNALS__`); studio restore and hidden preferences 22 of 22; About 16 of 16; cheatsheet 22 of 22; built window from the engine 5 of 5.
+- Job toasts: no toast for jobs finished before start-up, after a reload, or for jobs that finished while the event stream was cut with `disconnectEvents()` and then `connectEvents()`; queued to succeeded in the same node; failed (an import of a missing path) and timed out (a 20 s wait with `timeoutSec: 1`) carry the job's own message; a cancel adds no toast; a rejected `createJob` shows the engine's reason and a second one replaces the first.
+- Files: Ctrl-click, Shift-click range, count, Escape twice (selection, then Home), Save selected of 2 (one `download-batch` request with 2 ids, summary toast, 2 files named by the scheme) and of 5 (job, toast chain "Saving 5 files in the background." to "Queued" to "Download finished" in one node, 5 files written), Delete selected (confirm title "Delete 2 files?", Cancel keeps all, confirm removes 2 rows in place and adds none, Library count follows), Preview Delete ("File deleted."), Preview Save a copy. Bar height 41 px idle and selecting.
+- Ask where to save: preview lines off, on in a browser, on in the desktop mock, with a custom pattern (`{name}_{YYYY}{MM}{DD}_{batch_index}`), after a reload; block height and offset identical off and on; browser one file starts a browser download and makes no engine request; browser several files use the batch route with `dir: null`; desktop one file calls `pick_save_path` once with a title and a default name and sends `{path, overwrite: true}`, cancel sends nothing, a second save over the same path works; desktop several files call `pick_folder` once and send that `dir`; Ask off in the desktop never opens a picker.
+- Studio restore: the four combinations, a saved Canvas, a stale saved id, the two switches written to `formcraft.prefs`, and the six hidden controls absent from the rendered rows (28 rows scanned) while their stored values survive another change.
+- About: both documents held back by the test, then released: rows keep position and size; engine unreachable: four rows "Not available", still nothing moved. Cheatsheet: default hold 3001.8 ms (1x) from the first Control keydown to the first unhidden frame, 1 s setting 1000.9 ms, 5 s setting 5001.9 ms (not shown at 3.6 s); let go at 1.5 s shows nothing; pin button 98.75 x 24 px before and after pinning; Escape leaves Home open.
+- Found and fixed on the way: the `POPUPS` selector bug in `home.ts` and `home-files.ts` (Escape never closed Home), the stale "in the background" toast overwriting a fast job's finished toast (race between the event stream and the HTTP answer), and the 2 px drift in the note reserve of the Library and Files section.
+- Engine note: a first engine process started before E1 finished served the page with `style-src` and no `style-src-attr`, so the built window drew 300 px icons (inline `style` attributes blocked); after a restart onto E1's final code (`style-src-attr 'unsafe-inline'`) the built window matched the dev window. Nothing to change on this side.
+- Not run: a real Tauri window (the `pick_save_path` and `pick_folder` commands were mocked, so the native dialogs and E1's Rust command were not exercised from here), macOS (Cmd instead of Ctrl for the selection hint and clicks is code-only), Windows, the touch case for selection (there is no long-press path), a multi-language pass of the new strings (English only, every label goes through `t()`).
+
 ---
 
 ## Open items {#open}
@@ -1159,7 +1278,8 @@ Each module was exercised through a temporary try page and its own scratch engin
 - Undo, redo, cut, copy, paste and select-all are text-field only; canvas, scene and board need their own command ids or an override hook in `ui/menus.ts`.
 - Native macOS menu has no `setAsWindowMenu` or `setAsHelpMenu` call, so macOS adds no automatic window list or help search field.
 - Space and Enter guard in `wireKeyboard` does not cover a focused checkbox or toggle outside a dialog (a bound Space still dispatches there).
-- Preferences with no reader yet: `enterToGenerate`, `reopenLastStudio`, `rememberStudio`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); commands registered after `startApp` without keys need their own `shortcuts.define`.
+- Preferences with no reader yet: `enterToGenerate`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); the first six are hidden from Preferences behind notes until their studio mounts the row (see the E2 entry). `reopenLastStudio` and `rememberStudio` are read by `startApp` since E2. Commands registered after `startApp` without keys need their own `shortcuts.define`.
+- E2 leftovers: the desktop paths of `saveMedia` (`pick_save_path`, `pick_folder`) ran only against a mock; selection has no touch gesture; the toast stack shifts older toasts up when one is added (foundation, see the E2 entry); Library and Outputs studios should call `saveMedia` and `confirmAndDelete` rather than their own routes; `download-batch` creation failures are reported by `save-media.ts`, not by the job-create hook.
 - Foundation nits found by wave 2, none edited by it: `Dialog.open` re-appends the scrim to `#overlay-root` on every open (`if (scrim.parentNode !== root)` would skip it); `icons.ts` lacks `pfInterface`, `pfPerformance`, `pfFold` (registered from `prefs-dialog.ts`); the foundation dialogs do not divide `vh` and `vw` sizes by `--cv-zoom`; `JobsList.sync` pre-removes rows that `patchList` now removes itself.
-- Owner calls: keep or move the Preview dialog (`home-files.ts`); a pinned cheatsheet mode and its toggle button; `export-finished` sound has no emitter until the editor exports.
+- Owner calls: keep or move the Preview dialog (`home-files.ts`); `export-finished` sound has no emitter until the editor exports. The pinned cheatsheet and its button were built by E2 (the owner can still drop them).
 - Cross-side, for the engine log: re-importing a file whose soft-deleted row still exists restores the old row under its old name; an environment override for the allowed dev origins would remove the need to rewrite `Origin` when a test server runs on a port other than 5290 or 5291.

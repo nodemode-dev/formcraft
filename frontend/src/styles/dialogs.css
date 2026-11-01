@@ -65,7 +65,7 @@ select.cv-input { padding-right: var(--space-1); }
 .cv-toast[data-kind="warning"] .cv-toast-icon { color: var(--warn); }
 .cv-toast[data-kind="error"] { border-color: var(--danger-fill); }
 .cv-toast[data-kind="error"] .cv-toast-icon { color: var(--danger-soft); }
-.cv-toast-text { min-width: 0; padding-top: 2px; overflow-wrap: anywhere; line-height: 1.4; }
+.cv-toast-text { min-width: 0; padding-top: 2px; overflow-wrap: anywhere; white-space: pre-line; line-height: 1.4; }
 .cv-toast-actions { display: flex; gap: var(--space-1); }
 .cv-toast-actions:empty { display: none; }
 .cv-toast-action { height: 22px; padding: 0 var(--space-2); border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-primary); font: inherit; font-size: var(--fs-11); cursor: pointer; }

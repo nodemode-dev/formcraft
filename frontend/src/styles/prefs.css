@@ -95,9 +95,12 @@
 .fc-key-state.is-set::before { background: var(--ok); }
 .fc-key-url { user-select: text; overflow-wrap: anywhere; color: var(--text-secondary); }
 .fc-key.is-pending, .fc-downloads.is-pending, .fc-naming.is-pending { opacity: 0.7; }
-.fc-keys-note, .fc-downloads .fc-files-note, .fc-data .fc-files-note { min-height: 2.9em; }
+.fc-keys-note, .fc-downloads .fc-files-note, .fc-data .fc-files-note { min-height: calc(2.9em + 2px); }
 .fc-naming .fc-files-note:empty { display: none; }
 .fc-gpu-note { min-height: 1.45em; }
+.fc-save-preview { display: grid; gap: 2px; min-width: 0; }
+.fc-sp-folder { min-height: calc(2.9em + 2px); overflow-wrap: anywhere; user-select: text; }
+.fc-sp-name { min-height: calc(1.45em + 2px); overflow-wrap: anywhere; user-select: text; }
 
 .fc-sound-row { align-items: center; }
 .fc-sound-row.is-off { opacity: 1; }

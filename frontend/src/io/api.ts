@@ -14,7 +14,7 @@ export interface Capabilities {
   providers: Record<Provider, { configured: boolean }>;
 }
 
-export interface Settings { downloadDir: string; namingScheme: string; autoDownload: boolean }
+export interface Settings { downloadDir: string; namingScheme: string; autoDownload: boolean; askLocation: boolean }
 
 export interface KeyStatus { set: boolean; last4: string | null }
 export type KeysState = Record<Provider, KeyStatus> & { store: KeyStore };
@@ -69,6 +69,11 @@ export interface Media {
 
 export interface MediaQuery { kind?: MediaKind; q?: string; offset?: number; limit?: number }
 export interface MediaPage { items: Media[]; total: number }
+
+export interface DownloadOptions { dir?: string | null; path?: string | null; overwrite?: boolean }
+export interface SavedFile { id: string; path: string }
+export interface FailedFile { id: string; message: string }
+export type BatchDownload = { saved: SavedFile[]; failed: FailedFile[]; jobId?: undefined } | { jobId: string; saved?: undefined; failed?: undefined };
 
 export interface CostRequest { provider: string; model: string; kind: string; options?: Record<string, unknown> }
 export interface CostEstimate { usd: number | null; exact: boolean; basis: string }
@@ -145,16 +150,42 @@ export const putKey = (provider: Provider, key: string): Promise<KeysState> => r
 export const deleteKey = (provider: Provider): Promise<KeysState> => request('DELETE', `/keys/${provider}`);
 
 export const listJobs = (includeDismissed = false): Promise<{ jobs: Job[] }> => request('GET', `/jobs${query({ includeDismissed })}`);
-export const createJob = (job: NewJob): Promise<Job> =>
-  request('POST', '/jobs', {
-    kind: job.kind,
-    title: job.title,
-    provider: job.provider ?? null,
-    model: job.model ?? null,
-    subscriberId: job.subscriberId ?? null,
-    payload: job.payload ?? {},
-    timeoutSec: job.timeoutSec ?? null,
-  });
+const createFailureListeners = new Set<(err: ApiError, job: NewJob) => void>();
+
+export function onJobCreateFailed(fn: (err: ApiError, job: NewJob) => void): () => void {
+  createFailureListeners.add(fn);
+  return () => {
+    createFailureListeners.delete(fn);
+  };
+}
+
+export function reportJobCreateFailure(err: unknown, job: NewJob): void {
+  const failure = err instanceof ApiError ? err : new ApiError(0, 'request_failed', err instanceof Error ? err.message : 'The job could not be started.');
+  for (const fn of Array.from(createFailureListeners)) {
+    try {
+      fn(failure, job);
+    } catch (problem) {
+      console.error('[api]', problem);
+    }
+  }
+}
+
+export const createJob = async (job: NewJob): Promise<Job> => {
+  try {
+    return await request<Job>('POST', '/jobs', {
+      kind: job.kind,
+      title: job.title,
+      provider: job.provider ?? null,
+      model: job.model ?? null,
+      subscriberId: job.subscriberId ?? null,
+      payload: job.payload ?? {},
+      timeoutSec: job.timeoutSec ?? null,
+    });
+  } catch (err) {
+    reportJobCreateFailure(err, job);
+    throw err;
+  }
+};
 export const getJob = (id: string): Promise<Job> => request('GET', `/jobs/${encodeURIComponent(id)}`);
 export const cancelJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/cancel`);
 export const dismissJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/dismiss`);
@@ -170,8 +201,9 @@ export const importMediaFiles = (files: Iterable<File>): Promise<{ items: Media[
 export const importMediaPaths = (paths: string[]): Promise<{ items: Media[] }> => request('POST', '/media/import', { paths });
 export const getMedia = (id: string): Promise<Media> => request('GET', `/media/${encodeURIComponent(id)}`);
 export const deleteMedia = (id: string): Promise<{ deleted: boolean }> => request('DELETE', `/media/${encodeURIComponent(id)}`);
-export const downloadMedia = (id: string, dir: string | null = null): Promise<{ path: string }> =>
-  request('POST', `/media/${encodeURIComponent(id)}/download`, { dir });
+export const downloadMedia = (id: string, opts: DownloadOptions = {}): Promise<{ path: string }> =>
+  request('POST', `/media/${encodeURIComponent(id)}/download`, { dir: opts.dir ?? null, path: opts.path ?? null, overwrite: opts.overwrite === true });
+export const downloadBatch = (ids: string[], dir: string | null = null): Promise<BatchDownload> => request('POST', '/media/download-batch', { ids, dir });
 
 export const mediaFileUrl = (id: string): string => `${BASE}/media/${encodeURIComponent(id)}/file`;
 export const mediaThumbUrl = (id: string, width = 256): string => `${BASE}/media/${encodeURIComponent(id)}/thumb${query({ w: width })}`;

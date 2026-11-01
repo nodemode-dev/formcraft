@@ -9,6 +9,7 @@ import { KeybindsPanel } from './keybinds-panel';
 import { ConnectionsPanel } from './panels/connections';
 import { LibraryFilesPanel } from './panels/library-files';
 import {
+  HOLD_RANGE,
   PREVIEW_QUALITIES,
   RAIL_KEY,
   UI_SCALES,
@@ -167,6 +168,7 @@ class PreferencesDialog extends Dialog {
   private readonly qualityRow = selectRow('Preview quality', PREVIEW_QUALITIES, (v) => this.change({ previewQuality: v as PreviewQuality }));
 
   private readonly keybinds = new KeybindsPanel();
+  private readonly holdRow = sliderRow('Cheatsheet hold time (s)', HOLD_RANGE.min, HOLD_RANGE.max, 1, (v) => this.change({ cheatsheetHoldSec: Math.round(v) }), { def: HOLD_RANGE.def });
 
   private readonly soundsOn = checkRow('Play sounds for events', (v) => sounds.set({ enabled: v }));
   private readonly volumeRow = sliderRow('Volume (%)', 0, 100, 5, (v) => sounds.set({ volume: v / 100 }));
@@ -198,8 +200,8 @@ class PreferencesDialog extends Dialog {
     this.add('General',
       grp('Startup', this.homeRow.el, this.reopenRow.el,
         nt('The Home screen shows when formcraft starts. The brand mark at the top left opens it at any time. With the second choice on, formcraft opens in the studio you last used.')),
-      grp('Behavior', this.enterRow.el,
-        nt('With this on, Enter in a prompt starts the run and Shift+Enter adds a new line. With it off, Mod+Enter starts the run.')),
+      grp('Behavior',
+        nt('Choosing whether Enter starts a run arrives with the Create studio.')),
       grp('Reset', reset,
         nt('Puts every preference, the theme, the shortcuts and the sound settings back to how formcraft comes, then reloads the window. Your library and projects are kept.')));
 
@@ -219,16 +221,13 @@ class PreferencesDialog extends Dialog {
 
     this.add('Workspace',
       grp('Studios', this.rememberRow.el,
-        nt('Keeps the page you last used in each studio, such as Image or Video inside Create, for the next time you open it.')),
-      grp('Documents', this.tabsRow.el,
-        nt('Each open project gets a tab in the row above the stage. With this off, opening a project replaces the one in view.')));
+        nt('Keeps the page you last used in each studio, such as Image or Video inside Create, for the next time formcraft starts.')),
+      grp('Documents',
+        nt('Choosing whether projects open as tabs arrives with projects.')));
 
     this.add('Generation',
-      grp('Defaults', nt('Models, sizes and the other defaults for each kind of generation arrive with the providers phase and will appear here.'),
-        this.countRow.el,
-        nt('How many images a run asks for when you do not choose.')),
-      grp('Costs', this.costRow.el,
-        nt('When on, formcraft asks for a yes before it sends a run that costs money. Prices come from each provider; where one is unknown, the run says so.')));
+      grp('Defaults',
+        nt('Images per run, the check before a costly run, and the models and sizes for each kind of generation arrive with the Create studio.')));
 
     this.add('Connections',
       grp('Provider keys', this.connections.keys),
@@ -240,10 +239,8 @@ class PreferencesDialog extends Dialog {
       grp('Engine data folder', this.library.data));
 
     this.add('Performance',
-      grp('Graphics', this.gpuRow.el, this.gpuNote,
-        nt('The 3D scene and the canvas use WebGPU when this is on and the window offers it, and WebGL otherwise.')),
-      grp('Previews', this.qualityRow.el,
-        nt('How sharp previews are while you work. Lower is faster on a modest graphics card. Exports are never affected.')));
+      grp('Graphics and previews',
+        nt('WebGPU and preview quality arrive with the Canvas and Scene studios.')));
 
     this.add('Scene',
       grp('Scene studio', nt('Settings for the 3D scene, such as the grid, the units and the camera, arrive with the Scene studio.')));
@@ -252,6 +249,8 @@ class PreferencesDialog extends Dialog {
       grp('Video studio', nt('Settings for video generation and the editor, such as the frame rate and the cache, arrive with the Video studio.')));
 
     this.add('Keyboard',
+      grp('Cheatsheet', this.holdRow.el,
+        nt('Hold Ctrl (Command on a Mac) on its own for this long to see the shortcuts. Press Keep open on the sheet to leave it up until Escape.')),
       grp('Shortcuts', this.keybinds.el));
 
     this.add('Alerts and Sounds',
@@ -432,6 +431,7 @@ class PreferencesDialog extends Dialog {
     this.costRow.set(p.confirmCostly);
     this.gpuRow.set(p.preferWebGpu);
     this.qualityRow.set(p.previewQuality);
+    this.holdRow.set(p.cheatsheetHoldSec);
     this.syncDependent();
   }
 

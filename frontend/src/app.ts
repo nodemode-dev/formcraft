@@ -4,20 +4,23 @@ import { jobs } from './engine/jobs';
 import { SURFACES, shortcuts, type Surface } from './engine/shortcuts';
 import { studios, type Studio } from './engine/studios';
 import { connectEvents, onWarning } from './io/events';
-import { Dialog, anyDialogOpen } from './ui/dialogs';
-import { el, escapeHtml, mountOnce, q, revealApp, setClass, setHidden } from './ui/dom';
+import { showAbout } from './ui/about';
+import { anyDialogOpen } from './ui/dialogs';
+import { escapeHtml, mountOnce, q, revealApp, setClass, setHidden } from './ui/dom';
 import { icon } from './ui/icons';
 import { onLanguage, relabel, t } from './ui/i18n';
 import { mountCheatsheet } from './ui/cheatsheet';
 import { mountHome } from './ui/home';
 import { importMediaFiles } from './ui/importer';
+import { wireJobToasts } from './ui/job-toasts';
+import { loadPrefs } from './ui/prefs';
 import { mountPreferences } from './ui/prefs-dialog';
 import { wireSounds } from './ui/sounds';
 import { mountStatusBar } from './ui/status';
 import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
 import { mountTitleBar } from './ui/titlebar';
 import { toast } from './ui/toasts';
-import { APP_NAME, VERSION } from './version';
+import { APP_NAME } from './version';
 
 const STUDIO_KEY = 'formcraft.studio';
 
@@ -201,29 +204,6 @@ function soon(name: string): void {
   toast(t('{name} arrives in a later phase.').replace('{name}', t(name)), 'info', { key: `soon:${name}` });
 }
 
-let aboutDialog: Dialog | null = null;
-
-function showAbout(): void {
-  if (!aboutDialog) {
-    const d = new Dialog('About formcraft', 420);
-    const line = (english: string, cls: string): HTMLElement => {
-      const p = el(`<p class="${cls}"></p>`);
-      p.dataset.en = english;
-      p.textContent = t(english);
-      return p;
-    };
-    const head = el(`<p class="cv-dialog-note"><strong>${APP_NAME}</strong> v${VERSION}</p>`);
-    d.body.append(
-      head,
-      line('A studio for images, video, audio, 3D objects and worlds, with a local library.', 'cv-dialog-note'),
-      line('Apache-2.0 · Copyright 2026 NodeAgentc, Inc.', 'cv-note'),
-    );
-    d.button('OK', 'primary', () => d.close());
-    aboutDialog = d;
-  }
-  aboutDialog.open();
-}
-
 async function quitApp(): Promise<void> {
   if (hooks.quit) {
     await hooks.quit();
@@ -363,8 +343,13 @@ export function startApp(): void {
     saveActive();
   });
   const saved = readSaved();
-  for (const [parent, page] of Object.entries(saved.pages)) if (studios.get(page)?.parent === parent) studios.activate(page);
-  if (!studios.activate(saved.active)) studios.activate('create');
+  const kept = loadPrefs();
+  if (kept.rememberStudio) {
+    for (const [parent, page] of Object.entries(saved.pages)) if (studios.get(page)?.parent === parent) studios.activate(page);
+  }
+  const last = studios.get(saved.active);
+  const start = !kept.reopenLastStudio || !last ? 'create' : kept.rememberStudio ? last.id : last.parent ?? last.id;
+  if (!studios.activate(start)) studios.activate('create');
 
   mountTitleBar(m);
   mountStatusBar(m);
@@ -375,6 +360,7 @@ export function startApp(): void {
   onFilesDropped((files) => void importMediaFiles(files));
   mountCheatsheet();
   wireSounds();
+  wireJobToasts();
   shortcuts.adopt(commands.all());
   for (const c of commands.all()) {
     if (!c.keys?.length && !shortcuts.has(c.id)) shortcuts.define({ action: c.id, keys: [], group: c.group });

@@ -4,6 +4,7 @@ import { el, pendingClass, q, setDisabled, setHidden, setText, setTitle } from '
 import { onLanguage, t } from '../i18n';
 import { icon } from '../icons';
 import { inDesktop, invokeHost } from '../prefs';
+import { exampleName } from '../save-media';
 
 type Area = 'downloads' | 'naming' | 'data';
 
@@ -31,6 +32,10 @@ export class LibraryFilesPanel {
   private readonly useDefault = button('Use default', 'ghost');
   private readonly showFolder = button('Show', 'ghost');
   private readonly auto = checkRow('Save every result to the download folder automatically', (v) => void this.save('downloads', { autoDownload: v }, v ? 'Results will be saved to the download folder.' : 'Results stay in the library until you download them.'));
+  private readonly ask = checkRow('Ask where to save each file', (v) => void this.save('downloads', { askLocation: v }, v ? 'You will be asked where each file goes.' : 'Files go to the download folder without asking.'));
+  private readonly previewBox = el('<div class="fc-save-preview"><p class="cv-note fc-sp-folder"></p><p class="cv-note fc-sp-name"></p></div>');
+  private readonly previewFolder = q(this.previewBox, '.fc-sp-folder');
+  private readonly previewName = q(this.previewBox, '.fc-sp-name');
   private readonly downloadsNote = el('<p class="cv-note fc-files-note" role="status"></p>');
 
   private readonly mode = selectRow('File names', [['default', 'Standard: model and date'], ['custom', 'Custom pattern']], (v) => void this.modeChange(v));
@@ -57,7 +62,7 @@ export class LibraryFilesPanel {
     const folderBar = el('<div class="cv-prefs-bar"></div>');
     folderBar.append(this.choose, this.useDefault, this.showFolder);
     this.downloads = el('<div class="cv-panel-section fc-downloads"></div>');
-    this.downloads.append(this.folder.el, folderBar, this.auto.el, this.downloadsNote);
+    this.downloads.append(this.folder.el, folderBar, this.auto.el, this.ask.el, this.previewBox, this.downloadsNote);
 
     this.patternBar.append(this.pattern.el, this.savePattern);
     const help = el('<p class="cv-note"></p>');
@@ -194,6 +199,7 @@ export class LibraryFilesPanel {
     setDisabled(this.pattern.input, !ready);
     setDisabled(this.savePattern, !ready);
     setDisabled(q<HTMLInputElement>(this.auto.el, 'input'), !ready);
+    setDisabled(q<HTMLInputElement>(this.ask.el, 'input'), !ready);
     const desktop = inDesktop();
     setDisabled(this.choose, !ready || !desktop);
     setDisabled(this.showFolder, !this.settings || !desktop);
@@ -209,6 +215,8 @@ export class LibraryFilesPanel {
     const folder = s?.downloadDir ?? '';
     if (this.folder.input.value !== folder && !typing(this.folder.input)) this.folder.input.value = folder;
     this.auto.set(!!s?.autoDownload);
+    this.ask.set(!!s?.askLocation);
+    this.paintPreview();
 
     const custom = this.draft || (!!s && s.namingScheme !== 'default');
     const select = this.modeSelect();
@@ -224,6 +232,22 @@ export class LibraryFilesPanel {
     setText(this.downloadsNote, t(this.said.downloads || base));
     setText(this.namingNote, t(this.said.naming || (!s && this.loadError ? `${this.loadError} File naming is unavailable.` : '')));
     setText(this.dataNote, this.dataText());
+  }
+
+  private paintPreview(): void {
+    const s = this.settings;
+    if (!s) {
+      setText(this.previewFolder, '');
+      setText(this.previewName, '');
+      return;
+    }
+    const sample = exampleName(s.namingScheme, { model: 'sample', name: 'sample', ext: 'png' });
+    let where: string;
+    if (!s.askLocation) where = t('Folder: {folder}').replace('{folder}', s.downloadDir);
+    else if (inDesktop()) where = t('Folder: you choose each time.');
+    else where = t('Folder: your browser asks for a single file. Several files at once go to {folder}.').replace('{folder}', s.downloadDir);
+    setText(this.previewFolder, where);
+    setText(this.previewName, t(s.askLocation ? 'Suggested file name: {name}' : 'Example file name: {name}').replace('{name}', sample));
   }
 
   private dataText(): string {

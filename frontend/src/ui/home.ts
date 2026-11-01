@@ -21,7 +21,7 @@ export interface HomeApi {
 
 const AUTO_KEY = 'formcraft.home.autoShow';
 const PAGES: readonly HomePage[] = ['start', 'recent', 'library', 'outputs'];
-const POPUPS = '#overlay-root .cv-menu, #overlay-root .cv-dd-pop, #overlay-root .cv-flyout, #overlay-root .cv-search-pop';
+const POPUPS = '#overlay-root .cv-menu:not([hidden]), #overlay-root .cv-dd-pop:not([hidden]), #overlay-root .cv-flyout:not([hidden]), #overlay-root .cv-search-pop:not([hidden])';
 
 const NAV: ReadonlyArray<{ page: HomePage; icon: string; label: string }> = [
   { page: 'start', icon: 'home', label: 'Start' },

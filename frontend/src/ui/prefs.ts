@@ -18,7 +18,10 @@ export interface Prefs {
   comfyuiUrl: string;
   preferWebGpu: boolean;
   previewQuality: PreviewQuality;
+  cheatsheetHoldSec: number;
 }
+
+export const HOLD_RANGE = { min: 1, max: 5, def: 3 } as const;
 
 export const PREFS_KEY = 'formcraft.prefs';
 export const HOME_KEY = 'formcraft.home.autoShow';
@@ -56,6 +59,7 @@ export const DEFAULT_PREFS: Prefs = {
   comfyuiUrl: '',
   preferWebGpu: true,
   previewQuality: 'balanced',
+  cheatsheetHoldSec: HOLD_RANGE.def,
 };
 
 const SCALE_VALUES = UI_SCALES.map(([v]) => Number(v));
@@ -108,6 +112,7 @@ function clean(raw: unknown): Prefs {
     comfyuiUrl: cleanAddress(r.comfyuiUrl) ?? d.comfyuiUrl,
     preferWebGpu: flag(r.preferWebGpu, d.preferWebGpu),
     previewQuality: pick(r.previewQuality, QUALITY_IDS, d.previewQuality),
+    cheatsheetHoldSec: whole(r.cheatsheetHoldSec, HOLD_RANGE.min, HOLD_RANGE.max, d.cheatsheetHoldSec),
   };
 }
 

@@ -1,0 +1,6 @@
+.fc-about-grid { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
+.fc-about-row { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: start; column-gap: var(--space-3); font-size: var(--fs-12); line-height: 1.45; }
+.fc-about-row dt { color: var(--text-muted); }
+.fc-about-val { min-height: 1.45em; margin: 0; color: var(--text-primary); overflow-wrap: anywhere; user-select: text; font-variant-numeric: tabular-nums; }
+.fc-about-val.is-missing { color: var(--text-muted); }
+.fc-about-row.is-tall .fc-about-val { display: -webkit-box; height: 2.9em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

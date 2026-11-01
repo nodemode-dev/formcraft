@@ -20,6 +20,11 @@ class JobStore {
   private readonly emitter = new Emitter<JobEvents>();
   private started = false;
   private lastState = '';
+  private reading = false;
+
+  get syncing(): boolean {
+    return this.reading;
+  }
 
   start(): void {
     if (this.started) return;
@@ -76,12 +81,17 @@ class JobStore {
       return;
     }
     const seen = new Set<string>();
-    for (const job of jobs) {
-      seen.add(job.id);
-      this.apply(job);
-    }
-    for (const old of Array.from(this.byId.values())) {
-      if (!seen.has(old.id) && !old.dismissed) this.apply({ ...old, dismissed: true });
+    this.reading = true;
+    try {
+      for (const job of jobs) {
+        seen.add(job.id);
+        this.apply(job);
+      }
+      for (const old of Array.from(this.byId.values())) {
+        if (!seen.has(old.id) && !old.dismissed) this.apply({ ...old, dismissed: true });
+      }
+    } finally {
+      this.reading = false;
     }
     this.emitter.emit('sync');
   }

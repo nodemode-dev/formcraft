@@ -1,12 +1,13 @@
 import { Emitter } from '../engine/emitter';
-import { ApiError, downloadMedia, getMedia, listMedia, mediaFileUrl, mediaThumbUrl, type Media, type MediaKind } from '../io/api';
+import { ApiError, getMedia, listMedia, mediaFileUrl, mediaThumbUrl, type Media, type MediaKind } from '../io/api';
 import { onConnection, onLibrary, type LibraryEvent } from '../io/events';
-import { Dialog } from './dialogs';
-import { el, escapeHtml, patchList, pendingClass, q, setAttr, setClass, setHidden, setText, setTitle, setValue, swapMedia } from './dom';
+import { confirmAndDelete } from './delete-media';
+import { Dialog, anyDialogOpen } from './dialogs';
+import { el, escapeHtml, isMac, patchList, pendingClass, q, setAttr, setClass, setHidden, setText, setTitle, setValue, swapMedia } from './dom';
 import { t, tn } from './i18n';
 import { icon } from './icons';
 import { onMediaImported } from './importer';
-import { toast } from './toasts';
+import { saveMedia } from './save-media';
 
 export type FilesPage = 'recent' | 'library' | 'outputs';
 type Sort = 'newest' | 'name' | 'size' | 'kind';
@@ -22,6 +23,7 @@ const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 const FLUSH_MS = 120;
 const FLUSH_MAX = 40;
 const CLOCK_MS = 60000;
+const POPUPS = '#overlay-root .cv-menu:not([hidden]), #overlay-root .cv-dd-pop:not([hidden]), #overlay-root .cv-flyout:not([hidden]), #overlay-root .cv-search-pop:not([hidden])';
 
 const KIND_LABEL: Record<MediaKind, string> = { image: 'Image', video: 'Video', audio: 'Audio', model: '3D model', splat: 'World', other: 'File' };
 const KIND_ICON: Record<MediaKind, string> = { image: 'image', video: 'video', audio: 'audio', model: 'cube', splat: 'globe', other: 'newFile' };
@@ -164,6 +166,10 @@ class Feed {
     }
     this.state = 'ready';
     this.touch();
+  }
+
+  drop(id: string): void {
+    this.onEvent({ op: 'removed', id });
   }
 
   upsert(items: Media[]): void {
@@ -327,6 +333,7 @@ class Preview extends Dialog {
     const stage = el('<div class="fc-pv-stage"></div>');
     stage.append(this.img, this.video, this.audio, this.glyph);
     this.body.append(stage, this.name, this.meta, this.prompt);
+    this.button('Delete', 'danger', () => void this.remove()).classList.add('cv-btn-apart');
     this.button('Close', 'ghost', () => this.close());
     this.button('Save a copy', 'primary', () => void this.save());
     this.img.addEventListener('error', () => {
@@ -371,13 +378,16 @@ class Preview extends Dialog {
 
   private async save(): Promise<void> {
     const m = this.current;
+    if (m) await saveMedia([m.id]);
+  }
+
+  private async remove(): Promise<void> {
+    const m = this.current;
     if (!m) return;
-    try {
-      const res = await downloadMedia(m.id);
-      toast(t('Saved to {path}').replace('{path}', res.path), 'success', { key: 'media-saved' });
-    } catch (err) {
-      toast(err instanceof ApiError ? err.message : t('The file could not be saved.'), 'error', { key: 'media-save-error' });
-    }
+    const done = await confirmAndDelete([m.id]);
+    if (!done.length) return;
+    feed.drop(m.id);
+    this.close();
   }
 }
 
@@ -405,7 +415,12 @@ export class HomeFiles {
   private readonly more: HTMLElement;
   private readonly filter: HTMLInputElement;
   private readonly sortSel: HTMLSelectElement;
+  private readonly sel: HTMLElement;
+  private readonly selHint: HTMLElement;
+  private readonly selCount: HTMLElement;
   private readonly cache = new Map<string, HTMLElement>();
+  private readonly selected = new Set<string>();
+  private anchor = '';
   private active = false;
   private shown = PAGE_SIZE;
   private clock = 0;
@@ -416,6 +431,12 @@ export class HomeFiles {
       `<div class="cv-hf${opts.compact ? ' is-compact' : ''}" data-page="${page}">` +
         `<div class="cv-hf-bar">` +
         `<label class="cv-hf-filter">${icon('search', 14)}<input class="cv-hf-input" type="search" spellcheck="false" autocomplete="off" data-en-ph="Filter by name" placeholder="${word('Filter by name')}" ${label('Filter files', 'title')} aria-label="${word('Filter files')}"></label>` +
+        `<div class="cv-hf-sel is-idle"><span class="cv-hf-selhint"></span><div class="cv-hf-selact">` +
+        `<span class="cv-hf-selcount" role="status" aria-live="polite"></span>` +
+        `<button class="cv-btn cv-hf-save" type="button">${icon('download', 14)}<span ${attr('Save selected')}>${word('Save selected')}</span></button>` +
+        `<button class="cv-btn cv-hf-del" type="button">${icon('trash', 14)}<span ${attr('Delete selected')}>${word('Delete selected')}</span></button>` +
+        `<button class="cv-icon-btn cv-hf-clear" type="button" ${label('Clear selection', 'title')} aria-label="${word('Clear selection')}">${icon('close', 14)}</button>` +
+        `</div></div>` +
         `<label class="cv-hf-sortbox"><span ${attr('Sort')}>${word('Sort')}</span><select class="cv-hf-sort" ${label('Sort by', 'title')} aria-label="${word('Sort by')}">` +
         `<option value="newest" ${attr('Newest')}>${word('Newest')}</option><option value="name" ${attr('Name')}>${word('Name')}</option>` +
         `<option value="size" ${attr('Size')}>${word('Size')}</option><option value="kind" ${attr('Kind')}>${word('Kind')}</option></select></label>` +
@@ -434,6 +455,9 @@ export class HomeFiles {
     this.more = q(this.root, '.cv-hf-more');
     this.filter = q<HTMLInputElement>(this.root, '.cv-hf-input');
     this.sortSel = q<HTMLSelectElement>(this.root, '.cv-hf-sort');
+    this.sel = q(this.root, '.cv-hf-sel');
+    this.selHint = q(this.root, '.cv-hf-selhint');
+    this.selCount = q(this.root, '.cv-hf-selcount');
 
     this.filter.addEventListener('input', () => {
       this.shown = PAGE_SIZE;
@@ -456,10 +480,37 @@ export class HomeFiles {
         this.render();
         return;
       }
+      if (target.closest('.cv-hf-save')) {
+        void saveMedia(Array.from(this.selected));
+        return;
+      }
+      if (target.closest('.cv-hf-del')) {
+        void this.removeSelected();
+        return;
+      }
+      if (target.closest('.cv-hf-clear')) {
+        this.clearSelection();
+        return;
+      }
       const open = target.closest<HTMLElement>('.cv-hf-item');
       const entry = open?.dataset.key ? feed.get(open.dataset.key) : undefined;
-      if (entry) openPreview(entry);
+      if (!entry) return;
+      if (!this.opts.compact && (ev.shiftKey || (isMac ? ev.metaKey : ev.ctrlKey))) {
+        this.pick(entry.m.id, ev);
+        return;
+      }
+      openPreview(entry);
     });
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Escape' || !this.active || !this.selected.size || e.defaultPrevented || e.isComposing || anyDialogOpen() || document.querySelector(POPUPS)) return;
+        if (e.target instanceof HTMLInputElement && e.target.classList.contains('cv-hf-input') && e.target.value) return;
+        e.preventDefault();
+        this.clearSelection();
+      },
+      true,
+    );
 
     feed.start();
     this.onFeed();
@@ -470,6 +521,7 @@ export class HomeFiles {
     });
     feed.on(() => this.onFeed());
     this.chrome();
+    this.paintSelection();
   }
 
   setActive(on: boolean): void {
@@ -477,6 +529,7 @@ export class HomeFiles {
       this.active = on;
       window.clearInterval(this.clock);
       if (on) this.clock = window.setInterval(() => this.render(), CLOCK_MS);
+      else this.clearSelection();
     }
     if (on) {
       this.chrome();
@@ -497,6 +550,45 @@ export class HomeFiles {
     }
     this.opts.onCount?.(feed.count(this.page));
     if (this.active) this.render();
+  }
+
+  private pick(id: string, ev: MouseEvent): void {
+    const keep = isMac ? ev.metaKey : ev.ctrlKey;
+    if (ev.shiftKey && this.anchor && this.anchor !== id) {
+      const keys = Array.from(this.items.children).map((c) => (c as HTMLElement).dataset.key ?? '');
+      const from = keys.indexOf(this.anchor);
+      const to = keys.indexOf(id);
+      if (from >= 0 && to >= 0) {
+        if (!keep) this.selected.clear();
+        for (let i = Math.min(from, to); i <= Math.max(from, to); i++) if (keys[i]) this.selected.add(keys[i]);
+        this.paintSelection();
+        return;
+      }
+    }
+    if (!this.selected.delete(id)) this.selected.add(id);
+    this.anchor = id;
+    this.paintSelection();
+  }
+
+  private clearSelection(): void {
+    if (!this.selected.size && !this.anchor) return;
+    this.selected.clear();
+    this.anchor = '';
+    this.paintSelection();
+  }
+
+  private async removeSelected(): Promise<void> {
+    const done = await confirmAndDelete(Array.from(this.selected));
+    for (const id of done) feed.drop(id);
+  }
+
+  private paintSelection(): void {
+    for (const k of this.selected) if (!feed.has(k)) this.selected.delete(k);
+    const n = this.selected.size;
+    for (const c of Array.from(this.items.children) as HTMLElement[]) setClass(c, 'is-selected', this.selected.has(c.dataset.key ?? ''));
+    if (n) setText(this.selCount, tn(n, '{n} selected', '{n} selected'));
+    setClass(this.sel, 'is-idle', n === 0);
+    setText(this.selHint, t('{key}-click or Shift-click to select files').replace('{key}', isMac ? 'Cmd' : 'Ctrl'));
   }
 
   private chrome(): void {
@@ -534,6 +626,11 @@ export class HomeFiles {
       create: (e) => this.revive(e),
       update: (n, e) => this.fill(n, e),
     });
+    if (this.selected.size) {
+      const visible = new Set(rows.map((e) => e.m.id));
+      for (const k of Array.from(this.selected)) if (!visible.has(k)) this.selected.delete(k);
+    }
+    this.paintSelection();
     setHidden(this.more, !!this.opts.limit || rows.length <= cap);
     const waiting = feed.state === 'idle' || feed.state === 'loading';
     let message = '';
@@ -560,7 +657,8 @@ export class HomeFiles {
     const n = el(
       `<div class="cv-hf-item" role="listitem"><button class="cv-hf-open" type="button">` +
         `<span class="cv-hf-thumb"><img class="cv-hf-img" alt="" decoding="async" draggable="false" hidden><span class="cv-hf-glyph">${icon(KIND_ICON[m.kind] ?? 'newFile', 22)}</span></span>` +
-        `<span class="cv-hf-name"></span><span class="cv-hf-kind"></span><span class="cv-hf-size"></span><span class="cv-hf-when"></span></button></div>`,
+        `<span class="cv-hf-name"></span><span class="cv-hf-kind"></span><span class="cv-hf-size"></span><span class="cv-hf-when"></span></button>` +
+        `<span class="cv-hf-check" aria-hidden="true">${icon('check', 12)}</span></div>`,
     );
     n.dataset.key = m.id;
     this.fill(n, e);
