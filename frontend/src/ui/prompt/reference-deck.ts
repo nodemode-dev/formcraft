@@ -603,6 +603,12 @@ export class ReferenceDeck {
     return unknown && GROUPS.some((g) => this.caps[g]);
   }
 
+  referenceRoom(): { room: number; total: number } | null {
+    const cap = this.caps.images;
+    if (!cap || cap.key !== 'referenceImages') return null;
+    return { room: Math.max(0, cap.max - this.lists.images.length), total: cap.max };
+  }
+
   mentions(): Mention[] {
     if (this.mode !== 'omni' && this.mode !== 'images') return [];
     const labels = this.labels();

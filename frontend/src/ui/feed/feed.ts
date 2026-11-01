@@ -104,6 +104,9 @@ const onScreen = (r: DOMRect): boolean => r.width > 0 && r.bottom > 0 && r.top <
 
 const stamp = (iso: string): number => Date.parse(iso) || 0;
 
+let primed: Promise<void> | null = null;
+const primeJobs = (): Promise<void> => (primed ??= jobs.resync().catch(() => undefined));
+
 const SHELL =
   `<div class="fc-feed" data-view="grid" tabindex="-1">` +
   `<div class="fc-top"><div class="fc-top-row">` +
@@ -315,10 +318,10 @@ export class Feed {
   private async start(): Promise<void> {
     this.gateTimer = window.setTimeout(() => this.compose([], ''), GATE_MS);
     try {
-      const page = await listMedia({ kind: this.opts.mediaKind, source: 'generated', offset: 0, limit: PAGE });
+      const [page] = await Promise.all([listMedia({ kind: this.opts.mediaKind, source: 'generated', offset: 0, limit: PAGE }), primeJobs()]);
       this.served = page.items.length;
       this.more = this.served < page.total && this.served > 0;
-      if (this.composed) this.appendPage(page.items);
+      if (this.composed) this.mergePage(page.items);
       else this.compose(page.items, '');
     } catch (err) {
       const message = err instanceof ApiError ? err.message : t('The library could not be read.');
@@ -360,6 +363,28 @@ export class Feed {
     this.retriggerEnd();
     for (const id of this.early) void this.fetchOne(id);
     this.early.clear();
+  }
+
+  private mergePage(items: Media[]): void {
+    const fresh = items.filter((m) => this.validMedia(m) && !this.byMedia.has(m.id) && !this.gone.has(m.id));
+    for (const m of fresh) this.paged.add(m.id);
+    const group = fresh.map((m) => this.slotForMedia(m));
+    if (!group.length) return;
+    this.glide(() => {
+      const merged = [...this.order];
+      for (const s of group) {
+        const at = merged.findIndex((x) => x.sort < s.sort);
+        merged.splice(at < 0 ? merged.length : at, 0, s);
+      }
+      this.order = merged;
+      for (const s of group) {
+        this.attachIndex(s);
+        this.paint(s);
+      }
+      if (feedPrefs.view === 'list') this.placeFlatAll();
+      else if (this.ncols) this.reflow();
+    }, group.map((s) => s.card));
+    this.refreshContent();
   }
 
   private appendPage(items: Media[]): void {
@@ -632,10 +657,16 @@ export class Feed {
         made.push(this.slotsForJob(job, siblings));
       }
     }
-    for (const group of made) this.insert(group, 'top');
+    for (const group of made) this.insert(group, this.spotFor(group), true);
   }
 
-  private insert(group: Slot[], where: Where): void {
+  private spotFor(group: readonly Slot[]): Where {
+    const at = this.order.findIndex((s) => s.sort < group[0].sort);
+    if (at === 0 || this.order.length === 0) return 'top';
+    return at < 0 ? 'bottom' : this.order[at - 1];
+  }
+
+  private insert(group: Slot[], where: Where, exact = false): void {
     if (!group.length) return;
     const fresh = group.map((s) => s.card);
     if (where === 'bottom') {
@@ -665,6 +696,7 @@ export class Feed {
           this.place(s, last);
           last = s;
         }
+        if (exact && this.ncols && feedPrefs.view !== 'list') this.reflow();
       }, fresh);
     }
     this.refreshContent();

@@ -496,7 +496,7 @@ export class PromptBox {
       : this.enterToGenerate ? `${t('Generate')} (Enter)` : t('Generate');
     const hint = over > 0 ? this.overText() : this.hintText;
     const kind: HintKind = over > 0 ? 'error' : this.hintKind;
-    const idle = this.value === '' && this.refs === 0 && this.mentions.length === 0;
+    const idle = this.value === '' && this.refs === 0 && this.deckMentions() === 0;
     for (const p of this.all()) {
       setText(p.count, count);
       setStyleVar(p.count, 'min-width', `${width}ch`);
@@ -551,9 +551,13 @@ export class PromptBox {
     this.opts.onSubmit();
   }
 
+  private deckMentions(): number {
+    return this.mentions.filter((m) => m.kind !== 'character').length;
+  }
+
   private async clearAll(): Promise<void> {
-    if (this.value === '' && this.refs === 0 && this.mentions.length === 0) return;
-    if (Math.max(this.refs, this.mentions.length) > 0) {
+    if (this.value === '' && this.refs === 0 && this.deckMentions() === 0) return;
+    if (Math.max(this.refs, this.deckMentions()) > 0) {
       const ok = await confirmAction('Clear all?', 'This removes the prompt and every reference.', 'Clear all', true);
       if (!ok) return;
     }

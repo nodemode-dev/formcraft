@@ -1,8 +1,10 @@
 import '../styles/status.css';
+import '../styles/characters.css';
 import { isActive, jobs } from '../engine/jobs';
 import type { Job, JobStatus } from '../io/api';
 import { anyDialogOpen } from './dialogs';
 import { el, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from './dom';
+import { jobPrompt } from './feed/model';
 import { onLanguage, relabel, t, tn } from './i18n';
 import { icon } from './icons';
 import { toast } from './toasts';
@@ -84,6 +86,7 @@ interface Parts {
   glyphs: Record<JobStatus, HTMLElement>;
   name: HTMLElement;
   time: HTMLElement;
+  prompt: HTMLElement;
   state: HTMLElement;
   bar: HTMLElement;
   pct: HTMLElement;
@@ -105,6 +108,7 @@ const GLYPHS = STATUSES.map((s) => `<span class="cv-jobs-glyph" data-mark="${s}"
 const ROW =
   `<li class="cv-jobs-row"><span class="cv-jobs-mark">${GLYPHS}</span><div class="cv-jobs-main">` +
   '<div class="cv-jobs-line"><span class="cv-jobs-name"></span><span class="cv-jobs-time"></span></div>' +
+  '<p class="cv-jobs-prompt" hidden></p>' +
   '<div class="cv-jobs-sub"><span class="cv-jobs-state"></span>' +
   '<span class="cv-bar cv-jobs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i><b></b></span>' +
   '<span class="cv-jobs-pct"></span></div><p class="cv-jobs-err"></p></div>' +
@@ -358,6 +362,7 @@ export class JobsList {
       glyphs,
       name: q(row, '.cv-jobs-name'),
       time: q(row, '.cv-jobs-time'),
+      prompt: q(row, '.cv-jobs-prompt'),
       state: q(row, '.cv-jobs-state'),
       bar: q(row, '.cv-jobs-bar'),
       pct: q(row, '.cv-jobs-pct'),
@@ -378,6 +383,10 @@ export class JobsList {
     setText(p.name, title);
     setTitle(p.name, title);
     setText(p.time, clock(job, Date.now()));
+    const said = job.kind.startsWith('gen.') ? jobPrompt(job) : '';
+    setText(p.prompt, said);
+    setTitle(p.prompt, said);
+    setHidden(p.prompt, said === '');
     setText(p.state, t(STATE_WORD[status]));
 
     const live = status === 'running' ? job.progress : status === 'succeeded' ? 1 : null;

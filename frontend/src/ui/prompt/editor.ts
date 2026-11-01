@@ -3,7 +3,7 @@ import { icon } from '../icons';
 import { t } from '../i18n';
 import '../../styles/prompt.css';
 
-export type MentionKind = 'image' | 'video' | 'audio';
+export type MentionKind = 'image' | 'video' | 'audio' | 'character';
 export interface Mention { label: string; kind: MentionKind; thumb?: string }
 
 export interface EditorHooks {
@@ -23,7 +23,10 @@ const ZW = String.fromCharCode(0x200b);
 const NBSP = String.fromCharCode(0xa0);
 const WORD = /[A-Za-z0-9_]/;
 const CONFIRM = /^[\s.,;:!?)\]}'"]$/;
-const TONES: Record<MentionKind, number> = { image: 5, video: 3, audio: 2 };
+const TONES: Record<MentionKind, number> = { image: 5, video: 3, audio: 2, character: 3 };
+const KIND_WORD: Record<MentionKind, string> = { image: 'Image', video: 'Video', audio: 'Audio', character: 'Character' };
+const pictured = (m: Mention | null | undefined): m is Mention & { thumb: string } => !!m && (m.kind === 'image' || m.kind === 'character') && !!m.thumb;
+const chipped = (kind: MentionKind): boolean => kind === 'image' || kind === 'character';
 const MAX_QUERY = 40;
 
 class MentionIndex {
@@ -34,7 +37,7 @@ class MentionIndex {
   set(items: readonly Mention[]): void {
     this.list = items.map((m) => ({ ...m }));
     this.map.clear();
-    const seen: Record<MentionKind, number> = { image: 0, video: 0, audio: 0 };
+    const seen: Record<MentionKind, number> = { image: 0, video: 0, audio: 0, character: 0 };
     for (const m of this.list) {
       const key = m.label.toLowerCase();
       if (!m.label || this.map.has(key)) continue;
@@ -76,11 +79,22 @@ class MentionIndex {
   }
 }
 
+export function mentioned(text: string, items: readonly Mention[]): Mention[] {
+  const index = new MentionIndex();
+  index.set(items);
+  const out: Mention[] = [];
+  for (let i = text.indexOf('@'); i >= 0; i = text.indexOf('@', i + 1)) {
+    const hit = index.at(text, i);
+    if (hit && !out.some((m) => m.label.toLowerCase() === hit.m.label.toLowerCase())) out.push(hit.m);
+  }
+  return out;
+}
+
 function chipHtml(m: Mention, tone: number): string {
   const label = escapeHtml(m.label);
   const thumb =
-    m.kind !== 'image' ? '' : m.thumb ? `<img class="fc-mn-th" alt="" draggable="false" src="${escapeHtml(m.thumb)}">` : '<span class="fc-mn-th fc-mn-none"></span>';
-  const text = m.kind === 'image' ? label : `@${label}`;
+    !chipped(m.kind) ? '' : m.thumb ? `<img class="fc-mn-th" alt="" draggable="false" src="${escapeHtml(m.thumb)}">` : '<span class="fc-mn-th fc-mn-none"></span>';
+  const text = chipped(m.kind) ? label : `@${label}`;
   return (
     `<span class="fc-mn fc-mn-${m.kind} fc-t${tone}" contenteditable="false" data-label="${label}" data-kind="${m.kind}" title="${escapeHtml(t('Click for options'))}">` +
     `${thumb}<span class="fc-mn-x">${text}</span></span>`
@@ -92,7 +106,7 @@ function patchChip(chip: HTMLElement, m: Mention, tone: number): void {
   if (chip.className !== cls) chip.className = cls;
   setAttr(chip, 'data-label', m.label);
   setAttr(chip, 'data-kind', m.kind);
-  const text = m.kind === 'image' ? m.label : `@${m.label}`;
+  const text = chipped(m.kind) ? m.label : `@${m.label}`;
   const x = chip.querySelector('.fc-mn-x');
   if (x && x.textContent !== text) x.textContent = text;
   const img = chip.querySelector('img');
@@ -239,7 +253,7 @@ class MentionMenu {
         row.dataset.kind = m.kind;
         setAttr(row, 'aria-selected', at === this.active ? 'true' : 'false');
         const th = row.children[0] as HTMLElement;
-        const want = m.kind === 'image' && m.thumb ? m.thumb : '';
+        const want = pictured(m) ? m.thumb : '';
         if (th.dataset.src !== want) {
           th.dataset.src = want;
           th.replaceChildren();
@@ -255,7 +269,7 @@ class MentionMenu {
         const label = row.children[1] as HTMLElement;
         if (label.textContent !== m.label) label.textContent = m.label;
         const kind = row.children[2] as HTMLElement;
-        const word = t(m.kind === 'image' ? 'Image' : m.kind === 'video' ? 'Video' : 'Audio');
+        const word = t(KIND_WORD[m.kind]);
         if (kind.textContent !== word) kind.textContent = word;
       },
     });
@@ -360,14 +374,14 @@ class ChipMenu {
     const th = this.el.querySelector('.fc-cm-th') as HTMLElement;
     name.textContent = chip.dataset.label ?? '';
     th.replaceChildren();
-    if (m?.kind === 'image' && m.thumb) {
+    if (pictured(m)) {
       const img = document.createElement('img');
       img.alt = '';
       img.draggable = false;
       img.src = m.thumb;
       th.appendChild(img);
     }
-    setClass(th, 'is-dot', !(m?.kind === 'image' && m.thumb));
+    setClass(th, 'is-dot', !pictured(m));
     this.alts = owner.mentionList().filter((x) => x.kind === (m?.kind ?? 'image') && x.label.toLowerCase() !== (chip.dataset.label ?? '').toLowerCase());
     (this.main.querySelector('[data-act="replace"]') as HTMLButtonElement).disabled = this.alts.length === 0;
     (this.main.querySelector('[data-act="preview"]') as HTMLElement).hidden = !onPreview || !m;
@@ -377,7 +391,7 @@ class ChipMenu {
         row.dataset.at = String(i);
         (row.querySelector('.fc-cm-name') as HTMLElement).textContent = a.label;
         const rth = row.querySelector('.fc-cm-th') as HTMLElement;
-        if (a.kind === 'image' && a.thumb) {
+        if (pictured(a)) {
           const img = document.createElement('img');
           img.alt = '';
           img.draggable = false;
