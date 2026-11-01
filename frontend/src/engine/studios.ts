@@ -12,6 +12,7 @@ export interface Studio {
 
 type StudioEvents = {
   active: [id: string, previous: string];
+  reselect: [id: string];
   register: [studio: Studio];
 };
 
@@ -73,7 +74,10 @@ class Studios {
       if (page) target = this.map.get(page) ?? target;
     }
     if (target.parent) this.remembered.set(target.parent, target.id);
-    if (target.id === this.current) return true;
+    if (target.id === this.current) {
+      this.emitter.emit('reselect', target.id);
+      return true;
+    }
     const previous = this.current;
     this.current = target.id;
     this.emitter.emit('active', target.id, previous);

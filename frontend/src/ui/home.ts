@@ -298,6 +298,7 @@ export function mountHome(m: ShellMounts): HomeApi {
   });
 
   studios.on('active', () => hide());
+  studios.on('reselect', () => hide());
   onProjectShown(() => hide());
   shortcuts.on('change', paintKeys);
   onLanguage(() => {

@@ -20,6 +20,8 @@ export class Store {
   private head = 0;
   private active: string | null = null;
   private run = false;
+  private loading = false;
+  private noted: string | null = null;
   private frame = 0;
   private t0 = 0;
   private h0 = 0;
@@ -72,13 +74,16 @@ export class Store {
   }
 
   load(shots: Shot[], selected: string | null): void {
+    this.loading = true;
     this.pause();
+    this.loading = false;
     this.list = shots;
     this.cut = layout(shots);
     this.version = 0;
     const slot = selected ? this.slotOf(selected) : undefined;
     this.head = slot ? slot.start : 0;
     this.active = this.cut[indexAt(this.cut, this.head)]?.id ?? null;
+    this.noted = this.active;
     this.emitter.emit('reset');
     this.emitter.emit('select', this.active);
     this.emitter.emit('head');
@@ -177,6 +182,7 @@ export class Store {
     this.run = false;
     cancelAnimationFrame(this.frame);
     this.emitter.emit('play', false);
+    this.noteSelection();
   }
 
   toggle(): void {
@@ -215,6 +221,13 @@ export class Store {
     this.frame = requestAnimationFrame(this.tick);
   };
 
+  private noteSelection(): void {
+    if (this.loading || this.active === this.noted) return;
+    this.noted = this.active;
+    this.version++;
+    this.emitter.emit('dirty');
+  }
+
   private rebase(): void {
     this.h0 = this.head;
     this.t0 = performance.now();
@@ -243,6 +256,7 @@ export class Store {
     if (id !== this.active) {
       this.active = id;
       this.emitter.emit('select', id);
+      if (!this.run) this.noteSelection();
     }
     if (moved || force) this.emitter.emit('head');
   }

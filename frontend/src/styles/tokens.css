@@ -172,6 +172,7 @@ body.theme-light {
   --bg-hover: rgba(0, 0, 0, 0.06);
   --bg-scrim: rgba(40, 36, 28, 0.45);
   --border-soft: rgba(0, 0, 0, 0.1);
+  --danger-text: color-mix(in srgb, var(--danger-fill-hover) 65%, var(--text-primary));
   --shadow-lg: 0 4px 14px rgba(96, 90, 70, 0.16);
   --shadow-window: 0 18px 44px rgba(96, 90, 70, 0.22);
 }

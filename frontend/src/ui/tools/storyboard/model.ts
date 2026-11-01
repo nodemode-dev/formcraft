@@ -102,10 +102,12 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
 
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
 
+const MEDIA_ID = /^[0-9a-f]{32}$/;
+
 function mediaId(v: unknown): string | null {
   if (!v || typeof v !== 'object') return null;
   const id = (v as Partial<MediaRef>).$media;
-  return typeof id === 'string' && id ? id : null;
+  return typeof id === 'string' && MEDIA_ID.test(id) ? id : null;
 }
 
 export function parseDoc(raw: unknown): { shots: Shot[]; selected: string | null } {

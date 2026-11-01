@@ -15,6 +15,7 @@ import '../../styles/tools-region.css';
 
 const PAGE = 'remove-region';
 const SIZE_KEY = 'formcraft.removeRegion.brush';
+const BRUSH_STEPS = [BRUSH_MIN, 6, 8, 12, 16, 24, 32, BRUSH_DEFAULT, 56, 72, 96, 128, 160, 200, BRUSH_MAX];
 const SOURCE_KEY = 'source';
 const BLACK_EDITS = /\bmask is black where\b|\bblack (?:marks|is) the (?:edit|erase|erased|removed) (?:area|region)\b/i;
 
@@ -236,8 +237,8 @@ class RemoveRegion {
     else if (k === 'e') this.painter.setTool('eraser');
     else if (k === '[' || k === ']') {
       const s = this.painter.state().size;
-      const step = Math.max(2, Math.round(s * 0.15));
-      this.painter.setSize(k === '[' ? s - step : s + step);
+      const next = k === ']' ? BRUSH_STEPS.find((n) => n > s) : BRUSH_STEPS.filter((n) => n < s).pop();
+      if (next !== undefined) this.painter.setSize(next);
       writeSize(this.painter.state().size);
     } else if (k === 'c' && !e.repeat) this.holdCompare(true);
     else return;

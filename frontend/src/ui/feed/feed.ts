@@ -1,7 +1,7 @@
 import '../../styles/feed.css';
 import { Emitter } from '../../engine/emitter';
 import { isActive, jobs } from '../../engine/jobs';
-import { ApiError, generate, getJob, getMedia, listMedia, mediaThumbUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, generate, getJob, getMedia, listJobs, listMedia, mediaThumbUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
 import { onConnection, onLibrary, type LibraryEvent } from '../../io/events';
 import { confirmAndDelete } from '../delete-media';
 import { delayedIndicator, el, q, setAttr, setClass, setHidden, setStyleVar, setText } from '../dom';
@@ -106,6 +106,19 @@ const stamp = (iso: string): number => Date.parse(iso) || 0;
 
 let primed: Promise<void> | null = null;
 const primeJobs = (): Promise<void> => (primed ??= jobs.resync().catch(() => undefined));
+
+type Born = Pick<Job, 'createdAt' | 'results'>;
+
+const known = new Map<string, Born>();
+let learned: Promise<void> | null = null;
+const learnJobs = (): Promise<void> =>
+  (learned ??= listJobs(true)
+    .then((r) => {
+      for (const j of r.jobs) known.set(j.id, { createdAt: j.createdAt, results: j.results });
+    })
+    .catch(() => {
+      learned = null;
+    }));
 
 const SHELL =
   `<div class="fc-feed" data-view="grid" tabindex="-1">` +
@@ -318,7 +331,7 @@ export class Feed {
   private async start(): Promise<void> {
     this.gateTimer = window.setTimeout(() => this.compose([], ''), GATE_MS);
     try {
-      const [page] = await Promise.all([listMedia({ kind: this.opts.mediaKind, source: 'generated', offset: 0, limit: PAGE }), primeJobs()]);
+      const [page] = await Promise.all([listMedia({ kind: this.opts.mediaKind, source: 'generated', offset: 0, limit: PAGE }), primeJobs(), learnJobs()]);
       this.served = page.items.length;
       this.more = this.served < page.total && this.served > 0;
       if (this.composed) this.mergePage(page.items);
@@ -343,11 +356,11 @@ export class Feed {
       else if ((job.status === 'failed' || job.status === 'timed_out') && now - stamp(job.updatedAt) < FAILED_SHOWN_MS) entries.push({ sort: stamp(job.createdAt), job });
     }
     const seen = new Set<string>();
-    for (const m of items) {
+    for (const m of this.ranked(items)) {
       if (!this.validMedia(m) || this.gone.has(m.id) || seen.has(m.id)) continue;
       seen.add(m.id);
       this.paged.add(m.id);
-      entries.push({ sort: stamp(m.createdAt), media: m });
+      entries.push({ sort: this.mediaSort(m), media: m });
     }
     entries.sort((a, b) => b.sort - a.sort);
     const built: Slot[] = [];
@@ -365,8 +378,21 @@ export class Feed {
     this.early.clear();
   }
 
+  private jobOf(id: string | null): Born | undefined {
+    return id ? (jobs.get(id) ?? known.get(id)) : undefined;
+  }
+
+  private mediaSort(m: Media): number {
+    return stamp(this.jobOf(m.jobId)?.createdAt ?? m.createdAt);
+  }
+
+  private ranked(items: readonly Media[]): Media[] {
+    const rank = (m: Media): number => this.jobOf(m.jobId)?.results.indexOf(m.id) ?? -1;
+    return [...items].sort((a, b) => this.mediaSort(b) - this.mediaSort(a) || rank(a) - rank(b));
+  }
+
   private mergePage(items: Media[]): void {
-    const fresh = items.filter((m) => this.validMedia(m) && !this.byMedia.has(m.id) && !this.gone.has(m.id));
+    const fresh = this.ranked(items).filter((m) => this.validMedia(m) && !this.byMedia.has(m.id) && !this.gone.has(m.id));
     for (const m of fresh) this.paged.add(m.id);
     const group = fresh.map((m) => this.slotForMedia(m));
     if (!group.length) return;
@@ -388,7 +414,7 @@ export class Feed {
   }
 
   private appendPage(items: Media[]): void {
-    const fresh = items.filter((m) => this.validMedia(m) && !this.byMedia.has(m.id) && !this.gone.has(m.id));
+    const fresh = this.ranked(items).filter((m) => this.validMedia(m) && !this.byMedia.has(m.id) && !this.gone.has(m.id));
     for (const m of fresh) this.paged.add(m.id);
     this.insert(fresh.map((m) => this.slotForMedia(m)), 'bottom');
   }
@@ -404,7 +430,7 @@ export class Feed {
   }
 
   private slotForMedia(m: Media): Slot {
-    return this.makeSlot(`m:${m.id}`, 'media', m.jobId, 0, 1, m, mediaRatio(m), stamp(m.createdAt));
+    return this.makeSlot(`m:${m.id}`, 'media', m.jobId, 0, 1, m, mediaRatio(m), this.mediaSort(m));
   }
 
   private makeSlot(key: string, state: CardState, jobId: string | null, index: number, total: number, media: Media | null, ratio: number, sort: number): Slot {
@@ -1321,7 +1347,7 @@ export class Feed {
       if (this.held.delete(`j:${m.jobId}`)) this.paintNew();
     }
     if (!this.validMedia(m)) return;
-    this.arrive({ key: `m:${m.id}`, sort: stamp(m.createdAt), media: m });
+    this.arrive({ key: `m:${m.id}`, sort: this.mediaSort(m), media: m });
   }
 
   private async reloadHead(): Promise<void> {

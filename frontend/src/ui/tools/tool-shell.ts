@@ -611,6 +611,8 @@ export class ToolShell {
     this.loading = on;
     setHidden(q(this.card, '.fc-tool-card-veil'), !on);
     for (const b of Array.from(this.card.querySelectorAll<HTMLButtonElement>('button'))) setDisabled(b, on);
+    const pill = this.picker?.el;
+    if (pill instanceof HTMLButtonElement) setDisabled(pill, on);
   }
 
   private wireDrop(): void {

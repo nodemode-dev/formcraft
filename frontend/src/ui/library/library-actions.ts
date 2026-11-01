@@ -1,7 +1,9 @@
 import { confirmAndDelete } from '../delete-media';
-import { ApiError, capabilities, type Media } from '../../io/api';
+import { ApiError, capabilities, getJob, type GenerateRequest, type Media, type MediaKind } from '../../io/api';
 import { applyTags, changeFolderItems, createFolder, deleteFolder, patchMedia, updateFolder, type Folder, type FolderPatch } from '../../io/api-library';
-import { makeVideo } from '../../engine/handoff';
+import { makeVideo, recreate } from '../../engine/handoff';
+import { jobs } from '../../engine/jobs';
+import { isCreatePage, type CreatePageId } from '../../engine/prompt-store';
 import { confirmAction, promptName } from '../dialogs';
 import { t, tn } from '../i18n';
 import { openLightbox, type LightboxAction } from '../lightbox/lightbox';
@@ -29,6 +31,7 @@ interface Step { folder: string; add: string[]; remove: string[] }
 
 const PARALLEL = 6;
 const ECHO_MS = 2500;
+const PAGE_OF: Partial<Record<MediaKind, CreatePageId>> = { image: 'image', video: 'video', audio: 'audio', model: 'object', splat: 'world' };
 const MIME_EXT: Record<string, string> = {
   'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif',
   'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
@@ -96,17 +99,36 @@ export class LibraryActions {
   open(m: Media): void {
     const list = this.view.items().slice();
     const at = list.findIndex((x) => x.id === m.id);
-    const actions: LightboxAction[] = ['make-video', 'download', 'delete'];
-    if (inDesktop()) actions.splice(2, 0, 'reveal');
+    const actions: LightboxAction[] = ['recreate', 'make-video', 'download', 'delete'];
+    if (inDesktop()) actions.splice(3, 0, 'reveal');
     openLightbox(at >= 0 ? list : [m, ...list], Math.max(0, at), {
       actions,
       onAction: (action, item) => {
-        if (action === 'make-video') makeVideo(item.id);
+        if (action === 'recreate') void this.again(item);
+        else if (action === 'make-video') makeVideo(item.id);
         else if (action === 'download') void saveMedia([item.id]);
         else if (action === 'reveal') void this.reveal(item);
         else if (action === 'delete') void this.remove([item.id]);
       },
     });
+  }
+
+  private async again(m: Media): Promise<void> {
+    const page = PAGE_OF[m.kind];
+    if (!page) return;
+    const job = m.jobId ? (jobs.get(m.jobId) ?? (await getJob(m.jobId).catch(() => null))) : null;
+    const raw = job?.payload.request;
+    const request = raw && typeof raw === 'object' ? (raw as Partial<GenerateRequest>) : null;
+    if (request && isCreatePage(request.page)) {
+      const done = recreate(request, page);
+      if (!done.modelFound) toast(t('The model used for this item is no longer offered. Your other choices were restored.'), 'info', { key: 'lib-model-gone' });
+      return;
+    }
+    if (m.prompt) {
+      recreate({ page, prompt: m.prompt }, page);
+      return;
+    }
+    toast(t('This item has no saved prompt to recreate it from.'), 'error', { key: 'lib-no-prompt' });
   }
 
   async favorite(ids: readonly string[], on: boolean): Promise<void> {
