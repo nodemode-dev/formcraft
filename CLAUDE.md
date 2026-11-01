@@ -6,6 +6,15 @@ formcraft is the form family's scene and generation studio: AI image, video, aud
 
 In build. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands at least three of its phases. Planning documents (DEV_PLAN, BUILD_NOTES, the root HASHOUT_LOG, the behaviour specification and its feature ledger) ship in the planning sidecar zip, not in this tree.
 
+## Repo layout notes
+
+- `frontend/` is the window (vanilla TypeScript, Vite on 5290). `src/engine/` is DOM-free (commands, shortcuts, studios, jobs); `src/ui/` renders; `src/io/` talks to the engine. `app.ts` owns the shell template and mounts every component once.
+- `backend/` is the local engine (FastAPI on 127.0.0.1, 8290 in dev, port 0 when frozen). It owns jobs, events, the library, keys, settings and ffmpeg. The window never stores a key.
+- `src-tauri/` is the desktop shell. It starts the engine, shows the splash, loads the engine-served window and owns OS integration (single instance, open files, links, folder picker).
+- `setup/` holds the scripts the root `formcraft` command fans out to, including the engine freeze used by `desktop build`.
+- `assets/` is repository art (the icon source), not runtime files; runtime files live in `frontend/public/` and `src-tauri/icons/`.
+- Each side keeps its own `HASHOUT_LOG.md` beside its code; read it before editing that side.
+
 ## Clean room
 
 - This repository is written only from the code-free study documents in the planning sidecar: the encyclopedia, `FORMCRAFT_SPEC.md` and `FEATURE_LEDGER.md`. They describe outcomes, never code.
