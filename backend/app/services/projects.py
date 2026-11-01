@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import collections
+import io
 import json
 import logging
 import os
@@ -21,14 +22,16 @@ from app.services import events, media
 
 log = logging.getLogger("formcraft.projects")
 
-KINDS = ("storyboard",)
-LATER_KINDS = {"canvas": "a Canvas", "scene": "a Scene", "board": "a Board", "edit": "an Edit"}
+KINDS = ("storyboard", "scene")
+LATER_KINDS = {"canvas": "a Canvas", "board": "a Board", "edit": "an Edit"}
 FORMAT = "fcrft"
 FORMAT_VERSION = 1
 EXTENSION = ".fcrft"
 MAX_NAME = 200
 MAX_PROMPT = 4000
 MAX_DOC_BYTES = 32 << 20
+MAX_COVER_BYTES = 8 << 20
+MANIFEST_META_BUDGET = 4 << 20
 MAX_MANIFEST_BYTES = 8 << 20
 MAX_DIRECTORY_BYTES = 4 << 20
 MAX_ENTRIES = 5002
@@ -138,6 +141,10 @@ def get(project_id: str) -> dict:
     return to_project(_row(project_id, doc=True), with_doc=True)
 
 
+def get_summary(project_id: str) -> dict:
+    return to_project(_row(project_id, doc=False), with_doc=False)
+
+
 def list_projects(kind: str | None) -> list[dict]:
     rows = _query("1 = 1", (), doc=False) if kind is None else _query("p.kind = ?", (check_kind(kind),), doc=False)
     return [to_project(row, with_doc=False) for row in rows]
@@ -187,17 +194,36 @@ def update(project_id: str, changes: dict) -> dict:
         params.append(stamp)
     if not sets:
         raise ApiError(400, "nothing_to_change", "Send a name, a coverId or opened.")
+    before = db.one("SELECT cover_media_id FROM projects WHERE id = ?", (project_id,)) if "coverId" in changes else None
     params.append(project_id)
     if not db.run(f"UPDATE projects SET {', '.join(sets)} WHERE id = ?", tuple(params)):
         raise ApiError(404, "project_not_found", "No project with that id.")
     announce("changed", project_id)
+    if before is not None and before["cover_media_id"] and before["cover_media_id"] != changes["coverId"]:
+        media._drop_orphan_cover(before["cover_media_id"])
+    return get(project_id)
+
+
+def set_cover_upload(project_id: str, stream: BinaryIO) -> dict:
+    row = _row(project_id, doc=False)
+    data, ext = media.clean_cover(stream, MAX_COVER_BYTES)
+    cover, _ = media.ingest(io.BytesIO(data), f"{_stem(row['name'])} cover.{ext}", hidden=True)
+    before = db.one("SELECT cover_media_id FROM projects WHERE id = ?", (project_id,))
+    if not db.run("UPDATE projects SET cover_media_id = ?, updated_at = ? WHERE id = ?", (cover["id"], db.now_iso(), project_id)):
+        raise ApiError(404, "project_not_found", "No project with that id.")
+    announce("changed", project_id)
+    if before is not None and before["cover_media_id"] and before["cover_media_id"] != cover["id"]:
+        media._drop_orphan_cover(before["cover_media_id"])
     return get(project_id)
 
 
 def remove(project_id: str) -> None:
+    before = db.one("SELECT cover_media_id FROM projects WHERE id = ?", (project_id,))
     if not db.run("DELETE FROM projects WHERE id = ?", (project_id,)):
         raise ApiError(404, "project_not_found", "No project with that id.")
     announce("removed", project_id)
+    if before is not None and before["cover_media_id"]:
+        media._drop_orphan_cover(before["cover_media_id"])
 
 
 def _ref_nodes(doc) -> list[dict]:
@@ -302,10 +328,19 @@ def _export_target(raw: str, overwrite: bool) -> Path:
     return final
 
 
-def _index_entry(row) -> dict:
+def _index_entry(row, budget: list[int]) -> dict:
     entry = {"id": row["id"], "name": row["name"], "source": row["source"]}
     if row["prompt"]:
         entry["prompt"] = row["prompt"][:MAX_PROMPT]
+    if row["hidden"]:
+        entry["hidden"] = True
+    if row["role"]:
+        entry["role"] = row["role"]
+    info = media._meta_of(row["meta"])
+    size = len(row["meta"].encode("utf-8")) if info else 0
+    if info and size <= budget[0]:
+        budget[0] -= size
+        entry["meta"] = info
     return entry
 
 
@@ -322,6 +357,7 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
             rows.append(found)
         elif media_id in refs:
             missing.append(media_id)
+    budget = [MANIFEST_META_BUDGET]
     manifest = {
         "format": FORMAT,
         "version": FORMAT_VERSION,
@@ -332,7 +368,7 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
         "createdAt": row["created_at"],
         "updatedAt": row["updated_at"],
         "coverId": row["cover"] if any(item["id"] == row["cover"] for item in rows) else None,
-        "media": [_index_entry(item) for item in rows],
+        "media": [_index_entry(item, budget) for item in rows],
     }
     target = None if path is None else _export_target(path, overwrite)
     folder = Path(media.resolve_dir(None)) if target is None else target.parent
@@ -475,6 +511,9 @@ def _index(manifest: dict) -> dict[str, dict]:
             "name": entry.get("name") if isinstance(entry.get("name"), str) else None,
             "source": entry["source"] if entry.get("source") in SOURCES else "import",
             "prompt": prompt[:MAX_PROMPT] if isinstance(prompt, str) and prompt else None,
+            "hidden": entry.get("hidden") is True,
+            "role": entry.get("role") if entry.get("role") in media.ROLES else None,
+            "info": entry.get("meta") if isinstance(entry.get("meta"), dict) else None,
         }
     return found
 
@@ -500,11 +539,13 @@ def _bring_in(zf: zipfile.ZipFile, info: zipfile.ZipInfo, meta: dict, media_id: 
     name = _member_name(meta.get("name"), media_id, ext)
     try:
         with zf.open(info) as stream:
-            item, _ = media.ingest(stream, name, source=meta.get("source", "import"), prompt=meta.get("prompt"))
+            item, created = media.ingest(stream, name, source=meta.get("source", "import"), prompt=meta.get("prompt"), hidden=meta.get("hidden", False))
     except UNREADABLE:
         raise _damaged(_shown(name)) from None
     except ApiError as err:
         raise ApiError(err.status, err.code, f"{_shown(name)} in the project file: {err.message}") from None
+    if created:
+        media.restore_info(item["id"], meta.get("role"), meta.get("info"))
     return item["id"]
 
 

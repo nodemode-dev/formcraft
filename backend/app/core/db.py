@@ -176,7 +176,13 @@ def _migration_3(c: sqlite3.Connection) -> None:
     c.execute("CREATE INDEX media_cover ON media(cover_media_id) WHERE cover_media_id IS NOT NULL")
 
 
-MIGRATIONS = (_migration_1, _migration_2, _migration_3)
+def _migration_4(c: sqlite3.Connection) -> None:
+    c.execute("ALTER TABLE media ADD COLUMN role TEXT")
+    c.execute("ALTER TABLE media ADD COLUMN meta TEXT")
+    c.execute("CREATE INDEX media_role ON media(role) WHERE role IS NOT NULL")
+
+
+MIGRATIONS = (_migration_1, _migration_2, _migration_3, _migration_4)
 
 
 def _version(conn: sqlite3.Connection) -> int:

@@ -31,6 +31,8 @@ class MediaPatch(BaseModel):
     name: str | None = Field(default=None, max_length=1000)
     favorite: StrictBool | None = None
     hidden: StrictBool | None = None
+    role: str | None = None
+    meta: dict | None = None
 
 
 class TagsBody(BaseModel):
@@ -88,9 +90,12 @@ def list_media(
     favorite: bool = False,
     hidden: bool = False,
     sort: str = "new",
+    role: str | None = None,
 ):
     if kind and kind not in mediatypes.KINDS:
         raise ApiError(400, "invalid_kind", f"kind must be one of {', '.join(mediatypes.KINDS)}.")
+    if role and role not in media.ROLES:
+        raise ApiError(400, "invalid_role", f"role must be one of {', '.join(media.ROLES)}.")
     if source and source not in SOURCES:
         raise ApiError(400, "invalid_source", f"source must be one of {', '.join(SOURCES)}.")
     if sort not in media.SORTS:
@@ -104,7 +109,7 @@ def list_media(
             return {"items": [], "total": 0}
     items, total = media.list_items(
         kind or None, q, offset, limit, source=source or None, job_id=jobId or None,
-        folder=folder or None, tag_id=tag_id, tagged=tagged, favorite=favorite, hidden=hidden, sort=sort,
+        folder=folder or None, tag_id=tag_id, tagged=tagged, favorite=favorite, hidden=hidden, sort=sort, role=role or None,
     )
     return {"items": items, "total": total}
 
@@ -166,9 +171,12 @@ def read_media(media_id: str):
 
 @router.patch("/media/{media_id}")
 def patch_media(media_id: str, body: MediaPatch):
-    if not body.model_fields_set & {"name", "favorite", "hidden"} or any(getattr(body, field) is None for field in body.model_fields_set):
-        raise ApiError(400, "invalid_request", "Send at least one of name, favorite and hidden, each with a value.")
-    return media.update(media_id, name=body.name, favorite=body.favorite, hidden=body.hidden)
+    if not body.model_fields_set & {"name", "favorite", "hidden", "role", "meta"} or any(getattr(body, field) is None for field in body.model_fields_set - {"role"}):
+        raise ApiError(400, "invalid_request", "Send at least one of name, favorite, hidden, role and meta, each with a value (role may be null).")
+    changes = {"role": body.role} if "role" in body.model_fields_set else {}
+    if "meta" in body.model_fields_set:
+        changes["meta"] = body.meta
+    return media.update(media_id, name=body.name, favorite=body.favorite, hidden=body.hidden, **changes)
 
 
 @router.put("/media/{media_id}/tags")

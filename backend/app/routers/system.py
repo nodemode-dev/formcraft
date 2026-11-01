@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.core import config
-from app.services import ffmpeg_fetch, secrets
+from app.services import encoders, ffmpeg_fetch, secrets
 
 router = APIRouter()
 
@@ -22,4 +22,5 @@ def capabilities():
         "keyStore": keys["store"],
         "providers": {name: {"configured": keys[name]["set"]} for name in secrets.PROVIDERS},
         "ffmpeg": ffmpeg_fetch.status(),
+        "videoEncode": encoders.capability(),
     }

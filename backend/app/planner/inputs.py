@@ -35,11 +35,42 @@ MODEL_EXT = {
 }
 
 
+def _model_ext(row: dict) -> str:
+    from app.services import media as library
+
+    stored = library.live_row(row["id"]) if row.get("id") else None
+    if stored is not None and stored["ext"] and stored["ext"] != "bin":
+        return stored["ext"].lower()
+    return (row.get("name") or "").rsplit(".", 1)[-1].lower()
+
+
 def _model_ok(row: dict, types: list[str]) -> bool:
     exts = {MODEL_EXT.get(t.strip().lower()) for t in types}
     if None in exts:
         return True
-    return (row.get("name") or "").rsplit(".", 1)[-1].lower() in exts
+    return _model_ext(row) in exts
+
+
+def _type_ok(row: dict, types: list[str]) -> bool:
+    return _mime_ok(row.get("mime") or "", types) or (row["kind"] == "model" and _model_ok(row, types))
+
+
+def _original(row: dict) -> dict | None:
+    from app.services import media as library
+
+    source = (row.get("meta") or {}).get("sourceId")
+    if not isinstance(source, str) or source == row.get("id"):
+        return None
+    found = library.get(source)
+    return found if found is not None and found["kind"] == "model" else None
+
+
+def _mesh_source(name: str, spec: dict, row: dict) -> dict:
+    types = spec.get("types")
+    if vocab.INPUTS[name]["media"] != "model" or row["kind"] != "model" or not types or _type_ok(row, types):
+        return row
+    original = _original(row)
+    return original if original is not None and _type_ok(original, types) else row
 
 
 def _row_ok(name: str, spec: dict, row: dict, ctx: Ctx) -> bool:
@@ -50,10 +81,12 @@ def _row_ok(name: str, spec: dict, row: dict, ctx: Ctx) -> bool:
         ctx.error(name, "media_kind", f"The {words.one(name)} must be {vocab.MEDIA_WORDS[want]}; {label} is {got}.")
         return False
     types = spec.get("types")
-    if types and not _mime_ok(row.get("mime") or "", types) and not (row["kind"] == "model" and _model_ok(row, types)):
+    if types and not _type_ok(row, types):
         taken = words.join_or([words.mime_name(t) for t in types])
-        have = (row.get("name") or "").rsplit(".", 1)[-1].upper() if row["kind"] == "model" else words.mime_name(row.get("mime") or "")
-        ctx.error(name, "media_type", f"{label} is {have}, but this model takes {taken} for the {words.one(name)}.")
+        have = _model_ext(row).upper() if row["kind"] == "model" else words.mime_name(row.get("mime") or "")
+        lost = row["kind"] == "model" and (row.get("meta") or {}).get("sourceId") and _original(row) is None
+        note = " The file it was converted from is no longer in the library." if lost else ""
+        ctx.error(name, "media_type", f"{label} is {have}, but this model takes {taken} for the {words.one(name)}.{note}")
         return False
     limit = spec.get("maxMB")
     if limit and (row.get("bytes") or 0) > limit * 1024 * 1024:
@@ -95,7 +128,7 @@ def read(model: dict, raw: dict, ctx: Ctx) -> tuple[dict[str, list[str]], set[st
             if row is None:
                 ctx.error(name, "media_missing", f"A file in {words.many(name)} is no longer in the library.")
                 failed.add(name)
-            elif _row_ok(name, spec, row, ctx):
+            elif _row_ok(name, spec, row := _mesh_source(name, spec, row), ctx):
                 rows.append(row)
             else:
                 failed.add(name)

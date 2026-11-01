@@ -92,6 +92,22 @@ def probe(path: Path) -> dict | None:
     return summarise(data) if isinstance(data, dict) else None
 
 
+def video_stream(path: Path) -> dict | None:
+    found = ffmpeg_fetch.locate()
+    if found is None or found.ffprobe is None:
+        return None
+    args = [str(found.ffprobe), "-v", "error", "-hide_banner", "-select_streams", "v:0", "-count_packets", "-show_streams", "-of", "json", str(path)]
+    done = _run(args, found, PROBE_TIMEOUT)
+    if done is None or done.returncode != 0:
+        return None
+    try:
+        data = json.loads(done.stdout)
+    except ValueError:
+        return None
+    streams = data.get("streams") if isinstance(data, dict) else None
+    return streams[0] if isinstance(streams, list) and streams and isinstance(streams[0], dict) else None
+
+
 def frame(path: Path, at: float, width: int) -> bytes | None:
     found = ffmpeg_fetch.locate()
     if found is None:

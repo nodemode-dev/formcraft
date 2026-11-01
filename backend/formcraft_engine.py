@@ -47,10 +47,11 @@ def selfcheck() -> int:
         info["routes"] = len(app.main.app.openapi()["paths"])
         import certifi
 
-        from app.services import ffmpeg_fetch, ffmpeg_record
+        from app.services import encoders, ffmpeg_fetch, ffmpeg_record
 
         info["tls_bundle"] = os.path.isfile(certifi.where())
         info["ffmpeg"] = {**ffmpeg_fetch.status(), "release": ffmpeg_record.RELEASE, "pinned": ffmpeg_fetch.host_triple() in ffmpeg_record.FILES}
+        info["video_encode"] = encoders.capability()
         info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
         info["app"] = "ok"
     except Exception as exc:

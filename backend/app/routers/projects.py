@@ -9,6 +9,8 @@ from app.services import projects
 
 router = APIRouter()
 
+COVER_FORM_SLACK = 1 << 20
+
 
 class ProjectCreate(BaseModel):
     kind: str
@@ -86,6 +88,28 @@ def patch_project(project_id: str, body: ProjectPatch):
     if changes.get("opened") is None:
         changes.pop("opened", None)
     return projects.update(project_id, changes)
+
+
+@router.put("/projects/{project_id}/cover")
+async def put_project_cover(project_id: str, request: Request):
+    await run_in_threadpool(projects.get_summary, project_id)
+    content_type = request.headers.get("content-type", "").lower()
+    if not content_type.startswith("multipart/form-data"):
+        raise ApiError(415, "unsupported_media_type", "Send multipart form data with the cover image in the file field.")
+    try:
+        declared = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        declared = 0
+    if declared > projects.MAX_COVER_BYTES + COVER_FORM_SLACK:
+        raise ApiError(413, "file_too_large", f"A cover can be up to {projects.MAX_COVER_BYTES >> 20} MB.")
+    form = await request.form()
+    try:
+        upload = form.get("file")
+        if upload is None or not hasattr(upload, "file"):
+            raise ApiError(400, "no_files", "Send the cover image in the file field.")
+        return await run_in_threadpool(projects.set_cover_upload, project_id, upload.file)
+    finally:
+        await form.close()
 
 
 @router.delete("/projects/{project_id}")

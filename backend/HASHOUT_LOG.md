@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.3.0
-Last updated: 2026-11-01 · F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Current build version: v0.4.0
+Last updated: 2026-11-01 · S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -18,7 +18,7 @@ backend/
 ├── requirements_desktop.txt       PyInstaller pin (written by the scripts agent, not this side)
 └── app/
     ├── __init__.py                Linux ctypes find_library guard
-    ├── main.py                    FastAPI app, lifespan (registers the gen.* runners and the character runner, loads the catalogue, closes the provider clients), routers (folders, tags, characters, prompts and projects added in 0.3.0), guard, dev CORS, static window
+    ├── main.py                    FastAPI app, lifespan (registers the gen.* runners and the character runner, loads the catalogue, closes the provider clients), routers (folders, tags, characters, prompts and projects added in 0.3.0, scene in 0.4.0), encoder probe warm-up and encode sessions closed on shutdown (0.4.0), guard, dev CORS, static window
     ├── catalogue/
     │   ├── __init__.py            load and validate the data files, lookups, defaults, window_models (body of GET /api/models)
     │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0), input names, generic option keys
@@ -26,7 +26,7 @@ backend/
     │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side; in 0.3.0 mesh.json puts its four mesh-input models on the page mesh-tools
     ├── core/
     │   ├── config.py              VERSION, data folder, subfolders, ports, origins
-    │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index; 3: folders, media_folders, tags, media_tags, characters and projects tables, media favorite, hidden and cover_media_id columns), backups
+    │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index; 3: folders, media_folders, tags, media_tags, characters and projects tables, media favorite, hidden and cover_media_id columns; 4: media role and meta columns), backups
     │   ├── durable.py             atomic JSON with .bak and set-aside of damaged files
     │   ├── errors.py              ApiError and the {"error": {code, message}} handlers
     │   ├── local_guard.py         loopback client, Host and Origin guard
@@ -37,7 +37,7 @@ backend/
     │   ├── ctx.py                 strategy plus the warnings and errors collected on the way
     │   ├── words.py               plain wording for option labels, values and lists in messages
     │   ├── options.py             option coercion, nearest-value snapping, upgrade, downgrade, strict, requires, required, count split, wire values
-    │   ├── inputs.py              media reading from the library, kind, type, size, length and count limits, required inputs
+    │   ├── inputs.py              media reading from the library, kind, type, size, length and count limits, required inputs; 0.4.0: 3D sources judged by stored extension, FBX original through meta.sourceId
     │   ├── routes.py              route choice by inputs, mapping failures, explanation of why none fits
     │   ├── body.py                provider body with dotted paths, nested route body, media placeholders, spread and merged list fields, seeds
     │   ├── size.py                derived width and height for models that take a pixel size instead of a ratio and a resolution
@@ -49,12 +49,12 @@ backend/
     │   ├── fal.py                 fal: queue submit, status, result, cancel, CDN upload, key check, error classes
     │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check
     ├── routers/
-    │   ├── system.py              /api/health, /api/capabilities
+    │   ├── system.py              /api/health, /api/capabilities (0.4.0: videoEncode)
     │   ├── settings.py            /api/settings
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
     │   ├── events.py              /api/events (SSE)
-    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes)
+    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
     │   ├── models.py              GET /api/models
     │   ├── plan.py                POST /api/plan
@@ -63,7 +63,8 @@ backend/
     │   ├── tags.py                /api/tags: list, apply to many items, rename or merge, delete
     │   ├── characters.py          /api/characters: list, create (starts the character job), read, patch, delete, avatar, image (full image, 0.3.0 F2)
     │   ├── prompts.py             /api/prompts: distinct prompt history read from the gen.* jobs
-    │   └── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file)
+    │   ├── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file); 0.4.0: PUT cover, kind scene
+    │   └── scene.py               /api/scene/encode: open a session, put frames, finish, cancel (0.4.0)
     └── services/
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
@@ -76,11 +77,13 @@ backend/
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
         ├── ffmpeg_record.py       release and per-file SHA-256 pins for the ffmpeg download (the family record, copied)
         ├── ffmpeg_fetch.py        find ffmpeg (shared folder, PATH, sibling apps), first-run download, capabilities status
-        ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited
+        ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited; 0.4.0: first video stream with packet count
+        ├── encoders.py            H.264 encoder profiles, the probe (a real test encode per candidate, cached per ffmpeg file), the ffmpeg command line (0.4.0)
+        ├── encode_sessions.py     engine video encode sessions: ffmpeg fed raw RGBA frames on stdin, idle expiry, finish with ffprobe check and library import (0.4.0)
         ├── naming.py              download naming scheme: validate and render
         ├── library.py             folders (tree guard, memberships, counts), tags (spelling, merge, prune), prompt history query
         ├── characters.py          character rows, the avatar crop with Pillow, the local `character` job runner
-        ├── projects.py            project store on the projects table, the .fcrft zip writer and the hardened reader
+        ├── projects.py            project store on the projects table, the .fcrft zip writer and the hardened reader; 0.4.0: kind scene, cover upload, role and meta in the manifest
         └── costs.py               estimate: delegates to the planner (usd null with a plain basis when no price is known)
 ```
 
@@ -112,6 +115,7 @@ backend/
 - [app/routers/generate.py](#app-routers-generate)
 - [app/routers/folders.py, tags.py, characters.py, prompts.py](#app-routers-library)
 - [app/routers/projects.py](#app-routers-projects)
+- [app/routers/scene.py](#app-routers-scene)
 - [app/services/secrets.py](#app-services-secrets)
 - [app/services/settings.py](#app-services-settings)
 - [app/services/events.py](#app-services-events)
@@ -122,6 +126,7 @@ backend/
 - [app/services/mediatypes.py](#app-services-mediatypes)
 - [app/services/thumbs.py](#app-services-thumbs)
 - [app/services/ffmpeg_record.py, ffmpeg_fetch.py, ffmpeg_run.py](#app-services-ffmpeg)
+- [app/services/encoders.py, encode_sessions.py](#app-services-encode)
 - [app/services/naming.py](#app-services-naming)
 - [app/services/costs.py](#app-services-costs)
 - [app/services/library.py](#app-services-library)
@@ -129,6 +134,7 @@ backend/
 - [app/services/projects.py](#app-services-projects)
 - [v0.2.0 verification fixes](#v020-fixes)
 - [F2 v0.3.0 fixes](#f2-v030-fixes)
+- [S5 v0.4.0 engine checks](#s5-v040)
 
 ---
 
@@ -172,6 +178,13 @@ Wave 2 (C6) adds `certifi` to the probed modules and two fields: `tls_bundle` (c
 - logged: v0.3.0 · 2026-11-01
 
 The check now also calls `characters.register_all()` after `generation.register_all()`, so `runners` lists the `character` kind beside the built-in kinds and the five `gen.*` kinds, the same set the lifespan registers. The exit rule is unchanged. The avatar crop writes WebP, which the check already probes.
+
+### formcraft_engine.py · selfcheck, routes and video encode
+- refers-to: formcraft_engine.py :: selfcheck (info["routes"], info["video_encode"])
+- kind: explainer
+- logged: v0.4.0 · 2026-11-01
+
+`routes` is the number of OpenAPI paths and was 40 before this build: the five new paths are `/api/projects/{project_id}/cover`, `/api/scene/encode`, `/api/scene/encode/{session_id}/frames`, `/api/scene/encode/{session_id}/finish` and `/api/scene/encode/{session_id}`, so a healthy build reports 45. `video_encode` is the same `{engine, encoder}` that `GET /api/capabilities` reports under `videoEncode`; it runs the encoder probe once (a few short test encodes, see encoders.py), writes nothing, and never changes the exit code: a machine whose ffmpeg has no usable H.264 encoder is a normal state (the window encodes with WebCodecs), not a broken build. The exit rule is still WebP, a registered runner and the TLS bundle. Importing `app.main` already imports the two new services and the scene router, so a frozen build that left one out fails here and not on the first recording.
 
 ### formcraft_engine.py · stdout and stderr guard
 - refers-to: formcraft_engine.py :: main (the two `devnull` assignments)
@@ -253,6 +266,13 @@ The router loop adds `models_router`, `plan` and `generate` after `costs`, all u
 - logged: v0.3.0 · 2026-11-01
 
 The routers import line gains `folders`, `tags`, `characters as characters_router` (the alias keeps the name free for the service module of the same name), `prompts` and `projects`, and the router tuple gains `folders.router`, `tags.router`, `characters_router.router`, `prompts.router` and `projects.router` after `generate.router`. All are mounted under `/api` and before the static window mount, so every `/api` route still wins over the window. In the lifespan, `characters.register_all()` follows `generation.register_all()` and runs before `jobs.manager.start()`, so `POST /api/jobs` and the recovery pass know the `character` kind: its runner is `resumable`, and a restart in the middle of an avatar crop re-queues it. The library, characters and projects windows were verified against scratch launchers that included these routers before this wiring existed (a scratch launcher outside the repository); `--selfcheck` lists the `character` kind (see its entry).
+
+### app/main.py · scene router, encoder warm-up, encode shutdown
+- refers-to: app/main.py :: imports, lifespan, the router tuple
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`scene.router` joins the tuple after `projects.router`, still under `/api` and before the window mount. The lifespan starts `encoders.warm` in the executor beside the ffmpeg fetch, so the first `GET /api/capabilities` does not pay for the test encodes (a cold call still works: it probes under a lock and answers). On shutdown `encode_sessions.shutdown()` runs right after the event streams end and before the job manager stops: it kills every open recording's ffmpeg and deletes the partial files, so a closed window or a quit never leaves an ffmpeg process waiting on a pipe. A crash (no shutdown) leaves `library/.tmp/*.part`, which `media.sweep_partials` removes at the next start, and the orphaned ffmpeg ends by itself when its stdin closes.
 
 ---
 
@@ -367,6 +387,13 @@ One migration carries every table the library window and the projects engine nee
 `folders` is a flat table with `parent_id` (`ON DELETE SET NULL`, so deleting a parent lifts the children to the top level without code). `media_folders` is many to many on purpose: an item can sit in several folders, and "move" is remove from `moveFrom` then add. `tags.name` is `UNIQUE COLLATE NOCASE`, which SQLite folds for ASCII only; the Unicode fold (`casefold`, so "Élan" and "ÉLAN" are one tag) is done in `library.tag_key` and checked before any insert, the column constraint is the backstop. `characters` has two columns beyond the contract, `status` and `job_id`, because the window needs `processing`, `ready` and `failed` and the row must find its job. `projects` is created here for `services/projects.py`; the library code never reads it.
 
 Indexes: `media_folders_folder(folder_id, added_at)` serves the folder list and "recent four"; `media_favorite` is partial (`favorite = 1`) and `media_hidden` is a partial index on `id` (`hidden = 1`), both tiny because few rows are flagged; `media_cover` is partial on non-null covers so clearing a deleted cover finds its owners without a scan. Foreign keys cascade from media and folders, and the engine already turns `foreign_keys` on for its one connection. A v2 file moved to v3 kept every row of `jobs`, `media` and `upload_cache` byte for byte, and a v3 file started on an unmodified v0.2.0 engine is refused with `SchemaTooNew` and left unchanged (see the refusing-a-newer-schema entry above).
+
+### app/core/db.py · _migration_4
+- refers-to: app/core/db.py :: _migration_4, MIGRATIONS
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Schema version 4 adds two nullable columns to `media`: `role TEXT` (one of object, character, creature, set, animation, or null; the vocabulary is enforced by the API, not by a CHECK, so a later role needs no table rebuild) and `meta TEXT` (a JSON object as text, null when unset, at most 64 KB; see services/media.py). A partial index `media_role` on non-null roles serves the `?role=` filter. Both columns are plain `ALTER TABLE ADD COLUMN`, so existing rows are untouched and read back as `role: null`, `meta: {}`. The runner makes the usual `db/backups/formcraft-v3-<stamp>.sqlite3` copy first. A schema-3 file built from the real migrations 1 to 3, with a row in it, opened on this build: version 4, backup written, the row readable and patchable. A v4 file started on a v0.3.0 engine is refused with `SchemaTooNew` (same rule as before).
 
 ---
 
@@ -509,6 +536,13 @@ The GPT Image models take `image_size` as `{width, height}` or `"auto"` and no r
 - logged: v0.2.0 · 2026-11-01
 
 Media ids are looked up in the library through `services.media.get`. Checks: the id exists, the file kind matches the input (image, video, audio, model), the MIME type is in the input's `types` when it has any, size against `maxMB`, each clip against `maxSec`, the sum against `totalSec`, count against `min` and `max`. Model files are judged by file extension (`.glb`, `.fbx`, `.obj`, `.stl`, ...) because the library stores FBX and some others as `application/octet-stream`, which the catalogue's `application/vnd.autodesk.fbx` would never match. `requiredWithout` implies a minimum of one even when `min` is zero; the pseudo-input `prompt` is satisfied by a non-blank prompt. A failed file is reported by name and does not hide the other problems.
+
+### app/planner/inputs.py · mesh source, stored extension, FBX original
+- refers-to: app/planner/inputs.py :: _model_ext, _type_ok, _original, _mesh_source, _row_ok, read
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Supersedes "judged by file extension" in the entry above in one respect: the extension is now the library's stored one (`media.live_row(id)["ext"]`, which comes from sniffing the bytes), and the display name is the fallback only when the stored extension is missing or `bin`. A model renamed in the library, or imported as `rover` with no suffix, therefore keeps its true type. A row passes `types` when its MIME type matches or, for a model, when its extension is in the set the types stand for; a type the planner cannot map to an extension (`MODEL_EXT` has no entry) is not judged by extension at all. `_mesh_source` runs before `_row_ok` for any model-media input whose declared `types` the chosen row fails: it follows `meta.sourceId` (the converted-from pointer that the window's FBX conversion writes when it keeps the original as a hidden item) to a live library model row and, if that original passes, the original replaces the row for the rest of planning, so the upload, the size check and the `media` map all see the FBX. This is how a GLB converted from an FBX counts as an FBX for the part-split model (`hunyuan-3d-3-1-part`, FBX only). A row that already passes is never swapped, a pointer to itself or to a non-model is ignored, and a hidden original is fine (`media.get` returns hidden rows). Nothing in the engine stops the original from being deleted while the converted copy remains; the planner then reports the lost original as below. When there is no usable original the error is the usual type sentence, with " The file it was converted from is no longer in the library." added only when `meta.sourceId` was set. Checked against the provider mock for all four mesh-tools models in `catalogue/data/mesh.json`: `hunyuan-3d-3-1-part` takes an FBX directly, a GLB that has its FBX original (the original is the file sent) and refuses a GLB without one, an image and a splat; `smart-topology` takes GLB and OBJ and refuses FBX; `tripo-segment` and `tripo-remesh` take GLB, FBX, OBJ and STL.
 
 ### app/planner/pricing.py · quote
 - refers-to: app/planner/pricing.py :: quote, matches, describe, cost
@@ -764,6 +798,20 @@ Body is `{"dir": str|null, "path": str|null, "overwrite": bool}`, answer `{"path
 
 `PATCH /media/{id}` with no fields, or with an explicit null, is 400 so a client bug does not look like success. `PUT /media/{id}/cover` takes JSON `{"mediaId"}` or multipart with one `file`; `DELETE` on the same path clears it. `read_thumb` reads the policy that `media.thumbnail` returns and maps it through `THUMB_CACHE` (see the covers entry under services/media.py).
 
+### app/routers/media.py · role and meta on PATCH, ?role=
+- refers-to: app/routers/media.py :: MediaPatch, patch_media, list_media
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`MediaPatch` gains `role: str|None` and `meta: dict|None`. The "no field, or an explicit null, is 400" rule from the entry above still holds for `name`, `favorite`, `hidden` and `meta`; `role` is the one field where an explicit `null` is meaningful (it clears the role), so the check removes `role` from the set it tests for nulls and `model_fields_set` decides whether it was sent at all. A `meta` that is not an object fails Pydantic's `dict` check, which the engine's error handler turns into a 400 `invalid_request`; an object that is too large or not plain JSON is the service's 413 `meta_too_large` or 400 `invalid_meta` (see services/media.py · role and meta). `GET /api/media?role=` filters on one role and answers 400 `invalid_role` for a value outside object, character, creature, set, animation; an empty `role=` means no filter, like the other filters. Verified with curl against a real engine: role set, cleared with null, filtered, invalid role 400, `meta` a list 400, `meta: null` 400, a 70 KB meta 413, a 60 KB meta stored, `{}` replacing the whole object and reading back as `{}`.
+
+### app/routers/system.py · capabilities, videoEncode
+- refers-to: app/routers/system.py :: capabilities; app/services/encoders.py :: capability
+- kind: explainer
+- logged: v0.4.0 · 2026-11-01
+
+`GET /api/capabilities` gains `"videoEncode": {"engine": bool, "encoder": str|null}`. `engine` is true when an ffmpeg with a usable H.264 encoder was found (see encoders.py); `encoder` is that encoder's name (`libopenh264`, `h264_videotoolbox`, `h264_mf`, `h264_nvenc`, `h264_qsv`, `h264_vaapi` or `libx264`) so the window can tell the person what a recording will use. Both are cached per ffmpeg file, so the route does no work after the first answer, and the engine starts that first answer in the background at launch. Nothing else in the response changed.
+
 ---
 
 ## app/routers/keys.py {#app-routers-keys}
@@ -825,6 +873,26 @@ Plain `def` handlers except `POST /characters` (see services/characters.py · cr
 - logged: v0.3.0 · 2026-11-01
 
 Plain `def` handlers for the CRUD routes (FastAPI runs them in its thread pool, so a long export does not block the loop); the import route is `async` only to read the body and then calls the service through `run_in_threadpool`, as `/api/media/import` does. `POST /projects/import` takes JSON `{"path"}` or multipart with one `file`; two files are refused with 400 `too_many_files`. `PATCH` uses `model_fields_set` to tell an absent `coverId` from `null` (clear the cover); `opened` accepts only `true`. The export body is optional. Registration is in app/main.py (see its entry).
+
+### app/routers/projects.py · PUT /projects/{id}/cover
+- refers-to: app/routers/projects.py :: put_project_cover, COVER_FORM_SLACK; app/services/projects.py :: set_cover_upload, MAX_COVER_BYTES
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Multipart only, one `file` part holding a PNG or WebP of at most 8 MB; the answer is the full `Project` (the same shape as `GET /projects/{id}`). The route is `async` only to read the form and calls the service through `run_in_threadpool`. Order of refusals: unknown project 404 (checked first so a wrong id does not cost an upload), a content type that is not multipart 415 `unsupported_media_type`, a declared Content-Length over 8 MB plus 1 MiB of form framing 413 `file_too_large` (so an obviously oversized body is refused before it is spooled), no `file` part 400 `no_files`, then the service's own checks (magic bytes, PNG or WebP only, pixel cap, decode). A request with no Content-Length reaches the service, whose read stops at 8 MB plus one byte. `form.close()` runs in a `finally` so the spooled upload is removed on every path. Verified: PNG and WebP accepted, JPEG 415, junk bytes 400, 9 MB 413, a 36-megapixel-plus bomb 400, a JSON body 415, unknown project 404, no file field 400.
+
+---
+
+## app/routers/scene.py {#app-routers-scene}
+
+### app/routers/scene.py · encode routes
+- refers-to: app/routers/scene.py :: EncodeStart, start_encode, put_frames, finish_encode, cancel_encode
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The scene studio records in the window first (WebCodecs and a muxer); these four routes are the fallback for a webview that cannot encode, so the engine's ffmpeg encodes frames the window renders. Shapes: `POST /api/scene/encode {width, height, fps, frames, name?}` answers `{"id": "enc_..."}`; `PUT /api/scene/encode/{id}/frames` takes a binary body of whole raw RGBA frames and answers `{"received": <cumulative frames>}`; `POST .../finish` answers the `Media` of the imported MP4; `DELETE /api/scene/encode/{id}` answers `{"cancelled": true}`. `EncodeStart` uses `StrictInt`, so the string `"1280"` is a 400 `invalid_request`; the number ranges are checked in the service (see services/encode_sessions.py).
+
+`put_frames` is the one `async` handler because it hands `request.stream()` to the service and never calls `request.body()`, so a 300 MB upload is never held whole: the service takes the body in chunks and writes about 1 MiB at a time to ffmpeg's stdin in a worker thread (engine memory stayed at 69 to 76 MB while 332 MB went through). It reads the `Content-Length` header itself because the service must know the byte count before it pipes anything. A client that drops the connection mid-body raises `ClientDisconnect`; the service has already killed the session by then, and the route answers a bare 499 (nobody is listening) instead of letting Starlette log a traceback. `finish` is `async` with `run_in_threadpool` because it waits for ffmpeg to finish, which can take minutes for a long recording; `start` and `cancel` are plain `def`. `cancel` is idempotent and also answers `{"cancelled": true}` for an id that is already gone, so a window closing a failed recording needs no special case. Every error uses the family JSON shape through `ApiError`.
 
 ---
 
@@ -1119,6 +1187,13 @@ Checked in the build container (Linux x86_64, Python 3.13, engine on port 8330, 
 
 Not run: any live fal or World Labs call, the World Labs path through the runner (no mock), the mesh and splat kinds (registered only), the video kind through the real catalogue (no video catalogue on disk at the time; video ran through a scratch planner and the mock), poll backoff beyond 120 s (reasoned from `poll_delay`, not waited out), downloading `extra` outputs (not done by design). The lane change in jobs.py came after these runs and was not part of them.
 
+### app/services/generation.py · _upload_name
+- refers-to: app/services/generation.py :: _upload_name, upload_all
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A library item's display name can have no extension (an item renamed by hand, or one the window named `rover`), and fal reads the file type from the name it is sent. `upload_all` now sends `_upload_name(row)`: the library name as it is when it already has a suffix or when the stored extension is empty or `bin`, otherwise the name with the stored extension added. A mesh tool that wants an FBX therefore receives `rover.fbx` and not an extensionless file, and a name that already ends in a suffix is never doubled. The upload cache key is the media id, so a file already uploaded under an older name keeps its cached address. Verified against the provider mock: the part-split model with a GLB chosen uploaded its FBX original (stored as `application/octet-stream`) under the `.fbx` name and the URL appeared in `input_file_url`.
+
 ---
 
 ## app/services/media.py {#app-services-media}
@@ -1224,6 +1299,22 @@ Soft delete keeps the row for the 30-day trash, but the item leaves its folders 
 
 A replaced uploaded cover leaves the old cover as a hidden library image; it is reachable under Hidden and removed by deleting it, but nothing garbage-collects unreferenced hidden covers yet.
 
+### app/services/media.py · role and meta
+- refers-to: app/services/media.py :: ROLES, MAX_META_BYTES, UNSET, _meta_of, to_media, clean_role, clean_meta, restore_info, update, list_items
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`Media` gains `role` (`object`, `character`, `creature`, `set`, `animation`, or null) and `meta` (a JSON object, `{}` when unset). The scene studio uses them to file a library item as a kind of thing and to keep what it knows about the file next to it (for example `sourceId`, the link from a converted GLB to its FBX original, which the planner reads). The engine stores whatever object it is given and never looks inside it except for `sourceId` in the planner. `meta` is replaced whole, never merged: a client that wants to change one key reads, edits and sends the object, so two writers cannot half-merge each other's keys silently. The cap is 64 KB of compact UTF-8 JSON (`separators=(",", ":")`, `ensure_ascii=False`), measured after encoding; NaN and Infinity (`allow_nan=False`) and nesting deep enough to raise `RecursionError` are 400 `invalid_meta`, a larger object is 413 `meta_too_large`, a non-object is 400 `invalid_meta`. An empty object is stored as NULL, so a cleared meta and a never-set meta are the same row and both read back as `{}`. `_meta_of` treats a damaged cell as `{}` rather than failing a whole list. `UNSET` is the sentinel that lets `update` tell "role: null" (clear) from "role not sent". `list_items(role=)` is one more bound `AND role = ?`; the partial index `media_role` serves it.
+
+`restore_info(media_id, role, meta)` is the import side. It applies role and meta independently and silently: a role outside the vocabulary or a meta over the cap is dropped while the other half still lands, because the values come from a file someone else wrote and a bad one must not fail the project. It is called only for an item the import created; an item that was already in the library keeps its own role and meta. A re-import of the same bytes after a soft delete takes the revive path, which does not touch role or meta, so a restored file keeps them.
+
+### app/services/media.py · clean_cover
+- refers-to: app/services/media.py :: clean_cover, COVER_MAX_PIXELS, COVER_MAX_EDGE
+- kind: warning-context
+- logged: v0.4.0 · 2026-11-01
+
+Used by the project cover upload (services/projects.py · cover upload). The bytes are read up to the limit plus one (so an oversized file is 413 without being held whole), the signature must be PNG or WebP (415 otherwise), Pillow must open it as that same format, and the header size is checked before any pixel is decoded: more than 36 million pixels is 400 `invalid_cover` (a decompression-bomb guard that is stricter than Pillow's own default). The image is then decoded, turned upright when it carries an EXIF orientation, flattened to RGB or RGBA with `thumbs._flatten`, shrunk so the longest edge is at most 2048 and written out again as an optimised PNG or a lossless WebP. Re-encoding is the point: EXIF, XMP, text chunks and colour profiles are gone, and so is anything appended after the image data, so what reaches the library is a picture and nothing else. Any decode failure is the same 400 `invalid_cover` with a plain sentence. Coupling to keep: `thumbs._flatten` is private to `services/thumbs.py`; if it is renamed this must follow. The older `set_cover_upload` for library items (20 MB, stores the upload as given after a `verify`) is unchanged.
+
 ---
 
 ## app/services/mediatypes.py {#app-services-mediatypes}
@@ -1321,12 +1412,49 @@ Same install as formvis: the archive is unpacked with tarfile's `data` filter in
 
 One frame at a seek time (before `-i`, so the seek is by index), first video stream only, scaled to at most the given width with an even height, rgb24, written as a PNG to a pipe. 20 s limit; two runs at a time. Retried once at 0 s when the first attempt gives no frame.
 
+### ffmpeg_run.py · video_stream
+- refers-to: app/services/ffmpeg_run.py :: video_stream; app/services/encode_sessions.py :: _verify
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`ffprobe -select_streams v:0 -count_packets -show_streams` for one file, returning the first stream's raw dict (`codec_name`, `width`, `height`, `pix_fmt`, `nb_read_packets`, the colour tags) or None when ffprobe is missing, fails or prints something that is not a stream list. `probe` summarises and cannot tell a packet count, so the encode check needs its own call. `-count_packets` reads the packet index only, no decoding, and the same 20 s limit and no-console-window rules as `probe` apply.
+
 ### Checked here (container, Linux x86_64, Python 3.13)
 - refers-to: app/services/ffmpeg_fetch.py, ffmpeg_run.py, media.py, thumbs.py
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
 Real download by the engine with `FORMCRAFT_FFMPEG_AUTO=1`, PATH emptied and a scratch `XDG_DATA_HOME`: capabilities went from downloading to `{available: true, version: "7.1.5", source: "shared", downloading: false}` within about two seconds (12.2 MB through this container's proxy); all 12 installed files and both licence documents matched `ffmpeg-licence.json`; the plain `ffmpeg` and `ffprobe` links were made; `ffmpeg -version` reports 7.1.5 with a configure line holding `--disable-gpl --disable-nonfree --enable-libvpx --enable-libopus`, and `ffmpeg -L` prints the LGPL text. A copy of the archive with one byte changed in `libswscale.so.8`, and the good archive with the pin of the last file (`libva.so.2`) changed, were each refused with the file named and left no folder and no scratch folder; the untouched archive installed afterwards, and a second fetch over an existing install changed nothing. Samples made with the downloaded ffmpeg (Opus and Vorbis in Ogg, VP9 and Opus in WebM, an audio-only WebM, MPEG-4 in MP4, a rotated MP4, WAV; the MP3 was made with the system ffmpeg because the LGPL build has no MP3 encoder): after import the MP3, both Oggs and the WebMs had durations (3.239, 2.506, 3.5, 6.008, 4.258), the WebM its 320 by 180, the formerly null items of the response now filled and no key added or removed. Posters: a 10 s clip with a time-dependent red channel gave the 1.0 s frame; a 60 s clip gave the 3.0 s frame (red 10, against 0 at 0 s and 23 at 6 s); a 640 by 360 clip gave 256 by 144; the rotated clip came out portrait (256 by 456); an audio-only WebM and a damaged file gave the placeholder with the 5-minute header, the real posters the year-long one. With no ffmpeg and no variable the engine downloaded nothing and made no folder, capabilities said `none`, all video thumbnails were the placeholder and the same files had null durations. With a 6 s delayed mirror: items imported during the download had nulls and placeholders, capabilities said downloading, then three `changed` library events and real durations and posters followed. A mirror answering 404 after 4 s: downloading true, then false, one `warning` event with the sentence above, the reason in the log, the engine healthy, nothing left in the per-person folder. Other lookups: formcut and formencoder folders found and no download started with auto on; a family release other than the pinned one found; shared before PATH; PATH alone (system ffmpeg 6.1.1) with its ffprobe from another folder; PATH ffmpeg with no ffprobe (probe None, poster fine); a non-running `ffmpeg` skipped. `python formcraft_engine.py --selfcheck` exits 0 with and without ffmpeg. Not run: macOS, Windows (including `lib-*` on PATH), a frozen build.
+
+---
+
+## app/services/encoders.py, encode_sessions.py {#app-services-encode}
+
+### app/services/encoders.py · choosing an H.264 encoder
+- refers-to: app/services/encoders.py :: PROFILES, command, bitrate, _listed, _works, _probe, selected, capability, warm
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The order is the brief's: libopenh264, h264_videotoolbox, h264_mf, h264_nvenc, h264_qsv, h264_vaapi, then libx264. An encoder counts only when `ffmpeg -encoders` lists it and a real test encode succeeds (six blank 256 by 144 frames through the same filter chain and options a recording uses, to `-f null -`, 12 s limit): a listed hardware encoder very often cannot start (no GPU, no driver, no render node), so a listing alone would promise what the first recording cannot deliver. A failure falls through to the next name and the reason (last line of stderr) goes to the log. libx264 is GPL code, so it is tried only when the ffmpeg in use is the person's own (`Found.source == "path"`); the family LGPL build (`source == "shared"`) is never used with it even if the file offers it. A wrapper around a system ffmpeg placed in the shared folder was still refused, which is the point: the rule follows where the file was found, not what it claims.
+
+The answer is cached per ffmpeg file `(path, mtime_ns, size)`, so a replaced ffmpeg is probed again and nothing else is. No ffmpeg means nothing is cached (the download may arrive later). `_probing` makes concurrent first callers wait for one probe instead of each running up to seven test encodes; `_guard` protects only the dictionary. `warm()` runs once at engine start in the executor so `GET /api/capabilities` is already answered.
+
+Rate control: hardware and OpenH264 encoders have no constant-quality mode that all share, so they get `-b:v` = width x height x fps x 0.3 bits, clamped between 2 and 60 Mbit/s (1280 by 720 at 30 fps is about 8.3 Mbit/s); libx264 gets `-preset fast -crf 17`. Colour: the RGBA input is converted with `scale=out_color_matrix=bt709:out_range=tv` and the output is tagged bt709 and tv, because swscale's default RGB to YUV matrix is BT.601 and a player that assumes BT.709 would shift every colour; sampled frames came back within about 2 of the source in each channel. VAAPI adds `-vaapi_device /dev/dri/renderD128` and `format=nv12,hwupload`; QSV uses `format=nv12`. Pixel format is yuv420p everywhere else, which every player reads.
+
+Only libx264 was exercised in this container. libopenh264, VideoToolbox, Media Foundation, NVENC, QSV and VAAPI are written to ffmpeg's documented options and were not run. The real LGPL build the engine downloads here (ffmpeg 7.1.5) lists only h264_nvenc, h264_vaapi and h264_v4l2m2m and none of them starts in this container, so `videoEncode` is `{engine: false, encoder: null}` on a stock Linux install and the window's own encoder is the primary path there. Cost to know: the warm-up test-encodes NVENC, QSV and VAAPI on every start when they are listed and the earlier ones are not available, which can wake a hybrid-graphics GPU for a moment; moving `warm()` to first use would avoid that at the price of a slower first capabilities answer.
+
+### app/services/encode_sessions.py · sessions
+- refers-to: app/services/encode_sessions.py :: Session, open_session, feed, finish, cancel, shutdown, _verify, _sweep
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A session is one ffmpeg process reading raw RGBA on stdin (`-f rawvideo -pix_fmt rgba -s WxH -r FPS`) and writing `library/.tmp/<uuid>.part` as MP4 with `+faststart` (the moov box is moved to the front when ffmpeg closes the file, so the video plays while it loads). Limits: width and height 64 to 4096 and even (yuv420p stores colour at half size), fps 1 to 120, frames 1 to 18,000 (ten minutes at 30 fps), at most 2 sessions (429 `encode_busy`; one frame at 4096 by 4096 is 64 MiB, so two is also a memory and CPU bound). The name loses control characters, loses a trailing `.mp4` and gets one back, and is cut to 200 characters; blank becomes "Scene video".
+
+Frames: the body must have a `Content-Length` (411 `length_required`; with chunked transfer the engine could not tell a ragged body from a short one before piping), a whole number of frames (400 `ragged_frames`, quoting the bytes of one frame), and fit the declared total (400 `too_many_frames`). These three are decided before a byte is written, so the session survives them. The body is then taken in chunks and written to ffmpeg in about 1 MiB groups from a worker thread, so the event loop stays free and memory stays flat. A body that turns out longer or shorter than its header, or a client that disconnects, ends the session (the bytes already piped cannot be taken back, so the recording is dead: ffmpeg is killed and the part file removed). One request writes at a time (409 `frames_in_progress` for a second PUT or an early finish). `received` counts frames only after a whole request was written.
+
+Finish: every declared frame must be in (409 `encode_incomplete`), stdin is closed, ffmpeg gets up to 300 s, a non-zero exit is 500 `encode_failed` carrying the last stderr lines with the part path replaced. The file is then checked with ffprobe: H.264, the declared size, yuv420p, and a packet count equal to the declared frames. Without ffprobe the check falls back to "not empty". A file that fails is not imported. A good one goes through `media.ingest` as a visible `import` item named `<name>.mp4` and the answer is its `Media`.
+
+Cleanup is one function, `Session.kill()` (kill ffmpeg, wait, close stdin, delete the part file), reached from finish, a failed PUT, cancel, expiry and engine shutdown, so no outcome leaves a process or a partial file. Expiry: a sweeper thread, started with the first session and ended when none are left, drops a session that has had no bytes for 10 minutes; every chunk received touches the clock, so a slow upload is not expired. `FORMCRAFT_ENCODE_IDLE_SEC` (1 or more) shortens it and exists only so the expiry can be exercised without waiting. A cancelled session answers an upload that was in flight with 409 `encode_cancelled`; a session that no longer exists is 404 `encode_not_found` with a sentence naming the three ways it ends. Status codes: 400 `invalid_size`, `invalid_fps`, `invalid_frames`, `ragged_frames`, `too_many_frames`; 404 `encode_not_found`; 409 `no_video_encoder`, `encode_incomplete`, `frames_in_progress`, `encode_cancelled`; 411 `length_required`; 429 `encode_busy`; 500 `encode_failed`.
 
 ---
 
@@ -1482,7 +1610,35 @@ Import always creates a new project (a new `prj_` id), never updates one: the ma
 - kind: todo
 - logged: v0.3.0 · 2026-11-01
 
-Open: the 4 GB per-member check on the declared size is only reachable through a zip64 header (exercised with a synthetic archive); `media.ingest` enforces the same cap while streaming. A real export of more than 4 GB of media was not run (the container has little free disk); the zip64 reader path was exercised with a synthetic archive and the writer relies on `zipfile`'s automatic zip64 for members over 2 GB. Windows and macOS were not run: the hard-link publish and its `O_EXCL` fallback, reserved-name handling and `os.replace` over an open handle are written for them but unverified there. There is no upper limit on the multipart upload size beyond the 16 GB total the reader accepts; Starlette spools it to disk. Kinds other than `storyboard` are refused on create and import; Canvas, Scene, Board and Edit add their names to `KINDS` with their studios. Importing the same `.fcrft` twice makes two projects (a reuse-by-`file_path` rule would be a decision for this service; the window does not guess which copy is newer).
+Open: the 4 GB per-member check on the declared size is only reachable through a zip64 header (exercised with a synthetic archive); `media.ingest` enforces the same cap while streaming. A real export of more than 4 GB of media was not run (the container has little free disk); the zip64 reader path was exercised with a synthetic archive and the writer relies on `zipfile`'s automatic zip64 for members over 2 GB. Windows and macOS were not run: the hard-link publish and its `O_EXCL` fallback, reserved-name handling and `os.replace` over an open handle are written for them but unverified there. There is no upper limit on the multipart upload size beyond the 16 GB total the reader accepts; Starlette spools it to disk. Kinds other than `storyboard` and `scene` are refused on create and import (`scene` joined in v0.4.0); Canvas, Board and Edit add their names to `KINDS` with their studios. Importing the same `.fcrft` twice makes two projects (a reuse-by-`file_path` rule would be a decision for this service; the window does not guess which copy is newer).
+
+### app/services/projects.py · the scene kind and its size limit
+- refers-to: app/services/projects.py :: KINDS, LATER_KINDS, MAX_DOC_BYTES, check_kind, encode_doc, _ref_nodes, foreign_ref
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`KINDS = ("storyboard", "scene")`; `canvas`, `board` and `edit` stay in `LATER_KINDS`. Create, list (`?kind=scene`), get, replace, patch, export and import now accept `scene` through the same code as `storyboard`: nothing in the service looks at a kind except `check_kind` and the import manifest check. The size limit is the existing one, `MAX_DOC_BYTES` = 32 MB of compact JSON for the stored document, for both the HTTP routes and the `project.json` member of a file. A test scene of 2,000 objects measured about 477 KB, so the cap leaves room for about 70 times that; 2,000 is a design size, not an engine limit, and the engine counts bytes, not objects. A scene nests its library references in `objects[].asset` and `timeline.strips[].source`. Nothing special was needed: `_ref_nodes` and `foreign_ref` are generic breadth-first walks over every dict and list, so any `{"$media": id}` object at any depth is packed on export, checked for being a plain 32-character id on every write, and rewritten if a member's content hashes to a different id on import. Checked on a scratch engine with a scene whose references sat in both places: export packed an image (from an object), a GLB and a PLY (from an object and from a strip), the file imported into an empty data folder with a byte-identical document, the same ids and hash-equal files; the `canvas` kind is still 400 `invalid_kind` on create and "cannot open yet" on import.
+
+### app/services/projects.py · cover upload and orphan covers
+- refers-to: app/services/projects.py :: get_summary, set_cover_upload, update, remove, MAX_COVER_BYTES; app/services/media.py :: _drop_orphan_cover
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`set_cover_upload(project_id, stream)` runs the bytes through `media.clean_cover` (8 MB cap here, PNG or WebP, decoded and re-encoded; see that entry), ingests the result as a hidden library image named `<project stem> cover.<ext>`, points `cover_media_id` at it, bumps `updated_at`, sends `collection project changed` and answers the full `Project`. Identical bytes re-uploaded land on the same content-addressed item, so the cover is unchanged and nothing is duplicated. A cover that is replaced, a project that is deleted, and a PATCH that sets `coverId` to something else all hand the previous cover to `media._drop_orphan_cover`, the helper from the v0.3.0 release fixes: it soft-deletes the old cover only when it is hidden and no library item, folder or project still uses it, so a visible picture chosen as a cover is never removed and a hidden cover shared by two projects survives until both are gone. That closes the "nothing garbage-collects hidden covers" todo for projects. `get_summary` is `get` without the document, which the cover route uses to check the project exists before it reads an 8 MB upload. Checked: PNG, WebP, the same bytes twice, a replacement (exactly one hidden cover left), 3000 px shrunk to 2048 with metadata gone, JPEG 415, junk 400, 9 MB 413, a pixel bomb 400, PATCH to a visible cover dropping the hidden one, project delete dropping it, a shared cover kept; the event stream showed `project added`, `changed`, `changed`, `removed`.
+
+### app/services/projects.py · manifest hidden, role and meta
+- refers-to: app/services/projects.py :: _index_entry, _index, _bring_in, MANIFEST_META_BUDGET; app/services/media.py :: restore_info
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Three optional keys join each `media` entry of the manifest: `hidden: true`, `role` and `meta` (the item's object). They are additive and the format version stays 1: a v0.3.0 reader ignores keys it does not know, and a file from v0.3.0 simply has none. They exist so a cover (hidden) and the library facts a scene needs travel with the file: the cover stays out of the grid after an import instead of appearing as a stray picture, and a model keeps its role and `sourceId` metadata. Export writes `meta` only while the running total stays under `MANIFEST_META_BUDGET` (4 MB of the 8 MB manifest the reader accepts); an item past the budget keeps its other keys and loses only its meta, which is better than a manifest the reader would refuse. Import validates every value as hostile: `hidden` must be the boolean `true`, `role` must be in the vocabulary, `meta` must be an object, and `restore_info` re-checks role and meta and drops what fails, so a forged manifest cannot set an out-of-vocabulary role, a huge meta or hide a visible item (`media.ingest` never hides an item that was already visible). Role and meta are applied only when the import created the item. Checked by exporting a scene with a hidden cover and a model carrying role and meta, importing into an empty data folder (cover hidden, role and meta restored) and by hand-edited manifests (hostile role, meta and hidden ignored, no failure). The one difference seen in a round trip was already there: `_member_name` appends the stored extension to a renamed item's name.
+
+### app/services/projects.py · todo, files a document does not name
+- refers-to: app/services/projects.py :: export, _import_archive
+- kind: todo
+- logged: v0.4.0 · 2026-11-01
+
+Export packs the files a document names with `$media`, plus the cover. A converted GLB's `meta.sourceId` points at a hidden FBX original that no document names, so an exported scene carries the GLB and its meta but not the FBX, and after an import into another library the planner's FBX-original lookup finds nothing and says so (see the planner entry). Packing the item a `sourceId` names, and bringing it in hidden on import, is a small addition to `export` and `_import_archive` that this build left out because the brief did not ask for it; the orchestrator should decide whether the FBX-only mesh tool needs it to survive a share.
 
 ---
 
@@ -1593,7 +1749,7 @@ Not covered: two imports of one name running at the same moment can both pick th
 - kind: warning-context
 - logged: v0.3.0 · 2026-11-01
 
-The open-project error used to put the manifest's `kind` text into the message, so a file could print any string of its choosing (a path such as `../../etc`) in a dialog that looks like formcraft's own wording. Now only a known name is ever spoken: `storyboard` opens; `canvas`, `scene`, `board` and `edit` (the kinds later builds will read) say "This is a Canvas project, which this version of formcraft cannot open yet."; anything else says "This file holds an unknown project kind, which this version of formcraft cannot open." and a `kind` that is not text at all stays "its manifest has no project kind". Entry and member names that do appear in a message (they come from the zip directory, so they are also file text) go through `_shown`: control characters become `?`, a double quote inside becomes a single quote, the name is wrapped in double quotes and cut to 60 characters with `...`. Error clauses that follow "because" or ":" start in lower case.
+The open-project error used to put the manifest's `kind` text into the message, so a file could print any string of its choosing (a path such as `../../etc`) in a dialog that looks like formcraft's own wording. Now only a known name is ever spoken: `storyboard` opens (and from v0.4.0 `scene` does too, so it is no longer in the list that follows); `canvas`, `board` and `edit` (the kinds later builds will read) say "This is a Canvas project, which this version of formcraft cannot open yet."; anything else says "This file holds an unknown project kind, which this version of formcraft cannot open." and a `kind` that is not text at all stays "its manifest has no project kind". Entry and member names that do appear in a message (they come from the zip directory, so they are also file text) go through `_shown`: control characters become `?`, a double quote inside becomes a single quote, the name is wrapped in double quotes and cut to 60 characters with `...`. Error clauses that follow "because" or ":" start in lower case.
 
 ### app/services/projects.py · documents refer to files by id only (D-15)
 - refers-to: app/services/projects.py :: foreign_ref, encode_doc, _import_archive, create, replace
@@ -1626,3 +1782,26 @@ Import of `Chase scene.fcrft` (the project already existed) three times in a row
 - logged: v0.3.0 · 2026-11-01
 
 The regression run (D4-01) found that deleting a 3D object or world left its generated cover as a live hidden item in the Hidden view. Delete now reads the item's cover first and, when that cover is hidden and no live media, folder or project still uses it as a cover, soft-deletes it too (no library event, because a hidden item never showed). A visible picture chosen as a cover is never touched. Checked on a scratch engine: a GLB with an uploaded cover, then delete: the hidden list went from the cover to empty.
+
+---
+
+## S5 v0.4.0 engine checks {#s5-v040}
+
+### Checked here (container, Linux x86_64, Python 3.13, scratch engines on 8545, provider mock on 8575 to 8579)
+- refers-to: the v0.4.0 entries above
+- kind: explainer
+- logged: v0.4.0 · 2026-11-01
+
+`python formcraft_engine.py --selfcheck` exits 0 with `routes` 45, `catalogue` 112 models and 0 rejected, and `video_encode` `{engine: true, encoder: "libx264"}` (this box has a system ffmpeg 6.1.1 on PATH with libx264). `app/core/config.py` still says `VERSION = "0.3.0"`: the version sites are the orchestrator's.
+
+Media: PATCH role (set, null clears, invalid 400), `?role=` filter, meta (list 400, null 400, 70 KB 413, 60 KB stored, `{}` replaces the whole object). Migration 4: a schema-3 database with rows was opened by the engine, a backup was written, old rows read `role: null`, `meta: {}`.
+
+Scene projects: create, list `?kind=scene`, get, replace and patch with a 2,000-object document (about 477 KB); `canvas` 400; a foreign `$media` 400. Export packed the three referenced files nested in `objects[].asset` and `timeline.strips[].source`. Import into an empty data folder through the JSON path and through multipart: identical document and ids, hash-equal files, hidden cover, role and meta restored, a second import named "(2)" with `copyOf`. Hostile `.fcrft` files were refused (`../`, absolute and drive paths, symlink, unexpected member, duplicate name, newer version, unknown kind, `canvas`, bad `$media` in an object and in a strip, a document that is not an object, no manifest, NaN, a 33 MB document 413, a zip bomb member 413, not a zip); hostile role, meta and hidden in a manifest were ignored.
+
+Cover: PNG and WebP accepted, the same bytes twice, replacement (the old hidden cover gone, one left), 3000 px reduced to 2048 with metadata gone, JPEG 415, junk 400, over 8 MB 413, pixel bomb 400, non-multipart 415, unknown project 404, no file field 400, PATCH to a visible cover drops the hidden one, delete drops it, a cover shared by two projects survives until both are gone; the event stream showed `collection project added, changed, changed, removed`.
+
+Encode, libx264 path: 1280 by 720, 30 fps, 90 frames in nine PUTs of ten; finish answered `Media` (video, "Hill scene take 1.mp4", import, visible, 1280 by 720, 3.0 s). ffprobe: h264 High, yuv420p, 30/1, 90 frames, bt709 tags, box order ftyp, moov, free, mdat. Colours within about 2 of the source. Engine RSS 69 to 76 MB after 332 MB went through. Refused: odd width, fps 0, frames 0, a string width, 8000 px (400); a ragged body (400, nothing piped), chunked (411), empty body (400), a 91st frame (400), an early finish (409). Cancel left no part file and no ffmpeg; cancel twice answered the same; a third session 429; a client disconnect killed the session; `kill -9` of ffmpeg gave 500 `encode_failed`; idle expiry with `FORMCRAFT_ENCODE_IDLE_SEC=3` (a session still receiving frames stayed alive); cancel during an upload gave that request 409 `encode_cancelled`; a second concurrent PUT 409 `frames_in_progress`; SIGTERM of the engine killed ffmpeg and left no part files. Encoder rule: the real family LGPL ffmpeg 7.1.5 (downloaded with `FORMCRAFT_FFMPEG_AUTO=1` and a scratch `XDG_DATA_HOME`) offers only h264_nvenc, h264_vaapi and h264_v4l2m2m, none of which starts here, so `videoEncode` was `{engine: false, encoder: null}` and `POST /scene/encode` was 409 `no_video_encoder`; a shared-folder wrapper around the system ffmpeg was refused too; with no ffmpeg at all the 409 said formcraft has no ffmpeg yet.
+
+Mesh inputs (provider mock): all four `mesh.json` models plan. `hunyuan-3d-3-1-part` (FBX only): an FBX direct, a hidden FBX, a GLB with its FBX original (the original is substituted), a GLB without one (a clear message with the converted-from note), an image or a splat (a kind message). `smart-topology` takes GLB and refuses FBX. `tripo-segment` and `tripo-remesh` take GLB, FBX and the others. Generated through the mock: every job succeeded, the mock reported no violations, and for the part-split model with a GLB chosen the uploaded file was the FBX original and its URL was in `input_file_url`.
+
+Not run: libopenh264, VideoToolbox, Media Foundation, NVENC, QSV and VAAPI encoding; macOS and Windows; a frozen build; a live fal call. Gaps worth knowing: fal's upload limit is 90 MB while the catalogue's `maxMB` for the mesh tools is 100, 150 or 200 (documented earlier, unchanged); `smart-topology` needs the window to set its `inputFileType` to `obj` for OBJ files; an FBX original referenced only through `meta.sourceId` is not packed into a `.fcrft` (see the projects todo).

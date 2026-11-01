@@ -156,6 +156,12 @@ def _media_ids(node, found: list[str]) -> None:
             _media_ids(value, found)
 
 
+def _upload_name(row) -> str:
+    name = row["name"] or "upload"
+    ext = row["ext"] or ""
+    return name if ext in ("", "bin") or Path(name).suffix else f"{name}.{ext}"
+
+
 def _fill(node, urls: dict[str, str]):
     if isinstance(node, dict):
         if set(node) == {"$media"} and isinstance(node["$media"], str):
@@ -354,7 +360,7 @@ class Pass:
                 if row is None or path is None or not path.is_file():
                     raise jobs.JobError("invalid_input", "A reference file is no longer in the library. Add it again, then try again.")
                 url = await _retry(
-                    lambda: self.provider.upload(path, row["mime"], row["name"]),
+                    lambda: self.provider.upload(path, row["mime"], _upload_name(row)),
                     provider_id=self.pid, tries=UPLOAD_TRIES, timeout=UPLOAD_TIMEOUT,
                 )
                 if not isinstance(url, str) or not url.strip():

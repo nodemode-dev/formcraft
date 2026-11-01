@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import logging
 import os
 import sqlite3
@@ -12,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.core import config, db
 from app.core.errors import ApiError
@@ -34,6 +35,11 @@ SORTS = {
 }
 COVER_KINDS = ("model", "splat")
 MAX_COVER_BYTES = 20 << 20
+COVER_MAX_PIXELS = 36_000_000
+COVER_MAX_EDGE = 2048
+ROLES = ("object", "character", "creature", "set", "animation")
+MAX_META_BYTES = 64 << 10
+UNSET = object()
 ANNOUNCE_CAP = 64
 FOREVER, CHECK, BRIEF = "forever", "check", "brief"
 IN_CHUNK = 500
@@ -57,6 +63,16 @@ def clean_name(raw: str | None) -> str:
     return name[:MAX_NAME] or "untitled"
 
 
+def _meta_of(raw) -> dict:
+    if not raw:
+        return {}
+    try:
+        found = json.loads(raw)
+    except (TypeError, ValueError, RecursionError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
 def to_media(row) -> dict:
     return {
         "id": row["id"],
@@ -74,6 +90,8 @@ def to_media(row) -> dict:
         "favorite": bool(row["favorite"]),
         "hidden": bool(row["hidden"]),
         "coverId": row["cover_media_id"],
+        "role": row["role"],
+        "meta": _meta_of(row["meta"]),
         "folders": [],
         "tags": [],
     }
@@ -133,6 +151,7 @@ def list_items(
     favorite: bool = False,
     hidden: bool = False,
     sort: str = "new",
+    role: str | None = None,
 ) -> tuple[list[dict], int]:
     where, params = ["deleted_at IS NULL", "hidden = 1" if hidden else "hidden = 0"], []
     if favorite:
@@ -140,6 +159,9 @@ def list_items(
     if kind:
         where.append("kind = ?")
         params.append(kind)
+    if role:
+        where.append("role = ?")
+        params.append(role)
     if source:
         where.append("source = ?")
         params.append(source)
@@ -180,7 +202,42 @@ def drop_thumbs(media_id: str) -> None:
         cached.unlink(missing_ok=True)
 
 
-def update(media_id: str, *, name: str | None = None, favorite: bool | None = None, hidden: bool | None = None) -> dict:
+def clean_role(value) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or value not in ROLES:
+        raise ApiError(400, "invalid_role", f"role must be one of {', '.join(ROLES)}, or null.")
+    return value
+
+
+def clean_meta(value) -> str | None:
+    if not isinstance(value, dict):
+        raise ApiError(400, "invalid_meta", "meta must be a JSON object.")
+    try:
+        text = json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        size = len(text.encode("utf-8"))
+    except (ValueError, TypeError, RecursionError):
+        raise ApiError(400, "invalid_meta", "meta must be plain JSON: no NaN, no Infinity and nothing nested too deeply.") from None
+    if size > MAX_META_BYTES:
+        raise ApiError(413, "meta_too_large", f"meta can be up to {MAX_META_BYTES >> 10} KB.")
+    return text if value else None
+
+
+def restore_info(media_id: str, role, meta) -> None:
+    sets: dict[str, object] = {}
+    for column, value, clean in (("role", role, clean_role), ("meta", meta, clean_meta)):
+        if value is None:
+            continue
+        try:
+            sets[column] = clean(value)
+        except ApiError:
+            continue
+    sets = {column: value for column, value in sets.items() if value is not None}
+    if sets:
+        db.run(f"UPDATE media SET {', '.join(f'{column} = ?' for column in sets)} WHERE id = ?", (*sets.values(), media_id))
+
+
+def update(media_id: str, *, name: str | None = None, favorite: bool | None = None, hidden: bool | None = None, role=UNSET, meta=UNSET) -> dict:
     row = live_row(media_id)
     if row is None:
         raise ApiError(404, "media_not_found", "No library item with that id.")
@@ -193,6 +250,10 @@ def update(media_id: str, *, name: str | None = None, favorite: bool | None = No
         sets["favorite"] = int(favorite)
     if hidden is not None:
         sets["hidden"] = int(hidden)
+    if role is not UNSET:
+        sets["role"] = clean_role(role)
+    if meta is not UNSET:
+        sets["meta"] = clean_meta(meta)
     sets = {column: value for column, value in sets.items() if row[column] != value}
     if sets:
         db.run(f"UPDATE media SET {', '.join(f'{column} = ?' for column in sets)} WHERE id = ?", (*sets.values(), media_id))
@@ -246,6 +307,39 @@ def set_cover_upload(media_id: str, stream: BinaryIO) -> dict:
         raise ApiError(400, "invalid_cover", "That cover image could not be read.") from None
     cover, _ = ingest(io.BytesIO(data), f"{Path(owner['name']).stem} cover.{ext}", hidden=True)
     return set_cover(media_id, cover["id"])
+
+
+def clean_cover(stream: BinaryIO, limit: int) -> tuple[bytes, str]:
+    data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ApiError(413, "file_too_large", f"A cover can be up to {limit >> 20} MB.")
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        ext, label = "png", "PNG"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        ext, label = "webp", "WEBP"
+    else:
+        raise ApiError(415, "unsupported_media_type", "A cover must be a PNG or WebP image.")
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.format != label:
+                raise ValueError("format")
+            if image.width < 1 or image.height < 1 or image.width * image.height > COVER_MAX_PIXELS:
+                raise ApiError(400, "invalid_cover", f"A cover can have up to {COVER_MAX_PIXELS // 1_000_000} million pixels.")
+            image.load()
+            orientation = image.getexif().get(0x0112)
+            upright = ImageOps.exif_transpose(image) if orientation and orientation != 1 else image
+            flat = thumbs._flatten(upright)
+            flat.thumbnail((COVER_MAX_EDGE, COVER_MAX_EDGE), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            if ext == "png":
+                flat.save(out, "PNG", optimize=True)
+            else:
+                flat.save(out, "WEBP", lossless=True, quality=80, method=4)
+    except ApiError:
+        raise
+    except Exception:
+        raise ApiError(400, "invalid_cover", "That cover image could not be read.") from None
+    return out.getvalue(), ext
 
 
 def _tmp_path() -> Path:
