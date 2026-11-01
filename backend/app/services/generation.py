@@ -452,6 +452,8 @@ class Pass:
                 raise
             self.keep(sub)
             urls = extract(raw, outputs.get("paths"))
+            if outputs.get("pick") == "first":
+                urls = urls[:1]
             if not urls:
                 raise _error(Problem("provider", f"{self.name} finished but sent back no file. Try again."), self.pid)
             self.remote["outputs"] = urls
