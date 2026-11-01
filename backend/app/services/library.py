@@ -396,10 +396,11 @@ def prompt_history(q: str | None, page: str | None, limit: int, offset: int) -> 
         params.extend([like, like, like])
     base = (
         "WITH hist AS (SELECT seq, id, model, provider, status, created_at, results, "
-        "TRIM(json_extract(payload, '$.request.prompt')) AS prompt, json_extract(payload, '$.page') AS page, "
+        "TRIM(json_extract(payload, '$.request.prompt'), ' ' || char(9, 10, 13)) AS prompt, json_extract(payload, '$.page') AS page, "
         "json_extract(payload, '$.label') AS label, json_extract(payload, '$.request.options') AS options, "
+        "COALESCE((SELECT group_concat(key || char(31) || json_quote(value), char(30)) FROM (SELECT key, value FROM json_each(json_extract(payload, '$.request.options')) ORDER BY key)), '') AS same_options, "
         "json_extract(payload, '$.request.media') AS media FROM jobs WHERE kind LIKE 'gen.%' AND json_valid(payload)), "
-        f"ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(model, ''), prompt ORDER BY created_at DESC, seq DESC) AS place FROM hist WHERE {' AND '.join(where)}) "
+        f"ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(model, ''), prompt, same_options ORDER BY created_at DESC, seq DESC) AS place FROM hist WHERE {' AND '.join(where)}) "
     )
     total = db.one(base + "SELECT COUNT(*) AS n FROM ranked WHERE place = 1", tuple(params))["n"]
     rows = db.many(base + "SELECT * FROM ranked WHERE place = 1 ORDER BY created_at DESC, seq DESC LIMIT ? OFFSET ?", (*params, limit, offset))

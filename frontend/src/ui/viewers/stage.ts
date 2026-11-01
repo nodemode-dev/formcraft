@@ -9,6 +9,7 @@ export interface StageOptions {
   host: HTMLElement | null;
   colors: StageColors;
   lit: boolean;
+  later?: boolean;
   antialias: boolean;
   interactive: boolean;
 }
@@ -16,6 +17,32 @@ export interface StageOptions {
 const FOV = 50;
 const PAD = 1.1;
 const DIAGONAL = new THREE.Vector3(1, 0.7, 1).normalize();
+const POLL_MS = 8;
+
+const sharedSeen = new WeakSet<object>();
+let sharedRefs: Array<WeakRef<THREE.Texture>> = [];
+
+if (typeof WeakRef === 'function') {
+  const original = THREE.EventDispatcher.prototype.addEventListener as (type: string, listener: unknown) => void;
+  THREE.EventDispatcher.prototype.addEventListener = function (this: THREE.EventDispatcher, type: string, listener: unknown): void {
+    if (type === 'dispose' && (this as unknown as THREE.Texture).isTexture === true && !sharedSeen.has(this)) {
+      sharedSeen.add(this);
+      sharedRefs.push(new WeakRef(this as unknown as THREE.Texture));
+    }
+    original.call(this, type, listener);
+  } as typeof THREE.EventDispatcher.prototype.addEventListener;
+}
+
+function forgetShared(renderer: THREE.WebGLRenderer): void {
+  const live: Array<WeakRef<THREE.Texture>> = [];
+  for (const ref of sharedRefs) {
+    const tex = ref.deref();
+    if (!tex) continue;
+    live.push(ref);
+    if (renderer.properties.has(tex)) tex.dispose();
+  }
+  sharedRefs = live;
+}
 
 function disposeTexture(tex: THREE.Texture): void {
   const data = (tex.source as { data?: unknown } | undefined)?.data;
@@ -80,7 +107,7 @@ export class Stage {
     this.scene.background = new THREE.Color(opts.colors.background);
     if (opts.lit) {
       this.renderer.toneMapping = THREE.NeutralToneMapping;
-      this.light();
+      if (!opts.later) this.light();
     }
     this.scene.add(this.camera);
     opts.canvas.addEventListener('webglcontextlost', this.onLost);
@@ -100,7 +127,8 @@ export class Stage {
     }
   }
 
-  private light(): void {
+  light(): void {
+    if (this.dead || this.envTarget) return;
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     this.envTarget = pmrem.fromScene(room, 0.04);
@@ -271,7 +299,9 @@ export class Stage {
     this.place(this.camera, sphere.center, Math.max(sphere.radius, 1e-6), 1);
     try {
       if (settle) await settle();
+      const sheet = this.sheet(size);
       this.renderer.render(this.scene, this.camera);
+      if (sheet) return await this.readBack(size, sheet);
       return await new Promise<Blob>((resolve, reject) => {
         this.canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The capture produced no image.'))), 'image/png');
       });
@@ -290,6 +320,44 @@ export class Stage {
         this.request();
       }
     }
+  }
+
+  private sheet(size: number): OffscreenCanvasRenderingContext2D | null {
+    if (typeof OffscreenCanvas !== 'function' || typeof WebGL2RenderingContext === 'undefined') return null;
+    if (!(this.renderer.getContext() instanceof WebGL2RenderingContext)) return null;
+    return new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true });
+  }
+
+  private async readBack(size: number, sheet: OffscreenCanvasRenderingContext2D): Promise<Blob> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const row = size * 4;
+    const bytes = new Uint8ClampedArray(row * size);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes.byteLength, gl.STREAM_READ);
+    gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    try {
+      for (;;) {
+        if (this.dead || !fence || gl.isContextLost()) throw new Error('The capture was interrupted.');
+        const state = gl.clientWaitSync(fence, 0, 0);
+        if (state === gl.WAIT_FAILED) throw new Error('The capture produced no image.');
+        if (state !== gl.TIMEOUT_EXPIRED) break;
+        await new Promise((resolve) => window.setTimeout(resolve, POLL_MS));
+      }
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, bytes);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    } finally {
+      if (fence) gl.deleteSync(fence);
+      gl.deleteBuffer(buffer);
+    }
+    const upright = new Uint8ClampedArray(bytes.length);
+    for (let y = 0; y < size; y++) upright.set(bytes.subarray((size - 1 - y) * row, (size - y) * row), y * row);
+    sheet.putImageData(new ImageData(upright, size, size), 0, 0);
+    return await sheet.canvas.convertToBlob({ type: 'image/png' });
   }
 
   renderNow(): void {
@@ -318,6 +386,7 @@ export class Stage {
     this.scene.environment = null;
     this.scene.background = null;
     this.scene.clear();
+    forgetShared(this.renderer);
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.width = 1;

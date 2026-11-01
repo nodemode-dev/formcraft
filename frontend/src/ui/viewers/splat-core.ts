@@ -16,7 +16,7 @@ const TYPES: Record<SplatKind, SplatFileType> = {
 const SAMPLES = 80000;
 const TRIM = 0.02;
 const SETTLE_MS = 9000;
-const DRAIN_MS = 3000;
+const DRAIN_MS = 20000;
 const INIT_MS = 60000;
 
 export class SplatCore {
@@ -31,6 +31,8 @@ export class SplatCore {
   private ticket = 0;
   private dead = false;
   private dirty = 0;
+
+  pace: (() => Promise<void>) | null = null;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement | null, colors: StageColors, interactive: boolean) {
     this.stage = new Stage({ canvas, host, colors, lit: false, antialias: false, interactive });
@@ -74,6 +76,11 @@ export class SplatCore {
     if (count <= 0) {
       mesh.dispose();
       throw new Error('This file holds no Gaussians.');
+    }
+    await this.pace?.();
+    if (this.dead || mine !== this.ticket) {
+      mesh.dispose();
+      throw new Error('superseded');
     }
     this.mesh = mesh;
     this.stage.scene.add(mesh);
@@ -174,11 +181,17 @@ export class SplatCore {
     this.stage.release();
     this.clear();
     this.stage.scene.remove(this.spark);
+    this.spark.sortDirty = false;
     this.drain(performance.now() + DRAIN_MS);
   }
 
+  private busy(): boolean {
+    const spark = this.spark;
+    return spark.sorting || [spark.sortWorker, spark.lodWorker].some((w) => w !== null && Object.keys(w.messages).length > 0);
+  }
+
   private drain(until: number): void {
-    if (this.spark.sorting && performance.now() < until) {
+    if (this.busy() && performance.now() < until) {
       window.setTimeout(() => this.drain(until), 40);
       return;
     }

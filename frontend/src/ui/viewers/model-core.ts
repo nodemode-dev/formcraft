@@ -65,9 +65,11 @@ export class ModelCore {
   private pending: AbortController | null = null;
   private dead = false;
 
-  constructor(canvas: HTMLCanvasElement, host: HTMLElement | null, colors: StageColors, interactive: boolean) {
+  pace: (() => Promise<void>) | null = null;
+
+  constructor(canvas: HTMLCanvasElement, host: HTMLElement | null, colors: StageColors, interactive: boolean, later = false) {
     this.accent = colors.accent;
-    this.stage = new Stage({ canvas, host, colors, lit: true, antialias: true, interactive });
+    this.stage = new Stage({ canvas, host, colors, lit: true, later, antialias: true, interactive });
     this.stage.scene.add(this.pivot);
     this.stage.hook = (dt) => this.advance(dt);
   }
@@ -89,6 +91,8 @@ export class ModelCore {
     let gltf;
     try {
       const bytes = await download(url, onProgress, ctl.signal);
+      await this.pace?.();
+      if (ctl.signal.aborted) throw new Error('superseded');
       gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, THREE.LoaderUtils.extractUrlBase(url));
     } catch (err) {
       if (ctl.signal.aborted) throw new Error('superseded');

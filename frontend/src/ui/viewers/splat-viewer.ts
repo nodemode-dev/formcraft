@@ -17,9 +17,11 @@ export class SplatViewer {
   private ticket = 0;
   private loaded = false;
   private dead = false;
+  private readonly pace: (() => Promise<void>) | null;
 
   constructor(opts: ViewerOptions = {}) {
     this.grid = opts.grid === true;
+    this.pace = opts.pace ?? null;
     this.shell = new ViewerShell(
       [
         { id: 'flip', icon: 'flipView', label: 'Flip upside down' },
@@ -50,7 +52,11 @@ export class SplatViewer {
   private open(): Promise<SplatCore> {
     if (this.core) return Promise.resolve(this.core);
     this.opening ??= (async () => {
+      await this.pace?.();
+      if (this.dead) throw new Error('superseded');
       const mod = await import('./splat-core');
+      if (this.dead) throw new Error('superseded');
+      await this.pace?.();
       if (this.dead) throw new Error('superseded');
       const canvas = this.shell.newCanvas();
       let core: SplatCore;
@@ -61,6 +67,7 @@ export class SplatViewer {
       }
       core.stage.lost = () => this.shell.fail('The 3D view was interrupted.', 'Close the viewer and open the file again.');
       core.stage.setGrid(this.grid);
+      core.pace = this.pace;
       this.core = core;
       return core;
     })();

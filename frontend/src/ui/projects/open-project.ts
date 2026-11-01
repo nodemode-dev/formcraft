@@ -6,6 +6,8 @@ import { inDesktop, invokeHost } from '../prefs';
 import { toast } from '../toasts';
 import { showProject } from './session';
 
+type Opened = Project & { copyOf?: string | null };
+
 const BUSY_KEY = 'project-open-busy';
 const EXTENSION = /\.fcrft$/i;
 
@@ -37,7 +39,7 @@ function endBusy(): void {
 
 const reason = (err: unknown): string => (err instanceof ApiError ? err.message : t('The project could not be opened.'));
 
-async function bring(load: () => Promise<Project>): Promise<Project | null> {
+async function bring(load: () => Promise<Opened>): Promise<Opened | null> {
   beginBusy();
   try {
     return await load();
@@ -49,7 +51,7 @@ async function bring(load: () => Promise<Project>): Promise<Project | null> {
   }
 }
 
-async function openEach<T>(items: readonly T[], load: (item: T) => Promise<Project>): Promise<void> {
+async function openEach<T>(items: readonly T[], load: (item: T) => Promise<Opened>): Promise<void> {
   let last: Project | null = null;
   let added = 0;
   for (const item of items) {
@@ -57,6 +59,11 @@ async function openEach<T>(items: readonly T[], load: (item: T) => Promise<Proje
     if (!project) continue;
     last = project;
     added++;
+    if (project.copyOf) {
+      const text = t('{name} is already in your projects, so this one was added as {copy}.');
+      const shown = text.replace('{name}', () => project.copyOf ?? '').replace('{copy}', () => project.name);
+      toast(shown, 'info', { key: `project-copy:${project.id}` });
+    }
   }
   if (!last) return;
   if (added > 1) toast(tn(added, 'Added {n} project. Opening the last one.', 'Added {n} projects. Opening the last one.'), 'info', { key: 'project-open-many' });

@@ -22,6 +22,7 @@ from app.services import events, media
 log = logging.getLogger("formcraft.projects")
 
 KINDS = ("storyboard",)
+LATER_KINDS = {"canvas": "a Canvas", "scene": "a Scene", "board": "a Board", "edit": "an Edit"}
 FORMAT = "fcrft"
 FORMAT_VERSION = 1
 EXTENSION = ".fcrft"
@@ -70,9 +71,24 @@ def clean_title(raw) -> str:
     return title
 
 
-def encode_doc(doc) -> str:
+def foreign_ref(doc) -> bool:
+    queue = collections.deque([doc])
+    while queue:
+        node = queue.popleft()
+        if isinstance(node, dict):
+            if "$media" in node and not (isinstance(node["$media"], str) and ID_PATTERN.fullmatch(node["$media"])):
+                return True
+            queue.extend(node.values())
+        elif isinstance(node, list):
+            queue.extend(node)
+    return False
+
+
+def encode_doc(doc, *, checked: bool = False) -> str:
     if not isinstance(doc, dict):
         raise ApiError(400, "invalid_document", "A project document must be one JSON object.")
+    if not checked and foreign_ref(doc):
+        raise ApiError(400, "invalid_document", "A project document can refer to library files only by their ids.")
     try:
         text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         size = len(text.encode("utf-8"))
@@ -336,8 +352,8 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
 
 
 def _shown(raw: str) -> str:
-    text = "".join(ch if ch >= " " and ch != "\x7f" else "?" for ch in raw)
-    return text if len(text) <= 60 else text[:57] + "..."
+    text = "".join(ch if ch >= " " and ch != "\x7f" else "?" for ch in raw).replace('"', "'")
+    return f'"{text}"' if len(text) <= 60 else f'"{text[:57]}..."'
 
 
 def _unsafe(why: str) -> ApiError:
@@ -440,7 +456,9 @@ def _check_manifest(data) -> dict:
     if not isinstance(kind, str):
         raise ApiError(400, "not_a_project_file", "This is not a formcraft project file: its manifest has no project kind.")
     if kind not in KINDS:
-        raise ApiError(400, "unsupported_project_kind", f"This is a {_shown(kind)} project, which this version of formcraft cannot open yet.")
+        if kind in LATER_KINDS:
+            raise ApiError(400, "unsupported_project_kind", f"This is {LATER_KINDS[kind]} project, which this version of formcraft cannot open yet.")
+        raise ApiError(400, "unsupported_project_kind", "This file holds an unknown project kind, which this version of formcraft cannot open.")
     return data
 
 
@@ -496,14 +514,16 @@ def _import_archive(zf: zipfile.ZipFile, origin: str | None, fallback: str) -> d
     manifest_info = by_name.get("manifest.json")
     if manifest_info is None:
         raise ApiError(400, "not_a_project_file", "This is not a formcraft project file: it has no manifest.json.")
-    manifest = _check_manifest(_json_member(zf, manifest_info, MAX_MANIFEST_BYTES, "The manifest"))
+    manifest = _check_manifest(_json_member(zf, manifest_info, MAX_MANIFEST_BYTES, "the manifest"))
     doc_info = by_name.get("project.json")
     if doc_info is None:
         raise _invalid("it has no project.json")
     members = _members(infos)
-    doc = _json_member(zf, doc_info, MAX_DOC_BYTES, "The project document")
+    doc = _json_member(zf, doc_info, MAX_DOC_BYTES, "the project document")
     if not isinstance(doc, dict):
         raise _invalid("the project document must be one JSON object")
+    if foreign_ref(doc):
+        raise _invalid("the project document refers to a library file by something that is not a file id")
     index = _index(manifest)
     cover = manifest.get("coverId")
     cover = cover if isinstance(cover, str) and ID_PATTERN.fullmatch(cover) else None
@@ -530,8 +550,9 @@ def _import_archive(zf: zipfile.ZipFile, origin: str | None, fallback: str) -> d
     cover = remap.get(cover, cover) if cover else None
     if cover and media.live_row(cover) is None:
         cover = None
-    title = _tidy(manifest.get("name")) or _tidy(fallback) or "Imported project"
-    text = encode_doc(doc)
+    original = _tidy(manifest.get("name")) or _tidy(fallback) or "Imported project"
+    title = _free_title(original)
+    text = encode_doc(doc, checked=True)
     project_id = new_id()
     now = db.now_iso()
     db.run(
@@ -541,7 +562,20 @@ def _import_archive(zf: zipfile.ZipFile, origin: str | None, fallback: str) -> d
     announce("added", project_id)
     if missing:
         events.warn(f"{title} refers to {_plural(missing, 'file')} that {'is' if missing == 1 else 'are'} neither in the project file nor in the library.")
-    return get(project_id)
+    return {**get(project_id), "copyOf": original if title != original else None}
+
+
+def _free_title(title: str) -> str:
+    taken = {row["name"].casefold() for row in db.many("SELECT name FROM projects")}
+    if title.casefold() not in taken:
+        return title
+    base = re.sub(r" \(\d+\)$", "", title)
+    for number in range(2, MAX_SUFFIX + 1):
+        tail = f" ({number})"
+        candidate = base[: MAX_NAME - len(tail)].rstrip() + tail
+        if candidate.casefold() not in taken:
+            return candidate
+    return title
 
 
 def _peek_directory(stream: BinaryIO, size: int) -> None:

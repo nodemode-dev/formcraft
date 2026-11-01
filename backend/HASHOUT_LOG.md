@@ -1574,3 +1574,44 @@ Effects to know: the copy shows in `GET /api/media?hidden=1` (no window view ask
 - logged: v0.3.0 · 2026-11-01
 
 `--selfcheck`: catalogue 112 models, 0 rejected; `GET /api/models` showed `inputs.mask.edit` on seven models and none on gpt-image-1-5; the validator refused a grey value and the key on `sourceImage`, and noted the missing key. Hidden import: a multipart file with `?hidden=1` came back `hidden: true`, was absent from the default list, present in `?hidden=1`, and an event stream captured during the run carried no `added` event for it; a hidden import of a picture that was already visible (multipart and paths) left it visible with no event; a paths import with `hidden: "yes"` answered 400; a soft-deleted picture imported hidden came back hidden with no event. Character: created from a PNG, `ready` after the job, `imageId` differs from the source, `GET /characters/{id}/image` returned the source's bytes; the source was deleted, its `deleted_at` moved 40 days back in the scratch database and the engine restarted so the startup purge ran: the source row and file were gone, the copy row and file stayed, the full image, the avatar and `/media/{imageId}/file` still answered 200; deleting the character removed the copy. SOG: a ZIP named `.sog` imported as `splat` (stored as `.sog`), a text file with the same name as `other`. Not run: Windows and macOS (hard link fallback to a copy, `os.replace` over open handles), the window.
+
+---
+
+## F4 v0.3.0 fixes {#f4-v030-fixes}
+
+### app/services/projects.py · importing the same file again (D-11)
+- refers-to: app/services/projects.py :: _import_archive, _free_title, MAX_SUFFIX
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Importing a `.fcrft` whose name is already a project used to add a second project with the same name. The new project now takes the first free name of the form `<name> (2)`, `(3)` and so on: names are compared case-insensitively against every project, a trailing ` (n)` on the incoming name is dropped before counting (so a file called `Chase scene (2)` becomes `Chase scene (3)`, not `Chase scene (2) (2)`), the stem is cut so the whole name stays within `MAX_NAME`, and the search stops at 9999 (then the plain name is used, as before). The reply is the project as before plus `copyOf`: the name the file asked for when the stored name differs, else `null`. The window reads it (`ui/projects/open-project.ts`) and toasts that the file was added as a copy.
+
+Not covered: two imports of one name running at the same moment can both pick the same free name, because the name search and the insert are not one transaction. The engine takes one import at a time from the window; a second client doing it in parallel is not guarded.
+
+### app/services/projects.py · what an import error may echo (D-13)
+- refers-to: app/services/projects.py :: _check_manifest, LATER_KINDS, _shown
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+The open-project error used to put the manifest's `kind` text into the message, so a file could print any string of its choosing (a path such as `../../etc`) in a dialog that looks like formcraft's own wording. Now only a known name is ever spoken: `storyboard` opens; `canvas`, `scene`, `board` and `edit` (the kinds later builds will read) say "This is a Canvas project, which this version of formcraft cannot open yet."; anything else says "This file holds an unknown project kind, which this version of formcraft cannot open." and a `kind` that is not text at all stays "its manifest has no project kind". Entry and member names that do appear in a message (they come from the zip directory, so they are also file text) go through `_shown`: control characters become `?`, a double quote inside becomes a single quote, the name is wrapped in double quotes and cut to 60 characters with `...`. Error clauses that follow "because" or ":" start in lower case.
+
+### app/services/projects.py · documents refer to files by id only (D-15)
+- refers-to: app/services/projects.py :: foreign_ref, encode_doc, _import_archive, create, replace
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+A document is a JSON tree and every `{"$media": value}` object in it is a reference to a library file that the window turns into `/api/media/<value>/file`. `_ref_nodes` already skipped references that were not 32 lowercase hexadecimal characters, so a file holding `{"$media": "../../../etc/passwd"}` imported with 200 and the document unchanged, and the window then built a request from that text. `foreign_ref(doc)` now walks the tree (breadth first, no recursion, like `_ref_nodes`) and is true for any `$media` that is not such an id (a path, a number, a list, an empty string). `encode_doc` refuses it with 400 `invalid_document` ("A project document can refer to library files only by their ids."), which covers `POST /api/projects` and `PUT /api/projects/{id}`; import checks right after reading `project.json` and answers 400 `invalid_project_file` ("the project document refers to a library file by something that is not a file id") before any media is brought in, and then encodes with `checked=True` so the walk is not repeated. It rejects instead of removing the reference: removing would hand back a project that silently lost a clip, and nothing formcraft writes ever holds such a value. The window side (a model that accepts any string as an id) is F3's.
+
+### app/services/library.py · prompt history key
+- refers-to: app/services/library.py :: prompt_history
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Kept after the orchestrator withdrew the verifier's item (the change was already in): rows now collapse when the model, the prompt trimmed of spaces, tabs and line ends, and the options (key order ignored, values compared as JSON) are the same, and stay apart when any option value differs. The most recent run represents the group, as before; `total` counts groups. The router did not change.
+
+### Checked here (container, Linux x86_64, Python 3.13, scratch engine on port 8554)
+- refers-to: the entries above
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+Import of `Chase scene.fcrft` (the project already existed) three times in a row answered 200 with names `Chase scene (2)`, `(3)` and `(4)` and `copyOf: "Chase scene"` each time. `doc_ref_traversal.fcrft` (the verifier's file) answered 400 `invalid_project_file` with the wording above and added no project; `unknown_kind.fcrft` answered 400 with the unknown-kind sentence and no raw text. `PUT /api/projects/{id}` with `{"$media": "../../../etc/passwd"}` and with `{"$media": 5}` inside a list answered 400 `invalid_document`; `POST /api/projects` with `{"$media": "../etc"}` the same; a 32-hex id was accepted (200). Prompt history: identical prompt, model and options collapsed to one row, a changed option value kept two. Not run: a second client importing in parallel.

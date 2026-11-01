@@ -3339,6 +3339,162 @@ Removed: the earlier version imported visibly and then PATCHed the item hidden, 
 
 ---
 
+## F3 v0.3.0 fixes {#f3-v030}
+
+Agent F3 closed the window defects of the independent end-to-end verifier (D-01 to D-05, D-07, D-12, D-14, D-15 window half) and the Library studio's missing Recreate. Every edit is a single-region hand edit; no file is new. Each defect was reproduced on a build of the pre-fix source first, using the verifier's own scripts where it named them, then fixed and run again on a rebuild.
+
+### src/ui/tools/tool-shell.ts · ToolShell.setLoading (D-01)
+- refers-to: src/ui/tools/tool-shell.ts :: ToolShell.setLoading, ToolShell.setSource, ToolShell.adopt
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`setLoading` disabled every button inside the empty-state card. `setSource` moves the model pill between `.fc-tool-card-pick` (empty) and `.fc-tool-pick` (header) and `adopt` runs before the `finally` that calls `setLoading(false)`, so by then the pill was outside the card and nothing ever enabled it again. The pill is now set from `picker.el` directly, wherever it sits. It is disabled only while a file is being imported and enabled again with the same call, so it is enabled whenever no import or job is in flight; no tool disables it for a running job (a model change during a run only affects the next request). Applies to Angles, Remove background and Remove a region, the three tools with a `page`; the Frame extractor has no picker. Before: `pill.disabled` true after load in all three, click refused. After: false in all three, the popover opens and a second model can be chosen after the image is loaded and after a Remove background run finished.
+
+### src/ui/feed/feed.ts · mediaSort, ranked, learnJobs, known (D-02)
+- refers-to: src/ui/feed/feed.ts :: Feed.mediaSort, Feed.ranked, Feed.jobOf, learnJobs, known, Feed.compose, Feed.mergePage, Feed.appendPage, Feed.slotForMedia, Feed.libraryMedia
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Live order is the job's `createdAt` (a pending card is placed there and bound in place when the file arrives); the reload path placed results by the file's own `createdAt`, which is the completion time, and failed or pending cards by the job's. Two clocks. Results now take the key of their job through `media.jobId` in every path that makes a media slot (`compose`, `slotForMedia`, the held-arrival key in `libraryMedia`), so a card has the same key before and after the file lands and after a reload. A batch keeps the job's `results` order (`ranked` sorts by key, then by index in `job.results`); before, a reload listed a batch of three newest first while live listed it in result order.
+
+The job comes from the window's job store, then from `known`, a map of `createdAt` and `results` filled once per window session by `GET /api/jobs?includeDismissed=1` (`learnJobs`, started with the first page read, retried at the next feed start if it failed). Without it a dismissed job (Clear finished) was unknown after a reload and its files fell back to completion time, so the two clocks came back. The engine lists the 500 newest jobs; a file whose job is older than that, or has no job, falls back to its own `createdAt`.
+
+Paging is by file time on the engine, so a job that overlaps the boundary of two pages can land a row off from where a full load would put it; the next page is appended at the bottom (no insertion above visible cards, so no layout shift) and is not re-sorted. Checked on the scratch engine with six jobs submitted in order (slow, failed submit, fast, failed result, mid, a batch of 3): live `[batch x3, mid, failed result, fast, failed submit, slow]`, reload the same, and the same again after Clear finished and a reload (failed cards go with their jobs, results keep their places). Before: live order differed from reload on out-of-order completion (mid, fast, slow live against slow, mid, fast after a reload) and failed cards sank below every result after a reload.
+
+### src/ui/tools/storyboard/store.ts · noteSelection (D-03)
+- refers-to: src/ui/tools/storyboard/store.ts :: Store.noteSelection, Store.setHead, Store.pause, Store.load, Store.loading, Store.noted; src/ui/tools/storyboard/session.ts :: Session.touch
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The selected shot is the shot under the playhead, and a bare selection only moved the playhead: `dirty` came from `commit` alone, so the autosave never saw it and the document kept the id from the last edit. `setHead` now calls `noteSelection` when the active shot changes while not playing; it bumps `version` (the session skips a save when the version is unchanged) and emits `dirty`, so the existing one second autosave stores it. Playback does not save at every shot boundary: `pause` calls `noteSelection` once, so the shot the playhead stopped on is kept. `load` sets `noted` to the loaded selection and holds `loading` across its own `pause`, so opening a project never marks it modified. A selection click shows the bar's "Unsaved changes" and "Saved" for a second, like any edit. Before: selecting shot B then restarting the engine and reloading reopened on shot D (`doc.selected` index 3 of 4); after: index 1, reopened on shot B.
+
+### src/engine/studios.ts, src/ui/home.ts · reselect (D-04)
+- refers-to: src/engine/studios.ts :: Studios.activate, StudioEvents.reselect; src/ui/home.ts :: mountHome (studios.on 'reselect')
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Home hid itself on the `active` event, which `activate` only emits when the studio changes; choosing the studio that is already active (the usual state after a reload, with Home covering the restored studio) was a silent success. `activate` now emits `reselect` with the id in that case and Home hides on it as well, so a menu command, a chord or any hand-off that asks for a studio always shows it. The Home tiles already hid Home before running their command and are unchanged. Before: Tools, Storyboard, Angles and Remove background after a reload left Home on top. After: Home hides and the tool is shown in all three.
+
+### src/ui/library/virtual-grid.ts · VirtualGrid.render, successor (D-05)
+- refers-to: src/ui/library/virtual-grid.ts :: VirtualGrid.render, VirtualGrid.successor
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Reproduced with the verifier's case (search a name that matches one of the newest items, press Escape): the tiles were already at the right places on screen (bounding boxes in API order, checked), but the DOM order was not. Tiles are pooled and positioned with `translate`; a mounted tile kept its node where it was and every tile that came after it, including the ones for earlier slots, was appended behind it, so the first node in the DOM was the surviving search hit (`querySelectorAll` and the reading order of the listbox, the only things the verifier's script saw, put it first). The same happened when scrolling back up. A new tile is now inserted before the mounted tile that holds the next higher slot (`successor`, a scan over the mounted tiles, about 30 to 45) instead of appended; tiles that stay mounted are never moved, so nothing is reattached and nothing flashes. Checked: after a search and Escape the DOM order equals the order on screen for the verifier's case and a second one; across scrolls to 900, 2400, 6000, 3000, 800 and 0 px (30 to 45 tiles mounted) the DOM order equals the order on screen at every stop; layout shift 0.0000 at 4x CPU.
+
+### src/styles/tokens.css · body.theme-light --danger-text (D-07)
+- refers-to: src/styles/tokens.css :: body.theme-light; src/styles/status.css :: .cv-st-sum.is-failed
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`--danger-text` was one light red (`#fca5a5`) for dark surfaces. In every light theme it is now `color-mix(in srgb, var(--danger-fill-hover) 65%, var(--text-primary))`, a dark red that follows the theme's ink; the status rule is unchanged because it already reads the token, and the other readers of the token (Jobs list errors, feed failure reason, Remove background notes, Storyboard save error and the others) gain contrast on light surfaces too. The mix was chosen from a computation over every theme in `themes.ts` against the status bar background and the other three surfaces: 65 percent keeps the lowest light-theme figure above 4.5 on all four (4.63) and the status bar above 6. Measured in the app (computed colour against the status bar's own background, for all 28 themes): light themes before 1.15 (Pro Light Gray), 1.23 (90s), 1.49 (Classic), 1.70 to 1.82 (the rest); after 6.20 (Pro Light Gray, lowest), 7.21, 7.97, 8.34 to 9.16. Dark themes are unchanged: 5.05 (Pro Medium Gray, lowest) to 10.43. The muted status text ("Engine", "GPU") is 3.3 to 4.6 on most themes; the verifier noted it and it is not changed here.
+
+### src/ui/tools/remove-region.ts · BRUSH_STEPS (D-12)
+- refers-to: src/ui/tools/remove-region.ts :: BRUSH_STEPS, RemoveRegionPage.onKey
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`[` and `]` changed the size by 15 percent of the current size, so they did not undo each other (40, 46, 39). They now move along a fixed list, `4, 6, 8, 12, 16, 24, 32, 40, 56, 72, 96, 128, 160, 200, 240` (the slider's own bounds and the default are in it): `]` goes to the first step above the current size and `[` to the last step below it, so from any listed size the two keys return to it, and from a size the slider left between steps they land on the neighbours. At the ends they stay. Before: 40, 46, 39, 45, 52, 44. After: 40, 56, 40, 56, 72, 56, 40, 32, 24, 16, 12, 8, 6, 4 and back up to 240.
+
+### src/styles/storyboard.css · .fc-sb-meta > .fc-sb-f:last-child (D-14)
+- refers-to: src/styles/storyboard.css :: .fc-sb-meta, .fc-sb-imgbtns
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The editor column is a scroller whose content is taller than the row at a normal 860 px window (447 against 430 at 1360 wide, 477 against 430 at 900), so the Picture buttons sat under the filmstrip's edge. The Picture block is now `position: sticky` at the bottom of the column with the column's own surface behind it and a hairline above, so the buttons are always inside the column and the fields scroll beneath it. CSS only, so nothing moves at first paint. Checked at 900 by 860, 1360 by 860 and 900 by 700: all four buttons inside the column (before at 900 by 860: three of four clipped); layout shift 0.0000.
+
+### src/ui/library/library-actions.ts · LibraryActions.open, again (Recreate in the Library studio)
+- refers-to: src/ui/library/library-actions.ts :: LibraryActions.open, LibraryActions.again, PAGE_OF
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`open` now offers `recreate` first (before Make video) and runs `again`: the Create page is chosen from the file's kind (image, video, audio, `object` for a mesh, `world` for a splat), the job comes from the window's store or `GET /api/jobs/{id}`, and when its saved request names a Create page it goes through `engine/handoff.recreate` with that request (model, options and references), as the Create pages do. A file made by a tool (a request for Angles or Remove background, which is not a Create page) is recreated from its prompt only when it has one, else an error toast says there is nothing to recreate from. The lightbox already limits the button to generated files. The request is accepted without a prompt, which the Create page's own handler refuses; a world made from pictures alone now opens the World page with its references. Before: a generated mesh, a world and an image in the Library studio showed Download and Delete (plus Make video for the image). After: Recreate shows on all three; on a mesh it opened the Object page with the prompt "A brass compass" and Hunyuan 3D 3.1 Pro, on a world the World page on Marble 1.0 Draft, on an image the Image page with its prompt and Nano Banana Pro.
+
+### src/ui/tools/storyboard/model.ts · mediaId (D-15, window half)
+- refers-to: src/ui/tools/storyboard/model.ts :: MEDIA_ID, mediaId, parseDoc
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+`parseDoc` kept any non-empty string as a shot's picture id, so a document with `{"$media": "../../../etc/passwd"}` asked the engine for `/api/media/..%2F..%2F..%2Fetc%2Fpasswd/file`. It now keeps only 32 lower-case hex characters, the engine's id format, and drops anything else without a message (the shot opens with no picture). Checked with a project document stored through the API holding one traversal id, one upper-cased real id and one real id: the shots listed were "bad ref" and "upper hex" without a picture and "good ref" with one, and no request carried the traversal text. The engine side (rejecting such references on import and save) is another agent's.
+
+### Checked
+- Setup: engine on 8553 from `backend/venv` (`FORMCRAFT_DEV=1`, a scratch copy of the verifier's 2,000-item data folder), the D1 provider mock on 8563 to 8567, a scratch build of the source served by the engine, Chromium through Playwright, the verifier's scripts (`t52`, `t52b`, `t90`, `t91`, `t96*`) and new ones in the scratch folder for each defect. Before runs were on a build of the pre-fix source, after runs on the final source.
+- Layout shift at 4x CPU (CDP throttle), 1360 by 860 and 900 by 860, input-attributed entries kept apart: Create image feed opened from Home, Library clear search and scroll, Storyboard open, add shot and select shot, Angles, Remove region and Remove background after an image loads and with the model popover open, Home open and Home to the same tool from the menu. Zero in all but three: Home open 0.0126 (the Recent project cards after a new storyboard project exists), and Remove background load 0.0011 at 1360 and 0.0131 at 900 (the 0.0070 of it is a leaving toast); none of them touch the changed code.
+- Playwright clicks on lightbox buttons and Home tiles take several seconds on this machine while a WebGL lightbox or a full feed is on screen (software WebGL slows the animation frames the click waits for); the page itself answers `evaluate` in 4 ms and the CPU profile of opening Create shows 13 ms of script, so those runs used `element.click()` from the page.
+- `npm run typecheck`: clean. `npm run build`: succeeded.
+- Not run: WebKit and WebView2, a real Tauri window, a real fal or World Labs key, languages other than English.
+
+---
+
+## F4 v0.3.0 fixes {#f4-v030}
+
+Agent F4 took five items of the second verification: D-06 (every closed 3D or world viewer stayed in memory), D-08 (posters for 3D and world tiles froze the library while scrolling), the `Worker terminate` page error when world viewers are closed quickly, D-11 (copy toast for a re-imported project) and, with the engine, D-15. The engine side is in `backend/HASHOUT_LOG.md` and the Linux package side in `src-tauri/HASHOUT_LOG.md`, both under the same heading.
+
+### src/ui/viewers/stage.ts · shared textures keep a dead renderer alive (D-06)
+- refers-to: src/ui/viewers/stage.ts :: sharedSeen, sharedRefs, forgetShared, Stage.dispose
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+three registers `onTextureDispose` on a texture the first time a renderer uploads it, and that listener is a closure over the renderer's texture manager (its property map, GL context and canvas). A texture that lives in module scope, such as the lookup texture three uses for lit materials and the small empty data textures Spark keeps as statics, outlives every renderer, so each viewer that used one stayed in memory with its canvas and GL context after `dispose()`. Giving each renderer its own copy is not possible (the textures are inside three and Spark), and `renderer.dispose()` does not remove the listeners.
+
+`stage.ts` now wraps `EventDispatcher.prototype.addEventListener` once, at module load: when a texture receives a `dispose` listener it is kept in a list of weak references (a `WeakSet` stops duplicates, a `WeakRef` lets the texture go if it ever dies). `Stage.dispose` calls `forgetShared(renderer)` just before `renderer.dispose()`: for each listed texture that this renderer has uploaded (`renderer.properties.has(texture)`) it calls `texture.dispose()`, which fires every listener, and three's own listener removes itself and frees the GL object. A shared texture that another live viewer also uses is freed on that viewer's context too and uploaded again on its next frame (a one-frame cost, never a wrong image). Where `WeakRef` does not exist the wrap is skipped and nothing changes.
+
+Found with a retainer path from a heap snapshot after six open and close cycles. Warning for whoever measures this next: Playwright's `page.waitForSelector` returns an element handle, and an undisposed handle is a global root in the page ("Global handles, DevTools console"), so a harness that calls it once per cycle pins every closed viewer's DOM, closures and canvas by itself and shows a leak that is not the page's. The first measurement here (heap +1.6 MB, nodes +560 and listeners +40 per 10 cycles) was inflated that way. Use `locator(...).waitFor()`.
+
+### src/ui/viewers/cover.ts, idle.ts, stage.ts, model-core.ts, model-viewer.ts, splat-core.ts, splat-viewer.ts · posters off the scroll path (D-08)
+- refers-to: src/ui/viewers/cover.ts :: ensureCover, CoverOptions, drive, pick, attempt, build, stored, holds; src/ui/viewers/idle.ts :: calm; src/ui/viewers/stage.ts :: snapshot, sheet, readBack, light; src/ui/viewers/model-viewer.ts :: ViewerOptions.pace, open; src/ui/viewers/model-core.ts :: ModelCore.pace, load; src/ui/viewers/splat-core.ts :: SplatCore.pace, load; src/ui/library/virtual-grid.ts :: bind, onScreen; src/ui/library/library-modal.ts :: loadThumb, inView
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Three things blocked the main thread while a library of 2,000 files scrolled: every tile that mounted without a poster started its own viewer at once (so a screenful ran several WebGL contexts, model parses and PMREM builds in parallel), each capture ended in `canvas.toBlob` on a WebGL canvas (a synchronous GPU read-back, about 1.3 s each in software GL), and nothing looked at whether the tile was still on screen. Measured on the verifier's 2,000-item copy (scratch engine, software GL), 60 wheel steps of 400 px at 16 ms: 18 long tasks, the longest 13.9 s, 18.6 s in all, frames up to 13.9 s.
+
+What changed:
+- `ensureCover` queues instead of starting. One poster at a time (`drive`), newest request first (`pick`, by a counter that a repeated request bumps), a 300 ms rest between posters. A request carries `still` (the tile node or the mounted tile is still there; if not the request is dropped and its promise resolves) and `shown` (the tile is inside the scroll box; if not it waits, nothing renders for it). The virtual grid passes `onScreen(id)` (tile position against `scrollTop` and the cached `viewH`, no layout read) and the library modal passes `inView(node)` (one `getBoundingClientRect` pair). Both predicates are wrapped in `holds` so a throwing one counts as false.
+- `calm()` (`idle.ts`) is the gate in front of every step: it resolves when 350 ms have passed since the last wheel, scroll, pointer-down, key, touch move or drag and an idle callback reports at least 12 ms left (a timeout of 800 ms where the browser gives no idle time, a 12 ms timer where there is no `requestIdleCallback`). It listens in the capture phase and passive, once for the page.
+- The viewers take `pace` (a `calm()` that also restarts the 30 s watchdog of that poster) and call it between the heavy steps: before the viewer module is imported, before the core is built, before the lighting and PMREM step (`Stage` option `later`, `light()` made public and idempotent), after the download and before the glTF parse, before the splat bounds pass, and before the capture. A step that is already running cannot be cut, so the longest uninterrupted piece is one of those steps.
+- Before rendering anything the engine is asked again (`stored`: `getMedia(id).coverId`), so a cover another window or an earlier run already stored is announced, not rebuilt; tiles that arrive with `coverId` from the list never call the renderer at all (`coverKey`). A failed poster is not tried again for 10 minutes, files over 96 MB are skipped, as before.
+- `Stage.snapshot` no longer calls `toBlob`. It renders, then reads the pixels into a `PIXEL_PACK_BUFFER`, polls `clientWaitSync` on a fence every 8 ms (the thread is free between polls), reads the buffer once the GPU is done, flips the rows by hand, puts them on an `OffscreenCanvas` and encodes with `convertToBlob`. Without WebGL2 or `OffscreenCanvas` it falls back to the old `toBlob`. The picture is the same size and orientation as before (compared by eye with posters made by the old path, upright, same colours).
+
+Not changed on purpose: the grid still shows a tile's glyph until its poster arrives, the poster is still 512 px, and a lightbox viewer (no `pace`) opens exactly as before.
+
+### src/ui/viewers/splat-core.ts · Worker terminate on quick close (D-08 companion)
+- refers-to: src/ui/viewers/splat-core.ts :: SplatCore.dispose, busy, drain, DRAIN_MS
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Closing a world viewer while Spark was sorting (opening and closing lightboxes in quick succession, with a busy machine) threw an unhandled `Worker terminate` from `SplatWorker.dispose`, which rejects every call still waiting on the worker. The old `drain` waited for `spark.sorting` to clear for 3 s and then disposed regardless, and a sort could also start again after the check because `sortDirty` was still set. Reproduced with 24 randomised open and close cycles on the world list (seed 1): 2 page errors, the worker terminated with a `sortSplats32` call waiting.
+
+`dispose` now sets `spark.sortDirty = false` before it starts to drain, `busy()` is true while `spark.sorting` or while the sort or LOD worker still has messages waiting, `drain` polls every 40 ms until neither holds and only then disposes Spark, the shared full-screen quads and the stage, and the deadline is 20 s (it was 3 s) so a slow machine does not reach the terminate path in practice. If the 20 s pass the old behaviour (dispose and let the error surface) is what happens.
+
+### src/ui/projects/open-project.ts · copy toast (D-11)
+- refers-to: src/ui/projects/open-project.ts :: Opened, bring, openEach
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The engine now names a re-imported project `<name> (2)` and answers `copyOf` with the name the file asked for (`backend/HASHOUT_LOG.md`, same heading). `openEach` reads `copyOf` on each opened project and shows one info toast, "{name} is already in your projects, so this one was added as {copy}.", keyed `project-copy:<id>` so a second toast for the same project replaces the first. The names go in through function replacers, so a name that contains `$&` or `$1` is shown as written. The toast is the only change in `ui/projects`; the project still opens as before.
+
+### src/ui/viewers/stage.ts · the 2D sheet must live on the CPU
+- refers-to: src/ui/viewers/stage.ts :: sheet
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-01
+
+`OffscreenCanvas.getContext('2d')` may give a GPU-backed canvas, and `convertToBlob` on it is a synchronous round trip to the GPU process. With the library modal open (its backdrop blur keeps the GPU process busy) that took 2.0 s on the main thread, in the middle of the poster, which is the `toBlob` stall again under another name. `sheet()` asks for `{ willReadFrequently: true }`, which keeps the canvas in memory; the call then costs milliseconds. Do not take that option out.
+
+### Checked here (container, Linux x86_64, Chromium through Playwright with software WebGL, scratch engine on port 8554 over a copy of the verifier's 2,000-item library)
+- refers-to: the entries above
+- kind: explainer
+- logged: v0.3.0 · 2026-11-01
+
+D-08, Library studio: 60 wheel steps of 400 px, 16 ms apart, over the 2,000 items. Before: 18 long tasks, the longest 13,943 ms, 18,633 ms in all, frames up to 13,949 ms (33 over 50 ms), the scroll took 25.4 s, two posters stored while scrolling. After: 2 long tasks, the longest 64 ms, 116 ms in all, frames up to 167 ms (9 over 50 ms), the scroll took 5.2 s, no poster was stored during it. With three uncovered 3D tiles and their neighbours on screen: five posters stored in about 13 s, 6 long tasks, the longest 268 ms, 658 ms in all (the read-back is gone from the profile; what is left is module evaluation, the glTF parse and shader compile, each its own task). Posters were compared by eye with ones the old path stored: same upright orientation and colours, for a GLB and a PLY. Library modal, a GLB poster after searching for its name: before 10 long tasks, the longest 8,354 ms, 21.8 s in all; after 6, the longest 1,206 ms, 1.8 s in all, and none of the remaining tasks is a poster step (the modal's own render costs a 2.1 to 2.3 s task when it opens, with or without this change, and the first poster was stored 10 s later). That open-time task is not in the files this item may touch.
+
+D-06, 20 open and close cycles of the lightbox (open, wait for ready, Escape), garbage collected twice before each sample, harness corrected as described above. Model: before, heap 8.36, 9.56, 9.74 MB at cycles 0, 10, 20, canvases 5, 15, 25, GL contexts 1, 11, 21; after, heap 8.43, 9.40, 9.40 MB, canvases 4, 4, 4, GL contexts 0, 0, 0, DOM nodes 29,277 and listeners 1,569 at all three samples. World: before, heap 10.48, 12.15, 12.45 MB, canvases 6, 16, 26, GL contexts 1, 11, 21, nodes +88, listeners +22; after, heap 10.52, 11.99, 11.99 MB, canvases 5, 6, 6, GL contexts 0, 1, 1 (the last viewer is still draining), nodes 29,261, 29,299, 29,299. The first ten world cycles carry a one-off 1.5 MB (Spark's shader programs and module state); a 40-cycle run read 11.99 MB at cycles 10, 20 and 40 and 12.09 at 30.
+
+`Worker terminate`, 24 randomised open and close cycles on the world list (waits of 0 to 900 ms, then Escape): before, unthrottled seed 1 gave 2 page errors with a `sortSplats32` call waiting when the worker was terminated and seeds 2 to 4 gave none; at 3x CPU throttle seeds 1 and 2 gave one each (stack: `SplatWorker.dispose`, `SparkRenderer.dispose`, `drain`) and seed 3 none. After: seeds 1 to 4 unthrottled and 1 to 3 throttled, 0 page errors and no worker terminated with a call waiting.
+
+`npm run typecheck` clean and `npm run build` succeeded (again inside `./formcraft desktop build`). The measuring scripts were scratch files outside the repository. Not run: WebKit and WebView2 (the fence, `PIXEL_PACK_BUFFER` and `OffscreenCanvas` paths are standard WebGL2 but only Chromium was driven), a GPU that is not software.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -3419,7 +3575,7 @@ Built in v0.3.0 and no longer open: Angles, Remove background, Remove a region, 
 
 - Shortcuts: add a `storyboard` surface to `SURFACES` in `engine/shortcuts.ts` and `SURFACE_TEXT` in `ui/keyview.ts` so the cheat sheet lists the five transport shortcuts under Storyboard (see the Storyboard section).
 - Document tab and title: nothing calls `mountTitleBar(m).setDocument(name, modified)` when a project opens or changes; File menu Save, Save As, Export and Close Project commands do not exist (the Storyboard bar has its own name, save state, New, Open and Export); File > Open Recent and Rename on a Home card are not built (Home and projects section).
-- Lightbox: closed by F1 v0.3.0 (Recreate for `model` and `splat`, a disabled Open in Scene, hand-offs to Remove background, 3D object and World). Still open: the Library studio's own action list (`ui/library/library-actions.ts`, `open`) passes no `recreate`, so Recreate shows on the Create pages only, and the studio's context menu has no Expand or Collapse batch item (`ui/library/library-studio.ts`); the `g` key and the chip do it.
+- Lightbox: closed by F1 v0.3.0 (Recreate for `model` and `splat`, a disabled Open in Scene, hand-offs to Remove background, 3D object and World). The Library studio's own action list now passes `recreate` (F3 v0.3.0). Still open: the studio's context menu has no Expand or Collapse batch item (`ui/library/library-studio.ts`); the `g` key and the chip do it.
 - Viewers: Draco and KTX2 files are refused with a plain message (decoders would have to ship as same-origin files, an owner decision); FBX, OBJ, STL, USDZ and Collada import but are not previewed; the `.sog` extension has no engine mapping; the splat orientation default (y-down files) and the character and animation upload fields of R-PRM-086 are untested or not built (3D and splat viewers section).
 - Library studio: no scrubber rail for very long lists; Select all covers the items loaded so far (Library studio section).
 - Remove a region: images only (no video model is wired, see its decision entry); mask polarity is read from `inputs.mask.edit` since F1 v0.3.0 (the note regex is only a fallback for a model without the key); a rotated JPEG can give a mask of other dimensions than the stored file.

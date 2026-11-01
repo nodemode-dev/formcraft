@@ -1,7 +1,7 @@
 import type { ModelCore } from './model-core';
 import { COVER_BACKGROUND, COVER_SIZE, ViewerShell, themeColors } from './viewer-shell';
 
-export interface ViewerOptions { grid?: boolean }
+export interface ViewerOptions { grid?: boolean; pace?: () => Promise<void> }
 export type ModelKind = 'glb' | 'gltf';
 
 const NO_WEBGL = 'The 3D view is not available on this device.';
@@ -17,9 +17,11 @@ export class ModelViewer {
   private ticket = 0;
   private loaded = false;
   private dead = false;
+  private readonly pace: (() => Promise<void>) | null;
 
   constructor(opts: ViewerOptions = {}) {
     this.grid = opts.grid === true;
+    this.pace = opts.pace ?? null;
     this.shell = new ViewerShell(
       [
         { id: 'skeleton', icon: 'skeleton', label: 'Skeleton' },
@@ -51,18 +53,28 @@ export class ModelViewer {
   private open(): Promise<ModelCore> {
     if (this.core) return Promise.resolve(this.core);
     this.opening ??= (async () => {
+      await this.pace?.();
+      if (this.dead) throw new Error('superseded');
       const mod = await import('./model-core');
+      if (this.dead) throw new Error('superseded');
+      await this.pace?.();
       if (this.dead) throw new Error('superseded');
       const canvas = this.shell.newCanvas();
       let core: ModelCore;
       try {
-        core = new mod.ModelCore(canvas, this.shell.host, themeColors(this.el), true);
+        core = new mod.ModelCore(canvas, this.shell.host, themeColors(this.el), true, this.pace !== null);
       } catch {
         throw new Error(NO_WEBGL);
       }
       core.stage.lost = () => this.shell.fail('The 3D view was interrupted.', 'Close the viewer and open the file again.');
       core.stage.setGrid(this.grid);
+      core.pace = this.pace;
       this.core = core;
+      if (this.pace) {
+        await this.pace();
+        if (this.dead) throw new Error('superseded');
+        core.stage.light();
+      }
       return core;
     })();
     return this.opening;

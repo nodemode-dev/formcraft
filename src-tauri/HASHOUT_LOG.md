@@ -21,6 +21,9 @@ src-tauri/
 ├── entitlements.plist            macOS hardened-runtime entitlements for the frozen engine
 ├── capabilities/
 │   └── default.json              window permissions and app command permissions
+├── linux/
+│   ├── formcraft-project.xml     shared-mime-info definition of *.fcrft (deb, rpm and AppImage ship it)
+│   └── formcraft.desktop         desktop entry template (Exec with %F) for the deb, rpm and AppImage
 ├── binaries/.gitkeep             sidecar folder (frozen engine lands here, git-ignored)
 ├── icons/                        generated from assets/formcraft_icon.svg (png, ico, icns)
 ├── HASHOUT_LOG.md                this file
@@ -489,3 +492,20 @@ The formvis card with the numbers unchanged: body is the card (`#0a0a0a`, 1 px b
 - logged: v0.1.0 · 2026-11-01
 
 An original mark: a stage seen from the audience. A cream proscenium arch stands on the back edge of a flared gradient floor, a warm spotlight falls from the arch's header, and one isometric cube (three cream tones) stands on the floor with a soft shadow, on the family's dark tile (`#1C1C22` to `#0A0A0D`, faint rim light, mint bloom). It stands for the studio's Scene and Create sides at once (a frame, a lit stage, a 3D object). No letters, no sparkle. Icon colours, for the frontend accent to be chosen against: cyan `#12C9E8`, mint `#19DB9C`, lime `#9BEA45`, gold `#FFD23F`, cream `#F3EFE7`; the shell's dark background is `#0a0a0a`. The master keeps the macOS template margin (tile 824 of 1024 at 100 px); `assets/formcraft_icon.png` is that render. Outputs under `src-tauri/icons/` were rendered from the SVG with rsvg-convert and Pillow: `32x32.png`, `128x128.png`, `128x128@2x.png` (256) and `icon.png` (512) are the tile filling the canvas (`viewBox` 100 100 824 824); `icon.ico` holds 16, 24, 32, 48, 64, 128 and 256 filled sizes; `icon.icns` uses the margin and a soft drop shadow (ic07 to ic14: 128 to 1024 and the 16 and 32 retina sizes). Regenerate by rendering the SVG again with the same sizes; no Tauri CLI is needed. Not produced: Windows Store (MSIX) tile logos.
+
+---
+
+## F4 v0.3.0 fixes {#f4-v030-fixes}
+
+### linux/formcraft-project.xml, linux/formcraft.desktop, tauri.conf.json · bundle.linux (D-09)
+- refers-to: linux/formcraft-project.xml; linux/formcraft.desktop; tauri.conf.json :: bundle.linux.deb, bundle.linux.rpm, bundle.linux.appimage, bundle.fileAssociations; src/opens.rs :: push
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+Two things stopped a double-click on a `.fcrft` from opening it on Linux. The bundler wrote `MimeType=application/x-formcraft-project` from `fileAssociations`, but nothing told the system what that type is, so a `.fcrft` (a zip) was seen as `application/zip` and the association never matched; and the entry's `Exec=formcraft` carried no argument, so even a launch from the file manager started the app with no path (the shell reads paths from `argv` and `file://` addresses, `src/opens.rs`, and hands them to a running window through the single-instance plugin).
+
+`linux/formcraft-project.xml` is a shared-mime-info package file: type `application/x-formcraft-project`, comment "formcraft project", `sub-class-of application/zip` (tools that open archives still list it), glob `*.fcrft` (the name decides, a renamed zip is not claimed), icon `formcraft` (the icon the bundler installs in the hicolor theme). `bundle.linux.deb.files`, `rpm.files` and `appimage.files` each map `/usr/share/mime/packages/formcraft.xml` to it, so the package manager's shared-mime-info trigger refreshes the database on install (Debian: dpkg trigger on `/usr/share/mime/packages`; Fedora: file trigger). `linux/formcraft.desktop` is the bundler's default entry as a Handlebars template (`categories`, `comment`, `exec`, `icon`, `name`) with `Exec={{exec}} %F` and a fixed `MimeType=application/x-formcraft-project;`: `%F` is the list of local files the file manager selected, and the shell takes several paths at once. `deb.desktopTemplate` and `rpm.desktopTemplate` point at it; there is no AppImage key, the AppImage bundler reads the deb one (the AppDir shows `Exec=formcraft %F`). The mime type is written in the template and in `fileAssociations` both, so a second file type would be added in both places.
+
+Checked here, after `./formcraft desktop build` (frontend, frozen engine, release build; three bundles): the deb unpacked with `dpkg-deb -x` holds `usr/share/mime/packages/formcraft.xml` and `usr/share/applications/formcraft.desktop` with `Exec=formcraft %F` (the v0.2.0 deb unpacked earlier had `Exec=formcraft` and no mime file); the AppImage's AppDir holds the same two files (the XML is byte-identical to the source); the rpm's header lists both paths and its gzip payload holds the same desktop entry. `update-mime-database` on a scratch copy of the XML wrote `application/x-formcraft-project:*.fcrft` into `globs2`, and `gio info` with that database reported `standard::content-type: application/x-formcraft-project` for a real `.fcrft`. `cargo check` was clean.
+
+Not run: installing a package on a desktop and double-clicking (the container has no desktop session or file manager), and the rpm installed on Fedora. An AppImage that is run without a launcher integration (AppImageLauncher, appimaged) does not register the type or the entry by itself; the shell has no integration code yet (see the formvis `integration.rs` item above), so for the AppImage the double-click works only where such a tool installs the AppDir's entry and mime file.

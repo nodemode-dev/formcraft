@@ -608,7 +608,7 @@ export class VirtualGrid {
         const fresh = this.acquire();
         this.mounted.set(id, fresh);
         this.bind(fresh, i);
-        this.layer.appendChild(fresh.node);
+        this.layer.insertBefore(fresh.node, this.successor(fresh, i, need));
       } else if (tile.layout !== this.layoutId) {
         this.bind(tile, i);
       } else if (tile.epoch !== this.epoch || tile.i !== i) {
@@ -621,6 +621,19 @@ export class VirtualGrid {
     const last = this.sections[this.sections.length - 1];
     const end = last ? last.top + last.height : 0;
     if (this.entries.length < this.total && hi >= end - MORE_ROWS * pitch) this.hooks.more();
+  }
+
+  private successor(fresh: Tile, i: number, need: ReadonlyMap<string, number>): Node | null {
+    let next: Node | null = null;
+    let at = Infinity;
+    for (const [id, tile] of this.mounted) {
+      const j = need.get(id);
+      if (tile !== fresh && j !== undefined && j > i && j < at) {
+        at = j;
+        next = tile.node;
+      }
+    }
+    return next;
   }
 
   private acquire(): Tile {
@@ -703,7 +716,16 @@ export class VirtualGrid {
     tile.layout = this.layoutId;
     this.place(tile, i);
     if (changed && thumbs) this.reuseSeen(tile, m);
-    if (changed && (m.kind === 'model' || m.kind === 'splat')) void ensureCover(m, { still: () => this.mounted.has(m.id) });
+    if (changed && (m.kind === 'model' || m.kind === 'splat')) {
+      void ensureCover(m, { still: () => this.mounted.has(m.id), shown: () => this.onScreen(m.id) });
+    }
+  }
+
+  private onScreen(id: string): boolean {
+    const tile = this.mounted.get(id);
+    if (!tile || !this.ready) return false;
+    const top = this.el.scrollTop - this.boxTop;
+    return tile.y + this.tile > top && tile.y < top + this.viewH;
   }
 
   private place(tile: Tile, i: number): void {

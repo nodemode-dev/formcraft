@@ -744,7 +744,7 @@ class LibraryModal extends Dialog {
     const solid = m !== undefined && (m.kind === 'model' || m.kind === 'splat');
     const cover = m && solid ? coverKey(m) : '';
     if (m && solid && !cover) {
-      void ensureCover(m, { still: () => node.isConnected && this.isOpen });
+      void ensureCover(m, { still: () => node.isConnected && this.isOpen, shown: () => this.inView(node) });
       return;
     }
     node.dataset.thumb = 'loading';
@@ -766,6 +766,12 @@ class LibraryModal extends Dialog {
           }, 2500 * tries);
         }
       });
+  }
+
+  private inView(node: HTMLElement): boolean {
+    const box = this.scroll.getBoundingClientRect();
+    const at = node.getBoundingClientRect();
+    return at.bottom > box.top && at.top < box.bottom;
   }
 
   private coverReady(id: string): void {
