@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-NO_TABLE = "no price table yet"
+from app import planner
 
 
-def estimate(provider: str, model: str, kind: str, options: dict) -> dict:
-    return {"usd": None, "exact": False, "basis": NO_TABLE}
+def estimate(provider: str, model: str, kind: str, options: dict, media: dict | None = None, chars: int | None = None) -> dict:
+    return planner.estimate(model, options, media or {}, chars=chars)
