@@ -13,6 +13,7 @@
 .cv-st-engine[data-state="offline"] .cv-st-dot { background: var(--danger); }
 
 .cv-st-gpu { flex: none; width: 92px; overflow: hidden; text-overflow: ellipsis; }
+.cv-st-gpu, .cv-st-engine:not([data-state="offline"]) .cv-st-engine-text { color: color-mix(in srgb, var(--text-muted) 45%, var(--text-secondary)); }
 
 .cv-st-jobs { display: flex; flex: none; align-items: center; gap: var(--space-2); min-width: 0; }
 .cv-st-sum { flex: none; width: 132px; overflow: hidden; text-align: right; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }

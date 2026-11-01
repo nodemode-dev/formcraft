@@ -388,13 +388,32 @@ def warn_failed(name: str, err: Exception) -> None:
 
 
 def delete(media_id: str) -> bool:
+    before = db.one("SELECT cover_media_id FROM media WHERE id = ? AND deleted_at IS NULL", (media_id,))
     changed = db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", (db.now_iso(), media_id))
     if not changed:
         return False
     drop_thumbs(media_id)
     detach(media_id)
     events.publish("library", {"op": "removed", "id": media_id})
+    if before is not None and before["cover_media_id"]:
+        _drop_orphan_cover(before["cover_media_id"])
     return True
+
+
+def _drop_orphan_cover(cover_id: str) -> None:
+    row = db.one("SELECT hidden FROM media WHERE id = ? AND deleted_at IS NULL", (cover_id,))
+    if row is None or not row["hidden"]:
+        return
+    used = db.one(
+        "SELECT (SELECT COUNT(*) FROM media WHERE cover_media_id = ? AND deleted_at IS NULL)"
+        " + (SELECT COUNT(*) FROM folders WHERE cover_media_id = ?)"
+        " + (SELECT COUNT(*) FROM projects WHERE cover_media_id = ?) AS n",
+        (cover_id, cover_id, cover_id),
+    )
+    if used and used["n"]:
+        return
+    if db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL AND hidden = 1", (db.now_iso(), cover_id)):
+        drop_thumbs(cover_id)
 
 
 def detach(media_id: str) -> None:

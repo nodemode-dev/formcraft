@@ -3495,6 +3495,17 @@ D-06, 20 open and close cycles of the lightbox (open, wait for ready, Escape), g
 
 ---
 
+## Release fixes v0.3.0 {#release-v030}
+
+### styles/status.css · status text contrast
+- refers-to: styles/status.css :: .cv-st-gpu, .cv-st-engine:not([data-state="offline"]) .cv-st-engine-text
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The regression run (D4-02) measured the engine version and GPU text in the status bar at 3.29:1 in the light theme (the family's muted ink on the bar). Those two items now use a mix of 45 percent muted and 55 percent secondary ink, which measures at least 4.59:1 on every one of the 28 themes (computed from each theme's own values; GitHub Dark is the lowest). The failed count keeps its danger colour, and an offline engine keeps the danger colour from its parent. The family's shared `.cv-status` rule is unchanged.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:

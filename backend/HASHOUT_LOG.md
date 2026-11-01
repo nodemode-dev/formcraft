@@ -1615,3 +1615,14 @@ Kept after the orchestrator withdrew the verifier's item (the change was already
 - logged: v0.3.0 · 2026-11-01
 
 Import of `Chase scene.fcrft` (the project already existed) three times in a row answered 200 with names `Chase scene (2)`, `(3)` and `(4)` and `copyOf: "Chase scene"` each time. `doc_ref_traversal.fcrft` (the verifier's file) answered 400 `invalid_project_file` with the wording above and added no project; `unknown_kind.fcrft` answered 400 with the unknown-kind sentence and no raw text. `PUT /api/projects/{id}` with `{"$media": "../../../etc/passwd"}` and with `{"$media": 5}` inside a list answered 400 `invalid_document`; `POST /api/projects` with `{"$media": "../etc"}` the same; a 32-hex id was accepted (200). Prompt history: identical prompt, model and options collapsed to one row, a changed option value kept two. Not run: a second client importing in parallel.
+
+---
+
+## Release fixes v0.3.0 {#release-v030}
+
+### app/services/media.py · delete, _drop_orphan_cover
+- refers-to: app/services/media.py :: delete, _drop_orphan_cover
+- kind: rationale
+- logged: v0.3.0 · 2026-11-01
+
+The regression run (D4-01) found that deleting a 3D object or world left its generated cover as a live hidden item in the Hidden view. Delete now reads the item's cover first and, when that cover is hidden and no live media, folder or project still uses it as a cover, soft-deletes it too (no library event, because a hidden item never showed). A visible picture chosen as a cover is never touched. Checked on a scratch engine: a GLB with an uploaded cover, then delete: the hidden list went from the cover to empty.
