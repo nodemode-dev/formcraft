@@ -27,7 +27,7 @@ export const DEFS: Record<CreatePageId, PageDef> = {
     placeholder: 'Describe the image you want to make',
     deck: 'images',
     solid: false,
-    actions: ['recreate', 'make-video', 'download', 'delete'],
+    actions: ['recreate', 'edit-image', 'make-video', 'download', 'delete'],
   },
   video: {
     id: 'video',
