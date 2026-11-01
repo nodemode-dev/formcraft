@@ -25,6 +25,7 @@ import {
   queuePosition,
   referenceId,
   requestOf,
+  sendingText,
   slotCount,
   span,
   stageOf,
@@ -63,9 +64,11 @@ interface Held {
   parked?: boolean;
 }
 
-type Where = 'top' | 'bottom' | Slot;
+type Spot = 'bottom' | Slot;
+type Where = 'top' | Spot;
 
 const PAGE = 40;
+const LIST_MAX = 500;
 const GATE_MS = 1200;
 const MIN_COL_W = 280;
 const MIN_COLS = 2;
@@ -427,6 +430,7 @@ export class Feed {
     if (this.cancelling.has(job.id)) text = t('Cancelling');
     else if (job.status === 'queued' && job.error) text = t('Trying again');
     else if (stage === 'uploading') text = t('Uploading references');
+    else if (stage === 'sending') text = sendingText(job);
     else if (stage === 'queued') text = position === null ? t('Waiting in queue') : position === 0 ? t('Next in line') : t('Waiting in queue · {n} ahead').replace('{n}', String(position));
     else if (stage === 'saving') text = t('Saving to your library');
     else if (stage === 'generating') text = t('Generating');
@@ -708,10 +712,9 @@ export class Feed {
     }
   }
 
-  private place(slot: Slot, where: Where): void {
+  private place(slot: Slot, where: Spot): void {
     if (feedPrefs.view === 'list') {
-      if (where === 'top') this.flat.prepend(slot.card.el);
-      else if (where === 'bottom') this.flat.append(slot.card.el);
+      if (where === 'bottom') this.flat.append(slot.card.el);
       else where.card.el.after(slot.card.el);
       return;
     }
@@ -725,32 +728,42 @@ export class Feed {
       return;
     }
     if (!this.ncols) return;
-    for (const s of group) this.placeColumn(s, 'top');
+    this.reflow();
+  }
+
+  private reflow(): void {
+    const columns: Slot[][] = Array.from({ length: this.ncols }, () => []);
+    const heights: number[] = Array.from({ length: this.ncols }, () => 0);
+    for (const s of this.order) {
+      let c = 0;
+      for (let i = 1; i < this.ncols; i++) if (heights[i] < heights[c]) c = i;
+      columns[c].push(s);
+      heights[c] += this.hOf(s);
+      s.col = c;
+    }
+    this.columns = columns;
+    this.heights = heights;
+    const focused = document.activeElement;
+    columns.forEach((list, c) => {
+      const host = this.cols[c];
+      list.forEach((s, at) => {
+        const spot = host.children[at] ?? null;
+        if (spot !== s.card.el) host.insertBefore(s.card.el, spot);
+      });
+    });
+    if (focused instanceof HTMLElement && focused !== document.activeElement && this.grid.contains(focused)) focused.focus({ preventScroll: true });
   }
 
   private hOf(slot: Slot): number {
     return 1 / slot.ratio + this.gapUnit;
   }
 
-  private placeColumn(slot: Slot, where: Where): void {
+  private placeColumn(slot: Slot, where: Spot): void {
     let c = 0;
     let at = 0;
     if (where === 'bottom') {
       for (let i = 1; i < this.ncols; i++) if (this.heights[i] < this.heights[c]) c = i;
       at = this.columns[c].length;
-    } else if (where === 'top') {
-      let bestSort = Infinity;
-      let bestHeight = Infinity;
-      for (let i = 0; i < this.ncols; i++) {
-        const top = this.columns[i][0];
-        const sort = top ? top.sort : -Infinity;
-        if (sort < bestSort || (sort === bestSort && this.heights[i] < bestHeight)) {
-          c = i;
-          bestSort = sort;
-          bestHeight = this.heights[i];
-        }
-      }
-      while (at < this.columns[c].length && slot.jobId && this.columns[c][at].jobId === slot.jobId) at++;
     } else {
       c = where.col >= 0 && where.col < this.ncols ? where.col : 0;
       at = this.columns[c].indexOf(where) + 1;
@@ -1114,9 +1127,7 @@ export class Feed {
     if (this.settling.has(job.id)) return;
     this.settling.add(job.id);
     this.repaintJob(job.id);
-    const found: Media[] = [];
-    const results = await Promise.all(job.results.map((id) => this.byMedia.get(id)?.media ?? getMedia(id).catch(() => null)));
-    for (const m of results) if (m && m.kind === this.opts.mediaKind && !this.gone.has(m.id)) found.push(m);
+    const found = (await this.resultsOf(job)).filter((m) => m.kind === this.opts.mediaKind && !this.gone.has(m.id));
     this.settling.delete(job.id);
     const slots = this.byJob.get(job.id) ?? [];
     const free = slots.filter((s) => s.state === 'pending');
@@ -1154,8 +1165,24 @@ export class Feed {
   }
 
   private async adoptResults(job: Job): Promise<void> {
-    const list = await Promise.all(job.results.map((id) => (this.byMedia.has(id) || this.gone.has(id) ? null : getMedia(id).catch(() => null))));
-    for (const m of list) if (m && m.kind === this.opts.mediaKind) this.libraryMedia(m);
+    for (const m of await this.resultsOf(job)) if (m.kind === this.opts.mediaKind && !this.byMedia.has(m.id)) this.libraryMedia(m);
+  }
+
+  private async resultsOf(job: Job): Promise<Media[]> {
+    const want = job.results.filter((id) => !this.gone.has(id));
+    const have = new Map<string, Media>();
+    for (const id of want) {
+      const m = this.byMedia.get(id)?.media;
+      if (m) have.set(id, m);
+    }
+    if (want.some((id) => !have.has(id))) {
+      const page = await listMedia({ kind: this.opts.mediaKind, source: 'generated', jobId: job.id, limit: Math.min(LIST_MAX, want.length) }).catch(() => null);
+      for (const m of page?.items ?? []) have.set(m.id, m);
+    }
+    return want.flatMap((id) => {
+      const m = have.get(id);
+      return m ? [m] : [];
+    });
   }
 
   private dropJob(jobId: string): void {
@@ -1231,7 +1258,11 @@ export class Feed {
   }
 
   private async fetchOne(id: string): Promise<void> {
-    const m = await getMedia(id).catch(() => null);
+    if (this.gone.has(id)) return;
+    const m = await getMedia(id).catch((err: unknown) => {
+      if (err instanceof ApiError && err.status === 404) this.gone.add(id);
+      return null;
+    });
     if (m) this.libraryMedia(m);
   }
 

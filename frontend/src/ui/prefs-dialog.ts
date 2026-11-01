@@ -355,6 +355,12 @@ class PreferencesDialog extends Dialog {
     this.shell = { rail, port, shade: q<SVGPathElement>(wire, '.cv-prefs-wire-shade'), line: q<SVGPathElement>(wire, '.cv-prefs-wire-line') };
 
     this.nav.addEventListener('keydown', (e) => this.navKey(e));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !this.isOpen) return;
+      if (document.activeElement && document.activeElement !== document.body) return;
+      e.preventDefault();
+      this.close();
+    });
     this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
     new ResizeObserver(() => this.queueWire()).observe(this.frame);
     window.addEventListener('resize', () => this.queueWire());

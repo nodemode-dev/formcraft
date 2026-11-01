@@ -101,9 +101,14 @@ class KeyRow {
   }
 
   private syncButtons(): void {
-    setDisabled(this.save, this.busy || !this.input.value.trim());
-    setDisabled(this.forget, this.busy || !this.status?.set);
-    setDisabled(this.test, this.busy || !this.status?.set);
+    this.gate(this.save, !this.input.value.trim());
+    this.gate(this.forget, !this.status?.set);
+    this.gate(this.test, !this.status?.set);
+  }
+
+  private gate(button: HTMLButtonElement, off: boolean): void {
+    if (off && document.activeElement === button) this.input.focus({ preventScroll: true });
+    setDisabled(button, off);
   }
 
   private async open(): Promise<void> {
@@ -158,7 +163,6 @@ class KeyRow {
 
   private async run(job: () => Promise<void>, failure = 'The key could not be saved.'): Promise<void> {
     this.busy = true;
-    this.syncButtons();
     const done = pendingClass(this.el);
     try {
       await job();
@@ -166,7 +170,6 @@ class KeyRow {
       this.say(err instanceof ApiError ? err.message : failure);
     } finally {
       this.busy = false;
-      this.syncButtons();
       done();
     }
   }

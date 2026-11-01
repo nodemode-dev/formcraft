@@ -44,7 +44,7 @@ frontend/
     │   └── events.ts          one EventSource with manual reconnect and a connection state machine
     ├── ui/
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
-    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff (own drawings)
+    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings)
     │   ├── themes.ts          28 theme profiles, accent, intensity, persistence
     │   ├── i18n.ts            t(), tables, loaders, relabel, language persistence
     │   ├── toasts.ts          keyed toasts into #toast-root
@@ -52,7 +52,7 @@ frontend/
     │   ├── controls.ts        labelled rows: slider, select, check, toggle, color, number, text, password
     │   ├── titlebar.ts        mountTitleBar(m): the one entry point for the title bar, menus, tools, caption buttons and tabs
     │   ├── menu.ts            MenuDef, MenuItem, PopupMenu, MenuBar (keyboard, Alt mnemonics off macOS), resolveItems
-    │   ├── menus.ts           buildMenus(native), Edit commands, Menus in Window command, registerMissing
+    │   ├── menus.ts           buildMenus(native), Edit commands, Menus in Window command, registerMissing, registerLibraryCommands (Upload Files and Browse Library)
     │   ├── native-menu.ts     macOS app menu through @tauri-apps/api/menu, accelerator(), text_edit bridge, wantsNativeMenus
     │   ├── caption-buttons.ts Windows and Linux caption buttons, drag and double press, Custom Title Bar and window commands
     │   ├── titlebar-tools.ts  theme toggle, command search popover, settings gear, Search Commands command
@@ -77,6 +77,9 @@ frontend/
     │   │   ├── page.ts            CreatePage: one controller per page wiring ModelPicker, OptionsBar, ReferenceDeck, PromptBox and Feed to models, planRequest and generate
     │   │   ├── defs.ts            per-page title, subtitle, placeholder, job kind and media kind; provider display names; costly threshold and plan delay
     │   │   ├── mode-switch.ts     ModeSwitch: Keyframes or References segmented control for the Video page
+    │   │   ├── cost-view.ts       CostView: the estimate popover (total, per job, jobs, basis, model price, plan warnings, one estimate line), one card per anchor, repainted in place
+    │   │   ├── help-view.ts       HelpView: the per-page tips popover (four short tips, the Enter tip follows the preference)
+    │   │   ├── dock-tools.ts      DockTools: the Library and Help pill beside the page switcher, Library runs the browse-library command
     │   │   └── page-switcher.ts   PageSwitcher: Image, Video, Audio, then 3D object and World dimmed with a Phase 8 tag
     │   ├── feed/
     │   │   ├── feed.ts            the generation feed: Feed (slots, masonry, hold and release, glide, paging, poster re-check, actions)
@@ -117,13 +120,13 @@ frontend/
         ├── prefs.css          Preferences frame, rail, wire, port, section cards, rows, key rows, sound rows
         ├── keybinds.css       key caps, rebinding panel, cheatsheet overlay
         ├── picker.css         pills, stacked-label widths, popovers, picker rows, option controls
-        ├── prompt.css         card, expand tab, editor, bar, cost slot, counter, hint, drop overlay, fullscreen frame, chips, mention menu, chip menu
+        ├── prompt.css         card, expand tab, editor, bar, cost button, counter, hint, drop overlay, fullscreen frame, chips, mention menu, chip menu
         ├── deck.css           reference deck cards, add card, swap button, add menu
         ├── library-modal.css  library modal bar, selection strip, grid, tiles, marquee
         ├── feed.css           feed toolbar, masonry columns, list rows, card layers, progress bar, reduced-motion rules
         ├── lightbox.css       lightbox window and the audio player (the player styles live here because the lightbox is its first host)
         ├── upload.css         upload dialog zone, list and rows
-        └── create.css         create shell: centred head that fades, feed layer, bottom fade, floating dock, page switcher, mode switch accent
+        └── create.css         create shell: centred head that fades, feed layer, bottom fade, floating dock, page switcher, mode switch accent, dock row with the Library and Help pill, cost and help popovers
 ```
 
 ---
@@ -173,6 +176,8 @@ frontend/
 - [ui/prompt/prompt-box.ts, editor.ts, fullscreen.ts (v0.2.0)](#v020-prompt)
 - [ui/prompt/reference-deck.ts (v0.2.0)](#v020-deck)
 - [ui/upload/upload-dialog.ts (v0.2.0)](#v020-upload)
+- [F1 v0.2.0 fixes: Upload and Library entries, cost view, help tips, mention preview](#f1-v020)
+- [F2 v0.2.0 fixes: feed order, send stage text, Preferences focus, deleted results](#f2-v020)
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [styles/* v0.2.0: picker, prompt, deck, library modal, feed, lightbox, upload, create](#styles-v020)
@@ -203,7 +208,7 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | `--z-taskbar` | 900 | contextual task bar | none |
 | `--z-modal` | 1000 | dialogs and their scrim (plus `--cv-dlg-layer`, 1 for the first open dialog, 2 for one opened over it) | `.cv-scrim` |
 | `--z-settings` | 1500 | Preferences above ordinary dialogs | none |
-| `--z-context` | 2000 | context menus above modals | v0.2.0: `.fc-pop` (PickPop: the model picker and every options pill popover), `.fc-deck-menu` (the deck's Upload and From library menu) |
+| `--z-context` | 2000 | context menus above modals | v0.2.0: `.fc-pop` (PickPop: the model picker and every options pill popover), `.fc-deck-menu` (the deck's Upload and From library menu); F1 v0.2.0 fixes: `.fc-cost-pop` and `.fc-help-pop` (both are `.fc-pop` through PickPop) |
 | `--z-toast` | 3000 | toasts, `#toast-root` | `#toast-root` |
 | `--z-portal` | 4000 | portalled pickers above toasts | v0.2.0: `.fc-mnm` and `.fc-cmenu` (the editor's mention menu and chip menu, so they open above the fullscreen editor's dialog) |
 | `--z-home` | 10000 | Home screen | none |
@@ -2041,6 +2046,112 @@ Every colour, radius, space, shadow, glass layer and z-index comes from `styles/
 - logged: v0.2.0 · 2026-11-01
 
 Head: absolutely placed above the clearance, so its centre is the centre of the free area; opacity fades over 0.7 s and `visibility` flips after the fade (and immediately on return), so a faded head is never read by assistive tech or hit by the pointer. It uses `visibility: inherit` so the settling state hides it with the rest of the page; an explicit `visible` here let the head paint and shift one frame early. Feed layer fills the page; the fade layer is `--z-raised`, the dock `--z-rail`, and the dock itself ignores pointer events so the feed scrolls and selects through the gaps beside the box. `.fc-pb-deck:has(> .fc-deck[hidden])` drops the deck slot padding when the deck hides itself, otherwise a model with no reference inputs keeps 12 px of dead space over the text. The custom property `--fc-cr-clear` has a 200 px fallback so a page that has never been measured is close to right.
+
+---
+
+## F1 v0.2.0 fixes {#f1-v020}
+
+Agent F1 closed four findings from the audits of the Create pages: D2-01 (the upload dialog and the library browser had no caller), D2-02 with UIC-026 (no cost view, no help button), D2-03 (the chip menu had no Preview) and D-07 of the end-to-end verifier (the estimate next to Generate only said "about" and had no accessible name). Three files are new (`ui/create/cost-view.ts`, `help-view.ts`, `dock-tools.ts`); everything else is a single-region hand edit.
+
+### src/ui/menus.ts · registerLibraryCommands, buildMenus
+- refers-to: src/ui/menus.ts :: registerLibraryCommands, buildMenus; src/ui/library/library-modal.ts :: openLibraryBrowser; src/ui/upload/upload-dialog.ts :: openUploadDialog
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Two commands: `upload-files` ("Upload Files...", group File, no default key) and `browse-library` ("Browse Library...", group Go, Mod+Shift+L). The File menu lists Upload Files right after Import; the Window menu lists Browse Library right after Home. Both reach the command search because it reads `commands.all()`.
+
+Keys, checked against every binding in the registry (Mod+N, O, Q, Comma, K, Digit1 to 6, Z, Shift+Z, Y, X, C, V, A): Mod+Shift+L is free. Ctrl+L (address bar) and Ctrl+U (view source) were avoided because the window is also opened in a browser during development, and Ctrl+Shift+U is the Linux input method's Unicode entry, so Upload Files has no default key. It still appears, unbound, in Preferences, Keyboard (the end of `startApp` defines every keyless command), so the owner can bind it. The shortcut does nothing while a dialog is open (`wireKeyboard` returns early), so the library modal and upload dialog keep their own keys.
+
+Where the commands are registered: `buildMenus` calls `registerLibraryCommands` first, and `mountTitleBar` calls `buildMenus` after `startApp` has registered its own commands. Registering at module load (as `importer.ts` does for Import) was rejected: the command search lists the first eight commands in registration order for an empty query, and these two would have taken the top places. `registerMissing` skips ids that exist, so the repeated `buildMenus` calls (window menu bar and the native build) add nothing. If the orchestrator prefers, the one call can move into `titlebar.ts` next to `registerEditCommands`.
+
+`ui/native-menu.ts` needed no edit: `NativeMenus` builds from `buildMenus(true)`. Checked with a mocked `__TAURI_INTERNALS__` on a Mac platform string: the File submenu got 5 entries and the Window submenu 7, "Upload Files..." with no accelerator and "Browse Library..." with `CmdOrCtrl+Shift+L`. The two modules are now imported by `menus.ts` (the library modal was already in the main chunk through the reference deck; the upload dialog joins it, index JS 445.98 kB).
+
+### src/ui/create/dock-tools.ts, page.ts, styles/create.css · Library button and Help button
+- refers-to: src/ui/create/dock-tools.ts :: DockTools; src/ui/create/page.ts :: CreatePage (dock row); src/styles/create.css :: .fc-cr-row, .fc-cr-tools, .fc-cr-tool
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A second glass pill sits to the right of the page switcher: a Library button (library glyph and the word) and an icon-only Help button. The dock row is a three-column grid (`1fr auto 1fr`), the switcher in the middle column and the pill in the right one, so the switcher stays exactly centred as on the two Phase 8 placeholder pages (measured centre 679.99 against the window centre 680). The pill is 36 px tall like the switcher, so the dock height that the page measures for the feed clearance does not change. The row ignores the pointer and its children take it back, so the empty columns do not swallow clicks meant for the feed behind the dock. At 900 px and narrower the row becomes a centred wrapping flex (checked at 820 and 640 px: nothing overflows, the pill wraps under the switcher). The Phase 8 placeholder pages keep their floating switcher without the pill: they have no prompt box, feed or tips to point at.
+
+The Library button runs the `browse-library` command instead of calling the modal, so the command stays the single entry; its title and accessible name read "Browse Library" plus the live shortcut label and follow rebinding and language changes. Tab order in the dock is the switcher (the dimmed Phase 8 buttons are still focusable, as before), then Library, then Help.
+
+### src/ui/create/cost-view.ts, src/ui/prompt/prompt-box.ts, src/styles/prompt.css · cost view (D2-02, UIC-026, D-07)
+- refers-to: src/ui/create/cost-view.ts :: CostView, CostCard; src/ui/prompt/prompt-box.ts :: PromptBox.makeParts, PromptBox.paint, PromptBoxOptions.onCostClick; src/ui/create/page.ts :: CreatePage.runPlan; src/styles/prompt.css :: .fc-pb-cost
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`.fc-pb-cost` in the prompt box is now a button (the fullscreen editor's copy of the bar too, both made by `makeParts`) that calls the new `onCostClick(anchor)` option. With no estimate it is empty, `aria-disabled`, `tabindex` -1 and `pointer-events: none`, and it keeps its slot, so nothing moves when the first plan arrives. The slot is 124 px wide (it was 116 px): "price not published", the longest text, measures 108.8 px at 12 px and the 4 px side padding left only 108 px, so it was clipped with an ellipsis. Measured after the change: the button box, the Generate button and the toolbar width are identical for the real plan, a fake $1,234.56, $0.00, $7.50 and null, and no text is clipped.
+
+D-07: the visible text is "est. $0.15" (was "about $0.15") and the button has an `aria-label`: "Estimated cost about $0.15, show details", or "Estimated cost: price not published, show details" when there is no price. A Playwright `getByRole('button', { name })` lookup finds it. The tooltip keeps "Estimate: <basis>". "price not published" stays as it is, because "est. price not published" reads badly.
+
+The popover is a `PickPop` (class `fc-cost-pop`): fixed in `#overlay-root` at `--z-context`, one popover open at a time, Escape closes and returns focus to the estimate, and a pointerdown outside is detected in the capture phase (checked: a press inside the prompt editor, on the counter, on the empty feed and on the title bar all close it, which a bubbling listener would miss because the card stops the event). One `CostCard` is built per anchor (a `WeakMap`), so the fullscreen editor gets its own and the main card is not rebuilt. The content is built once and patched with `setText`; warnings go through `patchList`. It shows: the total ("about $0.15", "Free", or "Price not published"), Per job, Jobs, Basis (the plan's own sentence, hidden when empty), Model price (`priceSummary(model.price)`), the plan's warnings in the warning colour, and one line: "This is an estimate from fal's published prices. The bill comes from fal." (World Labs for world models). The page feeds it the same `Plan` that Generate uses, and `runPlan` repaints an open popover after every answer; a failed plan closes it. Checked with the count stepper driven from the keyboard while the popover was open: total went from $0.15 to $0.30, no element was added or removed, the node identity held.
+
+Found while checking, not changed: for `gpt-image-2` the engine's plan says "The provider publishes no price for this model." while the model's own price summary reads "from $0.006 per image", so the popover shows both. That is catalogue or planner data, not the window.
+
+### src/ui/create/help-view.ts · tips popover
+- refers-to: src/ui/create/help-view.ts :: HelpView, TIPS
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Four short tips per page, written fresh: what the page does, References, the Enter key, Results (the last one also says the figure beside Generate is an estimate and can be clicked). The Enter tip reads the preference when the popover opens and when a preference changes: "Enter adds a line and the Generate button starts the run..." with the preference off, "Enter starts the run and Shift+Enter adds a line..." with it on (it names Preferences, General, where the setting lives). Image, Video and Audio have their own first three tips. Same `PickPop` rules as the cost popover. Static strings use `data-en` and `relabel`; the English text is the only table entry for now. This is the small stand-in for the help content that the ledger assigns to Phase 21 (APP-044).
+
+### src/ui/create/page.ts · previewMention (D2-03)
+- refers-to: src/ui/create/page.ts :: CreatePage.previewMention, MENTION_KEYS; src/ui/prompt/prompt-box.ts :: PromptBoxOptions.onPreviewMention
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`onPreviewMention` is passed to the prompt box, so the chip menu now offers Preview. A chip label is `Image1`, `Video2`, `Audio1` (the deck's own numbering inside each kind); the page maps it to the deck's value for that kind (`referenceImages` or `sourceImage`, `referenceVideos`, `referenceAudios` or `sourceAudio`), loads those media and opens the lightbox on that index with no actions, as the deck's own card preview does. While references are still uploading the label numbers and the ready list can disagree, so it says "Wait for the references to finish uploading." instead of guessing. Checked: two uploaded references, both chips, Preview showed the matching file for Image1 and for Image2 (the lightbox `img` sources carry the right media ids), Escape closes.
+
+### Checked
+- Setup: engine on 8351 (`FORMCRAFT_DEV=1`, scratch data folder, `FORMCRAFT_DIST` a scratch build of the final source), Chromium 153 through Playwright at 1360 by 860, a fake fal key saved through Preferences, Connections (the engine then listed fal as configured and the plans were real engine answers, no provider call). 82 checks passed, 0 failed: menus and command search 13, cost popover 29, dock, Help, Library and chip Preview 26, light theme, Tab order, fullscreen editor, narrow widths and the Keyboard panel 7, the estimate text, accessible name and box stability 7. Native menu build with the mocked Tauri internals: as described above.
+- Cost popover: opens by click, Enter and Space; total, per job, jobs and basis equal the `/api/plan` answer; a real engine warning (the request was rewritten to ask for 3K, which the model does not offer; the engine answered "Resolution 3K is not offered by this model; 4K was used.") is listed; unpublished price explained; sits above the fullscreen editor and Escape closes only the popover.
+- Layout: dock, box, switcher and pill rectangles identical before and after opening the popovers; layout-shift entries 0 across the cost, Help, Library and chip runs. Two things seen and not caused here: the model picker rows move 0.10 inside their own popover while filtering (input-attributed), and opening and closing the fullscreen editor shifts 0.0119 each way inside the prompt card, identical on the build from before these fixes.
+- Light theme: popovers and pill drawn from tokens (screenshots in the scratch folder). Not run: a real Tauri window, WebKit and WebView2, the native macOS menu itself (only the calls to the menu API were captured), other languages.
+
+---
+
+## F2 v0.2.0 fixes {#f2-v020}
+
+Agent F2 closed four window findings of the end-to-end verifier (D1, section 3): D-02 (new results sat behind the previous newest card while live but came first after a reload), D-03 (a card said "Waiting in queue" while the engine was still sending the request), D-04 (Escape stopped closing Preferences after Save, Test or Forget) and D-05 (every load asked for deleted result media and logged 404s). No file is new; everything is a single-region hand edit in `ui/feed/feed.ts`, `ui/feed/model.ts`, `styles/feed.css`, `ui/panels/connections.ts` and `ui/prefs-dialog.ts`.
+
+### ui/feed/feed.ts · reflow, placeTopGroup (D-02)
+- refers-to: ui/feed/feed.ts :: reflow, placeTopGroup, place, placeColumn, Spot, Where
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A reload places the newest-first list one card at a time into the shortest column. Live, a top arrival used to go on top of the column whose top card was oldest, which put new cards to the right of the previous newest one. That cannot be made to agree with a reload by choosing a column: for the previous newest card to sit right of the new one it has to leave its column. So a top arrival now runs the reload rule over the whole order (`reflow`): same greedy pass over `order` with the virtual heights, new `columns`, `heights` and `slot.col`, then the DOM is reconciled column by column (a card is moved only when it is not already at its index), inside the existing `glide`, so every card that changes place on screen slides from where it was seen and the new cards fade in. The sentence in the placeColumn entry above about a top arrival going to the column with the oldest top card is superseded by this. The `'top'` branch of `placeColumn` and `place` had no caller left and is removed (`Spot` is the type without `'top'`). List view is unchanged (a prepend is already the reload order). When the view is scrolled the arrivals still wait behind the "N new items" button, and scrolling back to the origin or pressing the button releases them into the same reflow. Moving a node drops keyboard focus, so `reflow` gives focus back to the element that had it.
+
+Limits: finished results keep the place of their job (job creation time) while a reload sorts by media creation time, so two jobs that finish in the opposite order of their start can still swap on reload; a result whose real ratio differs from the requested one by more than 6% is reshaped in place without a reflow; removals still only reflow the column they leave.
+
+### ui/feed/model.ts · sendingText; ui/feed/feed.ts · status (D-03)
+- refers-to: ui/feed/model.ts :: sendingText; ui/feed/feed.ts :: status
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The engine now sets `payload.stage` to `sending` with `sendAttempt` and `sendAttempts` while it submits and retries, and `queued` only once the provider has accepted the request. The card shows "Sending to fal" for the first attempt and "Sending to fal, attempt 2 of 4" after that; the provider is named from `job.provider` (World Labs for `worldlabs`, with no name the text is "Sending"). Attempt fields that are missing or inconsistent (attempt below 2, above the total, not integers) fall back to the plain text. "Waiting in queue", "Next in line" and the position text belong to stage `queued` only. The stage and clock lines of a grid card now stretch to the card width (`align-self: stretch` in grid view) so a text that changes from "Sending to fal, attempt 3 of 4" to "Generating" no longer resizes and moves the line: the same flips measured 0.00005 to 0.0004 each before and 0 after (list view keeps its baseline alignment).
+
+### ui/panels/connections.ts · gate; ui/prefs-dialog.ts · Escape fallback (D-04)
+- refers-to: ui/panels/connections.ts :: KeyRow.gate, KeyRow.syncButtons, KeyRow.run; ui/prefs-dialog.ts :: PreferencesDialog constructor
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Preferences closes on Escape only while focus is inside it (the dialog's own key handler is on its scrim). `KeyRow.run` used to disable Save, Forget and Test for the whole request, and a focused button that becomes disabled drops focus to the body, so Escape went nowhere. Now the buttons are disabled only by state (nothing typed, no key stored); the busy guard that was always in `submit`, `remove` and `check` keeps a second press from doing anything, and the existing delayed `is-pending` dim is the busy cue. A button that becomes disabled while it has focus (Save after the field was cleared, Forget and Test after the key was forgotten) hands focus to the key field first (`gate`), so focus never falls to the body. In `prefs-dialog.ts` one document keydown listener closes Preferences on Escape when focus is on the body (a dialog's own key handler stops events at its scrim, so this only ever sees keys sent from outside it); it is the safety net for any other control that drops focus.
+
+### ui/feed/feed.ts · resultsOf, fetchOne (D-05)
+- refers-to: ui/feed/feed.ts :: resultsOf, settle, adoptResults, fetchOne, gone
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A job that finished in the last two minutes is adopted on every load and reconnect (`adoptResults`), and a tracked job settles (`settle`); both asked for every result by id, so a result deleted since was a 404 in the network log on each load. `resultsOf` replaces both: results the engine reported removed (`gone`) are never asked for, results already in the feed are used as they are, and only when one is missing does the feed make one `listMedia({ jobId, kind, source: 'generated' })` call for that job, which cannot 404 and tells whether the result still exists. The answer keeps the order of `job.results`, which `settle` needs to bind slots. `fetchOne` (library events and results that arrived before the feed was ready) skips ids in `gone` and records a 404 as removed, so a media deleted between the event and the read is asked for once. Cost: no request at all when nothing is missing; one list call per recent job that has a deleted result. A result that the library deduplicated to media of another job (D-06) is no longer fetched by id here, so it is not surfaced at the top by this path.
+
+### Checked
+- Setup: engine on 8352 (`FORMCRAFT_DEV=1`, scratch data folder, `FORMCRAFT_DIST` a scratch build), the D1 contract mock of the fal queue on 8452 to 8456 (schema-validating, with scripted failures), Chromium through Playwright at 1360 by 860, dark theme. Each defect was reproduced on the build before the edits and re-run on the build after.
+- D-02: a count 3 job submitted through the API with 12 older cards: before, live the previous newest card stayed first with the three new cards to its right, and a reload put the three new cards first; after, the first 12 cards match a reload position for position at the pending, finished and reloaded steps. Scrolled to 420 px: the button read "2 new items" through pending and finished, no card moved by one pixel, a click released both into positions equal to a reload, and scrolling back to the origin released a single card on its own (also equal to a reload). Keyboard focus on a card button survived an arrival. List view: the new cards were first at the pending and finished steps. Paging to the bottom after a reflow showed all 55 cards, one delete left 54, and a reload showed 54 with no page errors. Mid-glide screenshots show every card painted, none blank.
+- Layout shift (4x CPU, `layout-shift` observer, three jobs 0.7 s and 0.3 s apart plus one Generate click): zero entries from the arrival of the cards; the entries that remain are the pending-to-finished foot and Cancel row of a card (0.0003 to 0.003, as before) and the bottom-right toast stack. The click path summed 0.0001.
+- D-03: with the mock answering 500 four times, the card read "Sending to fal, attempt 2 of 4", "3 of 4", "4 of 4" and then "Generation failed" with the engine's message. Route-mocked jobs: "Sending to fal", "Sending to World Labs", "Sending to World Labs, attempt 3 of 4", "Sending to fal" for a send with no attempt fields, "Waiting in queue" and "Waiting in queue · 2 ahead" for stage `queued`.
+- D-04: six flows in Preferences, Connections (fal Test; World Labs Save by click, Test, Forget, Save by Enter, Forget again): before, Escape did not close Preferences in five of six (focus on the body); after, it closed in six of six and focus was on the Test button after Test and on the key field after Save and Forget. With focus put on the body by hand, Escape closes through the fallback.
+- D-05: a count 2 job, one result deleted, window opened within two minutes: before, `404 GET /api/media/<deleted id>` on the first load and on a reload; after, no response with a status of 400 or more over two loads and the three Create pages, and the only media calls were the four list reads plus the per-job list for the job with the deleted result.
+- Not run: WebKit and WebView2, a real Tauri window, a World Labs job from the engine (the feed has no World page yet; the text was checked with route-mocked jobs).
 
 ---
 

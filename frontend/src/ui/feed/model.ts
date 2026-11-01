@@ -83,6 +83,17 @@ export function stageOf(job: Job): string {
   return typeof v === 'string' ? v : '';
 }
 
+export function sendingText(job: Job): string {
+  const to = providerName(job.provider);
+  const attempt = job.payload.sendAttempt;
+  const total = job.payload.sendAttempts;
+  if (typeof attempt === 'number' && typeof total === 'number' && Number.isInteger(attempt) && Number.isInteger(total) && attempt > 1 && total >= attempt) {
+    const text = to ? t('Sending to {provider}, attempt {n} of {total}').replace('{provider}', to) : t('Sending, attempt {n} of {total}');
+    return text.replace('{n}', String(attempt)).replace('{total}', String(total));
+  }
+  return to ? t('Sending to {provider}').replace('{provider}', to) : t('Sending');
+}
+
 export function referenceId(job: Job): string | null {
   const media = rec(requestOf(job).media);
   for (const key of ['startFrame', 'referenceImages', 'sourceImage', 'endFrame']) {

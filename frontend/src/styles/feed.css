@@ -69,6 +69,7 @@
 .fc-stage { min-height: 1.3em; color: var(--text-primary); font-size: var(--fs-12); font-weight: 500; }
 .fc-clock, .fc-pct { min-height: 1.3em; color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 .fc-pct { color: var(--text-secondary); font-family: var(--font-mono); }
+.fc-feed[data-view='grid'] .fc-stage, .fc-feed[data-view='grid'] .fc-clock, .fc-feed[data-view='grid'] .fc-pct { align-self: stretch; }
 .fc-card[data-state='failed'] .fc-stage, .fc-card[data-state='failed'] .fc-clock, .fc-card[data-state='failed'] .fc-pct { display: none; }
 .fc-reason, .fc-errmsg { display: none; }
 .fc-card[data-state='failed'] .fc-reason, .fc-card[data-state='failed'] .fc-errmsg { display: block; }
