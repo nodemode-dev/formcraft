@@ -1871,7 +1871,7 @@
       "blurb": "Splits a mesh into separate parts for editing, texturing or rigging.",
       "kind": "mesh",
       "pages": [
-        "object"
+        "mesh-tools"
       ],
       "provider": "fal",
       "tier": "current",
@@ -1929,7 +1929,7 @@
       "blurb": "Rebuilds a mesh with cleaner topology at a chosen density, triangles or quads.",
       "kind": "mesh",
       "pages": [
-        "object"
+        "mesh-tools"
       ],
       "provider": "fal",
       "tier": "current",
@@ -2044,7 +2044,7 @@
       "blurb": "Splits a mesh into named semantic parts for editing, texturing and rigging.",
       "kind": "mesh",
       "pages": [
-        "object"
+        "mesh-tools"
       ],
       "provider": "fal",
       "tier": "current",
@@ -2112,7 +2112,7 @@
       "blurb": "Converts a mesh to clean triangle or quad topology at a target face count.",
       "kind": "mesh",
       "pages": [
-        "object"
+        "mesh-tools"
       ],
       "provider": "fal",
       "tier": "current",

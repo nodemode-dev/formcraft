@@ -25,6 +25,16 @@ const TIPS: Record<CreatePageId, Tip[]> = {
     { head: 'References', body: 'Where a model accepts it, add an audio clip or one picture with the plus card, or drop the file onto the box.' },
     { head: 'Results', body: 'Finished audio plays in the feed and is saved to your library.' },
   ],
+  object: [
+    { head: 'What this page does', body: 'Describe an object or add a picture of it, choose a model and press Generate. Many models work from text alone; some need a picture.' },
+    { head: 'References', body: 'Add a picture with the plus card, by dropping or pasting a file, or from the library. A model that takes extra views accepts them after the first image.' },
+    { head: 'Results', body: 'A model can take a minute or two. Finished objects are saved to your library and open in a viewer you can orbit. Download saves the file the provider returned.' },
+  ],
+  world: [
+    { head: 'What this page does', body: 'Describe a place, or add pictures of it, and press Generate. World Labs builds a 3D scene you can look around in. The prompt is optional when you add pictures.' },
+    { head: 'References', body: 'Add up to 4 pictures. Turn on Auto layout under More to use up to 8. A single picture works too.' },
+    { head: 'Results', body: 'A world can take a few minutes. Finished worlds are saved to your library and open in a viewer you can orbit. Download saves the splat file.' },
+  ],
 };
 
 const COST_NOTE = 'The figure beside Generate is an estimate; click it to see how it is made up.';

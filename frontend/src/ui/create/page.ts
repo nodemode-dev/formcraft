@@ -1,4 +1,5 @@
 import { hooks } from '../../app';
+import { characters, mentionLabel } from '../../engine/characters';
 import { makeVideo, recreate } from '../../engine/handoff';
 import { jobs } from '../../engine/jobs';
 import { optionLabel } from '../../engine/labels';
@@ -6,16 +7,20 @@ import { models } from '../../engine/models';
 import { promptStore, type CreatePageId, type InputMode, type MediaValue, type StateKey } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
 import { ApiError, generate, getJob, getMedia, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
+import { characterAvatarUrl } from '../../io/api-characters';
 import { confirmAndDelete } from '../delete-media';
 import { confirmAction } from '../dialogs';
-import { el, escapeHtml, q, setClass, setStyleVar } from '../dom';
+import { el, escapeHtml, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { onLanguage, t } from '../i18n';
+import { openCharacters } from '../library/characters';
 import { openLightbox } from '../lightbox/lightbox';
 import { loadPrefs, onPrefs } from '../prefs';
 import { saveMedia } from '../save-media';
 import { toast } from '../toasts';
 import { Feed, type FeedAction, type FeedItem } from '../feed/feed';
+import { mentioned } from '../prompt/editor';
+import { PromptHistory } from '../prompt/history';
 import { ModelPicker } from '../prompt/model-picker';
 import { OptionsBar } from '../prompt/options-bar';
 import { PromptBox, type HintKind, type Mention } from '../prompt/prompt-box';
@@ -23,8 +28,10 @@ import { ReferenceDeck, type DeckMode } from '../prompt/reference-deck';
 import { CostView } from './cost-view';
 import { COSTLY_USD, DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
 import { DockTools } from './dock-tools';
+import { coverJob, sweepCovers } from './covers';
 import { ModeSwitch } from './mode-switch';
 import { PageSwitcher } from './page-switcher';
+import { block, deckInputs, deckNote, toDeck, toRequest } from './solids';
 
 const ALL_KEYS: ReadonlySet<StateKey> = new Set<StateKey>(['text', 'modelId', 'options', 'media', 'mode']);
 const BOX_GAP = 16;
@@ -82,6 +89,8 @@ export class CreatePage {
   private readonly deck: ReferenceDeck;
   private readonly seg: ModeSwitch | null;
   private readonly dock: HTMLElement;
+  private readonly note = el('<p class="fc-cr-note" hidden></p>');
+  private readonly chars: HTMLButtonElement | null;
   private readonly cost = new CostView();
 
   private model: WindowModel | null = null;
@@ -126,10 +135,12 @@ export class CreatePage {
     this.bar = new OptionsBar({ onChange: (values) => this.onOptions(values) });
     this.seg = page === 'video' ? new ModeSwitch((mode) => this.pickMode(mode)) : null;
 
-    this.box.toolbar.append(this.picker.el);
+    this.chars = page === 'image' || page === 'video' ? el<HTMLButtonElement>(`<button class="fc-pill fc-tb-btn" type="button" aria-haspopup="dialog" hidden>${icon('user', 16)}</button>`) : null;
+    this.box.toolbar.append(this.picker.el, new PromptHistory({ page }).el);
+    if (this.chars) this.box.toolbar.append(this.chars);
     if (this.seg) this.box.toolbar.append(this.seg.el);
     this.box.toolbar.append(this.bar.el);
-    this.box.deckSlot.append(this.deck.el);
+    this.box.deckSlot.append(this.deck.el, this.note);
     this.dock = q(this.root, '.fc-cr-box');
     const row = el('<div class="fc-cr-row"></div>');
     row.append(new PageSwitcher().el, new DockTools(page).el);
@@ -171,6 +182,11 @@ export class CreatePage {
       if (page === this.page && source !== 'ui') this.applyStore(keys);
     });
     promptStore.on('replan', () => this.schedulePlan());
+    if (this.chars) {
+      this.chars.addEventListener('click', () => void this.pickCharacters());
+      characters.on('change', () => this.onCharacters());
+      void characters.load();
+    }
     studios.on('active', (id) => {
       if (id === this.page) this.onShow();
     });
@@ -180,7 +196,15 @@ export class CreatePage {
       if (!count) return;
       this.takeOptions({ ...this.options, count: p.defaultImageCount });
     });
-    onLanguage(() => this.paintState());
+    onLanguage(() => {
+      this.paintChars();
+      this.paintState();
+    });
+    if (this.def.solid) {
+      jobs.on('change', (job) => {
+        if (job.kind === this.def.jobKind && job.payload.page === this.page && this.active()) void coverJob(job);
+      });
+    }
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.clearance()).observe(this.dock);
   }
 
@@ -190,6 +214,7 @@ export class CreatePage {
 
   private onShow(): void {
     this.clearance();
+    if (this.def.solid) void sweepCovers(this.def.mediaKind);
     if (this.stale) this.schedulePlan(true);
     if (this.focusPending) {
       this.focusPending = false;
@@ -206,9 +231,7 @@ export class CreatePage {
   }
 
   private deckMode(): DeckMode {
-    if (this.page === 'image') return 'images';
-    if (this.page === 'audio') return 'audio';
-    return this.mode === 'reference' ? 'omni' : 'keyframes';
+    return this.def.deck ?? (this.mode === 'reference' ? 'omni' : 'keyframes');
   }
 
   private sync(): void {
@@ -253,7 +276,7 @@ export class CreatePage {
         this.configure(null);
       } else {
         if (keys.has('modelId') || keys.has('options') || keys.has('mode') || !this.model) this.configure(model);
-        if (keys.has('media')) this.deck.setValue(s.media);
+        if (keys.has('media')) this.deck.setValue(toDeck(model, s.media));
       }
       if (keys.has('text')) this.box.setText(s.text);
     } finally {
@@ -283,7 +306,8 @@ export class CreatePage {
     }
     this.deck.setProvider(PROVIDER_NAME[model.provider]);
     this.deck.setMode(this.deckMode());
-    this.deck.setLimits(model.inputs);
+    this.deck.setLimits(deckInputs(model));
+    this.paintNote();
     this.box.setLimit(model.prompt.maxChars ?? null);
     this.takeOptions(this.baseOptions(model));
   }
@@ -335,14 +359,104 @@ export class CreatePage {
   }
 
   private afterDeck(): void {
-    const value = this.deck.value();
+    const value = toRequest(this.model, this.deck.value());
     const total = Object.values(counts(value)).reduce((a, n) => a + n, 0);
-    this.box.setMentions(this.deck.mentions());
+    this.box.setMentions(this.def.solid ? [] : [...this.deck.mentions(), ...this.characterMentions()]);
+    this.paintChars();
     this.box.setReferenceCount(total);
     this.blankOk = this.model ? models.promptNeed(this.model, counts(value)) !== 'required' : false;
     this.box.setBlankOk(this.blankOk);
     promptStore.patch(this.page, { media: value }, 'ui');
     this.paintState();
+  }
+
+  private charsOn(): boolean {
+    return this.chars !== null && !this.def.solid && this.deck.referenceRoom() !== null;
+  }
+
+  private characterMentions(): Mention[] {
+    if (!this.charsOn()) return [];
+    const taken = new Set(this.deck.mentions().map((m) => m.label.toLowerCase()));
+    const out: Mention[] = [];
+    for (const c of characters.usable()) {
+      const label = mentionLabel(c.name);
+      if (taken.has(label.toLowerCase())) continue;
+      taken.add(label.toLowerCase());
+      out.push({ label, kind: 'character', thumb: characterAvatarUrl(c.id, c.updatedAt) });
+    }
+    return out;
+  }
+
+  private characterPlan(value: MediaValue): { add: string[]; names: string[]; dropped: string[]; total: number } {
+    const plan = { add: [] as string[], names: [] as string[], dropped: [] as string[], total: 0 };
+    const slots = this.deck.referenceRoom();
+    if (!slots || !this.charsOn()) return plan;
+    plan.total = slots.total;
+    const raw = value.referenceImages;
+    const taken = new Set(Array.isArray(raw) ? raw : raw ? [raw] : []);
+    let room = slots.room;
+    for (const m of mentioned(this.box.text, this.characterMentions())) {
+      const c = characters.byLabel(m.label);
+      if (!c) continue;
+      if (taken.has(c.imageId)) {
+        plan.names.push(m.label);
+      } else if (room > 0) {
+        room--;
+        taken.add(c.imageId);
+        plan.add.push(c.imageId);
+        plan.names.push(m.label);
+      } else {
+        plan.dropped.push(m.label);
+      }
+    }
+    return plan;
+  }
+
+  private withCharacters(value: MediaValue): MediaValue {
+    const plan = this.characterPlan(value);
+    if (!plan.add.length) return value;
+    const raw = value.referenceImages;
+    return { ...value, referenceImages: [...(Array.isArray(raw) ? raw : raw ? [raw] : []), ...plan.add] };
+  }
+
+  private characterNote(): { text: string; warn: boolean } | null {
+    const plan = this.characterPlan(toRequest(this.model, this.deck.value()));
+    if (plan.dropped.length) {
+      const names = plan.dropped.map((n) => `@${n}`).join(', ');
+      return { text: t('No room for {names}. This model takes up to {max} reference images.').replace('{names}', names).replace('{max}', String(plan.total)), warn: true };
+    }
+    if (!plan.names.length) return null;
+    const names = plan.names.map((n) => `@${n}`).join(', ');
+    return { text: t(plan.names.length === 1 ? '{names} is sent as a reference image.' : '{names} are sent as reference images.').replace('{names}', names), warn: false };
+  }
+
+  private paintChars(): void {
+    const btn = this.chars;
+    if (!btn) return;
+    setHidden(btn, !this.charsOn());
+    const label = t('Characters');
+    setTitle(btn, label);
+    setAttr(btn, 'aria-label', label);
+  }
+
+  private onCharacters(): void {
+    this.afterDeck();
+    this.schedulePlan();
+  }
+
+  private async pickCharacters(): Promise<void> {
+    const slots = this.deck.referenceRoom();
+    const list = await openCharacters({ pick: true, max: slots ? Math.max(1, slots.total) : undefined });
+    if (!list.length) return;
+    const text = this.box.text;
+    const have = new Set(mentioned(text, this.characterMentions()).map((m) => m.label.toLowerCase()));
+    const fresh = list.map((c) => mentionLabel(c.name)).filter((label) => label !== '' && !have.has(label.toLowerCase()));
+    if (!fresh.length) {
+      this.box.focus();
+      return;
+    }
+    const gap = text === '' || /\s$/.test(text) ? '' : ' ';
+    promptStore.patch(this.page, { text: `${text}${gap}${fresh.map((l) => `@${l}`).join(' ')} ` }, 'characters');
   }
 
   private request(): GenerateRequest {
@@ -351,7 +465,7 @@ export class CreatePage {
       page: this.page,
       prompt: this.box.text,
       options: this.bar.values(),
-      media: this.deck.value(),
+      media: this.withCharacters(toRequest(this.model, this.deck.value())),
       strategy: null,
       subscriberId: `page:${this.page}`,
     };
@@ -391,6 +505,16 @@ export class CreatePage {
     this.paintState();
   }
 
+  private blocked(): string | null {
+    return block(this.page, this.model, this.options, toRequest(this.model, this.deck.value()));
+  }
+
+  private paintNote(): void {
+    const text = deckNote(this.model);
+    setText(this.note, text ?? '');
+    setHidden(this.note, !text);
+  }
+
   private blocking(errors: PlanError[]): PlanError[] {
     const missing = this.model ? this.bar.missing() : [];
     const blank = this.box.text.trim() === '';
@@ -410,9 +534,15 @@ export class CreatePage {
     let text: string | null = null;
     let kind: HintKind = 'info';
     let gate: string | null = null;
+    const blocked = this.blocked();
+    const mention = this.characterNote();
     if (this.deck.uploading) {
       text = t('Uploading references');
       gate = t('Wait for the references to finish uploading.');
+    } else if (blocked) {
+      text = blocked;
+      kind = 'warning';
+      gate = blocked;
     } else if (errors.length) {
       text = errors.length > 1 ? `${errors[0].message} ${t('(+{n} more)').replace('{n}', String(errors.length - 1))}` : errors[0].message;
       kind = 'warning';
@@ -423,11 +553,16 @@ export class CreatePage {
     } else if (missing.length) {
       text = t('Choose {options} before generating.').replace('{options}', missing.map((k) => t(optionLabel(k))).join(', '));
       kind = 'warning';
+    } else if (mention?.warn) {
+      text = mention.text;
+      kind = 'warning';
     } else if (this.plan && this.plan.warnings.length) {
       text = this.plan.warnings.join(' ');
     } else if (this.planError) {
       text = this.planError;
       kind = 'error';
+    } else if (mention) {
+      text = mention.text;
     }
     this.box.setHint(text, kind);
     this.box.setCanSubmit(gate === null, gate ?? undefined);
@@ -465,6 +600,11 @@ export class CreatePage {
     }
     if (this.deck.uploading) {
       toast(t('Wait for the references to finish uploading.'), 'info', { key: 'create-uploading' });
+      return;
+    }
+    const blocked = this.blocked();
+    if (blocked) {
+      toast(blocked, 'warning', { key: 'create-blocked' });
       return;
     }
     this.box.setBusy(true);
@@ -545,6 +685,16 @@ export class CreatePage {
   }
 
   private async previewMention(m: Mention): Promise<void> {
+    if (m.kind === 'character') {
+      const c = characters.byLabel(m.label);
+      try {
+        if (!c) throw new Error('missing');
+        openLightbox([await getMedia(c.imageId)], 0, { actions: [], onAction: () => undefined });
+      } catch {
+        toast(t('That file could not be opened.'), 'error', { key: 'create-preview' });
+      }
+      return;
+    }
     const hit = /^(Image|Video|Audio)(\d+)$/.exec(m.label);
     if (!hit) return;
     if (this.deck.uploading) {
@@ -573,7 +723,7 @@ export class CreatePage {
     const at = list.findIndex((m) => m.id === media.id);
     const items = at >= 0 ? list : [media, ...list];
     openLightbox(items, Math.max(0, at), {
-      actions: ['recreate', 'make-video', 'download', 'delete'],
+      actions: this.def.actions,
       onAction: (action, m) => {
         if (action === 'recreate') void this.recreate(undefined, m);
         else if (action === 'make-video') makeVideo(m.id);

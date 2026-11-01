@@ -54,6 +54,8 @@
 .fc-cr-box > * { pointer-events: auto; }
 
 .fc-cr .fc-pb-deck:has(> .fc-deck[hidden]) { padding: 0; }
+.fc-cr-note { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.4; }
+.fc-cr-note[hidden] { display: none; }
 
 .fc-cr-pages {
   display: flex;
@@ -69,14 +71,10 @@
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
 }
-.fc-cr-pages.is-floating { position: absolute; bottom: var(--space-4); left: 50%; z-index: var(--z-rail); translate: -50% 0; }
 .fc-cr-pg { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-12); white-space: nowrap; cursor: pointer; transition: color var(--transition-fast), background var(--transition-fast); }
 .fc-cr-pg:hover { background: var(--bg-hover); color: var(--text-primary); }
 .fc-cr-pg:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .fc-cr-pg.is-on { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-line); }
-.fc-cr-pg.is-later { opacity: 0.45; cursor: default; }
-.fc-cr-pg.is-later:hover { background: transparent; color: var(--text-secondary); }
-.fc-cr-pg-tag { padding: 1px var(--space-1); border-radius: var(--radius-pill); background: var(--bg-hover); color: var(--text-muted); font-size: var(--fs-10); }
 
 .fc-seg button.is-on { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-line); }
 

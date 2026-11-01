@@ -1,6 +1,6 @@
 import { Emitter } from './emitter';
 
-export type CreatePageId = 'image' | 'video' | 'audio';
+export type CreatePageId = 'image' | 'video' | 'audio' | 'object' | 'world';
 export type InputMode = 'keyframe' | 'reference';
 export type MediaValue = Record<string, string | string[]>;
 export type StateKey = 'text' | 'modelId' | 'options' | 'media' | 'mode';
@@ -18,7 +18,7 @@ type StoreEvents = {
   replan: [];
 };
 
-export const PAGE_IDS: readonly CreatePageId[] = ['image', 'video', 'audio'];
+export const PAGE_IDS: readonly CreatePageId[] = ['image', 'video', 'audio', 'object', 'world'];
 export const isCreatePage = (id: unknown): id is CreatePageId => typeof id === 'string' && (PAGE_IDS as readonly string[]).includes(id);
 
 const blank = (): PageState => ({ text: '', modelId: '', options: {}, media: {}, mode: 'keyframe' });
