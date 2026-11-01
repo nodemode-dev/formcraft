@@ -1,0 +1,311 @@
+from __future__ import annotations
+
+import hashlib
+import io
+import logging
+import os
+import sqlite3
+import stat
+import threading
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import BinaryIO
+
+from app.core import config, db
+from app.core.errors import ApiError
+from app.services import events, mediatypes, naming, settings, thumbs
+
+log = logging.getLogger("formcraft.media")
+
+CHUNK = 1 << 20
+MAX_BYTES = 4 << 30
+TRASH_DAYS = 30
+MAX_LIST = 500
+MAX_NAME = 255
+MAX_SUFFIX = 9999
+
+
+class ImportCancelled(Exception):
+    pass
+
+
+def library_dir() -> Path:
+    return config.subdir("library")
+
+
+def thumbs_dir() -> Path:
+    return config.subdir("thumbs")
+
+
+def clean_name(raw: str | None) -> str:
+    name = (raw or "").replace("\\", "/").rsplit("/", 1)[-1]
+    name = "".join(ch for ch in name if ch >= " " and ch != "\x7f").strip()
+    return name[:MAX_NAME] or "untitled"
+
+
+def to_media(row) -> dict:
+    return {
+        "id": row["id"],
+        "kind": row["kind"],
+        "name": row["name"],
+        "mime": row["mime"],
+        "bytes": row["bytes"],
+        "width": row["width"],
+        "height": row["height"],
+        "durationSec": row["duration_sec"],
+        "createdAt": row["created_at"],
+        "source": row["source"],
+        "jobId": row["job_id"],
+        "prompt": row["prompt"],
+    }
+
+
+def live_row(media_id: str):
+    return db.one("SELECT * FROM media WHERE id = ? AND deleted_at IS NULL", (media_id,))
+
+
+def get(media_id: str) -> dict | None:
+    row = live_row(media_id)
+    return to_media(row) if row else None
+
+
+def file_path(row) -> Path:
+    return library_dir() / row["rel_path"]
+
+
+def list_items(kind: str | None, q: str | None, offset: int, limit: int) -> tuple[list[dict], int]:
+    where, params = ["deleted_at IS NULL"], []
+    if kind:
+        where.append("kind = ?")
+        params.append(kind)
+    if q and q.strip():
+        like = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        where.append("(name LIKE ? ESCAPE '\\' OR COALESCE(prompt, '') LIKE ? ESCAPE '\\')")
+        params.extend([like, like])
+    clause = " AND ".join(where)
+    total = db.one(f"SELECT COUNT(*) AS n FROM media WHERE {clause}", tuple(params))["n"]
+    rows = db.many(f"SELECT * FROM media WHERE {clause} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?", (*params, limit, offset))
+    return [to_media(row) for row in rows], total
+
+
+def _tmp_path() -> Path:
+    folder = library_dir() / ".tmp"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f"{uuid.uuid4().hex}.part"
+
+
+def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: str | None, prompt: str | None) -> tuple[dict, bool]:
+    existing = db.one("SELECT * FROM media WHERE id = ?", (media_id,))
+    if existing is not None:
+        target = file_path(existing)
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(tmp, target)
+        if existing["deleted_at"]:
+            db.run("UPDATE media SET deleted_at = NULL, created_at = ? WHERE id = ?", (db.now_iso(), media_id))
+            events.publish("library", {"op": "added", "id": media_id})
+            return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
+        return to_media(existing), False
+    with open(tmp, "rb") as f:
+        head = f.read(mediatypes.HEAD_BYTES)
+    detected = mediatypes.detect(head, name, size)
+    width, height, duration = mediatypes.media_info(tmp, detected)
+    rel = f"{media_id[:2]}/{media_id}.{mediatypes.library_extension(detected)}"
+    target = library_dir() / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.is_file():
+        os.replace(tmp, target)
+    try:
+        db.run(
+            "INSERT INTO media (id, kind, name, mime, bytes, width, height, duration_sec, created_at, source, job_id, prompt, ext, rel_path) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (media_id, detected.kind, name, detected.mime, size, width, height, duration, db.now_iso(), source, job_id, prompt, detected.ext, rel),
+        )
+    except sqlite3.IntegrityError:
+        return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), False
+    events.publish("library", {"op": "added", "id": media_id})
+    return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
+
+
+def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+    tmp = _tmp_path()
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with open(tmp, "wb") as out:
+            while True:
+                if cancel is not None and cancel.is_set():
+                    raise ImportCancelled()
+                chunk = stream.read(CHUNK)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > MAX_BYTES:
+                    raise ApiError(413, "file_too_large", "formcraft imports files up to 4 GB.")
+                digest.update(chunk)
+                out.write(chunk)
+        if size == 0:
+            raise ApiError(400, "empty_file", "That file is empty.")
+        return _place(tmp, digest.hexdigest()[:32], clean_name(name), size, source, job_id, prompt)
+    except OSError as exc:
+        raise ApiError(500, "storage_failed", f"Could not copy the file into the library: {exc.strerror or 'disk error'}.") from None
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def import_path(path: str | Path, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+    target = Path(path).expanduser()
+    if not target.is_absolute():
+        raise ApiError(400, "path_not_absolute", f"{clean_name(str(path))} needs a full path.")
+    try:
+        mode = target.stat().st_mode
+    except FileNotFoundError:
+        raise ApiError(404, "file_not_found", f"{target.name} was not found.") from None
+    except OSError:
+        raise ApiError(400, "file_unreadable", f"formcraft cannot read {target.name}.") from None
+    if not stat.S_ISREG(mode):
+        raise ApiError(400, "not_a_file", f"{target.name} is not a file.")
+    try:
+        stream = open(target, "rb")
+    except OSError:
+        raise ApiError(400, "file_unreadable", f"formcraft cannot read {target.name}.") from None
+    with stream:
+        return ingest(stream, target.name, cancel=cancel)
+
+
+def import_upload(stream: BinaryIO, filename: str | None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+    return ingest(stream, filename, cancel=cancel)
+
+
+def add_generated(source: bytes | Path, name: str, *, job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+    if isinstance(source, (bytes, bytearray)):
+        return ingest(io.BytesIO(source), name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel)
+    with open(source, "rb") as stream:
+        return ingest(stream, name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel)
+
+
+def warn_failed(name: str, err: Exception) -> None:
+    message = err.message if isinstance(err, ApiError) else "unexpected error"
+    events.warn(f"Could not import {clean_name(name)}: {message}")
+
+
+def delete(media_id: str) -> bool:
+    changed = db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", (db.now_iso(), media_id))
+    if not changed:
+        return False
+    for cached in thumbs_dir().glob(f"{media_id}_*.webp"):
+        cached.unlink(missing_ok=True)
+    events.publish("library", {"op": "removed", "id": media_id})
+    return True
+
+
+def purge_trash() -> int:
+    cutoff = db.iso_after(-TRASH_DAYS * 86400)
+    count = 0
+    for row in db.many("SELECT id, rel_path FROM media WHERE deleted_at IS NOT NULL AND deleted_at < ?", (cutoff,)):
+        try:
+            (library_dir() / row["rel_path"]).unlink(missing_ok=True)
+        except OSError:
+            log.warning("could not remove %s from the library", row["rel_path"])
+            continue
+        db.run("DELETE FROM media WHERE id = ?", (row["id"],))
+        count += 1
+    return count
+
+
+def sweep_partials() -> None:
+    folder = library_dir() / ".tmp"
+    if folder.is_dir():
+        for leftover in folder.glob("*.part"):
+            leftover.unlink(missing_ok=True)
+
+
+def thumbnail(media_id: str, width: int) -> tuple[Path | bytes, bool]:
+    row = live_row(media_id)
+    if row is None:
+        raise ApiError(404, "media_not_found", "No library item with that id.")
+    bucket = thumbs.bucket_for(width)
+    if row["kind"] != "image":
+        return thumbs.placeholder(row["kind"], bucket), False
+    cached = thumbs_dir() / f"{media_id}_{bucket}.webp"
+    if cached.is_file() and cached.stat().st_size > 0:
+        return cached, True
+    try:
+        data = thumbs.make(file_path(row), bucket)
+    except Exception as exc:
+        log.warning("thumbnail for %s could not be made (%s); a placeholder is shown", media_id, exc)
+        return thumbs.placeholder("image", bucket), False
+    temporary = cached.with_name(f".{cached.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_bytes(data)
+        os.replace(temporary, cached)
+    except OSError:
+        return data, False
+    finally:
+        temporary.unlink(missing_ok=True)
+    return cached, True
+
+
+def _target_dir(directory: str | None) -> Path:
+    if directory is None or not directory.strip():
+        target = settings.download_dir()
+    else:
+        target = Path(directory.strip()).expanduser()
+        if not target.is_absolute():
+            raise ApiError(400, "invalid_download_dir", "The download folder must be a full path.")
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        raise ApiError(400, "invalid_download_dir", "That download folder cannot be created.") from None
+    if not os.access(target, os.W_OK):
+        raise ApiError(400, "invalid_download_dir", "That download folder is not writable.")
+    return target
+
+
+def _save_unique(source: Path, folder: Path, stem: str, ext: str) -> Path:
+    partial = folder / f".{uuid.uuid4().hex}.part"
+    try:
+        with open(source, "rb") as src, open(partial, "wb") as dst:
+            while True:
+                chunk = src.read(CHUNK)
+                if not chunk:
+                    break
+                dst.write(chunk)
+        for number in range(0, MAX_SUFFIX + 1):
+            name = f"{stem}.{ext}" if number == 0 else f"{stem} ({number}).{ext}"
+            final = folder / name
+            try:
+                os.link(partial, final)
+                return final
+            except FileExistsError:
+                continue
+            except OSError:
+                if final.exists():
+                    continue
+                os.replace(partial, final)
+                return final
+        raise ApiError(500, "download_failed", "Too many files with that name already exist in the folder.")
+    except OSError as exc:
+        raise ApiError(500, "download_failed", f"Could not save the file: {exc.strerror or 'disk error'}.") from None
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def download(media_id: str, directory: str | None, index: int = 1, count: int = 1) -> Path:
+    row = live_row(media_id)
+    if row is None:
+        raise ApiError(404, "media_not_found", "No library item with that id.")
+    source = file_path(row)
+    if not source.is_file():
+        raise ApiError(404, "file_missing", "The file for this item is missing from the library.")
+    ext = row["ext"]
+    if ext in mediatypes.UNSAFE_EXTENSIONS:
+        raise ApiError(400, "unsafe_file_type", f"formcraft will not save .{ext} files.")
+    folder = _target_dir(directory)
+    model = None
+    if row["job_id"]:
+        job = db.one("SELECT model FROM jobs WHERE id = ?", (row["job_id"],))
+        model = job["model"] if job else None
+    stem = naming.render(settings.naming_scheme(), model=model, name=Path(row["name"]).stem, moment=datetime.now(), index=index, count=count)
+    return _save_unique(source, folder, stem, ext)

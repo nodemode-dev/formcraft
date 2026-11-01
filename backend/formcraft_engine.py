@@ -1,0 +1,114 @@
+import json
+import os
+import sys
+
+
+def resource_dir() -> str:
+    return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+def selfcheck() -> int:
+    info = {"python": sys.version.split()[0]}
+    for name in ("PIL", "fastapi", "starlette", "uvicorn", "pydantic", "keyring", "python_multipart"):
+        try:
+            module = __import__(name)
+            info[name.lower()] = getattr(module, "__version__", "ok")
+        except Exception as exc:
+            info[name.lower()] = f"missing: {exc}"
+    try:
+        import io
+        import sqlite3
+
+        from PIL import Image, features
+
+        info["sqlite"] = sqlite3.sqlite_version
+        info["webp"] = bool(features.check("webp"))
+        probe = io.BytesIO()
+        Image.new("RGB", (8, 8), (12, 34, 56)).save(probe, "WEBP")
+        memory = sqlite3.connect(":memory:")
+        memory.execute("CREATE TABLE probe (id INTEGER)")
+        memory.close()
+        import app.main
+        from app.core import config
+        from app.services import builtin_runners, jobs
+
+        builtin_runners.register_all()
+        info["formcraft"] = config.VERSION
+        info["runners"] = jobs.kinds()
+        info["routes"] = len(app.main.app.openapi()["paths"])
+        info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
+        info["app"] = "ok"
+    except Exception as exc:
+        info["app"] = f"failed: {exc!r}"
+        print(json.dumps(info))
+        return 1
+    print(json.dumps(info))
+    return 0 if info["webp"] and info["runners"] else 1
+
+
+def watch_parent() -> None:
+    if os.name != "posix":
+        return
+    parent = os.getppid()
+    if parent <= 1:
+        return
+    import shutil
+    import threading
+    import time
+
+    def run() -> None:
+        while os.getppid() == parent:
+            time.sleep(2)
+        unpacked = getattr(sys, "_MEIPASS", "")
+        if os.path.basename(unpacked).startswith("_MEI"):
+            shutil.rmtree(unpacked, ignore_errors=True)
+        os._exit(0)
+
+    threading.Thread(target=run, name="formcraft-parent-watch", daemon=True).start()
+
+
+def main() -> int:
+    if "--selfcheck" in sys.argv:
+        return selfcheck()
+    from app.core import runtime
+
+    runtime.apply_switches(sys.argv[1:])
+    if getattr(sys, "frozen", False) or os.environ.get("FORMCRAFT_WATCH_PARENT") == "1":
+        watch_parent()
+    bundled = os.path.join(resource_dir(), "frontend_dist")
+    if os.path.isdir(bundled):
+        os.environ.setdefault("FORMCRAFT_DIST", bundled)
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w")
+    from app.core import config
+
+    try:
+        port = config.engine_port()
+    except ValueError:
+        print("formcraft: FORMCRAFT_PORT must be a number.", file=sys.stderr)
+        return 2
+    data = config.ensure_layout()
+    try:
+        runtime.claim(data)
+    except runtime.AlreadyRunning as err:
+        print(err, file=sys.stderr)
+        return 2
+    import uvicorn
+
+    from app.main import app as fastapi_app
+
+    server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3))
+    try:
+        server.run()
+    finally:
+        runtime.release(data)
+    return 0 if server.started else 3
+
+
+if __name__ == "__main__":
+    import multiprocessing
+
+    multiprocessing.freeze_support()
+    sys.exit(main())

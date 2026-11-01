@@ -1,0 +1,64 @@
+import asyncio
+import mimetypes
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.core import config, db, errors, runtime
+from app.core.local_guard import LocalGuard
+from app.routers import costs, events as events_router, jobs as jobs_router, keys, media as media_router, settings as settings_router, system
+from app.services import builtin_runners, events, jobs, media, secrets
+
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("application/wasm", ".wasm")
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("image/svg+xml", ".svg")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    data = config.ensure_layout()
+    runtime.claim(data)
+    runtime.start_logging(data)
+    db.open_db()
+    loop = asyncio.get_running_loop()
+    events.bus.bind(loop)
+    events.close_on_signals()
+    builtin_runners.register_all()
+    await jobs.manager.start()
+    loop.run_in_executor(None, secrets.warm)
+    loop.run_in_executor(None, media.sweep_partials)
+    loop.run_in_executor(None, media.purge_trash)
+    try:
+        yield
+    finally:
+        events.bus.close()
+        await jobs.manager.stop()
+        db.close()
+        runtime.stop_logging()
+        runtime.release(data)
+
+
+app = FastAPI(
+    title=config.APP_NAME,
+    version=config.VERSION,
+    lifespan=lifespan,
+    docs_url="/api/docs" if config.is_dev() else None,
+    openapi_url="/api/openapi.json" if config.is_dev() else None,
+    redoc_url=None,
+)
+errors.install(app)
+if config.is_dev():
+    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(LocalGuard, origins=config.window_origins())
+
+for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router):
+    app.include_router(_router, prefix="/api")
+
+_dist = config.dist_dir()
+if _dist is not None:
+    app.mount("/", StaticFiles(directory=str(_dist), html=True), name="frontend")
