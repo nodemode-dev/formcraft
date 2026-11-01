@@ -1,11 +1,12 @@
-.fc-tl { --tl-pad: 14px; --tl-label: 148px; --tl-act: var(--ctl); --tl-row: var(--ctl-lg); --tl-ruler: var(--ctl-sm); position: relative; align-self: flex-start; width: var(--tl-w, 100%); translate: var(--tl-x, 0px) 0; height: var(--ctl-xl); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-tl { --tl-pad: 14px; --tl-label: 148px; --tl-act: var(--ctl); --tl-row: var(--ctl-lg); --tl-ruler: var(--ctl-sm); --tl-end: calc(var(--space-8) * 1.5 + var(--space-2) + var(--ctl-md)); position: relative; align-self: flex-start; width: var(--tl-w, 100%); translate: var(--tl-x, 0px) 0; height: var(--ctl-xl); color: var(--text-primary); font-size: var(--fs-12); }
 .fc-tl [hidden], .fc-tl-pop [hidden] { display: none; }
 :where(.fc-tl, .fc-tl-pop) :where(button, input) { font: inherit; color: inherit; }
 .fc-tl button:focus-visible, .fc-tl input:focus-visible, .fc-tl-pop button:focus-visible, .fc-tl-handle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 
 .fc-tl-bar, .fc-tl-ed, .fc-tl-pop { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
 
-.fc-tl-bar { position: absolute; inset: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
+.fc-tl-bar { position: absolute; inset: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 0 calc(var(--space-2) * 2 + var(--tl-end)) 0 var(--space-2); }
+.fc-tl-end { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: var(--space-2); translate: calc(var(--tl-w) - var(--tl-end) - var(--space-2) - 2px) 0; }
 .fc-tl.is-open .fc-tl-bar { visibility: hidden; }
 .fc-tl[data-mode="record"] .fc-tl-bar [data-act="expand"] { visibility: hidden; }
 .fc-tl-now, .fc-tl-code { font-family: var(--font-mono); font-size: var(--fs-11); font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
@@ -96,6 +97,8 @@
 .fc-tl-trans { position: absolute; left: 0; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: var(--space-5); height: var(--space-5); padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); cursor: pointer; transform: translateX(calc(var(--tl-pad) + var(--span, 0px) * var(--f, 0))); }
 .fc-tl-trans:hover { color: var(--text-primary); border-color: var(--line-3); }
 .fc-tl-trans.is-on { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-ink); }
+.fc-tl-trans.is-tight { top: 0; translate: -50% 0; width: var(--space-4); height: var(--space-4); }
+.fc-tl-trans.is-tight svg { width: var(--space-3); height: var(--space-3); }
 
 .fc-tl-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 var(--space-4); color: var(--text-muted); font-size: var(--fs-12); text-align: center; }
 

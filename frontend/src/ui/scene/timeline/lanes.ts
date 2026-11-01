@@ -25,9 +25,10 @@ type Item =
   | { key: string; type: 'key'; k: Keyframe; picked: boolean }
   | { key: string; type: 'ease'; k: Keyframe; at: number; tight: boolean }
   | { key: string; type: 'strip'; s: Strip; picked: boolean; px: number }
-  | { key: string; type: 'trans'; lead: Strip; at: number };
+  | { key: string; type: 'trans'; lead: Strip; at: number; tight: boolean };
 
 const MIN_CHIP_GAP = 30;
+const JOIN_CLEAR_PX = 28;
 const NARROW_PX = 96;
 const TINY_PX = 24;
 
@@ -135,6 +136,7 @@ function paint(node: HTMLElement, item: Item, duration: number): void {
       node.dataset.lead = item.lead.id;
       setStyleVar(node, '--f', String(item.at));
       node.classList.toggle('is-on', on);
+      node.classList.toggle('is-tight', item.tight);
       const title = on ? t('Edit transition') : t('Add transition');
       setAttr(node, 'title', title);
       setAttr(node, 'aria-label', title);
@@ -167,7 +169,8 @@ function stripItems(tl: Timeline, row: readonly Strip[], env: LaneEnv, pickId: s
     const lead = row[i];
     const next = row[i + 1];
     const edge = lead.start + lead.length;
-    items.push({ key: `x:${lead.id}`, type: 'trans', lead, at: fraction((edge + next.start) / 2, tl.duration) });
+    const tight = ((next.start - edge) / tl.duration) * span < JOIN_CLEAR_PX;
+    items.push({ key: `x:${lead.id}`, type: 'trans', lead, at: fraction((edge + next.start) / 2, tl.duration), tight });
   }
   return items.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
 }

@@ -11,12 +11,13 @@ export interface DurationField {
 }
 
 const TITLE = 'Change the length of the timeline';
+const NOTE = 'Change the length of the timeline. A shorter timeline removes the keyframes past the new end and fits clips inside it; Undo brings them back.';
 
 export function createDuration(ctx: SceneContext): DurationField {
   const { store } = ctx;
   const node = el<HTMLElement>(
     '<span class="fc-tl-dur">' +
-      `<button type="button" class="fc-tl-total" title="${t(TITLE)}" aria-label="${t(TITLE)}"></button>` +
+      `<button type="button" class="fc-tl-total" title="${t(NOTE)}" aria-label="${t(TITLE)}"></button>` +
       `<input type="text" class="fc-tl-total-edit" inputmode="decimal" spellcheck="false" autocomplete="off" maxlength="8" aria-label="${t('Timeline length in seconds')}" hidden>` +
       '</span>',
   );

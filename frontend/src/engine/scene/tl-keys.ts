@@ -1,7 +1,7 @@
 import { EASE, KEY_MERGE_SEC, type Bezier, type Keyframe, type Timeline, type Track, type Transform } from './types';
 import { cloneTransform, evalBezier, lerpTransform, toBezier } from './ease';
 import { newId } from './ids';
-import { clamp, cloneTimeline, fail, frameTime, type Edit, type Outcome } from './tl-core';
+import { EPS, clamp, cloneTimeline, fail, frameTime, type Edit, type Outcome } from './tl-core';
 
 export function trackOf(tl: Timeline, objectId: string): Track | undefined {
   return tl.tracks.find((t) => t.objectId === objectId);
@@ -83,6 +83,13 @@ export function deleteKey(tl: Timeline, objectId: string, keyId: string): Outcom
   found.track.keys.splice(found.index, 1);
   prune(next);
   return { ok: true, timeline: next, id: keyId };
+}
+
+export function dropKeysAfter(tl: Timeline, end: number): Timeline {
+  const next = cloneTimeline(tl);
+  for (const track of next.tracks) track.keys = track.keys.filter((k) => k.time <= end + EPS);
+  prune(next);
+  return next;
 }
 
 export function setKeyEase(tl: Timeline, objectId: string, keyId: string, ease: Bezier | string): Outcome<Edit> {

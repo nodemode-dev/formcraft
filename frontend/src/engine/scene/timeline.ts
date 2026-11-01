@@ -2,6 +2,7 @@ import { KEY_MERGE_SEC, MAX_DURATION, SCENE_FPS, type Bezier, type ClipSource, t
 import { toBezier } from './ease';
 import { newId, validId } from './ids';
 import { EPS, blankTimeline, clamp, clampDuration, cloneTimeline, fail, type Edit, type Outcome } from './tl-core';
+import { dropKeysAfter } from './tl-keys';
 import { fitStripsInside, rowStrips } from './tl-strips';
 
 export * from './ease';
@@ -132,6 +133,6 @@ export function setDuration(tl: Timeline, seconds: number): Outcome<Edit> {
   if (!Number.isFinite(seconds)) return fail('invalid');
   const next = cloneTimeline(tl);
   next.duration = clampDuration(seconds);
-  const { timeline } = fitStripsInside(next);
+  const timeline = dropKeysAfter(fitStripsInside(next).timeline, next.duration);
   return { ok: true, timeline, value: timeline.duration };
 }

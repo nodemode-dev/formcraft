@@ -77,8 +77,9 @@
 .fc-scc-sheet-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .fc-scc-sheet-keys { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
 
-.fc-scp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-content: start; min-height: 12rem; padding: var(--space-1); outline: none; }
-.fc-scp-note { display: grid; place-items: center; min-height: 12rem; margin: 0; text-align: center; }
+.fc-scp-stage { position: relative; height: min(24.5rem, 52vh); overflow-y: auto; overscroll-behavior: contain; }
+.fc-scp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-content: start; padding: var(--space-1); outline: none; }
+.fc-scp-note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center; }
 .fc-scp-note:empty { display: none; }
 .fc-scp-card { position: relative; box-sizing: border-box; display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface-field); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; transition: background var(--transition-fast), border-color var(--transition-fast); }
 .fc-scp-card:hover { border-color: var(--line-3); background: var(--surface-raised); }

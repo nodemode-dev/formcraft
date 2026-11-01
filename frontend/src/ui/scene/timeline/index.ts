@@ -16,9 +16,21 @@ const INSET_GAP = 8;
 const MARGIN = 12;
 const GAP = 8;
 const MIN_WIDTH = 480;
+const BAR_WIDTH = 240;
 const MAX_WIDTH = 1024;
 
 let active: Panel | null = null;
+let shown: (() => DOMRect) | null = null;
+const watchers = new Set<() => void>();
+
+export function timelineBox(): DOMRect | null {
+  return shown ? shown() : null;
+}
+
+export function onTimelineBox(fn: () => void): () => void {
+  watchers.add(fn);
+  return () => void watchers.delete(fn);
+}
 
 export function rowAt(clientX: number, clientY: number): { objectId: string; time: number } | null {
   return active ? active.rowAt(clientX, clientY) : null;
@@ -47,6 +59,10 @@ export function mountTimeline(ctx: SceneContext): void {
   root.append(bar.node, panel.node);
   slots.bottom.append(root);
   active = panel;
+  shown = () => (panel.node.hidden ? root : panel.node).getBoundingClientRect();
+  const announce = (): void => {
+    for (const fn of watchers) fn();
+  };
 
   const reportInset = (): void => {
     if (!editor.timelineOpen) {
@@ -61,17 +77,19 @@ export function mountTimeline(ctx: SceneContext): void {
   let fitted = '';
   const fit = (force = false): void => {
     const edges = view.rig.insets();
-    const key = `${edges.left}|${edges.right}`;
+    const open = editor.timelineOpen;
+    const key = `${edges.left}|${edges.right}|${open}`;
     if (!force && key === fitted) return;
     fitted = key;
     const host = ctx.host.getBoundingClientRect();
     const slot = slots.bottom.getBoundingClientRect();
     const from = edges.left > SIDE_RESERVE ? edges.left + GAP : MARGIN;
     const to = Math.max(from, host.width - (edges.right > SIDE_RESERVE ? edges.right + GAP : MARGIN));
-    const width = Math.min(Math.max(to - from, MIN_WIDTH), MAX_WIDTH);
+    const width = Math.min(Math.max(to - from, open ? MIN_WIDTH : BAR_WIDTH), MAX_WIDTH);
     const left = from + Math.max(0, (to - from - width) / 2);
     setStyleVar(root, '--tl-w', `${Math.round(width)}px`);
     setStyleVar(root, '--tl-x', `${Math.round(left - (slot.left - host.left))}px`);
+    announce();
   };
 
   const paint = (): void => {
@@ -83,6 +101,7 @@ export function mountTimeline(ctx: SceneContext): void {
     bar.paint();
     if (open) panel.paint();
     reportInset();
+    announce();
   };
 
   const schedule = (): void => {
@@ -142,6 +161,7 @@ export function mountTimeline(ctx: SceneContext): void {
 
   new ResizeObserver(() => {
     if (editor.timelineOpen) reportInset();
+    announce();
   }).observe(panel.node);
 
   registerTimelineCommands(ctx, toggle);

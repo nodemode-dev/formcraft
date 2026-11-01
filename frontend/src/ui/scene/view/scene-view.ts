@@ -700,6 +700,8 @@ export class SceneView {
     this.refreshGizmo();
   }
 
+  private lookFrom: { id: string | null; cam: string } | null = null;
+
   private applyCameraView(on: boolean): void {
     if (on) {
       this.grabber.finish(false);
@@ -709,9 +711,15 @@ export class SceneView {
       }
       this.gizmo.detach();
       const cam = this.source.doc.activeCamera;
-      if (this.source.selected !== cam) this.port.select(cam);
+      if (this.source.selected !== cam) {
+        this.lookFrom = { id: this.source.selected, cam };
+        this.port.select(cam);
+      }
     } else {
       this.rig.exit();
+      const back = this.lookFrom;
+      this.lookFrom = null;
+      if (back && this.source.selected === back.cam && (back.id === null || this.source.object(back.id))) this.port.select(back.id);
     }
     this.sync.refreshVisibility();
     this.paintLook();
@@ -952,13 +960,19 @@ export class SceneView {
     const w = Math.max(2, Math.round(width));
     const h = Math.max(2, Math.round(height));
     this.grabber.finish(false);
+    this.finishEntrances();
     const session = new OutputSession(this.hostFor(), w, h);
     this.session = session;
     return session;
   }
 
+  private finishEntrances(): void {
+    for (let n = 0; n < 48; n++) if (!this.sync.tick(0.1, this.editor.playhead)) break;
+  }
+
   async renderFrame(time?: number): Promise<OutputFrame> {
     if (!this.session) throw new Error('No capture is running.');
+    this.finishEntrances();
     if (time !== undefined) this.sync.seek(time);
     return await this.session.renderFrame();
   }

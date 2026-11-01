@@ -1,6 +1,7 @@
 import { setStyleVar } from '../../dom';
 import { setInset } from '../chrome/insets';
 import type { SceneContext } from '../context';
+import { onTimelineBox, timelineBox } from '../timeline';
 
 const GAP = 12;
 const MIN_HEIGHT = 288;
@@ -17,6 +18,7 @@ export class Dock {
   private frame = 0;
   private inset = -1;
   private on = false;
+  private off: (() => void) | null = null;
 
   constructor(private readonly ctx: SceneContext, private readonly panel: HTMLElement) {
     this.watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.later()) : null;
@@ -29,6 +31,8 @@ export class Dock {
     const top = slots['top-right'].parentElement;
     for (const node of [slots.modal, top, slots['bottom-right'], slots.bottom, this.panel]) if (node) this.watcher?.observe(node);
     window.addEventListener('resize', this.later);
+    slots['bottom-right'].addEventListener('fc-sc-column', this.later);
+    this.off = onTimelineBox(this.later);
     this.measure();
   }
 
@@ -37,6 +41,10 @@ export class Dock {
     this.on = false;
     this.watcher?.disconnect();
     window.removeEventListener('resize', this.later);
+    this.ctx.slots['bottom-right'].removeEventListener('fc-sc-column', this.later);
+    this.ctx.slots['bottom-right'].removeAttribute('data-covered');
+    this.off?.();
+    this.off = null;
     window.cancelAnimationFrame(this.frame);
     this.inset = -1;
     setInset(this.ctx, 'generate', {});
@@ -62,10 +70,12 @@ export class Dock {
     const width = panel.width || 360 * z;
     const left = ref.right - GAP * z - width;
     const rightEdge = ref.right - GAP * z;
-    const reach = (aside: number): number => {
+    const bar = timelineBox();
+    const reach = (aside: number, skipColumn = false): number => {
       let edge = ref.bottom - GAP * z;
       for (const name of ['bottom-right', 'bottom'] as const) {
-        const r = slots[name].getBoundingClientRect();
+        if (skipColumn && name === 'bottom-right') continue;
+        const r = name === 'bottom' && bar ? bar : slots[name].getBoundingClientRect();
         if (r.height < 1 || r.width < 1 || r.right <= left - aside || r.left >= rightEdge - aside) continue;
         edge = Math.min(edge, r.top - GAP * z);
       }
@@ -85,6 +95,15 @@ export class Dock {
         bottomEdge = beside;
       }
     }
+    let cover = false;
+    if (shift === 0 && (bottomEdge - topEdge) / z - GAP < need && column.height > 0 && column.width > 0) {
+      const over = reach(0, true);
+      if (over > bottomEdge) {
+        cover = true;
+        bottomEdge = over;
+      }
+    }
+    slots['bottom-right'].toggleAttribute('data-covered', cover);
     const topPx = Math.max(GAP, (topEdge - ref.top) / z + GAP);
     const maxPx = Math.max(MIN_HEIGHT, (bottomEdge - topEdge) / z - GAP);
     setStyleVar(this.panel, '--fc-gen-top', `${Math.round(topPx)}px`);

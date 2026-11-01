@@ -28,7 +28,9 @@ class ScenePicker extends Dialog {
   constructor() {
     super('Open a scene', 880);
     this.grid.setAttribute('aria-label', t('Saved scenes'));
-    this.body.append(this.note, this.grid);
+    const stage = el('<div class="fc-scp-stage"></div>');
+    stage.append(this.grid, this.note);
+    this.body.append(stage);
     this.button('Cancel', 'ghost', () => this.finish(null));
     this.choose = this.button('Open', 'primary', () => this.finish(this.selected));
     setDisabled(this.choose, true);

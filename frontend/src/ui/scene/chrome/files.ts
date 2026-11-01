@@ -173,15 +173,17 @@ export class SceneFiles {
     if (!id || !this.ctx.store.dirty || this.blocked()) return false;
     const text = t('Discard the changes made since the last save and reload "{name}"?').replace('{name}', () => this.name);
     if (!(await confirmAction('Revert to saved', text, 'Revert', true, 'Keep editing'))) return false;
-    return this.track(async () => {
-      try {
-        this.install(await getProject<unknown>(id));
-        return true;
-      } catch (err) {
-        toast(reason(err, t('The saved scene could not be loaded.')), 'error', { key: 'scene-revert-failed' });
-        return false;
-      }
-    });
+    return this.opening(() =>
+      this.track(async () => {
+        try {
+          this.install(await getProject<unknown>(id));
+          return true;
+        } catch (err) {
+          toast(reason(err, t('The saved scene could not be loaded.')), 'error', { key: 'scene-revert-failed' });
+          return false;
+        }
+      }),
+    );
   }
 
   async save(): Promise<boolean> {

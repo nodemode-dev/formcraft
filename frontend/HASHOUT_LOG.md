@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
 Current build version: v0.4.0
-Last updated: 2026-11-01 · v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Last updated: 2026-11-01 · v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -285,6 +285,7 @@ frontend/
     │   │   │   └── types.ts               Artifact, Run, FrameSink, Phase, Cancelled, checkRun
     │   │   ├── panels/                    outliner and inspector (S10)
     │   │   │   ├── index.ts               mountPanels(ctx): mounts the outliner and the inspector, defines the scene.rename command and its F2 shortcut
+    │   │   │   ├── column.ts              mountColumn: lifts the bottom-right column above an open timeline panel and caps its height under the top-right controls (--sc-br-lift, --sc-br-room, fc-sc-column)
     │   │   │   ├── outliner.ts            mountOutliner: the Scene panel in the left slot, patched list, selection, row menu, camera view, size and inset reports
     │   │   │   ├── rows.ts                row model (buildItems, depth first), createRow once per object, fillRow with guarded setters, kind icons and subtitles
     │   │   │   ├── order.ts               alignOrder: longest-increasing-run reorder so a move touches the fewest nodes
@@ -474,6 +475,8 @@ frontend/
 - [src/app.ts (v0.4.0)](#v040-app)
 - [F2 v0.4.0 fixes: timeline nudge keys, animation library through addClip, water depth offset, Striped perch, depth and mask passes](#f2-v040)
 - [F1 v0.4.0 fixes: frame and top-bar layout shift, scene opening indicator, copy name, hint bubble, Generate panel fit and modes, 3D drops, floor rest, Create Open in Scene](#f1-v040)
+- [F5 v0.4.0 fixes: FBX conversion NaN skeleton, pooled model renderer (non-blocking lightbox close), Coming later label](#f5-v040)
+- [F3 v0.4.0 fixes: timeline bar against the inspector, trim handles at a join, bottom-right column, Generate panel fit, zero shift leftovers, entrance-free output, timeline shortening, camera view selection](#f3-v040)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -5463,6 +5466,114 @@ The button was appended only when `def.solid` was true (the 3D object and world 
 Run: Image, Video, 3D object and World pages show the button at the same rect (324, 780, 131 by 36); Audio shows none; switching through all pages gave a layout shift of 0; hover and focus computed styles changed as written; a click on the Image page opened the Scene studio.
 
 Closes these bullets of Open items v0.4.0 (the orchestrator owns that list): the loading indicator (D2-03), the Generate pill and the 860 px fit (D2-06, D2-05), the copy name (D2-04), the hint bubble (D2-08), the dead file (D2-10), the Create Image and Video button, uploaded models resting on the floor, and the dropped scene files bullet. Left open: the `.fc-tl-dur` shift of 0.00025 per mode switch (S11 files), the scene picker dialog shifting 0.08 when its list loads (`ui/scene/chrome/picker.ts`), the Record frame being slightly smaller at 1360 wide, the panel gliding sideways when the inspector toggles, Revert not covered by the opening indicator, and the converter output for the synthetic `hero.fbx`.
+
+---
+
+## F5 v0.4.0 fixes {#f5-v040}
+
+### fbx-convert.ts · tidyAscii
+
+Why the converted character was invisible: FBXLoader's text parser splits `P:` lines on `",` and then replaces the first whitespace of each piece with an underscore. Files written with a space after each comma (`"A", 0, 1, 0`) turn the second number into `_1`, which parses to NaN. Every bone transform and the G channel of material colours came out NaN, and GLTFExporter wrote them as JSON null. Skin weights were fine (sum 1.0 on all 1140 vertices), so the earlier reading of zero weights was wrong.
+
+Fix: before parsing, ASCII files only, whitespace is stripped from the numeric tail of `P:` lines (a regex that skips quoted strings). Binary files (header `Kaydara FBX Binary`) and files that need no change return the original buffer untouched. Run: before, 22 of 22 bones had NaN transforms and the lightbox viewport was empty; after, no null transforms, no NaN animation outputs, bind consistency error 0.0, and the character renders in the viewer, the Mesh tools Before pane and the scene (bounds y 0 to 2, role Character, 22 bones). `moves.fbx` still converts. A real binary FBX was not available to try; that branch is unchanged code.
+
+### stage.ts, model-core.ts, model-viewer.ts, viewer-shell.ts · pooled renderer
+
+Why closing a 3D lightbox froze the window: `renderer.forceContextLoss()` calls `WEBGL_lose_context.loseContext()`, which blocks the main thread (CPU profile: 7.6 to 10.5 s self time under load; D1 measured 1.4 to 2.3 s).
+
+Fix: model stages pass `pool: true`. On dispose the stage forgets its shared state (`forgetShared`, still before parking, and `release()` still runs while the canvas is attached), detaches the canvas and parks the renderer. The next model stage adopts it through `takeCanvas()` (`viewer-shell.newCanvas(reuse)` takes the canvas). A parked renderer unused for 45 s is released once, at an idle moment (`calm()`), so the context is lost off the interaction path. A reused canvas is cleared before the first frame so the previous model never shows. Splat stages are not pooled and keep the old teardown.
+
+Run (20 open/close cycles over crate, room and hero): longest close gap 60 ms, median 29 ms, no long tasks, one context alive, `renderer.info` geometries, textures and programs back to 0 after every close; heap 8.0 to 8.7 MB, DOM nodes and listeners flat. Idle: still parked at 40 s, lost by 65 s with a longest gap of 102 ms; reopening afterwards renders. A delayed second open shows the loading state with no stale frame. Covers still generate.
+
+### tiles.ts · LATER
+
+The label for the Background change tool is now `Coming later` (Home badge and the Tools menu entry, which derives from the same map). Badge fits at 900 and 1360 px.
+
+## F3 v0.4.0 fixes {#f3-v040}
+
+Agent F3 (fix pass of the first v0.4.0 verification). Eight items from D1: D-01 (timeline bar under the inspector), D-04 (transition chip over the trim handles at a join), D-05 (bottom-right column over the top-right controls), D-06 (Generate panel height), D-10 and the F1 leftovers (duration chip shift, scene picker shift, Revert indicator), D-11 (objects mid entrance in outputs), D-12 (shortening the timeline) and D-14 (camera view replaces the selection). Every change to an existing file is a single-region hand Edit. One new file, `ui/scene/panels/column.ts` (org-map line added). Reproduced and proved on a scratch Vite build served by an engine on port 8651 (Playwright Chromium, software GL, 4x CPU throttle for shifts), with a `window.__sc` hook injected by a scratch Vite plugin, never in the tree. Nothing under `backend/`, `ui/viewers/`, `ui/lightbox/` or `ui/projects/tiles.ts` was touched, and `styles/scene.css` and every other part's CSS were left alone: the parts talk through `timelineBox()`, `onTimelineBox()` and the `fc-sc-column` event only.
+
+### frontend/src/ui/scene/timeline/index.ts, bar.ts, styles/scene-timeline.css · BAR_WIDTH, timelineBox, onTimelineBox, .fc-tl-end (D-01, D-10)
+- refers-to: frontend/src/ui/scene/timeline/index.ts :: mountTimeline (fit, paint), timelineBox, onTimelineBox; frontend/src/ui/scene/timeline/bar.ts :: createBar template; frontend/src/styles/scene-timeline.css :: .fc-tl-bar, .fc-tl-end
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Reproduced at 900x860 and 980x640: the closed bar was fitted with a floor of `MIN_WIDTH` (480, the width the open panel needs), so it ran 280..760 under the inspector (568..888) and `elementFromPoint` on the duration chip and the chevron returned the Delete button. The floor is now `BAR_WIDTH` (240) while the panel is closed and the fit key carries `open`, so the bar yields to the inspector: 280..560 at 900 and 280..640 at 980, and play, duration, chevron and scrub all hit-test to themselves. The open panel keeps 480 (its controls need it) and the inspector yields instead, see `column.ts`.
+
+The duration chip and the chevron used to sit in the bar's grid flow, so every width change moved them (0.0007 to 0.0009 on Generate open and add object, 0.00025 on a mode switch). `bar.ts` now wraps `.fc-tl-dur-slot` and the expand button in one `.fc-tl-end` span, positioned absolutely and moved with the `translate` property by `--tl-w` (translate is not a layout shift), and the bar keeps a right padding reserve of the same width so the scrub track never runs under them. `timelineBox()` returns the live rect of whatever the timeline shows (panel when open, bar otherwise) and `onTimelineBox(fn)` subscribes to it (called after `fit`, `paint` and a panel resize), so `column.ts` and `generate/dock.ts` never read the timeline's DOM or classes.
+
+Run at 4x: 1360x860 dark and 900x860 light, Generate open and close (with and without an object), add a cube, Build to Record and back twice, timeline toggle: 0.00000 in every step (before at 1360x860 dark: 0.00087 on each Generate open and close, 0.00149 on add a cube, 0.00042 on Record to Build, all on `.fc-tl-dur`).
+
+### frontend/src/ui/scene/timeline/lanes.ts, styles/scene-timeline.css · trans item `tight`, .fc-tl-trans.is-tight (D-04)
+- refers-to: frontend/src/ui/scene/timeline/lanes.ts :: JOIN_CLEAR_PX, trans item paint; frontend/src/styles/scene-timeline.css :: .fc-tl-trans.is-tight
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Reproduced with two adjacent clips: the 20 px chip centred on the join covered both 8 px trim handles at every height (`elementFromPoint` at five points on each edge returned the chip or its icon). When the gap between a clip's end and the next clip's start is under `JOIN_CLEAR_PX` (28 px) the chip is now `tight`: 16 px (`--space-4`) with a 12 px icon, pinned to the top of the row, so the lower 15 px of both handles are free and the chip centre still hits the chip. A wide gap keeps the 20 px chip centred between the two clips. Both the class and the size are patched in place in `paint`, no node is rebuilt.
+
+Run: at the join the right edge of the first clip and the left edge of the second now hit `fc-tl-trim` at mid height and below; real drags: first clip right edge -20 px, length 1 to 0.767; second clip left edge +20 px, start 1.5 to 1.867 and length 1 to 0.633; each is one history step. A click on the chip toggles `is-on` and opens its popover. Remaining: the top 12 px of the join column belongs to the chip.
+
+### frontend/src/ui/scene/panels/column.ts · mountColumn (D-01 open panel, D-05)
+- refers-to: frontend/src/ui/scene/panels/column.ts :: mountColumn; frontend/src/ui/scene/panels/index.ts :: mountPanels; frontend/src/styles/scene-panels.css :: [data-slot="bottom-right"]
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+New file because two parts need the same two numbers. The bottom-right slot is bottom anchored and grew upward with no limit (D-05), and below about 1090 px the open timeline panel (480 wide) cannot sit beside the inspector (320 wide). `mountColumn` measures the host, the top-right control block and, only while the timeline panel is open, `timelineBox()`, and sets two custom properties on the slot: `--sc-br-lift` (how far the column must rise to clear the open panel, at least 8 px above it) and `--sc-br-room` (the height left under the top-right controls, floor 120). It dispatches `fc-sc-column` on the slot when either changes (same pattern as `fc-sc-opening`). `scene-panels.css` applies `max-height: var(--sc-br-room)` and `translate: 0 calc(var(--sc-br-lift) * -1)` with the normal transition (none under reduced motion): the lift is a translate so the slot's layout position never moves.
+
+First version also measured the closed bar. Returning from Record to Build the stale `--tl-w` was still wide for two or three frames, the column lifted by 48 px and shrank, and the shift counter reported 0.007 at 980x640. A closed bar always yields by `fit`, so only the open panel can overlap; the lift now requires `editor.timelineOpen`.
+
+Run: 900x860 and 980x640 with the panel open, the inspector sits at 258..588 and 214..368 above the panel (596 and 376), the Delete button hits itself after the inspector's own scroll, no timeline control is blocked; at 1360x860 no lift. Shifts at 4x with a cube selected (timeline open and close, Generate open and close, timeline toggles inside Generate, camera select, Build to Record and back): 0.00000 at 900x860 light, 980x640 dark and 1100x700 dark.
+
+### frontend/src/ui/scene/generate/preview.ts, styles/scene-generate.css · PreviewBox.fit, .is-compact (D-05)
+- refers-to: frontend/src/ui/scene/generate/preview.ts :: PreviewBox.fit; frontend/src/styles/scene-generate.css :: .fc-gen-prev.is-compact
+- kind: rationale, removed code
+- logged: v0.4.0 · 2026-11-01
+
+Removed the margin based lift (`--fc-gen-lift` on the preview) that pushed the box up over the top-right controls. The box now reads `--sc-br-room` from the slot, adds the height of the other column children and, when the full card (picture at the scene aspect, `aspectValue`) does not fit, sets `is-compact`, which collapses the picture and keeps the title and prompt line (176 x 65). It re-runs on paint, on a slot resize and on `fc-sc-column`. Reproduced with a Capture, Build and the camera selected: the column rose over the controls at 1100x700, 980x640 and 900x860. Now (top-right controls end, preview top): 1100x700 compact, 166 / 213; 980x640 compact, 206 / 214; 900x860 full box, 250 / 280; 1360x860 full box, 162 / 280, unchanged. At 980x640 the inspector scrolls inside its box (311 of 372). Record to Build with the box shown: 0.00000 at 4x.
+
+### frontend/src/ui/scene/generate/dock.ts, styles/scene-generate.css · Dock.measure, data-covered (D-06)
+- refers-to: frontend/src/ui/scene/generate/dock.ts :: Dock.measure; frontend/src/styles/scene-generate.css :: [data-slot="bottom-right"][data-covered]
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Re-checked after F1. At 1360x860 with an object selected the panel is already 531 px tall beside the inspector (body 485 of 485, Generate button visible): not reproduced, left as is. At 900x860 it was still 288 px (262..550, body 242 of 485), the model row and the Generate button below the fold. Cause: the panel cannot move aside there (the outliner is in the way) and its bottom edge was taken from the full width bottom slot and from the inspector. `reach()` now takes the timeline's real box from `timelineBox()` (the bar yields to the `generate` inset, so it sits left of the panel) and, when the panel is short and cannot shift, enters cover mode: the bottom-right column is ignored for the bottom edge and `data-covered` is set on the slot, which hides the column (`visibility: hidden`) instead of leaving half of it under the panel. `disable()` removes the attribute and resets the inset. The dock also re-measures on `fc-sc-column` and on `onTimelineBox`.
+
+Run: 900x860 panel 262..793, body 485 of 485, Generate and Update visible, column hidden while open and back on close, 0.00000 shift; 1360x860 174..705 beside the inspector, unchanged. At 980x640 the host is about 540 px tall, so the body still scrolls inside (336 of 485) and the Generate button is below the fold there; the brief names 1360x860 and 900x860.
+
+### frontend/src/ui/scene/chrome/picker.ts, styles/scene-chrome.css · .fc-scp-stage (D-10)
+- refers-to: frontend/src/ui/scene/chrome/picker.ts :: ScenePicker; frontend/src/styles/scene-chrome.css :: .fc-scp-stage, .fc-scp-grid, .fc-scp-note
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The grid and the "Loading..." note replaced each other in the dialog body, so the dialog grew when the list arrived (D1 0.08). The grid and the note now live in `.fc-scp-stage`, a box of fixed height (`min(24.5rem, 52vh)`) that scrolls inside, and the note is positioned over the stage (`inset: 0`, hidden when empty). Run at 4x with one saved scene: opening the dialog and the list arriving 0.00000 at 1360x860 dark.
+
+### frontend/src/ui/scene/chrome/files.ts · revert (D-10 leftover)
+- refers-to: frontend/src/ui/scene/chrome/files.ts :: SceneFiles.revert
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Revert reloads the saved document through `install` but ran outside `opening`, so the opening indicator did not cover it. It now runs through `this.opening(...)` like Open, which also waits for `view.settled()`. Run: the overlay slot saw `fc-sc-opening` true then false 223 ms apart and the scene came back to the saved two objects; the indicator itself still only shows after its 300 ms delay, so a quick revert shows nothing.
+
+### frontend/src/ui/scene/view/scene-view.ts · finishEntrances (D-11)
+- refers-to: frontend/src/ui/scene/view/scene-view.ts :: SceneView.beginOutput, renderFrame, finishEntrances
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Entrances (`objects/entrance.ts`: pop 0.75 s, settle 4 s) advance through `built.tick` driven by the live frame loop, and `view.settled()` only waits for pending builds, so a Capture, the Generate frame or the first Record frame taken soon after adding an object drew it half scaled. One helper, `finishEntrances()`, steps `sync.tick(0.1, playhead)` until no object has a tick (at most 48 steps) and is called from `beginOutput` and from the start of `renderFrame`; Capture, the Generate frame and Record all go through those two. Run: a still 120 ms after adding a cube against a still 6 s later: 0 differing pixels (1548 with the helper disabled); a Record style frame 100 ms after adding a sphere against the settled one: 0 (2009 disabled). A settled scene costs one tick call per frame; only permanent tickers (water, a pending video seek) run the full loop, and both take the playhead time, so repeating the step changes nothing. Side effect: the live viewport finishes the entrance at that moment instead of a moment later.
+
+### frontend/src/ui/scene/view/scene-view.ts · lookFrom, applyCameraView (D-14)
+- refers-to: frontend/src/ui/scene/view/scene-view.ts :: SceneView.applyCameraView, lookFrom
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Entering camera view (and Record mode, which uses the same path) selected the camera and leaving kept it selected, so the person lost the object they were working on. `lookFrom` now remembers the previous selection and the camera id on entry. On exit the previous selection is restored only when the camera is still the selection (so a pick made inside camera view stands) and the old object still exists or there was none. Run: cube selected, camera view on and off: cube again; Space then Esc: cube, a second Esc: none; sphere selected, Record then Build: sphere; cube selected, camera view, sphere picked, exit: sphere; nothing selected: nothing selected; selected object deleted inside camera view, exit: no error.
+
+### frontend/src/engine/scene/tl-keys.ts, timeline.ts, ui/scene/timeline/duration.ts · dropKeysAfter, setDuration, NOTE (D-12)
+- refers-to: frontend/src/engine/scene/tl-keys.ts :: dropKeysAfter; frontend/src/engine/scene/timeline.ts :: setDuration; frontend/src/ui/scene/timeline/duration.ts :: NOTE
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Shortening the timeline fitted the clips (`fitStripsInside`: shorter or moved back inside, dropped only when there is no room) but left keyframes past the new end in the document, unreachable and still stored. `dropKeysAfter(tl, end)` clones the timeline, keeps each track's keys with `time <= end + EPS` and prunes empty tracks; `setDuration` composes it after `fitStripsInside`, so the keys leave in the same commit and the same undo step ("Set length") as the duration. Run: keys at 1, 3, 5, 8 and 9.5 s, length 10 to 4: keys 1 and 3 remain, one history step; undo restores all five and the 10 s length, redo drops them again; lengthening to 20 keeps every key. The duration button's tooltip now says it: "Change the length of the timeline. A shorter timeline removes the keyframes past the new end and fits clips inside it; Undo brings them back." (the `aria-label` keeps the short title).
 
 ---
 

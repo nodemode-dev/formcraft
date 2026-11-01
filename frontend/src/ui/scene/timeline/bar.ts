@@ -20,8 +20,8 @@ export function createBar(ctx: SceneContext, duration: DurationField, toggle: ()
       `<span data-k="play">${icon('play', 16)}</span><span data-k="pause" hidden>${icon('pause', 16)}</span></button>` +
       '<span class="fc-tl-now">0:00</span>' +
       `<input type="range" class="fc-tl-scrub" min="0" max="10" step="any" value="0" aria-label="${t('Playhead')}">` +
-      '<span class="fc-tl-dur-slot"></span>' +
-      `<button type="button" class="fc-tl-btn" data-act="expand">${icon('chevronUp', 16)}</button>` +
+      '<span class="fc-tl-end"><span class="fc-tl-dur-slot"></span>' +
+      `<button type="button" class="fc-tl-btn" data-act="expand">${icon('chevronUp', 16)}</button></span>` +
       '</div>',
   );
   const playBtn = q<HTMLButtonElement>(node, '[data-act="play"]');

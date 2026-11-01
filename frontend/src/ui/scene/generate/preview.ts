@@ -10,7 +10,7 @@ import { openLightbox, type LightboxAction } from '../../lightbox/lightbox';
 import { saveMedia } from '../../save-media';
 import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
-import { zoomOf } from './dock';
+import { aspectValue } from '../view/framing';
 import type { Memory } from './memory';
 
 const SHELL =
@@ -30,6 +30,7 @@ export class PreviewBox {
   readonly el: HTMLElement;
 
   private readonly card: HTMLButtonElement;
+  private readonly pic: HTMLElement;
   private readonly img: HTMLImageElement;
   private readonly ico: HTMLElement;
   private readonly wait: HTMLElement;
@@ -40,12 +41,13 @@ export class PreviewBox {
   private src = '';
   private aspect = '';
   private seq = 0;
-  private lifted = -1;
+  private compact = false;
   private readonly watcher: ResizeObserver | null;
 
   constructor(private readonly ctx: SceneContext, private readonly memory: Memory) {
     this.el = el(SHELL);
     this.card = q<HTMLButtonElement>(this.el, '.fc-gen-prev-card');
+    this.pic = q(this.el, '.fc-gen-prev-pic');
     this.img = q<HTMLImageElement>(this.el, 'img');
     this.ico = q(this.el, '.fc-gen-prev-ico');
     this.wait = q(this.el, '.fc-gen-prev-wait');
@@ -77,22 +79,27 @@ export class PreviewBox {
       relabel(this.el);
       this.paint();
     });
-    this.watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.clear()) : null;
-    this.watcher?.observe(ctx.slots.bottom);
-    this.watcher?.observe(ctx.slots.modal);
+    this.watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.fit()) : null;
+    this.watcher?.observe(ctx.slots['bottom-right']);
+    ctx.slots['bottom-right'].addEventListener('fc-sc-column', () => this.fit());
     this.paint();
   }
 
-  private clear(): void {
+  private fit(): void {
     if (this.el.hidden) return;
-    const z = zoomOf();
-    const under = this.ctx.slots.bottom.getBoundingClientRect();
-    const mine = this.el.getBoundingClientRect();
-    const hit = under.height > 0 && under.width > 0 && mine.left < under.right && mine.right > under.left;
-    const lift = hit ? Math.ceil(under.height / z + GAP) : 0;
-    if (lift === this.lifted) return;
-    this.lifted = lift;
-    setStyleVar(this.el, '--fc-gen-lift', `${lift}px`);
+    const slot = this.ctx.slots['bottom-right'];
+    const room = parseFloat(slot.style.getPropertyValue('--sc-br-room'));
+    if (!Number.isFinite(room)) return;
+    let others = 0;
+    for (const node of Array.from(slot.children) as HTMLElement[]) {
+      if (node === this.el || node.hidden) continue;
+      others += node.scrollHeight + node.offsetHeight - node.clientHeight + GAP;
+    }
+    const full = this.card.offsetHeight - this.pic.offsetHeight + this.pic.offsetWidth / aspectValue(this.ctx.store.doc.aspect);
+    const tight = full + others > room;
+    if (tight === this.compact) return;
+    this.compact = tight;
+    setClass(this.el, 'is-compact', tight);
   }
 
   private paint(): void {
@@ -135,7 +142,7 @@ export class PreviewBox {
     }
     setTitle(this.sub, this.sub.textContent ?? '');
     this.picture(media);
-    this.clear();
+    this.fit();
   }
 
   private picture(media: Media | null): void {
