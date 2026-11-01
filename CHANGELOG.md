@@ -2,6 +2,27 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.2.0 · 2026-11-01
+
+### Added
+
+- Create works: Image, Video and Audio pages with a prompt box, a model picker, the options each model offers, references from your files or the library, and a feed where runs appear at once, show their stage and land as results.
+- fal and World Labs connections through their official APIs and your own keys, with a Test button in Preferences, Connections.
+- A model catalogue of 112 models (image, video, music, sound, voice, 3D object, world, camera angles, background and region removal, upscaling), each checked against the provider's own schema and price page.
+- Dollar estimates before every run, labelled as estimates, with a details view and an optional check before runs of $1.00 or more.
+- Generation jobs that keep going across an engine restart without being sent twice, can be cancelled, retry what is safe to retry, and explain failures in plain words (key, balance, input, content policy, service down).
+- The lightbox (zoom, pan, video, waveform audio, the prompt and options used), the library picker and browser, the upload dialog, Recreate and Make video.
+- Preferences: Enter to generate, images per run, confirm before costly runs, how to handle options a model does not offer, and the model list layout.
+
+### Changed
+
+- Generation jobs run in their own lane, so long video runs never hold up imports and downloads.
+
+### Not yet
+
+- 3D object and World pages, the tools, the library manager and the other studios arrive in later phases.
+- No run against the real fal or World Labs service was possible from the build environment; request shapes were checked against their published schemas and a mock.
+
 ## 0.1.0 · 2026-11-01
 
 ### Added

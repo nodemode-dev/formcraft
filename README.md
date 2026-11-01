@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.1.0-f97316" alt="version v0.1.0" />
+  <img src="https://img.shields.io/badge/version-v0.2.0-f97316" alt="version v0.2.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -16,6 +16,8 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 
 ## Highlights
 
+- **Create images, video & audio** 32 image, 35 video & 12 music, sound & voice models on fal, picked from one list w/ the options each model really has, references from your library, & a dollar estimate before every run
+- **A checked model catalogue** 112 models as data, each field, limit & price read from the provider's own schema & price page, w/ 3D object, world & tool models ready for their pages
 - **Your keys, your machine** generation runs on fal & the World Labs API w/ keys kept in the system password store; the library, jobs & settings stay on this computer
 - **A real job queue** every job has a state, real progress when the provider reports it, cancel, a timeout & recovery after a restart, all visible in the status bar's Jobs list
 - **One library** imports & results are stored by content, w/ thumbnails, video posters & durations, & saved copies that never overwrite a file
@@ -71,8 +73,9 @@ Provider keys are entered in Preferences, Connections, & kept by the engine in t
 formcraft/
 ├── formcraft, formcraft.bat          the one command: install, boot, engine, frontend, desktop build, version
 ├── frontend/                         the window: vanilla TypeScript & Vite
-│   └── src/  engine/ (DOM-free) · io/ (engine client) · ui/ (shell, Home, Preferences) · styles/ (tokens)
+│   └── src/  engine/ (DOM-free) · io/ (engine client) · ui/ (shell, create pages, prompt box, feed, lightbox) · styles/ (tokens)
 ├── backend/                          the local engine: FastAPI, jobs, events, library, keys, settings, ffmpeg
+│   └── app/  providers/ (fal, World Labs) · catalogue/ (model data) · planner/ (requests & estimates) · services/ (generation jobs)
 ├── src-tauri/                        the desktop shell: splash, window, engine start, OS integration
 ├── setup/                            install, boot, freeze & build helpers behind ./formcraft
 └── assets/                           repository art (icon source)
@@ -80,7 +83,7 @@ formcraft/
 
 ## Status
 
-In build: v0.1.0 lands the shell, the engine & the window's frame (Home, menus, status bar, Jobs list, Preferences, keyboard). The studios & tools are placeholders until their phases; providers & the prompt box are next. Not yet run on a real Mac or Windows PC.
+In build: v0.2.0 makes Create work. Add a fal key in Preferences, Connections, then generate images, video & audio from the Create studio; results land in the feed & the library. Request shapes were checked against fal's published schemas & a mock of its API; no run has been made against the real service from this build environment. The 3D object & world pages, the tools & the other studios are placeholders until their phases; the library manager, the tools & the 3D pages are next. Not yet run on a real Mac or Windows PC.
 
 ## Family
 
