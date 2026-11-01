@@ -1,0 +1,362 @@
+# HASHOUT_LOG · shell · formcraft
+
+Living log of all comment content, explainers, rationale, TODOs, and removed or not-ported code for the Tauri shell (`src-tauri/`, `frontend/public/splash.html`, `assets/formcraft_icon.*`). Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of the shell: read it first, then edit code surgically.
+
+Current build version: v0.1.0
+Last updated: 2026-11-01 · shell ported from the owner's formvis shell (agent B1)
+
+Origin: the shell files below are ported and adapted from the owner's formvis shell (`src-tauri/`, Apache-2.0, same owner, Copyright 2026 NodeAgentc, Inc.). Only the parts formcraft needs were taken; the rest is listed under "Not ported" in `src/main.rs`.
+
+---
+
+## Org-navi-map
+
+```
+src-tauri/
+├── Cargo.toml                    crate manifest, exact pins, per-OS native crates
+├── Cargo.lock                    generated lock, commit it
+├── build.rs                      app command allow list (remote origin needs allow-<name>)
+├── tauri.conf.json               splash window, CSP, asset scope, bundle, file association
+├── tauri.macos.conf.json         macOS bundle override: engine folder as a resource
+├── entitlements.plist            macOS hardened-runtime entitlements for the frozen engine
+├── capabilities/
+│   └── default.json              window permissions and app command permissions
+├── binaries/.gitkeep             sidecar folder (frozen engine lands here, git-ignored)
+├── icons/                        generated from assets/formcraft_icon.svg (png, ico, icns)
+├── HASHOUT_LOG.md                this file
+└── src/
+    ├── main.rs                   builder, boot thread, main window build, exit hook
+    ├── engine.rs                 engine attach, spawn, port read, stop, engine_info
+    ├── packaged.rs               where the frozen engine sits in a bundle
+    ├── reveal.rs                 splash timing, reveal, splash rounding, app_ready
+    ├── traffic_lights.rs         macOS lights in the 38 px row, set_window_title
+    ├── text_edit.rs              macOS edit-action bridge for focused text fields
+    ├── window_state.rs           window.json: size, place, maximised
+    └── file_manager.rs           reveal_path: show a file in the OS file manager
+frontend/public/splash.html       splash card page (owned by the shell)
+assets/formcraft_icon.svg         icon master (1024 viewBox, macOS template margin)
+assets/formcraft_icon.png         the master rendered at 1024
+```
+
+---
+
+## Table of contents
+
+- [Cargo.toml](#cargo-toml)
+- [build.rs](#build-rs)
+- [tauri.conf.json](#tauri-conf-json)
+- [tauri.macos.conf.json](#tauri-macos-conf-json)
+- [entitlements.plist](#entitlements-plist)
+- [capabilities/default.json](#capabilities-default-json)
+- [src/main.rs](#src-main-rs)
+- [src/engine.rs](#src-engine-rs)
+- [src/packaged.rs](#src-packaged-rs)
+- [src/reveal.rs](#src-reveal-rs)
+- [src/traffic_lights.rs](#src-traffic-lights-rs)
+- [src/text_edit.rs](#src-text-edit-rs)
+- [src/window_state.rs](#src-window-state-rs)
+- [src/file_manager.rs](#src-file-manager-rs)
+- [frontend/public/splash.html](#splash-html)
+- [assets/formcraft_icon.svg](#formcraft-icon)
+
+---
+
+## Cargo.toml {#cargo-toml}
+
+### Cargo.toml · [dependencies] exact pins
+- refers-to: Cargo.toml :: [dependencies], [build-dependencies]
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Every direct dependency is pinned with `=`, per the build rules. formvis ships tauri 2.11.6 with tauri-build 2.6.3 and tauri-plugin-dialog 2.7.3; a fresh resolve of those three with no lock file pulled a newer `tauri-runtime` whose monitor calls return `Result`, and `tauri` 2.11.6 failed with 19 type errors. Resolved by moving the trio to the matching newest set: tauri 2.12.5, tauri-build 2.7.4, tauri-plugin-dialog 2.8.4 (checked clean). `Cargo.lock` is committed so transitive crates stay put. objc2 stays at 0.6.4 and objc2-app-kit and objc2-foundation at 0.3.2, as formvis.
+
+### Cargo.toml · tauri features
+- refers-to: Cargo.toml :: tauri features
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`macos-private-api` is required by the transparent splash window (`macOSPrivateApi` in the config). `protocol-asset` is required by `app.security.assetProtocol.enable` (tauri-build refuses the config without it). formvis' `devtools` feature (Web Inspector in release builds, private macOS API) is not enabled: debug builds already have the inspector, and the private API matters for the Mac App Store.
+
+### Cargo.toml · [target.'cfg(target_os = "macos")'.dependencies]
+- refers-to: Cargo.toml :: objc2, objc2-app-kit, objc2-foundation features
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Features are the ones the ported code touches: NSWindow, NSButton, NSControl, NSView, NSResponder, NSColor, objc2-core-foundation (title bar buttons, alpha, splash mask) and NSGeometry (frames). formvis' NSDocumentController, NSString and NSURL features served only its recent-documents list, which is not ported. The macOS-only code (reveal.rs set_seen and round_splash, traffic_lights.rs, text_edit.rs) was type-checked and clippy-checked from Linux with `cargo check --target aarch64-apple-darwin`, the C compiler for objc2-exception-helper stubbed out (a check never links it); it has never been run on a Mac. Checking the macOS or Windows target also needs `src-tauri/engine/` (macOS) or `binaries/formcraft-engine-<triple>.exe` (Windows) to exist, as any build does.
+
+### Cargo.toml · crates formvis has that formcraft does not
+- refers-to: Cargo.toml :: dependencies not carried over
+- kind: alternative
+- logged: v0.1.0 · 2026-11-01
+
+Not carried over: tauri-plugin-shell (the engine is started with std::process, no sidecar API needed), tauri-plugin-updater (release phase, DEV_PLAN item "updater keys"; the compiler contract wants `plugins.updater` present before the first release build), tauri-plugin-single-instance (needs a project open queue, a later phase), fontdb, x11-dl, webkit2gtk, gtk, windows-sys, formvis-render (Type tool, display profile, renderer recovery, recent documents, native GPU renderer).
+
+### Cargo.toml · [profile.release]
+- refers-to: Cargo.toml :: [profile.release], [profile.release.build-override]
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Copied from formvis. Not stripped: on the owner's Mac (rustc 1.97.1) the release profile's strip also reached the derive crates Cargo builds for the compiler itself, and a stripped derive library loses the data rustc reads it by, so the next crate failed with E0463 "can't find crate for zerofrom_derive" although the file was there. Release builds carry no debug information either way. The derive crates and build scripts run inside the compiler and are never stripped, whatever the release profile says.
+
+---
+
+## build.rs {#build-rs}
+
+### build.rs · APP_COMMANDS
+- refers-to: build.rs :: APP_COMMANDS
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The window shows the page the engine serves on 127.0.0.1, which Tauri treats as a remote origin: commands reach it only through a capability with a remote URL list, and an app command needs a generated `allow-<name>` permission. Adding a command means: the name here, the `allow-` permission in `capabilities/default.json`, the function in `generate_handler!`.
+
+---
+
+## tauri.conf.json {#tauri-conf-json}
+
+### tauri.conf.json · app.windows[0] (splash)
+- refers-to: tauri.conf.json :: app.windows
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Exactly formvis' splash window: 360 by 200, no decorations, centred, transparent, no shadow, built hidden. It is shown only after `reveal::round_splash` has masked it, so no square frame can show first. `url: splash.html` is served from `build.frontendDist` (`../frontend/dist`), which gets the file from `frontend/public/` through Vite.
+
+### tauri.conf.json · app.security.csp
+- refers-to: tauri.conf.json :: app.security.csp
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+This CSP applies to pages Tauri serves itself (the splash and the embedded build); the main window loads a remote origin, so the engine's own response headers govern that page. No `unsafe-eval`, no `unsafe-inline`: Tauri adds hashes for the inline `<style>` and `<script>` of embedded HTML at build time, which is what lets the splash keep its inline style and hook. `connect-src` is `'self'`, the Tauri IPC schemes and `http://127.0.0.1:*` (the engine on a random port); `img-src` and `media-src` also allow blob, data and the asset protocol. `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'none'`.
+
+### tauri.conf.json · app.security.assetProtocol
+- refers-to: tauri.conf.json :: app.security.assetProtocol.scope
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Scope is `$DATA/formcraft/**` only, never a wildcard. `$DATA` is `~/.local/share` on Linux, `~/Library/Application Support` on macOS and `%APPDATA%` on Windows, the three default data folders in the brief. A data folder moved with `FORMCRAFT_DATA_DIR` is added at run time by `engine.rs` `publish` (it asks the engine for `dataDir` and calls `allow_directory`).
+
+### tauri.conf.json · bundle
+- refers-to: tauri.conf.json :: bundle
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`externalBin: binaries/formcraft-engine` is the onefile frozen engine on Linux and Windows (formvis' split); its stem differs from the product name `formcraft` as FormPortal requires. tauri-build checks that `binaries/formcraft-engine-<target triple>` exists even for `cargo check`, so `./formcraft desktop dev` and CI need the frozen engine or an empty placeholder file of that name. `macOS.minimumSystemVersion` 14.0 is formvis' value, kept for family parity (formcompiler reads it as the deployment target); lower it only if an older macOS must be supported. `fileAssociations`: `.fcrft`, name "formcraft project", role Editor, mime `application/x-formcraft-project` (Linux needs a mime type). `createUpdaterArtifacts` false; formcompiler turns it on only when its signing key is set. No `plugins.updater` and no `resources` entry yet: the updater plugin is not compiled in, and the licences folder does not exist yet; both belong to the release phase.
+
+---
+
+## tauri.macos.conf.json {#tauri-macos-conf-json}
+
+### tauri.macos.conf.json · bundle
+- refers-to: tauri.macos.conf.json :: bundle.externalBin, bundle.resources
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+On macOS the engine is a PyInstaller one-folder build shipped as `Resources/engine` and started by path; a onefile build unpacked about a gigabyte to a new temporary folder at every launch (about 13 s to the first screen on the owner's Mac against about 1.2 s for the folder build). The folder is `src-tauri/engine`, written by `setup/freeze_backend` and git-ignored.
+
+---
+
+## entitlements.plist {#entitlements-plist}
+
+### entitlements.plist · the two cs keys
+- refers-to: entitlements.plist :: com.apple.security.cs.*
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The engine is a PyInstaller build: Python's native libraries are not always signed with the app's team, so the hardened runtime must allow loading them (`disable-library-validation`) and their executable pages (`allow-unsigned-executable-memory`).
+
+---
+
+## capabilities/default.json {#capabilities-default-json}
+
+### capabilities/default.json · permissions
+- refers-to: capabilities/default.json :: permissions, remote.urls
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`remote.urls` is `http://127.0.0.1:*` because the engine binds a random port (the desktop engine takes port 0). The window permissions are formvis' set: they cover the caption buttons on Windows and Linux (minimise, maximise, unmaximise, toggle, is-maximized, close, start-dragging, set-decorations), the title text and a size request. `core:default` already holds the event permissions the page uses. The five `allow-*` entries are the app commands. formvis' dialog, shell, updater and native-renderer permissions are not granted: the dialog plugin is used from Rust only (failure message), and the folder picker for the download folder will add `dialog:allow-open` in the phase that builds it.
+
+---
+
+## src/main.rs {#src-main-rs}
+
+### src/main.rs · boot, open_main
+- refers-to: src/main.rs :: boot, open_main, fail
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Boot runs on its own thread because starting the engine blocks (up to the 120 s limit) and the dialog's `blocking_show` must never run on the main thread. The window is built after the engine reports its port, hidden (macOS: on screen at alpha 0, see reveal.rs) with the page's dark background `#0a0a0a`; the page tokens' dark background must equal that colour or a frame of another colour shows before the page paints. `disable_drag_drop_handler`: Tauri's own handler otherwise takes dropped files and the page never sees a drop event (formvis 1.86.1). The splash is not closed on success: `reveal::show_main` closes it, only a failure path closes it here.
+
+### src/main.rs · on_navigation
+- refers-to: src/main.rs :: open_main, WebviewWindowBuilder::on_navigation
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Added over formvis: the main window may only navigate inside the engine origin (`http://127.0.0.1:<port>`). A link to a web page would otherwise replace the whole app with that page, with the app commands reachable only by its capability URL list. External links need an explicit open-URL command with an allow list; the brief names none this turn.
+
+### src/main.rs · main window visibility on Windows and Linux
+- refers-to: src/main.rs :: open_main (`visible(reveal::BUILD_VISIBLE)`)
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-01
+
+`reveal::BUILD_VISIBLE` is formvis' constant, kept as it is: false on macOS only. On Windows and Linux the main window is built visible, with the dark background, because a hidden web view there (WebView2, WebKitGTK) can stop its animation frames and the page's reveal runs through them (`revealApp` waits two frames before it calls `app_ready`), which would leave only the 20 s fallback. Consequence, as in formvis: between the engine's port line and `app_ready` the dark main window covers the splash card on those two systems. A smoke run on Linux under a virtual display showed exactly this (splash alone while the engine started, then the dark window, then the page). If the owner wants the splash to stay on top there, the lever is `set_always_on_top(true)` on the splash for non-macOS in `round_splash`; Wayland ignores it.
+
+### src/main.rs · failure dialog
+- refers-to: src/main.rs :: fail
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+An engine that does not start (no port line, early exit, 120 s limit) or a window that cannot be built closes the splash, shows a native error dialog with the reason, stops the engine and exits with code 1. formvis only said "failed to start"; the reason sentence is added so a dev run says what to set.
+
+### src/main.rs · not ported from formvis
+- refers-to: src/main.rs :: removed formvis items
+- kind: alternative
+- logged: v0.1.0 · 2026-11-01
+
+Left in formvis (`src-tauri/src/main.rs`), not needed by this turn's brief: open queue and launch arguments (`Opens`, `OpenQueue`, `take_pending_opens`, `take_pending_runs`, `paths_from_args`, `runs_from_args`, macOS `RunEvent::Opened`; formcraft needs them when a project can be opened, so `.fcrft` double-click is associated but ignored for now); exit gate and quit handshake (`ExitGate`, `RestartAfterExit`, `confirm_exit`, `ask_page_to_quit`, `formvis://exit-requested`; needed with unsaved projects); updater (`check_for_update`, `install_update`, `FoundUpdate`); system fonts, native renderer, display profile and window zoom commands; Linux display server and graphics backend choices; `note_recent_document`; `pick_image_path` and `file_dialog_report`; single-instance with a per-data-folder id; renderer crash recovery in window_state.rs (`watch_renderer`, `on_renderer_stopped`, `crash_loop`, `shell_choice`, the plain restart page; it needs the webkit2gtk crate on Linux); `integration.rs` (AppImage launcher entries, first run); `display.rs`; `native.rs`; `packaged.rs` `command_line`, `launcher`, `hand_over` (mcp and agents modes); portable Windows web view data; `--no-skin` and `--user-data-dir` and `--portable` arguments.
+
+---
+
+## src/engine.rs {#src-engine-rs}
+
+### src/engine.rs · start, start_dev, start_packaged
+- refers-to: src/engine.rs :: start, start_dev, start_packaged
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Dev (`FORMCRAFT_DEV=1`): if `http://127.0.0.1:8290/api/health` answers `{"ok": true}` the shell attaches to that engine and never kills it (`./formcraft boot` owns it); otherwise it spawns `python formcraft_engine.py` (the same entry the frozen engine is built from, so the dev engine claims the data folder and prints the uvicorn line exactly like the packaged one) from `backend/` with `FORMCRAFT_DEV=1`, `FORMCRAFT_PORT=8290` and `FORMCRAFT_WATCH_PARENT=1` (the engine exits if the shell dies without running its exit hook), using `FORMCRAFT_PYTHON`, else `backend/venv` (or `.venv`), else the system python. The backend folder is `FORMCRAFT_BACKEND_DIR`, else the first `backend/` holding `formcraft_engine.py` found walking up from the manifest folder (debug builds only; a release binary must not embed the build path), the working folder and the executable. Packaged: the frozen engine is started by path (packaged.rs) with `FORMCRAFT_PORT=0` and the port is read from its uvicorn line. Standard library only for the process and the health call, so the shell needs no HTTP crate and no shell plugin.
+
+### src/engine.rs · PORT_LINE
+- refers-to: src/engine.rs :: PORT_LINE, pump
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+formvis matched any `http://127.0.0.1:PORT` in the output; formcraft's pattern is `running on http://127.0.0.1:(\d+)`, uvicorn's own line, so a log line that merely mentions another local address (a dev proxy, a provider mock) cannot be taken for the port. Both pipes are read to the end for the life of the process, after the port is found too: a pipe nobody drains blocks the engine once its buffer fills. In debug builds the lines are echoed to the shell's stderr.
+
+### src/engine.rs · stop
+- refers-to: src/engine.rs :: stop, terminate
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Asked to stop first (formvis 1.86.2): the frozen engine is a launcher with the server as its child, and a forced kill reaches only the launcher, which then can neither stop the server nor remove the gigabyte it unpacked. SIGTERM is passed on to the server; it gets a second and a half (polled with `try_wait`, since an unreaped child still answers `kill -0`) before the forced kill. `kill` is the system command, as formvis does it, to avoid a libc dependency. Windows: forced kill only.
+
+### src/engine.rs · http_get, json_body
+- refers-to: src/engine.rs :: http_get, json_body, healthy, reported_data_dir
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+A one-shot HTTP/1.1 GET over `TcpStream` to 127.0.0.1 with `Connection: close` and short timeouts. The JSON is cut from the first `{` to the last `}` of the body so a chunked response (chunk size lines around the payload) still parses. `reported_data_dir` asks `/api/capabilities` for `dataDir` (8 tries, 150 ms apart) so the shell never has to repeat the engine's data folder rules; if the call fails it falls back to `FORMCRAFT_DATA_DIR` or `<data dir>/formcraft`.
+
+### src/engine.rs · engine_info
+- refers-to: src/engine.rs :: engine_info, Addr
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Returns `{port, dataDir}` (camelCase) to the page. Error "The engine is not running." only before `publish` has run, which is before the main window exists.
+
+---
+
+## src/packaged.rs {#src-packaged-rs}
+
+### src/packaged.rs · engine_program
+- refers-to: src/packaged.rs :: engine_program
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Looks for `formcraft-engine` (`.exe` on Windows) in `../Resources/engine/` (macOS bundle), `engine/` beside the binary (where `tauri dev` copies resources), then beside the binary itself (where the bundler installs the onefile sidecar with the target triple stripped). The one-folder engine starts at once; the onefile one unpacked about a gigabyte to a new temporary folder at every launch (formvis DEV_PLAN 37.53). formvis' mcp and agents hand-over modes are not ported.
+
+---
+
+## src/reveal.rs {#src-reveal-rs}
+
+### src/reveal.rs · module
+- refers-to: src/reveal.rs :: whole file
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Copied from formvis unchanged in behaviour (owner's 2.6 s, formvis 1.96.0). The splash stays up until the window has drawn its first real content and at least `SPLASH_MIN` has passed since launch; then its bar completes and the window appears whole, in one step. Until then the main window exists but cannot be seen: on macOS it is on screen at alpha 0 and lets clicks through, since a hidden window's web view stops its animation frames and the page renders through them; elsewhere it is created hidden. Both windows carry the page's dark background, so no white frame shows at any point. Only change: the hook the shell calls on the splash is `formcraftSplashDone`, in `show_main` here and in `splash.html`.
+
+### src/reveal.rs · mark_launch, BUILD_VISIBLE, conceal
+- refers-to: src/reveal.rs :: mark_launch, BUILD_VISIBLE, conceal
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`mark_launch` is called first thing in `main`, so the minimum counts from launch. `BUILD_VISIBLE` is false on macOS: the main window is built hidden and `conceal` puts it on screen at alpha 0, in that order on the main thread, so no opaque frame can show first. `conceal` also shows the window after `FALLBACK` (20 s) if the page never says it is ready; a page that failed to load must not leave the person with only the splash.
+
+### src/reveal.rs · app_ready
+- refers-to: src/reveal.rs :: app_ready, show_main
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The page calls it once its first content is painted (`dom.ts` `revealApp`, one frame after `body.app-ready`). It is `#[tauri::command(async)]` because `show_main` sleeps out the remainder of `SPLASH_MIN` and the bar finish; a plain command would block the main thread.
+
+### src/reveal.rs · round_splash
+- refers-to: src/reveal.rs :: round_splash
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The page draws a rounded card, but on macOS the window and the web view still painted a square behind it (formvis 1.96.1). The window is made non-opaque with a clear background and its content layer is masked to the 16 px radius, so whatever lies outside the rounded rectangle is cut away, the web view included; then the splash is shown. Keep the CSS radius in `splash.html` equal to `RADIUS`. Elsewhere the splash, built hidden, is shown as it is.
+
+---
+
+## src/traffic_lights.rs {#src-traffic-lights-rs}
+
+### src/traffic_lights.rs · module
+- refers-to: src/traffic_lights.rs :: place, inset
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+macOS: the window's lights are centred in the page's 38 px title row (`ROW`; the title bar is an overlay, main.rs); `LEFT` 14 plus three buttons gives the page's 78 px traffic width. Tao's own `traffic_light_position` is not used (formvis 1.95.9): it sizes the title bar container to the button height plus y and moves the buttons sideways only, so they kept the system's height whatever y said, and it reapplies that from its view's drawRect. Here the container is the whole row and every button's origin is set on both axes, after each moment AppKit lays the title bar out again (title, page load, resize, focus, theme, scale), and once more 120 ms later. `set_window_title` sets the title and then places the lights again, since AppKit lays the title bar out anew.
+
+---
+
+## src/text_edit.rs {#src-text-edit-rs}
+
+### src/text_edit.rs · text_edit
+- refers-to: src/text_edit.rs :: text_edit, send
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+macOS: the menu bar's Edit items are app commands with Cmd+Z, Cmd+X, Cmd+C, Cmd+V and Cmd+A, so the menu took those keys before a focused text field could (formvis 1.96.2: Cmd+V did nothing in the key field; the context menu's Paste worked). While a field has focus the page calls this instead of the command, and the standard edit action goes to the first responder, the web view, which edits the field exactly as the context menu does, with no clipboard prompt. A no-op on other systems. Actions: undo, redo, cut, copy, paste, select-all.
+
+---
+
+## src/window_state.rs {#src-window-state-rs}
+
+### src/window_state.rs · module
+- refers-to: src/window_state.rs :: Place, load, restore, remember, flush, track
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The main window between launches: size, position and maximised state, kept in `window.json` in the app's config folder. `load` drops a size under 200 px and a position whose title bar would land off every attached screen (the window is then sized to 90 percent of the screen and centred, as on a first run); the maximised state stays. Writes are throttled to one per 2 s while moving or resizing; `flush` writes what is kept for a close or exit between two throttled writes. formvis' interface zoom (`ui_zoom`, `Place.zoom`) is not ported.
+
+---
+
+## src/file_manager.rs {#src-file-manager-rs}
+
+### src/file_manager.rs · reveal_path
+- refers-to: src/file_manager.rs :: reveal_path, reveal
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Shows an existing file or folder in the OS file manager and never opens or runs it. The path is canonicalised first (an absolute path cannot be read as an option by `open`, and a missing path is an error). macOS: `open -R`. Windows: `explorer.exe /select,"path"` through `raw_arg` (explorer exits 1 even on success, so the status is ignored; the `\\?\` prefix canonicalisation adds is removed). Linux: the `org.freedesktop.FileManager1.ShowItems` D-Bus call through `dbus-send` (selects the file in Files, Dolphin, Nautilus and the like), else `xdg-open` on the containing folder. No new crate. The launcher process is spawned and reaped on its own thread (`launch`), never waited for by the command: `xdg-open` can stay alive for as long as the program it started runs, and a first smoke run that waited for it held the page's call open until that program closed. `dbus-send` is waited for (it answers or fails in at most 5 s, `--reply-timeout`). `#[tauri::command(async)]` so nothing here blocks the main thread.
+
+---
+
+## frontend/public/splash.html {#splash-html}
+
+### frontend/public/splash.html · card and hook
+- refers-to: frontend/public/splash.html :: style, svg, formcraftSplashDone
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The formvis card with the numbers unchanged: body is the card (`#0a0a0a`, 1 px border at 9 percent white, 16 px radius), 72 by 72 icon, "Starting formcraft", a 180 by 3 px bar whose fill animates `transform: scaleX` only, from 0.04 to 0.92 over 2.6 s on `cubic-bezier(0.25, 0.6, 0.35, 1)`; `window.formcraftSplashDone` freezes the fill at its current transform and runs it to full in 0.2 s (called by `reveal::show_main`). The inline SVG is the icon master drawn with `viewBox="100 100 824 824"` (the tile only, without the macOS margin) and `splash-` id prefixes. The bar gradient uses the icon's floor colours: `#12C9E8`, `#19DB9C` at 36 percent, `#9BEA45` at 70 percent, `#FFD23F`. The inline `<style>` and `<script>` run under a CSP without `unsafe-inline` because Tauri hashes inline blocks of embedded HTML at build time; the page must stay a single file with its style and script inline.
+
+---
+
+## assets/formcraft_icon.svg {#formcraft-icon}
+
+### assets/formcraft_icon.svg · design and outputs
+- refers-to: assets/formcraft_icon.svg :: whole file; src-tauri/icons/*
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+An original mark: a stage seen from the audience. A cream proscenium arch stands on the back edge of a flared gradient floor, a warm spotlight falls from the arch's header, and one isometric cube (three cream tones) stands on the floor with a soft shadow, on the family's dark tile (`#1C1C22` to `#0A0A0D`, faint rim light, mint bloom). It stands for the studio's Scene and Create sides at once (a frame, a lit stage, a 3D object). No letters, no sparkle. Icon colours, for the frontend accent to be chosen against: cyan `#12C9E8`, mint `#19DB9C`, lime `#9BEA45`, gold `#FFD23F`, cream `#F3EFE7`; the shell's dark background is `#0a0a0a`. The master keeps the macOS template margin (tile 824 of 1024 at 100 px); `assets/formcraft_icon.png` is that render. Outputs under `src-tauri/icons/` were rendered from the SVG with rsvg-convert and Pillow: `32x32.png`, `128x128.png`, `128x128@2x.png` (256) and `icon.png` (512) are the tile filling the canvas (`viewBox` 100 100 824 824); `icon.ico` holds 16, 24, 32, 48, 64, 128 and 256 filled sizes; `icon.icns` uses the margin and a soft drop shadow (ic07 to ic14: 128 to 1024 and the 16 and 32 retina sizes). Regenerate by rendering the SVG again with the same sizes; no Tauri CLI is needed. Not produced: Windows Store (MSIX) tile logos.

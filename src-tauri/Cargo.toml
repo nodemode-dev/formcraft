@@ -1,0 +1,34 @@
+[package]
+name = "formcraft"
+version = "0.1.0"
+description = "formcraft desktop shell"
+authors = ["NodeAgentc, Inc."]
+license = "Apache-2.0"
+repository = "https://github.com/nodemode-dev/formcraft"
+edition = "2021"
+rust-version = "1.77.2"
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.5", features = ["macos-private-api", "protocol-asset"] }
+tauri-plugin-dialog = "=2.8.4"
+regex = "=1.13.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "=0.6.4"
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSWindow", "NSButton", "NSControl", "NSView", "NSResponder", "objc2-core-foundation", "NSColor"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSGeometry"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = false
+
+[profile.release.build-override]
+strip = false

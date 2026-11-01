@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "formcraft",
+  "version": "0.1.0",
+  "identifier": "ai.nodemode.formcraft",
+  "build": {
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "splash",
+        "title": "formcraft",
+        "url": "splash.html",
+        "width": 360,
+        "height": 200,
+        "resizable": false,
+        "decorations": false,
+        "center": true,
+        "transparent": true,
+        "shadow": false,
+        "visible": false
+      }
+    ],
+    "macOSPrivateApi": true,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: http://127.0.0.1:* asset: http://asset.localhost; media-src 'self' blob: http://127.0.0.1:* asset: http://asset.localhost; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$DATA/formcraft/**"]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "AI image, video, audio, 3D and world studio",
+    "longDescription": "formcraft is a studio for AI image, video, audio, 3D object and world generation with your own provider keys, with a 2D canvas, a 3D scene stage, a moodboard, a video editor and a local library, in the NodeMode design system.",
+    "copyright": "Copyright 2026 NodeAgentc, Inc.",
+    "externalBin": ["binaries/formcraft-engine"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist"
+    },
+    "fileAssociations": [
+      {
+        "ext": ["fcrft"],
+        "name": "formcraft project",
+        "description": "formcraft project",
+        "role": "Editor",
+        "mimeType": "application/x-formcraft-project"
+      }
+    ],
+    "createUpdaterArtifacts": false
+  }
+}
