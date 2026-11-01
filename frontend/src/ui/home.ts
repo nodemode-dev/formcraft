@@ -57,9 +57,10 @@ const BLURB: Record<string, string> = {
   'frame-extractor': 'Pull still frames out of a video.',
   'background-change': 'Put a subject in a new setting.',
   storyboard: 'Plan shots and lay them out in order.',
+  'mesh-tools': 'Split a 3D model into parts or rebuild its mesh.',
 };
 
-const FORMATS = ['PNG', 'JPEG', 'WEBP', 'GIF', 'MP4', 'MOV', 'WEBM', 'MP3', 'WAV', 'GLB', 'OBJ', 'SPLAT'];
+const FORMATS = ['PNG', 'JPEG', 'WEBP', 'GIF', 'MP4', 'MOV', 'WEBM', 'MP3', 'WAV', 'GLB', 'FBX', 'OBJ', 'SPLAT'];
 
 export function homeAutoShow(): boolean {
   try {

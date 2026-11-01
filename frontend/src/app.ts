@@ -26,6 +26,7 @@ import { mountRemoveBackground } from './ui/tools/remove-background';
 import { mountRemoveRegion } from './ui/tools/remove-region';
 import { mountFrameExtractor } from './ui/tools/frame-extractor';
 import { mountStoryboard } from './ui/tools/storyboard';
+import { mountMeshTools } from './ui/tools/mesh-tools';
 import { mountLibraryStudio } from './ui/library/library-studio';
 import { mountScene } from './ui/scene';
 import { toast } from './ui/toasts';
@@ -50,6 +51,7 @@ const STUDIO_LIST: Studio[] = [
   { id: 'frame-extractor', label: 'Frame extractor', icon: 'frames', kind: 'tool' },
   { id: 'background-change', label: 'Background change', icon: 'backgroundChange', kind: 'tool' },
   { id: 'storyboard', label: 'Storyboard', icon: 'storyboard', kind: 'tool' },
+  { id: 'mesh-tools', label: 'Mesh tools', icon: 'meshTools', kind: 'tool' },
   { id: 'library', label: 'Library', icon: 'library', kind: 'library' },
 ];
 
@@ -373,6 +375,7 @@ export function startApp(): void {
   mountTool(m, 'remove-region', mountRemoveRegion);
   mountTool(m, 'frame-extractor', mountFrameExtractor);
   mountTool(m, 'storyboard', mountStoryboard);
+  mountTool(m, 'mesh-tools', mountMeshTools);
   mountTool(m, 'library', mountLibraryStudio);
   mountTool(m, 'scene', mountScene);
   hooks.newProject = newProject;

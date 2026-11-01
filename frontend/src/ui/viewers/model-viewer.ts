@@ -1,8 +1,10 @@
+import { download } from './download';
+import { fbxToGlb } from './fbx-convert';
 import type { ModelCore } from './model-core';
 import { COVER_BACKGROUND, COVER_SIZE, ViewerShell, themeColors } from './viewer-shell';
 
 export interface ViewerOptions { grid?: boolean; pace?: () => Promise<void> }
-export type ModelKind = 'glb' | 'gltf';
+export type ModelKind = 'glb' | 'gltf' | 'fbx';
 
 const NO_WEBGL = 'The 3D view is not available on this device.';
 
@@ -80,23 +82,36 @@ export class ModelViewer {
     return this.opening;
   }
 
+  private async convert(url: string): Promise<string> {
+    const bytes = await download(url, (r) => this.shell.progress(r), new AbortController().signal);
+    const made = await fbxToGlb(bytes);
+    return URL.createObjectURL(made.glb);
+  }
+
   async load(url: string, kind: ModelKind): Promise<void> {
     if (this.dead) return;
     const ticket = ++this.ticket;
     this.loaded = false;
-    if (kind !== 'glb' && kind !== 'gltf') {
+    if (kind !== 'glb' && kind !== 'gltf' && kind !== 'fbx') {
       this.core?.clear();
       this.shell.fail('There is no preview for this 3D format.');
       throw new Error('unsupported');
     }
-    this.shell.begin('Loading 3D model');
+    this.shell.begin(kind === 'fbx' ? 'Converting the FBX file' : 'Loading 3D model');
     if (this.core) {
       this.core.clear();
       this.core.stage.request();
     }
     try {
       const core = await this.open();
-      const info = await core.load(url, (r) => this.shell.progress(r));
+      const from = kind === 'fbx' ? await this.convert(url) : url;
+      let info;
+      try {
+        if (this.dead || ticket !== this.ticket) return;
+        info = await core.load(from, (r) => this.shell.progress(r));
+      } finally {
+        if (from !== url) URL.revokeObjectURL(from);
+      }
       if (this.dead || ticket !== this.ticket) return;
       this.skeleton = info.hasRig && !info.hasMesh;
       core.setSkeleton(this.skeleton);

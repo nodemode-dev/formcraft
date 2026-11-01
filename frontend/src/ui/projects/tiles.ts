@@ -11,6 +11,7 @@ const NEW_THROUGH: Readonly<Record<string, number>> = {
   'remove-region': 3,
   'frame-extractor': 3,
   storyboard: 3,
+  'mesh-tools': 4,
 };
 
 const softened = new Set<string>();

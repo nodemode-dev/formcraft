@@ -1,6 +1,6 @@
 import type { Media } from '../../io/api';
 
-export type ModelFormat = 'glb' | 'gltf';
+export type ModelFormat = 'glb' | 'gltf' | 'fbx';
 export type SplatFormat = 'spz' | 'ply' | 'splat' | 'ksplat' | 'sog';
 
 const SPLATS: ReadonlySet<string> = new Set(['spz', 'ply', 'splat', 'ksplat', 'sog']);
@@ -12,7 +12,7 @@ const extOf = (name: string): string => {
 
 export function modelFormat(m: Pick<Media, 'name' | 'mime'>): ModelFormat | null {
   const ext = extOf(m.name);
-  if (ext === 'glb' || ext === 'gltf') return ext;
+  if (ext === 'glb' || ext === 'gltf' || ext === 'fbx') return ext;
   if (m.mime === 'model/gltf-binary') return 'glb';
   if (m.mime === 'model/gltf+json') return 'gltf';
   return null;
