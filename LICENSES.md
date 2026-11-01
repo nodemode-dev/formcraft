@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.1.0 · 2026-11-01
+Version v0.2.0 · 2026-11-01
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -23,6 +23,8 @@ How to read the tables: the columns are item, version, licence, where it ships a
 11. [Where the records disagree or leave a gap](#gaps)
 12. [Licence text: SIL Open Font License 1.1](#ofl)
 13. [Licence text: MIT (Vite preload helper)](#mit)
+14. [Model catalogue data](#catalogue)
+15. [Licence text: BSD 3-Clause (httpx and httpcore)](#bsd)
 
 The Apache-2.0 text for third-party Apache-2.0 items is the repository's `LICENSE`; it is the same text.
 
@@ -80,6 +82,8 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | typing-extensions | 4.16.0 | PSF-2.0 | Engine | Keep notice |
 | anyio | 4.15.1 | MIT | Engine | Keep notice |
 | idna | 3.20 | BSD-3-Clause | Engine | Keep notice |
+| httpx | 0.28.1 | BSD-3-Clause (Copyright 2019, Encode OSS Ltd) | Engine, bundled in the frozen build; the HTTP client for the fal and World Labs APIs | Reproduce the copyright notice, the three conditions and the disclaimer (section 15 and `NOTICE`); the licence file is `licenses/LICENSE.md` inside the installed `httpx-0.28.1.dist-info` |
+| httpcore | 1.0.9 | BSD-3-Clause (Copyright 2020, Encode OSS Ltd) | Engine, bundled in the frozen build; the transport under httpx (needs certifi and h11 0.16 or later, both already listed) | Same as httpx; the licence file is `licenses/LICENSE.md` inside the installed `httpcore-1.0.9.dist-info` |
 | python-multipart | 0.0.32 | Apache-2.0 | Engine (upload parsing) | Keep notice and licence text |
 | pillow | 12.3.0 | MIT-CMU (HPND style) | Engine (thumbnails, image sizes); its wheels bundle their own codec libraries such as libwebp | Keep notice; the bundled libraries' licences are listed in the wheel's own metadata |
 | certifi | 2026.10.23 | MPL-2.0 | Engine (`requirements.txt`, `requirements_macos.txt`); the package with its `cacert.pem`, unedited, used to verify the ffmpeg download's server | Keep notice; MPL files stay unmodified; source is the package on PyPI |
@@ -98,6 +102,8 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause | Engine on Windows only (keyring Windows backend) | Keep notice |
 
 Engine files adapted from the owner's formvis backend are listed in section 8.
+
+httpx and httpcore (added in v0.2.0) bring no other package: anyio, idna, certifi and h11 were already pinned and are listed above, and the optional extras of httpx (`http2`, `brotli`, `zstd`, `socks`, `cli`) are not installed. The provider clients in `backend/app/providers` use them to reach fal and World Labs; the ffmpeg download keeps using the standard library.
 
 ---
 
@@ -240,6 +246,7 @@ Listed so that nobody has to ask. None is a dependency and none ships a file.
 - `setup/collect_licenses.py`, named as the way to collect the Rust licence texts for the installer, does not exist in the tree yet.
 - No record covers the system web views on macOS (WKWebView) or Windows (WebView2); only WebKitGTK on Linux is listed. One record mentions that the Linux binary loads libdbus-1 through GTK and WebKitGTK, and no record gives its licence. No rows were added for either.
 - Versions that no record gives: the five MPL-2.0 crates (read from `Cargo.lock`), the Vite build tree other than rolldown, postcss, lightningcss and typescript (read from the installed packages), winpthreads, rsvg-convert and the icon-render Pillow (left as "not recorded").
+- httpx and httpcore: the licence files were read from the installed packages in the Python 3.13 environment. The Python 3.11 and 3.12 environments were not rebuilt for v0.2.0, so their copies were not read; the pins are the same in both requirements files.
 
 ---
 
@@ -372,4 +379,82 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+---
+
+## 14. Model catalogue data {#catalogue}
+
+formcraft's model catalogue (`backend/app/catalogue/data/*.json`) is the project's own data. It records facts read from fal's and World Labs' public API documentation: endpoint names, field names, input limits and prices. No text from either service's documentation or website is copied into it or anywhere else in the repository; every label and sentence in the catalogue and in the window is written fresh. A price the provider does not publish is stored as null, never guessed.
+
+Model names (for example the names of image, video, audio and 3D models) belong to their makers. formcraft uses a name only to say which model a request runs on, and implies no endorsement by or affiliation with the maker. No maker's logo, wordmark or artwork ships in the app, and no model weights ship: generation runs on fal's and World Labs' servers through their official APIs with the person's own keys.
+
+---
+
+## 15. Licence text: BSD 3-Clause (httpx and httpcore) {#bsd}
+
+Applies to httpx 0.28.1 and httpcore 1.0.9 (section 2). The texts are the ones shipped in `licenses/LICENSE.md` of the installed `httpx-0.28.1.dist-info` and `httpcore-1.0.9.dist-info`; only the line breaks of the httpx text are reflowed to match the httpcore text, the wording is unchanged. The two licences differ only in the copyright line.
+
+httpx:
+
+```
+Copyright © 2019, [Encode OSS Ltd](https://www.encode.io/).
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+httpcore:
+
+```
+Copyright © 2020, [Encode OSS Ltd](https://www.encode.io/).
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```

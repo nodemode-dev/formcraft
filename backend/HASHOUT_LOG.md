@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.1.0
-Last updated: 2026-11-01 · E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Current build version: v0.2.0
+Last updated: 2026-11-01 · v0.2.0 generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -12,43 +12,68 @@ Last updated: 2026-11-01 · E1 (Phase 3 gaps): `askLocation` setting, save-dialo
 ```
 backend/
 ├── HASHOUT_LOG.md                 this file
-├── formcraft_engine.py            entry: --selfcheck, binds 127.0.0.1, prints the uvicorn line the shell parses
-├── requirements.txt               exact pins, Linux and Windows markers
+├── formcraft_engine.py            entry: --selfcheck (probes httpx, reports the catalogue), binds 127.0.0.1, prints the uvicorn line the shell parses
+├── requirements.txt               exact pins, Linux and Windows markers; httpx and httpcore added in 0.2.0
 ├── requirements_macos.txt         exact pins without the Linux and Windows lines
 ├── requirements_desktop.txt       PyInstaller pin (written by the scripts agent, not this side)
 └── app/
     ├── __init__.py                Linux ctypes find_library guard
-    ├── main.py                    FastAPI app, lifespan, routers, guard, dev CORS, static window
+    ├── main.py                    FastAPI app, lifespan (registers the gen.* runners, loads the catalogue, closes the provider clients), routers, guard, dev CORS, static window
+    ├── catalogue/
+    │   ├── __init__.py            load and validate the data files, lookups, defaults, window_models (body of GET /api/models)
+    │   ├── vocab.py               schema constants: groups, kinds, providers, pages, input names, generic option keys
+    │   ├── validate.py            structural checks of a data file and of each entry; problems reject, notes only inform
+    │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side
     ├── core/
     │   ├── config.py              VERSION, data folder, subfolders, ports, origins
-    │   ├── db.py                  one SQLite file, WAL, schema table, migrations, backups
+    │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index), backups
     │   ├── durable.py             atomic JSON with .bak and set-aside of damaged files
     │   ├── errors.py              ApiError and the {"error": {code, message}} handlers
     │   ├── local_guard.py         loopback client, Host and Origin guard
     │   ├── runtime.py             switches, rotating log, one engine per data folder
     │   └── window.py              WindowFiles: static window with a per-page Content-Security-Policy (inline hashes)
+    ├── planner/
+    │   ├── __init__.py            plan() and estimate(): the whole request-to-ProviderCall pipeline
+    │   ├── ctx.py                 strategy plus the warnings and errors collected on the way
+    │   ├── words.py               plain wording for option labels, values and lists in messages
+    │   ├── options.py             option coercion, nearest-value snapping, upgrade, downgrade, strict, requires, required, count split, wire values
+    │   ├── inputs.py              media reading from the library, kind, type, size, length and count limits, required inputs
+    │   ├── routes.py              route choice by inputs, mapping failures, explanation of why none fits
+    │   ├── body.py                provider body with dotted paths, nested route body, media placeholders, spread and merged list fields, seeds
+    │   ├── size.py                derived width and height for models that take a pixel size instead of a ratio and a resolution
+    │   └── pricing.py             estimate with Decimal, price rules, round up to the cent, basis wording
+    ├── providers/
+    │   ├── __init__.py            registry: get, all, configured, close (clients built on first use)
+    │   ├── base.py                ProviderError, Submission, Status, Provider base (key read at call time, shared download)
+    │   ├── http.py                one shared httpx client, TLS, bounded replies, URL rules, redirect-safe key-less downloads
+    │   ├── fal.py                 fal: queue submit, status, result, cancel, CDN upload, key check, error classes
+    │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check
     ├── routers/
     │   ├── system.py              /api/health, /api/capabilities
     │   ├── settings.py            /api/settings
-    │   ├── keys.py                /api/keys
+    │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
     │   ├── events.py              /api/events (SSE)
-    │   ├── media.py               /api/media
-    │   └── costs.py               /api/costs/estimate
+    │   ├── media.py               /api/media (source and jobId filters)
+    │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
+    │   ├── models.py              GET /api/models
+    │   ├── plan.py                POST /api/plan
+    │   └── generate.py            /api/generate: plan, idempotent replay, 400 plan_invalid, 409 provider_not_configured, job creation
     └── services/
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
-        ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation
+        ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat
-        ├── jobs.py                SQLite job store, states, runner registry, finalizers, dispatcher
+        ├── jobs.py                SQLite job store, states, runner registry, finalizers, dispatcher with local and remote lanes
         ├── builtin_runners.py     the import, wait and download kinds, and the auto-download finalizer
-        ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill
+        ├── generation.py          gen.image, gen.video, gen.audio, gen.mesh, gen.splat runners: upload cache, submit, poll, download, resume, cancel
+        ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill, source and job_id list filters
         ├── mediatypes.py          kind detection by content, MIME table, durations
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
         ├── ffmpeg_record.py       release and per-file SHA-256 pins for the ffmpeg download (the family record, copied)
         ├── ffmpeg_fetch.py        find ffmpeg (shared folder, PATH, sibling apps), first-run download, capabilities status
         ├── ffmpeg_run.py          ffprobe summary and one-frame ffmpeg run, both time-limited
         ├── naming.py              download naming scheme: validate and render
-        └── costs.py               estimate contract (usd null until Phase 4)
+        └── costs.py               estimate: delegates to the planner (usd null with a plain basis when no price is known)
 ```
 
 ---
@@ -59,6 +84,7 @@ backend/
 - [requirements.txt and requirements_macos.txt](#requirements)
 - [app/__init__.py](#app-init)
 - [app/main.py](#app-main)
+- [app/catalogue/*](#app-catalogue)
 - [app/core/config.py](#app-core-config)
 - [app/core/db.py](#app-core-db)
 - [app/core/durable.py](#app-core-durable)
@@ -66,12 +92,22 @@ backend/
 - [app/core/local_guard.py](#app-core-local-guard)
 - [app/core/runtime.py](#app-core-runtime)
 - [app/core/window.py](#app-core-window)
+- [app/planner/*](#app-planner)
+- [app/providers/base.py](#app-providers-base)
+- [app/providers/http.py](#app-providers-http)
+- [app/providers/fal.py](#app-providers-fal)
+- [app/providers/worldlabs.py](#app-providers-worldlabs)
+- [app/providers/*](#app-providers-notes)
 - [app/routers/*](#app-routers)
+- [app/routers/keys.py](#app-routers-keys)
+- [app/routers/models.py, plan.py](#app-routers-models-plan)
+- [app/routers/generate.py](#app-routers-generate)
 - [app/services/secrets.py](#app-services-secrets)
 - [app/services/settings.py](#app-services-settings)
 - [app/services/events.py](#app-services-events)
 - [app/services/jobs.py](#app-services-jobs)
 - [app/services/builtin_runners.py](#app-services-builtin-runners)
+- [app/services/generation.py](#app-services-generation)
 - [app/services/media.py](#app-services-media)
 - [app/services/mediatypes.py](#app-services-mediatypes)
 - [app/services/thumbs.py](#app-services-thumbs)
@@ -108,6 +144,13 @@ Imports the whole app as the server would (a data file or submodule left out of 
 
 Wave 2 (C6) adds `certifi` to the probed modules and two fields: `tls_bundle` (certifi's `cacert.pem` exists, which is what the ffmpeg download verifies the server with when `SSL_CERT_FILE` is not set; a frozen build that dropped the file now fails here instead of failing the first download on a Mac) and `ffmpeg` (the same four fields capabilities reports, plus `release` and `pinned`, whether the record has pins for this machine). Exit 1 also when `tls_bundle` is false. The ffmpeg lookup runs the found program once with `-version` and writes nothing.
 
+### formcraft_engine.py · selfcheck, httpx and catalogue
+- refers-to: formcraft_engine.py :: selfcheck (the probed module list, generation.register_all, catalogue.load)
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+`httpx` joins the probed modules: the provider clients import it, and a frozen build that left it out would fail on the first generation instead of here. After the built-in runners the check registers the generation runners (so `runners` now lists the five `gen.*` kinds too) and loads the catalogue, then reports `catalogue: {"models": n, "rejected": n}`, the number of models that loaded and the number of rejected files and entries. The exit rule is unchanged (WebP, a registered runner, the TLS bundle). A catalogue that loads nothing does not fail the check, because the engine starts without catalogue data on purpose (see the catalogue section), but `models: 0` on a frozen build means the data files are not in the bundle.
+
 ### formcraft_engine.py · stdout and stderr guard
 - refers-to: formcraft_engine.py :: main (the two `devnull` assignments)
 - kind: warning-context
@@ -131,6 +174,13 @@ Plain `uvicorn`, not `uvicorn[standard]` as in formvis: no WebSocket this turn, 
 `requirements_macos.txt` is the same tree without the Linux and Windows lines. The two files must be edited together.
 
 Wave 2 (C6) adds `certifi==2026.10.23` (MPL-2.0, shipped unedited as the package with its `cacert.pem`) to both files. The ffmpeg download uses the standard library's `urllib` rather than formvis's `httpx` (which would also add httpcore), so certifi is the only new package; a frozen macOS engine has no system certificate path that Python knows, which is what certifi is for. PyInstaller's certifi hook collects `cacert.pem`; not frozen in this container, so `--selfcheck` is the guard (see its entry).
+
+### requirements.txt · httpx and httpcore
+- refers-to: backend/requirements.txt, backend/requirements_macos.txt :: httpx, httpcore
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`httpx==0.28.1` and `httpcore==1.0.9` (BSD-3-Clause, the newest releases `pip index` offers on 2026-11-01). httpx needs `anyio`, `certifi`, `httpcore` and `idna`; httpcore needs `certifi` and `h11>=0.16`; all of those were already pinned in v0.1.0 (`h11==0.16.0` satisfies it), so only these two lines are new. No extras. `pip check` is clean. Checked on Python 3.13 only; the 3.11 and 3.12 environments were not rebuilt here. This supersedes the wave-2 remark above that httpx stays out: the provider clients need an async HTTP client. The ffmpeg download (`ffmpeg_fetch.py`) still uses the standard library's `urllib`.
 
 ---
 
@@ -167,6 +217,45 @@ CORS is added only when FORMCRAFT_DEV=1 and only for http://localhost:5290 and h
 - logged: v0.1.0 · 2026-11-01
 
 Python's `mimetypes` takes types from the Windows registry over its own table, and some installers set `.js` to `text/plain`; WebView2 then refuses every module script. `.js`, `.mjs` and `.css` are pinned (plus `.wasm`, `.woff2`, `.svg`). The mount is last so every `/api` route wins; an unknown path under it answers the JSON 404 from errors.py. Not run on a Windows PC. E1: the mount is `WindowFiles` (app/core/window.py), `StaticFiles` plus the Content-Security-Policy header on HTML.
+
+### app/main.py · generation registrations
+- refers-to: app/main.py :: lifespan, the router loop
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The router loop adds `models_router`, `plan` and `generate` after `costs`, all under `/api` and before the static window mount, so every `/api` route still wins over the window. In the lifespan, `generation.register_all()` follows `builtin_runners.register_all()` (the five kinds `gen.image`, `gen.video`, `gen.audio`, `gen.mesh`, `gen.splat`, so `POST /api/jobs` and the recovery pass know them before the job manager starts). `catalogue.load` runs in the executor just before `jobs.manager.start()`; it is also lazy, so the explicit call only moves the file reading off the first request, and a broken catalogue file never stops the engine (it is skipped and logged, see the catalogue section). On shutdown `providers.close()` is awaited after `jobs.manager.stop()` and before the database closes, so no running job still holds a request when the shared httpx client goes away. Everything else in the startup and shutdown order is unchanged.
+
+---
+
+## app/catalogue/* {#app-catalogue}
+
+### app/catalogue/__init__.py · load
+- refers-to: app/catalogue/__init__.py :: load, _read, _settle_defaults
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Files are read in group order (image, video, audio, mesh, world, utility), anything else after them. A file that cannot be read or fails the header check is skipped whole and logged; a broken entry is skipped and logged and the rest of its file loads. The engine never fails to start over catalogue data. A duplicate id (compared after `normal_id`, which lowercases and turns dots and underscores into dashes) is rejected for the later entry, naming the file of the first. A default that names a missing model, or a model not offered on that page, falls back to the first `current` model on the page, with a note. Soft findings (a missing seed range, an unbounded input count, a `released` that is not YYYY-MM, which is dropped from the loaded entry) are notes, available through `report()`. Load is lazy on first use and also callable from the lifespan; the state is swapped in one assignment so a reload never shows a half-loaded catalogue.
+
+### app/catalogue/__init__.py · window_models
+- refers-to: app/catalogue/__init__.py :: _window_model, window_models
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The window gets what it needs to draw pickers and to explain a model, and nothing about the wire. Dropped: `fixed`, per-route `endpoint`, `media`, `options`, `fixed`, `body`; per-option `field`, `wire`, `routes`; the output `paths`. Kept: each route's `when`, plus `"prompt": false` only on a route that takes no prompt (so the prompt box can show the prompt as optional for image-only routes), and every option field as written including `required`. `available` is set per model from whether its provider has a key (`secrets.status()`), so the picker can show unavailable models with a way to add the key.
+
+### app/catalogue/validate.py · check_model
+- refers-to: app/catalogue/validate.py :: check_file, check_model
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Checks follow `_CATALOGUE_SCHEMA.md` with its amendments. A problem rejects the entry (wrong type, unknown group or provider or page, option key neither generic nor marked custom, route `when` naming an unknown input or option, price rule naming an unknown option, an empty `values` list). Accepted extensions beyond the first draft of the schema, all decided while loading the research agents' files: `requiredWithout: "prompt"` (a pseudo-input satisfied by a non-blank prompt, used by the mesh image-or-text models); `max` missing on an input (no limit, with a note); `field: null` on any option (a note, except for `count` and `resolution` where it is meaningful); optional `sizeRule` object on an entry; `routes[].prompt` boolean; `routes[].media.<input>` as either `{field, list}` or `{fields: [...]}`; `options[].required` boolean; dotted paths in `field` and in `fixed` keys; wire values of any JSON type; `inputs` inside price `when`.
+
+### app/catalogue/data · files
+- refers-to: app/catalogue/data/*.json
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+One JSON file per group: `image`, `video`, `audio`, `mesh`, `world`, `utility`. They are written and maintained by the research agents from the providers' public API documentation (endpoint names, field names, prices); this side only reads and validates them. Two corrections the planner work asked for are applied in the data: `minimax-music-3` carries `"required": true` on its lyrics option, and the `tripo-h3-1` multiview route has `when` `{"sourceImage": true, "views": {"min": 1}}`. The catalogue's FBX MIME type `application/vnd.autodesk.fbx` needs no change because the planner judges model files by extension (see planner/inputs.py).
 
 ---
 
@@ -224,6 +313,13 @@ One shared connection (`check_same_thread=False`, autocommit with explicit BEGIN
 - logged: v0.1.0 · 2026-11-01
 
 Re-adopt orphan files from `library/` into a fresh database after a set-aside (kind detection already works on content, only the names and prompts are lost). Not built.
+
+### app/core/db.py · _migration_2
+- refers-to: app/core/db.py :: _migration_2, MIGRATIONS
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Schema version 2: table `upload_cache` (see generation.py, upload cache) and index `media_job` on `media(job_id)`. Existing data is untouched; the engine's existing pre-migration backup (`backups/formcraft-v1-<stamp>.sqlite3`) is made before it runs. A copy of a version 1 database migrated to version 2 with its rows kept, both new objects present and a backup made.
 
 ---
 
@@ -304,6 +400,251 @@ Two follow-ups from the entry above, decided by the orchestrator. `style-src-att
 
 ---
 
+## app/planner/* {#app-planner}
+
+### app/planner/__init__.py · plan
+- refers-to: app/planner/__init__.py :: plan
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Order of work: strategy (request value, then the setting, then `upgrade`), model lookup, page check, media read and required-input checks, route choice (and an explanation when none fits), prompt checks, option resolution, job split, the "nothing to go on" rule, cost, then the ProviderCall list. Problems are collected, not thrown: the result is always `{ok, model, provider, available, route, jobs, options, cost, warnings, errors}` and errors are `{field, code, message}`. The cost is filled even when there are errors so the window can keep showing a price while the person fixes the request. ProviderCalls (one per job) are built only when there are no errors; `PlanResult.calls` is kept apart from `PlanResult.public` so the HTTP route never returns bodies. A ProviderCall is a plain dict: `provider, model, route, body, media, outputs, expectedSec, label, kind, count`. The `media` map has body paths such as `image_urls[0]` or `world_prompt.image_prompt` as keys and library media ids as values; the same ids appear in the body as `{"$media": id}` objects for the provider client to swap for uploaded urls or content references.
+
+### app/planner/routes.py · choose
+- refers-to: app/planner/routes.py :: choose, explain, capacity
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+First pass: the first route whose `when` all hold and whose media map can carry every input that is present, within that route's capacity (a single field holds one file, a list field holds as many as the input's `max`, `fields` holds as many as it lists). Second pass, lenient strategies only: the first route whose `when` holds and has at least one positive condition, dropping inputs it cannot carry with a warning. `false` conditions always forbid. In `strict` the second pass does not run and `explain` produces the error naming the input and the reason (for example a mask given to a model with no mask route). A catch-all route (`when: {}`) is only reachable in the first pass, which is the intended way for text-only routes to be the last resort.
+
+### app/planner/options.py · upgrade, downgrade, strict
+- refers-to: app/planner/options.py :: nearest, _enum, _number, resolve
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Spec MDL-004 and R-MDL-007/008. Enumerations: a value the model lacks becomes the next higher supported value under `upgrade` (else the highest), the next lower under `downgrade` (else the lowest), and an error in `strict` that lists up to eight accepted values. Ranking: numbers by value, `1K`/`2K` style by thousands, `720p` by the number, quality by the order low, medium, high, xhigh, max. Aspect ratio always snaps to the nearest by log ratio in both lenient strategies. `auto` for aspect or quality means unset and takes the default, never an error. Continuous windows (min, max, step) clamp in both lenient modes, stepping up or down by strategy. A count of zero is refused in every strategy ("Choose at least one result."). Unknown option keys warn (error in strict) unless the value equals the neutral value (false, `auto`, a count of one). Options a route does not use warn, or error in strict, when set to something other than the default.
+
+### app/planner/options.py · split
+- refers-to: app/planner/options.py :: split
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A count becomes separate jobs when the model has no batch field (`count.field` null) or the route does not use it; otherwise it is one job asking for N. A seed the person gave is incremented per job so the separate jobs do not return the same result; it wraps at the option's `max` when there is one. The estimate multiplies by the same split, so a count of three on a one-at-a-time model is three requests at the unit price.
+
+### app/planner/body.py · build
+- refers-to: app/planner/body.py :: put, build
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Dotted paths build nested objects (`geometry.face_limit`). A route with a nested `body` object places the prompt field, media fields and the route's `fixed` inside it (the World Labs `world_prompt`), while the model's own `fixed` and options stay root-relative. Two inputs mapped to the same list field are concatenated in the order of that route's media map (Tripo multi-view puts the source image first, then the views). `fields` spreads the items of one input over several single-value fields in order. Wire tables map by the value's string form (`true`, `false`, `10`) and may return any JSON type, including arrays; they are deep-copied so one job's body never shares structure with another. `routes[].prompt: false` leaves the prompt out of the body. Seeds follow `split`.
+
+### app/planner/size.py · apply
+- refers-to: app/planner/size.py
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The GPT Image models take `image_size` as `{width, height}` or `"auto"` and no resolution tier. The catalogue marks the resolution option `field: null` and carries the size rule in a note. The planner derives the pair from aspect ratio and resolution tier: width and height multiples of 16, longest edge at most 3840, total pixels between 655,360 and 8,294,400, ratio at most 3:1. `auto` aspect sends `"auto"` and ignores the tier with a warning. The schema extensions this needs (`field: null` on `resolution`, the optional `sizeRule` object) are accepted by the catalogue validator; the constants live in `size.py` as defaults.
+
+### app/planner/inputs.py · read
+- refers-to: app/planner/inputs.py :: read, check_required, _model_ok
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Media ids are looked up in the library through `services.media.get`. Checks: the id exists, the file kind matches the input (image, video, audio, model), the MIME type is in the input's `types` when it has any, size against `maxMB`, each clip against `maxSec`, the sum against `totalSec`, count against `min` and `max`. Model files are judged by file extension (`.glb`, `.fbx`, `.obj`, `.stl`, ...) because the library stores FBX and some others as `application/octet-stream`, which the catalogue's `application/vnd.autodesk.fbx` would never match. `requiredWithout` implies a minimum of one even when `min` is zero; the pseudo-input `prompt` is satisfied by a non-blank prompt. A failed file is reported by name and does not hide the other problems.
+
+### app/planner/pricing.py · quote
+- refers-to: app/planner/pricing.py :: quote, matches, describe, cost
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+All arithmetic is `Decimal`; the result is rounded up to the cent (ROUND_CEILING) and `exact` is always false. Rule order: first matching `by` rule sets the unit price, else `usd`; `multiply` keys (`count`, `durationSec`, any numeric option); `megapixel` unit looks the output size up in the table by resolution first, then any other option; `1k-characters` uses the prompt length; `add` rules add per unit or per request; `minimum` raises the amount and the basis says "(minimum charge)". A `when` compares a bool option as true or false, a non-bool option with `true` as "has a non-empty value" (false: none), a list as one of, and `inputs` maps an input name to `true` or `{min: n}` (an empty `when` always matches). A per-second or per-minute unit without `durationSec` in `multiply` quotes one unit and the basis ends "(the length is not known yet)". A model with no price, or one whose price depends on something not set, returns `usd: null` with a plain `basis` rather than a made-up number. `perJob` is the rounded price of one request; `usd` is the rounded total.
+
+### app/planner · handed over and since done
+- refers-to: app/main.py, app/services/settings.py, app/services/generation.py, app/catalogue/data
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Items the planner work handed to the orchestrator, all closed in this build: `models.router` and `plan.router` are registered in `app/main.py`; `catalogue.load()` runs in the lifespan and `--selfcheck` reports its counts; the settings service carries the `strategy` key that the plan route reads; a ProviderCall body holds `{"$media": id}` objects and a `media` map of body path to id, which `services/generation.py` replaces with the uploaded url for fal and with the provider's content reference for World Labs (the provider's `submit` wraps it); the two data fixes are in the catalogue files (see the catalogue data entry).
+
+---
+
+## app/providers/base.py {#app-providers-base}
+
+### app/providers/base.py · ProviderError
+- refers-to: app/providers/base.py :: ProviderError, Submission, Status, Provider
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+The interface is the one in the brief. `ProviderError.message` is always a finished sentence for the user and is built from fixed text plus a short, whitespace-collapsed, control-character-free excerpt of the provider's own words (300 characters at most, any occurrence of the key replaced). `detail` is JSON-safe and small: for a 422 it is `{"items": [{"loc", "type", "msg", "ctx"?, "categories"?}...]}` (the provider's `input` echo, which can hold the user's prompt or a file address, is dropped on purpose), otherwise `{"detail": "...", "type"?, "error_type"?, "request_id"?}`; transport errors carry `{"sent": bool}`. A detail over 8 KiB is dropped, not truncated.
+
+`Provider.key()` reads the key through `asyncio.to_thread(secrets.get)`, because on macOS a keychain read can block on a prompt and must not stall the engine's loop. It is read at the moment of the call and never stored on the object.
+
+---
+
+## app/providers/http.py {#app-providers-http}
+
+### app/providers/http.py · client, send, close
+- refers-to: app/providers/http.py :: client, send, close, tls, TIMEOUT
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One `httpx.AsyncClient` per running loop, built on first use. It carries no authorisation of any kind: the key is put on each API request by the provider module, so a request to a file host or a signed upload address cannot carry one by accident. Redirects are never followed by `send` (a 3xx from an API host is an error, not a place to send the key). Proxies come from the environment (`trust_env`), HTTP/2 is not enabled (it would add `h2`, `hpack` and `hyperframe` for no measured gain here). TLS uses the same rule as `ffmpeg_fetch._tls`: the file in `SSL_CERT_FILE` when set (a corporate or sandbox proxy needs this), else certifi, else the system store; verification is always on. The default timeout is connect 10 s, read 60 s, write 60 s, pool 10 s, and every call can pass its own (key checks use 20 s, cancel 10 s). Replies are read as a stream and cut off at 32 MB. The User-Agent is the honest `formcraft/<version>`.
+
+`httpx` and `httpcore` log every request URL at INFO. A signed upload address carries a credential in its query string, so both loggers are set to WARNING at import (the engine's log file receives only `formcraft` and `uvicorn`, but a future root handler must not start writing signed addresses).
+
+### app/providers/http.py · transport, retry_unsent
+- refers-to: app/providers/http.py :: transport, retry_unsent; app/providers/base.py :: ProviderError.reached
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+fal has no idempotency key on submit and World Labs documents none for generate, so the client has to know whether a failed call could have reached the provider. `transport` maps httpx errors to a category and records the answer in `ProviderError.detail` as `{"sent": false}` (connect refused, DNS or TLS failure, proxy failure, pool timeout: nothing left this machine) or `{"sent": true}` (a read or write timeout, a dropped connection: unknown). `ProviderError.reached()` reads it. `retry_unsent` retries only `network` errors with `sent == false`, three tries in all with 1 s and 2 s pauses; that is the only automatic retry inside a client. Every other retry (5xx, 429, status, result, upload, download) belongs to the runner (generation.py), which already bounds them; stacking a second layer here would multiply the waits.
+
+### app/providers/http.py · under, public_target, download
+- refers-to: app/providers/http.py :: under, public_target, download, _stream_to, _write_data_uri
+- kind: warning-context
+- logged: v0.2.0 · 2026-11-01
+
+`under(url, base)` is the host rule for addresses fal returned: same scheme, host and port as the configured queue base, no credentials in the URL, no fragment, no whitespace or backslash, and the text must start with `base + "/"`. It rejects `queue.fal.run@evil.com`, `queue.fal.run.evil.com`, a different port and `http`. It runs on every use of a stored address, not only at submit, because the addresses live in the job payload and a damaged or edited database must not turn into a request that carries the key.
+
+`download` never sends a key, to any host: output files are public by design (the engine sets no file ACL), so there is nothing to authenticate and a CDN must never see the key. Each hop is checked before it is requested (redirects are followed by hand, at most 5): `https` only, a host name or a public address (literal loopback, private, link-local, reserved and multicast addresses, `localhost` and `.local`, `.internal`, `.lan` names are refused), no credentials in the URL. In dev only (`FORMCRAFT_DEV=1`), the origins of the `FORMCRAFT_*_URL` overrides are also allowed, so a scratch mock can serve its own files over `http`. A host name that resolves to a private address is not caught (it would need a resolve-then-connect step; the engine only saves the bytes into the library and returns nothing to a caller, so the exposure is a blind fetch). `data:` URIs are decoded (fal returns them when `sync_mode` is on; the catalogue turns it off). The body is written in 1 MiB pieces off the loop; the cancel `threading.Event` is checked between chunks and ends the call with `asyncio.CancelledError` (the same thing generation.py does for its own cancel); the partial file is removed on every failure; an empty body or a body shorter than `Content-Length` (when the response is not content-encoded) is an error. Size cap 4 GiB, the library's own limit.
+
+---
+
+## app/providers/fal.py {#app-providers-fal}
+
+### app/providers/fal.py · submit
+- refers-to: app/providers/fal.py :: FalProvider.submit, _route, _prune
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`POST <queue>/<route>` with the route verbatim from the catalogue after a strict check (`owner/app[/path...]`, letters, digits, dot, dash, underscore, slashes; no `..`, query, scheme or leading slash), so a catalogue slip cannot send the key anywhere else. Headers: `Authorization: Key <key>`, one `Content-Type: application/json`, `Accept`, `x-app-fal-disable-fallback: true` (a model the user picked is never swapped for an "equivalent" one that prices and looks differently; there is no setting for the opposite yet). `None` values are dropped from the body at every depth (R-FAL-005: optional fields the user did not set are omitted, not sent as null); the JSON is compact, UTF-8, `allow_nan=False`; over 64 MiB it is refused before any call. No webhook (`fal_webhook`) and no `X-Fal-Store-IO: 0`: a desktop app has no public address, and the 1 h / 6 min result window would become the only window.
+
+Success is any 2xx with a `request_id` that is path-safe. The saved handles are `{"endpoint", "status_url", "response_url", "cancel_url"}`. An address fal returned outside the queue host is not trusted: the handle is rebuilt from the documented form `<queue>/<owner>/<app>/requests/<id>[/status|/cancel]` (first two segments of the endpoint only; a longer path returns 405) and a warning is logged without the address. A 2xx that cannot be read (not JSON, no id) is the one answer that leaves the outcome unknown: the error says so and the request is not sent again.
+
+An ambiguous failure (a read timeout or dropped connection after the request left) becomes the sentence "formcraft lost the connection while sending this to fal, so it cannot tell whether fal received it. It was not sent again, to avoid being charged twice. Check your fal dashboard, then try again." with `sent: true`; generation.py shows that text as is. A refused connection is retried three times by `retry_unsent` and then says plainly that fal could not be reached.
+
+The backup host `queue.falrun.com` that fal documents for connection trouble is deliberately not used: R-FAL-006 says the host must be exactly `queue.fal.run`, and the brief says to refuse any other host. If the owner wants the backup, it is one more entry in `queue_base` and in `under`, plus a one-time retry on a refused connection at submit.
+
+### app/providers/fal.py · status, result, cancel
+- refers-to: app/providers/fal.py :: FalProvider.status, _completed_badly, _from_status, result, cancel, address
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Status accepts 200 and 202. `IN_QUEUE` gives `queued` with the position (an integer, or a numeric string, or None), `IN_PROGRESS` gives `running`, `COMPLETED` without `error` or `error_type` gives `done`. State may go back from running to queued (fal retries a failed runner up to 10 times); each poll reports what fal says now. Any other status text stays pending (`running`) and is logged once per poll. `progress` is always None: fal's queue reports none, and logs are empty for non-owners.
+
+`COMPLETED` with an error is not enough for a message, because the useful part (content policy, the failing field) only arrives on the result call. So `status` makes that one extra call; 200 there means the request finished anyway (`done`), anything else is classified from the result response and returned as `Status("failed", error=...)`; if that call itself fails, the error is built from the status body (`error_type` mapped: cancelled, startup or request timeout, runner failures, content policy, else the text). The runner does not need to call `result` for a failure.
+
+`result` returns the model's JSON untouched. Its 400 "Request is still in progress" (a race between status and result) is an `unavailable` error with `retry_after` 2 s, which the runner's retry treats as transient, not a failure (R-FAL-008). 404 means the result expired or is another account's. 499 is "cancelled". 504 is `timeout`.
+
+`cancel` is `PUT cancel_url`. 200 (removed from the queue) returns True; 404 (fal no longer has it) returns True; 202 (`CANCELLATION_REQUESTED`: a signal went out and the request can still finish) and 400 (`ALREADY_COMPLETED`) return False, which makes the runner's salvage path keep following the request and save the files if it completes; anything else raises.
+
+Every use of a stored address (`address`) re-checks it with `under`; a stored address that fails the check is an error naming "does not belong to fal" and no request is made. Missing addresses are rebuilt from `handles.endpoint` and the request id; if even that is impossible the error says the request has no saved address (R-FAL-016).
+
+### app/providers/fal.py · fail (error classes)
+- refers-to: app/providers/fal.py :: FalProvider.fail, _policy, _invalid, FRIENDLY, AUTH_WORDS, BILLING_WORDS
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+HTTP status first, then the body; the body is read defensively because fal says some endpoints still follow older shapes (`detail` string, `detail` list, `error` object, `error` string with `message`, `status` only). Mapping: any `content_policy` type anywhere gives `content_policy` (with the categories named, except `model_moderated`); 401 `auth`; 402 `billing`; 403 `auth` when the type is `rejected_key` or the text says the key is bad, `billing` when the text mentions billing, balance, credit, locked, spending limit, exhausted, payment or quota (R-FAL-013), otherwise `provider` with fal's own words and a hint to check the key's access level and the balance; 404 `not_found` (on submit it names the model, elsewhere it says results are only kept for a limited time); 400 `invalid_input` (or billing or auth by the same word lists); 413 `invalid_input`; 422 `invalid_input` with a friendly sentence for the documented types that carry limits (image too small or large, durations, formats, file download failure) and the field and fal's message otherwise; 429 `rate_limited` with `Retry-After`; 499 `provider`; 504 `timeout`; other 5xx `unavailable` (the runner may re-send a submit after these, fal does not bill them); other 3xx or 4xx `provider`. The user-facing text for `auth` and `billing` is the brief's text (generation.py replaces it with the same words).
+
+fal's exact 403 wording for an exhausted balance is not published (R1 open question 1), so the word list is a guess made from the documented causes and has not met a real response. The 403 hint covers the cases the list misses.
+
+### app/providers/fal.py · upload
+- refers-to: app/providers/fal.py :: FalProvider.upload, _file_name
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Two calls, as R1 section 5.1: `POST <rest>/storage/upload/initiate?storage_type=fal-cdn-v3` with `{"file_name", "content_type"}` and `X-Fal-Object-Lifecycle-Preference: {"expiration_duration_seconds": 86400}` (a reference photo should not stay on a public address forever; fal's two docs disagree on the header name, a missing expiry is harmless), then `PUT upload_url` with the raw bytes, the file's type and an explicit `Content-Length` (so the body is not chunked), no `Authorization` (the address is presigned). The body streams from disk in 1 MiB reads. Any 2xx is success. The signed address passes `public_target` before it is used. The result is `file_url`, which is what a model input takes. The file name is sanitised (no path, no odd characters, an extension from the type when missing); the name and the content never go in a log line. Files over 90 MB are refused up front (R1: the multipart protocol is not documented, so single PUT only). No ACL is set on uploads. Retries belong to the runner (4 tries).
+
+### app/providers/fal.py · check_key
+- refers-to: app/providers/fal.py :: FalProvider.check_key
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+`GET <api>/models/pricing?endpoint_id=fal-ai/flux/dev` with the key: free, needs any valid key. 200 is "accepted" (and the message reminds the user that a key made without the API access level can still be refused when a run starts, which this call cannot see); 401 is "did not accept the key"; 429, 5xx and network errors come back as their own plain message with `ok: false`.
+
+---
+
+## app/providers/worldlabs.py {#app-providers-worldlabs}
+
+### app/providers/worldlabs.py · upload
+- refers-to: app/providers/worldlabs.py :: WorldLabsProvider.upload, ASSET_PREFIX
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`POST /marble/v1/media-assets:prepare_upload` with `file_name` (at most 64 characters, extension included), `kind` and `extension`, then the byte upload to the signed address with the method it names (only PUT is accepted), every `required_headers` entry it returned (names and values sanitised; `Authorization`, `WLT-Api-Key`, `Host`, `Content-Length`, cookies and the like are never taken from the server), `Content-Type` when not supplied, and an explicit `Content-Length`. No key goes to the signed address. Only PNG, JPEG and WebP images (20 MB) and MP4, MOV and WebM video (100 MB) are sent, checked before any call. The media asset id is read from `media_asset.media_asset_id`, falling back to `id` (R2 doc conflict). The string `upload` returns, and generation.py caches per media id, is `worldlabs://media-asset/<id>`: the brief says upload returns "a URL the provider can fetch" and the planner puts that string where the media goes, so the handle has to be a string. `submit` turns it into `{"source": "media_asset", "media_asset_id": id}`; an `https://` string becomes `{"source": "uri", "uri": ...}`; a dict that already has a `source` passes through. The handle expires only if World Labs expires the asset (not stated anywhere); generation.py's 12 h cache is shorter than any plausible lifetime.
+
+### app/providers/worldlabs.py · payload and submit
+- refers-to: app/providers/worldlabs.py :: WorldLabsProvider.payload, submit, ROUTE, _multi, _reference
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Only `marble/v1/worlds:generate` is accepted as a route. The body from the planner is `{"model", "seed"?, "world_prompt": {"type", "text_prompt"?, <media field>, ...}}` (R2 section 9 placement). The adapter: refuses a missing model or prompt type and an empty text prompt on a text world; converts `image_prompt`, `video_prompt` and each entry of `multi_image_prompt` into content references (a list entry becomes `{"content": ref}` plus `azimuth` when the planner gave one; with no per-image direction in the catalogue it is simply left out, as R2 open question 2 allows); drops any `permission` key (worlds stay private, the engine never sets it public); sets `display_name` from the prompt when absent, cut to 64; sets `tags` to the planner's (at most 7) plus `formcraft` plus a one-off tag `fc<12 hex>`. The one-off tag is what makes an uncertain start recoverable (below).
+
+If generate answers 400 and the request used a media asset and the text mentions an asset, media, ready or upload, the call waits 3 s and is sent once more (R2: the schema wants the asset READY, the docs show no way to ask). Everything else is classified once: 401 `auth`, 402 `billing`, 400 `content_policy` (word list) or `invalid_input`, 422 `invalid_input` naming the field from `detail[].loc`, 429 `rate_limited` with `Retry-After`, 5xx `unavailable`. World Labs' own gateway answers 401 with `{"message", "request_id"}` rather than `detail`; both are read, and `request_id` is kept in `detail` for support.
+
+### app/providers/worldlabs.py · adopt (an uncertain start)
+- refers-to: app/providers/worldlabs.py :: WorldLabsProvider.adopt
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+R2 checklist item 7: after a timeout or a 5xx on generate there is no idempotency key, so a blind retry could start and bill a second world. So before raising, `submit` calls `POST /worlds:list` with `tags: [<the one-off tag>]`, `created_after` ten seconds before the start and `page_size` 5. A world found is adopted: the Submission is `request_id = world_id`, `handles = {"world_id", "nonce", "adopted": true}`, and `status` and `result` then follow `GET /worlds/{id}` (done when it has any splat, mesh or panorama address, running before that). The same recovery runs when a 2xx has no readable operation id. If nothing is found the original error is raised (for a 5xx that is `unavailable`, which the runner may retry; for a lost connection it is the "cannot tell whether World Labs received it" message and the runner does not retry). Not exercised against the real service: whether a still-running world shows `assets` as null in the list and in `GET /worlds` is not documented, so an adopted world that never gains assets would be polled until the job's own 60-minute budget ends.
+
+### app/providers/worldlabs.py · starts
+- refers-to: app/providers/worldlabs.py :: Starts, starts
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+R2: about 3 starts a minute and 60 an hour per account (higher tiers exist on request). The client keeps those numbers itself, in memory, across every job: a start that would exceed a limit waits when the pause is 45 s or less (inside the runner's 90 s submit budget) and otherwise raises `rate_limited` with `retry_after` set to the real wait and a sentence that says how long. The check and the record happen with no `await` between them, so concurrent jobs cannot both take the last slot. An engine restart forgets the window; the server's own 429 then still applies. Slots are spent when a start is attempted, not when it succeeds.
+
+### app/providers/worldlabs.py · status, result, cancel
+- refers-to: app/providers/worldlabs.py :: WorldLabsProvider.status, result, cancel, remember, operation_error
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Success is `done: true` with no `error`, failure is `done: true` with `error` (R2: nothing else is trusted; `progress.status` is display text). A poll that is not done is `running`, with `progress` None: World Labs publishes no percentage, only a description string, which the window does not need. `metadata.world_id` is written into `Submission.handles` in place the first time it appears (the runner keeps the same dict in the job payload and saves it with the next `save()`), so a world can still be fetched if the operation record is gone after its one-hour `expires_at` (a 404 on the operation then falls back to `GET /worlds/{id}`). `operation_error` classifies the failure text with the same word lists (content policy, credits) and otherwise says "World Labs could not build this world" plus its message; the numeric `error.code` is kept in `detail`.
+
+`result` returns the World object: the operation's `response` snapshot, unwrapped (`{"world": {...}}` and `id` instead of `world_id` are both accepted, R2 doc conflicts), completed from `GET /worlds/{id}` when the snapshot has no assets. A key `_operation` is added with `operation_id` and the settled `cost` (`total_credits`), because the window is meant to replace the estimate with the real cost; the runner's `extract` reads only the catalogue paths, so the extra key is harmless. A result with no files at all is an error, not an empty success.
+
+World Labs documents no cancel call, so `cancel` returns False without any network call. The runner then keeps following the operation in the background and saves the world if it finishes (the user has already been charged for it), and says so in a warning.
+
+### app/providers/worldlabs.py · base URL override
+- refers-to: app/providers/worldlabs.py :: WorldLabsProvider.origin, url
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+`FORMCRAFT_WORLDLABS_URL` replaces `https://api.worldlabs.ai` only (scheme, host, port); the `/marble/v1` prefix is always added, and a value that already ends in it is trimmed. For fal, `FORMCRAFT_FAL_QUEUE_URL` replaces `https://queue.fal.run`, `FORMCRAFT_FAL_REST_URL` replaces `https://rest.fal.ai` and `FORMCRAFT_FAL_API_URL` replaces `https://api.fal.ai/v1` (the `/v1` is part of it). All four are honoured only when `FORMCRAFT_DEV=1` and only when they are `http` or `https` URLs with a host, no credentials, no query. In dev the saved-address check accepts the override queue origin instead of the official one.
+
+---
+
+## app/providers/* {#app-providers-notes}
+
+### providers · observed responses
+- refers-to: app/providers/fal.py :: FalProvider.fail; app/providers/worldlabs.py :: WorldLabsProvider.fail
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Seen on the real hosts on 2026-11-01, with no key and with a placeholder string (not a real key). Read-only calls, an id that does not exist, nothing generated, no real key anywhere. Through this container's TLS-re-signing proxy, verified against `SSL_CERT_FILE`:
+- `api.fal.ai/v1/models/pricing`: no key 401 `{"error":{"type":"authorization_error","message":"API key authentication required"}}`; placeholder key 401 `{"error":{"type":"authorization_error","message":"Invalid API key"}}`.
+- `rest.fal.ai/storage/upload/initiate`: no key 401 `{"detail":"Authorization header is required"}`.
+- `queue.fal.run/<owner>/<app>/requests/<id>/status`: **no key gives 404 `{"status":"NOT_FOUND"}`, not 401** (an anonymous caller is allowed to ask about public apps and simply has no such request); a placeholder key gives 401 `{"detail":"invalid key credentials"}`. The client always sends a key, so a bad key reads 401 and an unknown or expired request reads 404, as designed. `/requests/<id>` (result) with no key: 404 `{"detail":"Request not found"}`.
+- `api.worldlabs.ai/marble/v1/credits`, `/operations/<id>`, `/worlds:generate`: no key 401 `{"message":"No API key found in request","request_id":...}`; placeholder key 401 `{"message":"Unauthorized","request_id":...}` (a Kong gateway, header `www-authenticate: Key`). The body has `message`, not `detail`; the parser reads both.
+
+The client classified every one of these as expected (`auth` for 401, `not_found` for the queue 404), through the public methods with the placeholder in the key store and through `POST /api/keys/<provider>/check` on a running engine.
+
+### providers · todo
+- refers-to: app/providers/*
+- kind: todo
+- logged: v0.2.0 · 2026-11-01
+
+- Nothing here has met a real key: submit, status, result, cancel, upload, generate, operations and downloads were driven only against a scratch mock that speaks R1 and R2 (written by the same agent, so it proves the client follows the contract as read, not that the contract is right). The first real run will show the open questions R1 and R2 list (the 403 wording for no balance, whether the lifecycle header is honoured, `world_id` against `id`, the list-by-tag recovery, the video container set).
+- fal multipart upload above 90 MB (protocol not documented); the CDN token fallback for private files (output files are public because the engine sets no ACL); the pricing refresh job and the balance chip (the planner's price tables do not call fal); the status stream (SSE) and `fal_max_queue_length`; the `X-Fal-Request-Start-Timeout` setting.
+- World Labs: PLY and HQ mesh export, world delete, depth-to-RGB; azimuth per multi-image (no carrier in the catalogue schema).
+- R-FAL-004, R-FAL-010 and R-FAL-011 (webhooks and their authenticity check) are not applicable: a desktop app has no public inbound address and the queue is polled.
+- R-CON-025 asks for "a typed error and a login-required event" when credentials are missing. The typed error exists (`ProviderError` `auth`, plus the `provider_not_configured` 409 of `POST /api/generate`); no event is published from here because the brief defines none.
+- A host name that resolves to a private address is not refused by `download` (see http.py, under, public_target, download).
+
+---
+
 ## app/routers/* {#app-routers}
 
 ### app/routers/media.py · import
@@ -359,6 +700,46 @@ Body is `{"dir": str|null, "path": str|null, "overwrite": bool}`, answer `{"path
 
 ---
 
+## app/routers/keys.py {#app-routers-keys}
+
+### app/routers/keys.py · check_key
+- refers-to: app/routers/keys.py :: check_key
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`POST /api/keys/{provider}/check` answers 200 `{"ok": bool, "message": str}` for every outcome the user can cause (no key saved, rejected key, no balance, offline), and the usual 404 `unknown_provider` for a name the engine does not have. No key saved is `ok: false` and "No fal key is saved yet. Add it in Preferences, Connections." without any network call. The call is bounded at 30 s. It is a read: fal's pricing list, World Labs' credits; neither generates or charges. The World Labs success message includes the credit balance and its dollar value at 1,250 credits to the dollar. A 404 from World Labs' credits is read as "key known, account not set up for the API" (R2).
+
+---
+
+## app/routers/models.py, plan.py {#app-routers-models-plan}
+
+### app/routers/plan.py · plan
+- refers-to: app/routers/plan.py :: plan
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The body is taken as a plain dict, so a request with a wrong-typed field becomes an `errors` entry (code `invalid_request`) and not a 422. The strategy is the request's own `strategy`, else the `strategy` setting (services/settings.py), else `upgrade`; an unknown value is reported as `invalid_strategy`. The route reads the setting with `.get`, so it also works against a settings store that lacks the key.
+
+### app/routers/models.py · models
+- refers-to: app/routers/models.py :: models
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`?page=` filters to the models offered on one page. An unknown page key is a 400 `unknown_page` (the one case where a 4xx is right: the window has a bug, the person did nothing). A page with no models yet returns an empty list and no default.
+
+---
+
+## app/routers/generate.py {#app-routers-generate}
+
+### app/routers/generate.py · POST /generate
+- refers-to: app/routers/generate.py :: generate
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Order: drop empty media values, replay by `clientRequestId`, plan with `body.strategy` or the stored setting, 400 `plan_invalid` when the planner's public result is not ok (the first error's message is the response message, so the window shows the planner's plain sentence), 409 `provider_not_configured` ("Add your {provider} key in Preferences, Connections to use this model.") when `providers.configured(id)` is false, then create the jobs. The replay check comes before planning so a retried POST after a lost response never re-plans against a catalogue that changed. The request model is replaced with the planner's resolved model id before jobs are created: under the `upgrade` and `downgrade` strategies the model that runs can differ from the one asked for, and the Jobs list and the feed must show the one that ran. Response: `{"jobs": [...], "cost": ..., "warnings": [...]}`; the window shows the job in the feed from this response, not from a later poll.
+
+---
+
 ## app/services/secrets.py {#app-services-secrets}
 
 ### app/services/secrets.py · store and fallback
@@ -399,6 +780,13 @@ The generic durable write keeps a `.bak`, which for credentials kept the previou
 - logged: v0.1.0 · 2026-11-01
 
 `askLocation` (bool, default false) is stored beside `autoDownload` and validated the same way (a non-boolean, including 1 and "yes", is a 400 `invalid_setting`; an old settings file without the key reads as false). The engine only stores it: the window reads it and, when it is on, asks the host for a save path (`pick_save_path`) and sends it as `path` to the download route. Auto-download ignores it on purpose: a dialog per generated file while nobody is watching would stall the job, so auto-saved files always go to the download folder with the naming scheme.
+
+### app/services/settings.py · strategy
+- refers-to: app/services/settings.py :: strategy, STRATEGIES, update
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+New setting `strategy`: `upgrade` | `downgrade` | `strict`, default `upgrade`. It decides what the planner does when the files given do not fit the model (more references than it takes, a missing required input). Invalid values are a 400 `invalid_setting`. A per request `strategy` in the POST body wins over the stored one for that request only.
 
 ---
 
@@ -476,7 +864,16 @@ Progress is stored and sent only when a runner reports it, at most about every 0
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Four jobs run at once; the rest wait in `queued` in creation order. Verified: a fifth job stayed queued, and cancelling it left attempts at 0.
+Four jobs run at once; the rest wait in `queued` in creation order. Verified: a fifth job stayed queued, and cancelling it left attempts at 0. Superseded in v0.2.0: the single `MAX_CONCURRENT` cap is replaced by per-lane limits, see the lanes entry below.
+
+### app/services/jobs.py · lanes
+- refers-to: app/services/jobs.py :: Runner.lane, LANE_LIMITS, QUEUE_SCAN, JobContext.kind, JobManager._start_ready
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Four long generation jobs held all four slots of the one pool, so imports, downloads and waits queued behind work that spends nearly all its time waiting on a provider. Each runner now names a lane: `Runner.lane`, default `local`, and `GenerationRunner.lane = "remote"` (services/generation.py). `LANE_LIMITS = {"local": 4, "remote": 24}` caps each lane on its own, so a local job (import, download, wait) keeps its four slots whatever the remote lane is doing, and up to 24 provider jobs run together. `JobContext.kind` (new, copied from the job row) lets `_start_ready` count the running jobs per lane without a database read. A pass returns at once when every lane is full; otherwise it walks the queued rows in creation order and starts a job only when its own lane has room and skips it otherwise, so a full remote lane never holds back a local job behind it, and the reverse. A lane name that is not in `LANE_LIMITS` counts as `local`. The walk reads at most `QUEUE_SCAN` (200) queued rows per pass, which bounds the work when a big batch is queued; a pass runs whenever a job is created or a job's task ends (`poke`) and at least every 30 s (`IDLE_WAKE_SEC`).
+
+Known edge, from reading the code and not run: when the oldest 200 queued rows all belong to a full lane, a runnable job of the other lane further back is not looked at until one of those 200 starts. With 24 remote slots this needs a very large queued batch.
 
 ### app/services/jobs.py · finalizers, Runner.auto_download, record_payload
 - refers-to: app/services/jobs.py :: add_finalizer, JobManager._execute, Runner.auto_download, record_payload, JobContext.record
@@ -523,6 +920,109 @@ Kind `download`, payload `{"ids": [str], "dir": str|null}` (1 to 500 ids), creat
 - logged: v0.1.0 · 2026-11-01
 
 Registered as a finalizer (see jobs.py). When the job's runner allows it, the job has results and the `autoDownload` setting is on at that moment, every result whose media row is `generated` (deleted rows and imports are skipped) is saved to the download folder with the naming scheme, the index and count being the position among the generated results, before the job becomes `succeeded`: a client that sees `succeeded` can rely on the files being there and on `payload.saved` listing them. A failed save (`ApiError` or an OS error) raises `JobError("download_failed", reason)`, so the job ends `failed` with the engine's own sentence (for example "That download folder cannot be created."); files saved before the failure stay and stay recorded. `askLocation` is not consulted (see settings.py). Verified with a scratch runner in a copy outside the repo: setting off, no files; setting on, three generated results saved as `<model>_<time>_1` to `_3`; an import job whose file had the bytes of an item generated earlier saved nothing; a job with two generated results and one imported result saved two; a runner that retried once saved its two results once; a download folder replaced by a file failed the job with category `download_failed`.
+
+---
+
+## app/services/generation.py {#app-services-generation}
+
+### app/services/generation.py · Pass.go and the submit phase
+- refers-to: app/services/generation.py :: Pass.go, Pass.submit, Pass.record_handles
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The brief says never double submit, and fal has no idempotency key on submit (R1), so a request that may or may not have arrived cannot be resent safely. The job payload therefore moves through `remote.phase`: `submitting` is written (and saved) before the provider call, `submitted` is written together with `requestId` and `handles` the moment the call returns. On a restart `go()` reads the saved state: handles present means resume at polling; `phase == "submitting"` with no handles means the process died inside the call, and the job fails as `interrupted` with a message that says it was not sent again and points at the provider dashboard. A job that never reached `submitting` (died while uploading) is simply uploaded and submitted again, which is safe because nothing was sent. If `remote.outputs` was already recorded the poll is skipped, and each output that already has a `remote.saved[index]` entry is skipped, so a restart in the middle of downloading two images fetches only the missing one.
+
+The submit runs as its own task behind `asyncio.shield`. A cancel or shutdown during the call would otherwise drop the reply and lose the handle of a request that was already accepted (and billed). `interrupted()` waits `SUBMIT_GRACE` (1.5 s) for that task; if it finishes, the handle is recorded and the request is cancelled at the provider; if it does not, a done-callback (`cancel_late`) cancels the request whenever the reply finally arrives. On shutdown (`jobs.manager._stopping`) nothing is cancelled remotely: the row stays `running`, `recover()` resumes it, and the provider keeps working in the meantime.
+
+### app/services/generation.py · retry policy
+- refers-to: app/services/generation.py :: _retry, Pass.send, Pass.wait, SUBMIT_TRIES, STATUS_OUTAGE_SEC
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+No unbounded retries anywhere. Per call:
+- upload: 4 tries, 900 s each, delays 1, 3, 8 s (or the provider's `retry_after`, capped at 60 s), only for `network`, `unavailable`, `rate_limited`, `timeout` and 5xx.
+- submit: 4 tries, 90 s each, and only when the provider says the request was not taken: `rate_limited` or a 5xx answer (fal does not bill 5xx). A timeout or a dropped connection is never retried, because the request may have been accepted; it fails with the "cannot tell whether it received it, not sent again" message. This is the one place the retry rule is narrower than the others, on purpose.
+- status: a transient failure sleeps on 2, 3, 5, 8, 13, 20, 30 s and polling continues; the job fails with `network` only after at least 3 failures in a row spanning 600 s. The window is time based because a sleeping laptop must not fail a job that is still running at the provider. A non-transient error (auth, billing, `not_found`) fails at once.
+- result: 4 tries, 60 s each.
+- download: 3 tries, 900 s each, on top of whatever the provider client does.
+- cancel at the provider: one try, 2.5 s, because cancelling must feel instant.
+
+Error texts: `auth` and `billing` always use the brief's two canonical sentences with the provider name; any other category uses the provider client's message when it has one, else a plain default per category (`_text`). The provider's raw body never reaches a message here; that is the provider client's job. A download failure is prefixed "{provider} made the file, but formcraft could not download it." so the user does not rerun a paid generation for a transfer problem. `not_found` carries "results are only kept for a short time after they finish" (fal result retention, R1).
+
+### app/services/generation.py · polling cadence
+- refers-to: app/services/generation.py :: poll_delay, Pass.wait
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Every 2 s for the first 120 s after submit (image jobs finish in this window and the feed should feel live), then 3, 4.5, 6.75 and 10 s thereafter (cap `SLOW_POLL_SEC`). The backoff counter is reset only by a fresh `Pass`, never by a successful poll, so a long video does not creep back to 2 s. The payload gets `stage` (`uploading`, `queued`, `generating`, `saving`) and `queuePosition` (provider-reported or null), written in one transaction and published as a job event, and only when the value changed. `ctx.progress` is called only when the provider client reports a progress number; there is no timer based or estimated percentage, so a job without one shows the indeterminate state and the planner's `expectedSec` as a hint. When a provider mutates its `handles` during `status()` (World Labs does), `keep()` saves them straight away so a restart resumes with the current ones.
+
+### app/services/generation.py · cancel and salvage
+- refers-to: app/services/generation.py :: Pass.interrupted, Pass.salvage, Pass.finish, _why
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The brief wants a job to end `cancelled` only once the provider has confirmed. `jobs.py` cannot do that: `JobManager.cancel` cancels the task, waits 5 s, then force-records `cancelled`. So the runner does the best it can inside that contract. On a user cancel it calls the provider's `cancel` (one try, 2.5 s). When that returns True (fal 200 or 404) it is done. When it returns False (fal 202 means the run is already finishing, fal 400 means already complete, World Labs never confirms) or fails, the job still ends `cancelled` but a detached `Pass` ("salvage") keeps polling in the background, bounded by `SALVAGE_SEC` (600 s image and audio, 1200 s video, 1800 s mesh and splat). If the provider then finishes, the files are downloaded into the library under the original `jobId` and one `warning` event says "{label} finished before {provider} could stop it. Its files were saved to your library." The user paid for those files; dropping them would be worse than a late save. The detached pass does not write results to the cancelled job and does not touch `ctx.record`.
+
+`_why()` tells shutdown, user cancel and timeout apart through `jobs.manager._stopping` and `_cancel_requested`. These are private attributes of another file; a public accessor on the manager would be cleaner. Timeout is treated like a stop without confirmation: the provider request is cancelled once, but no salvage runs.
+
+Suggested change in `jobs.py` (not made): an optional runner hook that can veto a cancel until the provider confirms, which would let the job stay `running` with "cancelling" state instead of lying about `cancelled`.
+
+### app/services/generation.py · upload cache
+- refers-to: app/services/generation.py :: cached_url, remember_url, forget_urls; app/core/db.py :: _migration_2
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`upload_cache(provider, media_id, url, created_at)`, primary key on the pair. A library item id is content addressed (first 32 hex of the SHA-256), so the same file is never uploaded twice to one provider. Entries are served for 12 hours, not the 24 hours the fal upload header documents for file URLs: a job queued behind a long wait should never receive a URL that expires before the provider fetches it. Rows older than 24 hours are deleted on every write. A job that fails `invalid_input` forgets the cached URLs of its files, because an expired or rejected URL looks exactly like that. Cache rows are not cleared when a key changes; a fal URL still works for any account that knows it, and for World Labs the cached value is an account scoped asset id, which would fail as `invalid_input` once, be forgotten, and be uploaded again on the retry.
+
+Media ids inside the call body are the placeholder `{"$media": "<id>"}` (planner contract). They are replaced with the provider URL only in the copy that is sent; the stored `remote.call` keeps the placeholders, so no signed URL and no key sits in the job payload.
+
+### app/services/generation.py · incoming folder
+- refers-to: app/services/generation.py :: incoming_dir, sweep_incoming, Pass.fetch
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Downloads land in `library/.incoming/<jobid>-<index>.part`, not in a `.tmp` name, because the engine's startup `sweep_partials` removes `.tmp` files from the library and a download that resumes after a restart must not lose a half-written file it would restart anyway. Leftovers older than an hour are removed once per process, lazily on the first generation job (there is no lifespan hook for it; adding one in `main.py` is optional). The `.part` file is always unlinked in a `finally`. Items are ingested with `media.add_generated(path, name, job_id=, prompt=, cancel=)`, so `source = generated`, `jobId` and `prompt` are set by the media service.
+
+A result whose bytes equal an item already in the library resolves to that existing item (the library is content addressed) and keeps its first `jobId`. The job's `results` still list it; the `jobId` filter on `/api/media` does not. Real providers essentially never return identical bytes for two runs, but a repeated seed can.
+
+### app/services/generation.py · naming
+- refers-to: app/services/generation.py :: _file_name, _short_prompt, _file_ext
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The library name given to `add_generated` is "{model label} {first 48 characters of the prompt}.{ext}", with path characters, dots and control characters in the prompt replaced by spaces, then cut at a word. The extension comes from the output URL when it is a known media extension, else a per kind default (png, mp4, mp3, glb, spz). The user's naming scheme (`services/naming.py`) is applied later, at save-to-disk time, not here.
+
+### app/services/generation.py · outputs and extra
+- refers-to: app/services/generation.py :: extract, Pass.collect
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`outputs.paths` (planner contract) are dotted paths into the result JSON, with `[]` meaning "each item of this list"; a value may be a URL string or an object with `url`. Only `http` and `https` strings count. `outputs.extra` (for example a returned seed or a second file the model sends) is extracted and recorded in `remote.extra` only; nothing from `extra` is downloaded. The result of `status()` is never used as a result: R1 says COMPLETED covers failures too, so a 200 from the result call is required for success, and a failure body there becomes the error. When fal returns `has_nsfw_concepts` with a true value, one warning event says the safety checker replaced an image with a blank one.
+
+### app/services/generation.py · GenerationRunner
+- refers-to: app/services/generation.py :: GenerationRunner, register_all
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One runner class registered five times (`gen.image`, `gen.video`, `gen.audio`, `gen.mesh`, `gen.splat`). `lane = "remote"` (see the lanes entry in jobs.py: it keeps long provider jobs from taking the slots that imports and downloads use). `resumable = True` so `recover()` re-runs interrupted jobs; `max_attempts = 1` because retries live inside the calls (above), and a job-level re-run would be a second submit; `auto_download = True` so the user's auto-download setting applies to generated files like any library item. `validate` checks the shape of `remote.call` (provider, route, body, `outputs.paths`) so a bad payload is a 400 at job creation rather than a failed job. Job timeouts: 1800 s image and audio, 3600 s video, mesh and splat. A key is read inside the provider client at call time; this file never touches `secrets.py` and the key appears in no payload, event, message or log line.
+
+### app/services/generation.py · create_jobs and replay
+- refers-to: app/services/generation.py :: create_jobs, replay
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One job per `ProviderCall`. The job payload keeps `page`, a copy of the request (without `clientRequestId`), `label`, `expectedSec`, `queuePosition`, `stage` and `remote` (call, `clientRequestId`, `cost`, `warnings`, `index`, `of`). The title is the call's label; `model` is the request's model (the planner's resolved id, see the generate route) and `timeout_sec` depends on the kind. The serialised payload is measured first against `jobs.MAX_PAYLOAD_BYTES` minus 4096, and an oversize request is a 400 `plan_invalid` before any job exists, so a request never ends up half created.
+
+Idempotency: `replay(clientRequestId)` looks for rows created in the last 600 s whose `payload.remote.clientRequestId` equals the id (`json_extract`, narrowed first by the existing `jobs_created` index) and returns the same `{jobs, cost, warnings}` shape. No new table, and it survives a restart because the id is in the job payload. The route handler is `async` with no `await` between the replay check and `create_jobs`, so two identical posts cannot interleave on the event loop.
+
+### app/services/generation.py · verification
+- refers-to: app/services/generation.py, app/routers/generate.py
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Checked in the build container (Linux x86_64, Python 3.13, engine on port 8330, scratch data folder, scratch mock queue server on 8331). Driven by a scratch mock of fal's queue, status, result, cancel, upload and CDN routes (shapes from R1), the real fal client and the real planner and catalogue, a scratch launcher that included the router and registered the runners, and a scratch data folder. Passed: create (jobs on the response within one request, stage and queue position moving in the payload, results in the library with `source = generated`, the job id and the prompt); the `source` and `jobId` filters and the 400 for a bad `source`; the same `clientRequestId` returning the same jobs (a batch of 3 and a count 2 run, then the real planner), and again after a SIGKILL and restart with the mock showing one submit; the engine killed with SIGKILL mid-job (the job resumed with one submit at the mock and every result saved); the engine killed inside the submit call (the job failed `interrupted` with the "not sent again" message, one submit at the mock, no resend); cancel while queued, while generating, when the mock answered 202 (job `cancelled`, then the files saved with a warning), and in a cancel/finish race; a submit answered 401, 403 and 503, a content policy failure, invalid input, a result that is gone, a download that always fails and the safety checker warning, each ending with the category and text above; a flaky status route and a dead one (with `STATUS_OUTAGE_SEC` shortened to 20 s by the scratch launcher; the real 600 s window was not waited out); uploads of reference images (one upload per file, a second job reusing the cached URL) and the audio kind; 400 for an empty prompt and for a body without a prompt, 409 with the fal key deleted (these three with the scratch planner). The mock saw `Authorization: Key ...` on API hosts only, and never on a CDN file route. The engine and the mock were stopped after each run.
+
+Not run: any live fal or World Labs call, the World Labs path through the runner (no mock), the mesh and splat kinds (registered only), the video kind through the real catalogue (no video catalogue on disk at the time; video ran through a scratch planner and the mock), poll backoff beyond 120 s (reasoned from `poll_delay`, not waited out), downloading `extra` outputs (not done by design). The lane change in jobs.py came after these runs and was not part of them.
 
 ---
 
@@ -580,6 +1080,13 @@ Wave 2 (C6): a video gets a poster frame through `thumbs.poster`, cached like an
 An item imported while ffmpeg was missing keeps nulls, and the first import on a fresh install can easily beat the background download. `backfill_probe` (newest 300 rows of kind video or audio with a null duration, or a video with a null size) runs once ffmpeg is known at start and once after a successful download; each changed row gets a `library` event with op `changed`. Verified with a 6 s delayed mirror: items imported during the download had nulls, three `changed` events arrived about 5 s later, and a restart with ffmpeg present filled five older items.
 
 Known gaps, not built: a file ffprobe cannot read is tried again at every start (bounded by the 300-row limit and the 20 s limit per file); the codec ffprobe reports is not stored because `Media` has no field for it and the contract fixes the shape (the summary from `ffmpeg_run.probe` has `videoCodec`, `audioCodec` and `container` for the editor phase); an audio-only WebM is still classified `video` by `mediatypes.detect` (its duration is filled, its thumbnail is the video placeholder); an MP4 whose `tkhd` box carries the unrotated size while its display matrix turns it (as `ffmpeg -display_rotation` writes) keeps the byte reader's size, whereas ffprobe's summary swaps width and height for 90 and 270 degrees.
+
+### app/services/media.py · list_items filters
+- refers-to: app/services/media.py :: list_items; app/routers/media.py :: list_media
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`GET /api/media` accepts `source` (`import` or `generated`; anything else is 400 `invalid_source`) and `jobId`. Both are plain `AND` clauses with bound parameters, so existing callers and the existing sort and paging are unchanged. Migration 2 adds the index `media_job` on `media(job_id)` so the per job lookup in the feed is not a table scan.
 
 ---
 
@@ -705,4 +1212,11 @@ Real download by the engine with `FORMCRAFT_FFMPEG_AUTO=1`, PATH emptied and a s
 - kind: todo
 - logged: v0.1.0 · 2026-11-01
 
-The contract only: `{"usd": null, "exact": false, "basis": "no price table yet"}` for every model. Phase 4 fills price tables from the providers' published pricing and sets `exact` when a table row is exact.
+The contract only: `{"usd": null, "exact": false, "basis": "no price table yet"}` for every model. Phase 4 fills price tables from the providers' published pricing and sets `exact` when a table row is exact. Superseded in v0.2.0: the constant above was the whole body of `estimate`; it now delegates to the planner, see the next entry.
+
+### app/services/costs.py, app/routers/costs.py · estimate
+- refers-to: app/services/costs.py :: estimate; app/routers/costs.py :: EstimateBody
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The v0.1.0 request shape is unchanged and still works; `media` (input name to file count) and `promptChars` are optional additions so the estimate can pick the same route and the same price rule the plan will. The estimate never errors: an unknown model, a missing price or an unset factor comes back as `usd: null` with the reason in `basis`. It resolves options with the lenient setting only (`upgrade` unless a caller passes `downgrade`), because a price shown while typing should follow what would be sent. The price tables are the `price` blocks of the catalogue entries and the arithmetic is in planner/pricing.py.

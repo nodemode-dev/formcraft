@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.1.0
-Last updated: 2026-11-01 · E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Current build version: v0.2.0
+Last updated: 2026-11-01 · v0.2.0 Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -27,20 +27,24 @@ frontend/
 │       └── export-finished.wav  0.56 s alert, synthesised, 49436 bytes (no emitter until the editor exports)
 └── src/
     ├── main.ts                language first, then startApp
-    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, wave-2 mounts, unbound shortcut entries, open-paths listener, startApp
+    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, wave-2 mounts, mountCreatePages, unbound shortcut entries, open-paths listener, startApp
     ├── version.ts             VERSION from package.json, APP_NAME
     ├── engine/
     │   ├── emitter.ts         typed Emitter, one failing listener never stops the rest
     │   ├── commands.ts        command registry: label, keys, enabled, checked, run
     │   ├── shortcuts.ts       one rebindable registry: physical keys, presets, overrides, conflicts, resolve
     │   ├── studios.ts         studios, create pages, tools, library: registry and active state
-    │   └── jobs.ts            job store fed by the event stream, resynced on every reconnect
+    │   ├── jobs.ts            job store fed by the event stream, resynced on every reconnect
+    │   ├── models.ts          window model store: load, refresh, list, get, selected, select, defaultFor; reconcile, optionDefaults, missing, promptNeed, acceptsInput, inputLimits, inputModes; change and selected events
+    │   ├── labels.ts          display text for option keys and values, price text and per-unit price summary (English; the UI passes the result through t())
+    │   ├── prompt-store.ts    promptStore: per-page session state (text, model, options, media, input mode), change and replan events, no DOM
+    │   └── handoff.ts         toImage, toVideo, toAudio, recreate, makeVideo, modeOf: write the destination page state, then activate the page
     ├── io/
-    │   ├── api.ts             typed fetch client for every engine route, ApiError, URL builders
+    │   ├── api.ts             typed fetch client for every engine route, ApiError, URL builders; model, option, price, plan and generate types; listModels, planRequest, generate, checkKey
     │   └── events.ts          one EventSource with manual reconnect and a connection state machine
     ├── ui/
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
-    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6
+    │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff (own drawings)
     │   ├── themes.ts          28 theme profiles, accent, intensity, persistence
     │   ├── i18n.ts            t(), tables, loaders, relabel, language persistence
     │   ├── toasts.ts          keyed toasts into #toast-root
@@ -57,22 +61,49 @@ frontend/
     │   ├── jobs-list.ts       JobsList popover (patchList rows, Cancel, Dismiss, Dismiss finished), tally() shared with the status bar
     │   ├── home.ts            mountHome(m): Home screen (Start, Recent, Library, Outputs), show, hide, sync, homeAutoShow
     │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, selection (Mod or Shift click) with Save selected and Delete selected, Preview dialog with Delete
-    │   ├── job-toasts.ts      wireJobToasts: one keyed toast per job per transition (queued, succeeded, failed or timed out) and the creation-failure toast
+    │   ├── job-toasts.ts      wireJobToasts: one keyed toast per job per transition (queued, succeeded, failed or timed out) and the creation-failure toast; work names cover the engine's gen.image, gen.video, gen.audio, gen.mesh and gen.splat kinds
     │   ├── save-media.ts      saveMedia(ids): the one save path (engine folder, save dialog, browser download, batch), exampleName for the preview line
     │   ├── delete-media.ts    confirmAndDelete(ids): confirm, delete in chunks, toast, returns the ids that went
     │   ├── about.ts           showAbout: About dialog with six reserved rows (engine address and versions, system, data and download folders)
     │   ├── importer.ts        importMediaFiles(files), onMediaImported, pickAndImport, registerImportCommand, command import
     │   ├── prefs.ts           validated prefs store, onPrefs, home auto-show key, applyUiPrefs, startPrefs, inDesktop and invokeHost
-    │   ├── prefs-dialog.ts    mountPreferences: the 13-section dialog, rail with fold button, wire and port, scroll spy, Reset All Preferences
+    │   ├── prefs-dialog.ts    mountPreferences: the 13-section dialog, rail with fold button, wire and port, scroll spy, Reset All Preferences; Behavior group (Enter to generate) and Generation group (images per run, costly check, mismatch strategy, picker layout)
     │   ├── keybinds-panel.ts  KeybindsPanel: actions by surface, search, record, add, remove, reset one, section and all, preset select
     │   ├── keyview.ts         key cap markup, surface titles, live action list, the recording hold shared by panel and cheatsheet
     │   ├── cheatsheet.ts      mountCheatsheet: hold Mod alone for the hold time (3 s, 1 to 5 s in Keyboard), overlay of the active surface's shortcuts by command group, Keep open pin
     │   ├── sounds.ts          sounds, SOUND_EVENTS, wireSounds: Web Audio playback, settings, job transitions
+    │   ├── create/
+    │   │   ├── index.ts           mountCreatePages(m): builds the three pages once into the shell page slots, adds the page switcher to the two Phase 8 placeholders
+    │   │   ├── page.ts            CreatePage: one controller per page wiring ModelPicker, OptionsBar, ReferenceDeck, PromptBox and Feed to models, planRequest and generate
+    │   │   ├── defs.ts            per-page title, subtitle, placeholder, job kind and media kind; provider display names; costly threshold and plan delay
+    │   │   ├── mode-switch.ts     ModeSwitch: Keyframes or References segmented control for the Video page
+    │   │   └── page-switcher.ts   PageSwitcher: Image, Video, Audio, then 3D object and World dimmed with a Phase 8 tag
+    │   ├── feed/
+    │   │   ├── feed.ts            the generation feed: Feed (slots, masonry, hold and release, glide, paging, poster re-check, actions)
+    │   │   ├── card.ts            one persistent card (pending, failed, media in the same node), thumb loading, hover video, audio mini player
+    │   │   ├── model.ts           DOM-free helpers: ratios, slot count, progress rule, failure labels, time text
+    │   │   └── prefs.ts           feed view, autoplay and last-viewed prefs (formcraft.feedView, formcraft.feedAutoplay, formcraft.feedViewed)
+    │   ├── library/
+    │   │   └── library-modal.ts   openLibraryPicker, openLibraryBrowser: one lazy LibraryModal, tabs, date groups, 100-per-page paging, marquee, delete, live events
+    │   ├── lightbox/
+    │   │   └── lightbox.ts        the lightbox window: openLightbox, closeLightbox, lightboxOpen; image, video, audio and plain-card views, filmstrip, info panel, move and resize
+    │   ├── media/
+    │   │   └── audio-player.ts    waveform audio player (decode once, cached peaks), trackPlayback (one player plays at a time), clockText
+    │   ├── prompt/
+    │   │   ├── prompt-box.ts      PromptBox: glass card shell, toolbar and deck slots, Generate, counter, cost slot, hint, Clear all, expand tab, fullscreen, file drop and paste, busy timeout, error boundary
+    │   │   ├── editor.ts          MentionEditor: contenteditable plain-text editor with non-editable mention chips, @ menu, chip menu, IME safe, plain paste and copy
+    │   │   ├── fullscreen.ts      FullscreenEditor: Dialog subclass that hosts the second editor, the moved toolbar and deck, and the bar and foot copies
+    │   │   ├── model-picker.ts    ModelPicker: fixed-width pill and glass listbox popover (grouped by family or flat, search, type-ahead, add-key rows, load and failure states)
+    │   │   ├── options-bar.ts     OptionsBar: compact pills per option kind (aspect grid, choice, count stepper, duration slider, toggle, text popovers, Beat, Tuning, Angle groups, More rows), required marks
+    │   │   ├── pick-pop.ts        PickPop: the one fixed-position glass popover used by the picker and every options pill (zoom aware, one open at a time, focus trap, Escape)
+    │   │   └── reference-deck.ts  ReferenceDeck: images, keyframes, omni and audio reference groups with caps, limits, import, preview, drag reorder
+    │   ├── upload/
+    │   │   └── upload-dialog.ts   openUploadDialog: drop zone, picker, per-file rows with progress, errors, Retry, Remove
     │   └── panels/
-    │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys, ComfyUI address row
+    │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys with a Test button per key (checkKey), ComfyUI address row
     │       └── library-files.ts  LibraryFilesPanel: download folder, naming scheme, auto-download, engine data folder
     └── styles/
-        ├── tokens.css         every colour, space, radius, shadow, size and z-index token
+        ├── tokens.css         every colour, space, radius, shadow, size and z-index token; v0.2.0 adds the mention colours --fc-mn-image-1..5, --fc-mn-video-1..3, --fc-mn-audio-1..2
         ├── fonts.css          Inter 400, 500, 600 and JetBrains Mono 400, 700 from fontsource
         ├── shell.css          app grid, title bar, tabs row, studio switcher, stage, hosts, status, buttons
         ├── dialogs.css        scrim, dialog, fields, inputs, slider, check, toggle, swatches, toasts
@@ -84,7 +115,15 @@ frontend/
         ├── about.css          About dialog grid: six fixed rows, two-line clamp for folders
         ├── home.css           .cv-home*, .cv-hf*, .cv-key (family), .fc-home-* and .fc-pv-* (formcraft); Home stops above the status bar; file selection cluster and badge
         ├── prefs.css          Preferences frame, rail, wire, port, section cards, rows, key rows, sound rows
-        └── keybinds.css       key caps, rebinding panel, cheatsheet overlay
+        ├── keybinds.css       key caps, rebinding panel, cheatsheet overlay
+        ├── picker.css         pills, stacked-label widths, popovers, picker rows, option controls
+        ├── prompt.css         card, expand tab, editor, bar, cost slot, counter, hint, drop overlay, fullscreen frame, chips, mention menu, chip menu
+        ├── deck.css           reference deck cards, add card, swap button, add menu
+        ├── library-modal.css  library modal bar, selection strip, grid, tiles, marquee
+        ├── feed.css           feed toolbar, masonry columns, list rows, card layers, progress bar, reduced-motion rules
+        ├── lightbox.css       lightbox window and the audio player (the player styles live here because the lightbox is its first host)
+        ├── upload.css         upload dialog zone, list and rows
+        └── create.css         create shell: centred head that fades, feed layer, bottom fade, floating dock, page switcher, mode switch accent
 ```
 
 ---
@@ -124,8 +163,19 @@ frontend/
   - [ui/sounds.ts, public/sounds/*.wav](#sounds)
 - [Gap closing (E2): job toasts, downloads, file selection, studio restore, About, cheatsheet](#e2)
 - [Window fixes (F1): arrivals, keyboard filter, Jobs popover, dialog scrim](#f1)
+- [engine/models.ts, engine/labels.ts (v0.2.0)](#v020-models)
+- [engine/prompt-store.ts, engine/handoff.ts (v0.2.0)](#v020-store)
+- [ui/create/* (v0.2.0)](#v020-create)
+- [ui/feed/* (v0.2.0)](#v020-feed)
+- [ui/library/library-modal.ts (v0.2.0)](#v020-library)
+- [ui/lightbox/lightbox.ts, ui/media/audio-player.ts (v0.2.0)](#v020-lightbox)
+- [ui/prompt/model-picker.ts, options-bar.ts, pick-pop.ts (v0.2.0)](#v020-picker)
+- [ui/prompt/prompt-box.ts, editor.ts, fullscreen.ts (v0.2.0)](#v020-prompt)
+- [ui/prompt/reference-deck.ts (v0.2.0)](#v020-deck)
+- [ui/upload/upload-dialog.ts (v0.2.0)](#v020-upload)
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
+- [styles/* v0.2.0: picker, prompt, deck, library modal, feed, lightbox, upload, create](#styles-v020)
 - [Verification record](#verification)
 - [Open items](#open)
 
@@ -143,19 +193,19 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | Token | Value | Role | Used today by |
 | --- | --- | --- | --- |
 | `--z-base` | 0 | normal flow | none |
-| `--z-raised` | 8 | in-panel raised parts, drop overlay, toggle hit area | `.cv-drop`, `.cv-toggle input` |
-| `--z-selected` | 9 | selected item above its raised siblings | none |
-| `--z-rail` | 10 | side rails and docks | none |
+| `--z-raised` | 8 | in-panel raised parts, drop overlay, toggle hit area | `.cv-drop`, `.cv-toggle input`; v0.2.0: `.fc-cr-fade`, `.fc-deck-card.is-dragging`, feed `.fc-actions` and `.fc-check`, `.fc-lib-check`, `.fc-lib-marquee`, lightbox `.fc-lb-nav`, `.fc-lb-zoombar`, `.fc-lb-loop` and the narrow info panel, `.fc-pb-chev`, `.fc-pb-fs`, `.fc-pb-drop` |
+| `--z-selected` | 9 | selected item above its raised siblings | v0.2.0: `.fc-top` (feed toolbar), `.fc-lib-ghead` (library date headers), `.fc-lb-edge` (lightbox resize edges) |
+| `--z-rail` | 10 | side rails and docks | v0.2.0: `.fc-cr-box` and `.fc-cr-pages.is-floating` (the create page dock) |
 | `--z-chrome` | 100 | title bar, tabs row, status bar when they must sit above the stage | none |
 | `--z-menu` | 200 | menus, popovers, `#overlay-root` | `#overlay-root` |
-| `--z-temp` | 500 | temporary floating panels | none |
+| `--z-temp` | 500 | temporary floating panels | v0.2.0: `.fc-lb` (the lightbox window; not a modal) |
 | `--z-companion` | 800 | floating companions | none |
 | `--z-taskbar` | 900 | contextual task bar | none |
 | `--z-modal` | 1000 | dialogs and their scrim (plus `--cv-dlg-layer`, 1 for the first open dialog, 2 for one opened over it) | `.cv-scrim` |
 | `--z-settings` | 1500 | Preferences above ordinary dialogs | none |
-| `--z-context` | 2000 | context menus above modals | none |
+| `--z-context` | 2000 | context menus above modals | v0.2.0: `.fc-pop` (PickPop: the model picker and every options pill popover), `.fc-deck-menu` (the deck's Upload and From library menu) |
 | `--z-toast` | 3000 | toasts, `#toast-root` | `#toast-root` |
-| `--z-portal` | 4000 | portalled pickers above toasts | none |
+| `--z-portal` | 4000 | portalled pickers above toasts | v0.2.0: `.fc-mnm` and `.fc-cmenu` (the editor's mention menu and chip menu, so they open above the fullscreen editor's dialog) |
 | `--z-home` | 10000 | Home screen | none |
 | `--z-home-modal` | 10010 | dialogs opened from Home | none |
 | `--z-home-preview` | 10100 | Home previews | none |
@@ -164,6 +214,8 @@ The family scale, copied so every app stacks the same way. No raw numeric `z-ind
 | `--z-debug` | 100000 | debug overlays | none |
 
 Measured on 2026-11-01: the overlay and toast roots at 200 and 3000 in the production build, the dialog scrim at 1000 on the dev server.
+
+v0.2.0 added no layer and no z-index token. The prompt area, feed, library modal, lightbox, upload dialog and create pages take their layers from the rows above, and a grep on 2026-11-01 found no raw numeric z-index in `src` (the two `calc()` lines in `dialogs.css` and `home.css` are built from tokens). The feed root is an isolated stacking context so its `--z-raised` card layers cannot leak into the page. The only tokens added to `tokens.css` are the ten mention colours (see the prompt-box section).
 
 ---
 
@@ -238,6 +290,13 @@ Ids and order follow the build brief. Roots: `create`, `canvas`, `scene`, `board
 | `formcraft.sounds` | sounds.ts | enabled (off by default), volume (0.7), per-event switches; validated on read |
 | `formcraft.customTitleBar` | caption-buttons.ts | `1` or `0`; Windows and Linux desktop only, off by default |
 | `formcraft.menusInWindow` | native-menu.ts | `1` keeps the menus in the window on macOS desktop; read at start |
+| `formcraft.pickerStyle` | model-picker.ts (read on each open), prefs-dialog.ts (writes) | model list layout of the picker: By family or Flat |
+| `formcraft.prompt.expanded` | prompt-box.ts | whether the prompt editor is expanded; read at construction so a reload renders it expanded on the first paint |
+| `formcraft.feedView` | ui/feed/prefs.ts | `grid` or `list`; grid unless the value is `list` |
+| `formcraft.feedAutoplay` | ui/feed/prefs.ts | `1` or `0`; on unless the value is `0` |
+| `formcraft.feedViewed` | ui/feed/prefs.ts | JSON object of page id to the media id last viewed in the lightbox ("Last viewed" marker) |
+| `formcraft.lightbox` | lightbox.ts | window size and position; a failed read falls back to 1200 by 760 |
+| `formcraft.library.showUploads`, `formcraft.library.columns`, `formcraft.library.fit` | library-modal.ts | show uploads, grid columns (3 to 12), cover or contain |
 
 Window event `nm:ui-settings-changed` (CustomEvent) fires after a theme, accent or intensity change; `onThemeChange` wraps it. Every storage read and write sits in try/catch and the app renders with storage blocked.
 
@@ -379,6 +438,13 @@ The command now runs `setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'li
 
 In the desktop app, `listenOpenPaths` listens (dynamic import of `@tauri-apps/api/event`, so the web build never loads it) for the shell's `open-paths` event, whose payload is the list of `.fcrft` paths the person opened the app with or sent to a running copy. The shell queues such paths until the window reports ready and releases the queue once, from its `app_ready` command; `revealApp()` is what invokes `app_ready`. So the listener must exist before the reveal, or a project opened at launch is lost: `startApp` ends with `Promise.all([fontsReady(), listenOpenPaths()]).then(revealApp)`. A failing import or listen is swallowed and the app still reveals. `openPaths` calls `hooks.openProject()` when it is set (the hook takes no arguments today, so the paths are not passed on) and otherwise shows the keyed info toast "Opening project files arrives with projects in a later phase." The Tauri path is code-complete and was not run against a real shell in the frontend checks.
 
+### src/app.ts · mountCreatePages
+- refers-to: src/app.ts :: startApp (the `./ui/create` import and the `mountCreatePages(m)` call)
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`startApp` calls `mountCreatePages(m)` directly after the line that sets `hooks.openPreferences` and before `onFilesDropped`, the cheatsheet and the sounds. It has to run after the shell is built and before the first paint is revealed, which holds because `revealApp` waits for fonts and the open-paths listener. The three create pages replace the image, video and audio placeholders in their page slots once; the two Phase 8 placeholders (object and world) only gain the page switcher (see the create section). A second call does nothing. The shell's window-level drop overlay and its `onFilesDropped` import are unchanged; while a create page is active the prompt box swallows file drags that are outside its own drop targets, so a drop on a create page goes to the box and not to the library import (see the prompt-box section, drop entry).
+
 ---
 
 ## engine/* {#engine}
@@ -441,6 +507,13 @@ Every call goes through `request`: JSON bodies, `FormData` passed straight throu
 
 The browser's own `EventSource` retry is not enough: after a non-200 answer (a proxy's 502 during an engine restart) it closes for good with `readyState 2`. So the module owns reconnection: on `error` it closes the source, reports `retrying`, and tries again after 0.5, 1, 2, 4, 8 and then 15 s (the last step repeats), resetting on a successful open. States: `connecting`, `open`, `retrying`, `closed`. `onConnection(fn, immediate = true)` calls `fn` with the current state at once so late subscribers do not miss it. Measured through the dev proxy with the real engine: state left `open` on kill, stayed `retrying` through a 3.5 s outage, returned to `open` about 7 s after the kill (0.5, 1, 2, 4 s steps), and the jobs store resynced.
 
+### src/io/api.ts · model types and calls
+- refers-to: src/io/api.ts :: WindowModel, ModelOption, ModelPrice, ModelsResponse, GenerateRequest, Plan, listModels, planRequest, generate, checkKey, MediaQuery, Settings
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Types mirror what the engine serves; the window reads `wire` nowhere and the option `required` flag and per-route `prompt` flag from the catalogue amendment are typed as optional. `MediaQuery` gains `source` and `jobId` and `listMedia` sends them to match the library routes; `Settings` gains `strategy`. `checkKey` is `POST /api/keys/{provider}/check`. `CostEstimate` stays as an alias of `Cost` so older imports keep compiling.
+
 ---
 
 ## ui/* {#ui}
@@ -469,6 +542,27 @@ The first loop now removes every child whose `dataset.key` is not wanted (`child
 Inline SVG strings on a 24 grid, stroke 1.6, round caps and joins, `currentColor`, no external set and no icon library. All 59 names the brief lists are present, plus `chevronUp`, `eye`, `eyeOff`, `refresh`, `copy`, `external`, `more`, `create`, `brand` (68 in all, rendered on a contact sheet and reviewed by eye on 2026-11-01). `icon('loading')` carries the `spin` class. The `settings` gear is computed (eight teeth), not drawn by hand. `brand` is a simple "f in a rounded square" mark, a placeholder until the real app mark is placed by the shell side. No three-star sparkle exists in the set.
 
 TODO (cosmetic): a few computed path numbers keep trailing zeros (for example `4.600`); harmless, tidy when the file is next touched.
+
+### src/ui/icons.ts · sliders, frameStart, frameEnd, layers, timer
+- refers-to: src/ui/icons.ts :: sliders, frameStart, frameEnd, layers, timer
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Five own inline currentColor SVGs added on the existing `wrap` helper: sliders (Tuning group), frameStart and frameEnd (picker capability badges), layers (reference media badge) and timer (duration pill). No icon library, no brand mark, no sparkle.
+
+### src/ui/icons.ts · loop, fit, volumeOff
+- refers-to: src/ui/icons.ts :: loop, fit, volumeOff
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Three glyphs the lightbox and the audio player need that the icon table did not have, drawn inline with `currentColor` through `wrap`, added in one edit before `refresh`. No icon source was imported.
+
+### src/ui/icons.ts · pbSend, pbFullscreen, deckSwap, libCover, libContain
+- refers-to: src/ui/icons.ts :: pbSend, pbFullscreen, deckSwap, libCover, libContain
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Five more own inline currentColor SVGs: pbSend and pbFullscreen for the prompt box (the Generate arrow and the fullscreen button), deckSwap for the keyframe swap button of the reference deck, libCover and libContain for the library modal's cover and contain switch. Drawn by hand into this file; they come from no icon source and no file was copied.
 
 ### src/ui/themes.ts · THEMES
 - refers-to: src/ui/themes.ts :: THEMES, applyTheme, readChoice
@@ -893,6 +987,13 @@ Reset goes through `confirmAction(..., 'Reset', true)` (the danger button, with 
 
 `mountPreferences().show(section?)` accepts a section id (`connections`), its label (`Library and Files`, case and spacing ignored) or an alias (`files`, `downloads`, `keys`, `shortcuts`, `keybinds`, `alerts`, `appearance`, `theme`), so the menu bar, the status bar and Home can open the dialog at the right card without importing the list. An unknown name falls back to the section last shown, or General on the first open. A folded target card is unfolded before the scroll. Fold state is not remembered across reloads on purpose (only the rail's state is, under `formcraft.prefsRailCollapsed`). Wired: `startApp` sets `hooks.openPreferences = (section) => prefs.show(section)`, and the `shortcuts` command opens the `keyboard` section.
 
+### src/ui/prefs-dialog.ts · strategyRow, styleRow
+- refers-to: src/ui/prefs-dialog.ts :: PreferencesDialog.strategyRow, loadStrategy, saveStrategy, styleRow
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The strategy select reads and writes `/api/settings` (the engine owns it, the window keeps no copy), is disabled while a save is in flight or when the engine does not answer (with a note saying so), and calls `promptStore.replan()` after a save so open pages ask the planner again. A failed save puts the select back to the last value the engine confirmed and toasts the engine's message. The three choices are worded by what they do to a value the model does not offer (next higher, next lower, stop). The picker layout select writes the same `formcraft.pickerStyle` key the picker reads on open; the key string is repeated here because the picker does not export it. Images per run, the costly check and Enter to generate already existed as fields wired into the preference sync; they are now placed in their groups (a Behavior group for Enter to generate, a Generation group for images per run, the costly check, the mismatch strategy and the picker layout).
+
 ---
 
 ## ui/panels/connections.ts {#connections}
@@ -919,6 +1020,13 @@ In the desktop app the button calls the shell's `open_url` command (https hosts 
 - logged: v0.1.0 · 2026-11-01
 
 The engine refuses a mutating request (PUT, POST, DELETE) unless the Origin is one of its dev origins (127.0.0.1 or localhost on 5290 or 5291), a Tauri origin, or equal to the request's Host. A Vite dev server on any other port with a proxy that rewrites Host (`changeOrigin: true`) sends Origin 5304 and Host 8304, and the Save and Forget calls come back 403 `forbidden_origin`, which looks like a bug in the panel. For a test server on another port, proxy `/api` with `changeOrigin: false` and the origin check passes. In the packaged app the page is served by the engine, so Origin equals Host and nothing needs setting.
+
+### src/ui/panels/connections.ts · KeyRow.check
+- refers-to: src/ui/panels/connections.ts :: KeyRow.check, KeyRow.submit, KeyRow.remove
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Test calls `POST /api/keys/{provider}/check` through `checkKey` and reports the engine's message in the section note (or a plain fallback when the message is empty). It is enabled only when the key is set and is disabled while any key action is running, like Save and Forget. Save and Forget call `models.refresh()` after the engine confirms, so rows in every open picker move between Add your fal key and a price without a reload. Test does not refresh the catalogue because it changes nothing the catalogue shows.
 
 ---
 
@@ -1063,6 +1171,13 @@ Silence at start-up and on reconnect: `engine/jobs.ts` gained a private `reading
 Texts: "Queued: {title}" with a Jobs action (4 s); "{Work} finished." or "{Work} finished: {title}" when the title does not already start with the work name (the work name comes from the job kind: Import, Wait, Download, Image generation, and so on; an unknown kind is shown capitalised); a failed or timed-out job shows "{Work}: {engine message}" (12 s) using the job's own error message verbatim, and "{Work} failed." or "{Work} timed out." only when the engine gave none.
 
 Creation failure: `createJob` in `io/api.ts` now catches, calls `reportJobCreateFailure(err, job)` and rethrows, so each caller still sees the error. The toast is "Could not queue {title}. {engine reason}" keyed `job-create-failed:<title or kind>`, so a repeat replaces. Only `createJob` (and `jobs.create` on top of it) is covered; `download-batch` reports its own failure in `save-media.ts`.
+
+### src/ui/job-toasts.ts · work names for gen.* kinds
+- refers-to: src/ui/job-toasts.ts :: WORK, workName
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The engine's generation jobs have the kinds `gen.image`, `gen.video`, `gen.audio`, `gen.mesh` and `gen.splat`, but `WORK` was keyed `image`, `video`, `audio`, `object` and `world`. An unknown kind falls through `workName` to the capitalised fallback, so the toasts read "Gen.image finished" and "Gen.image: fal declined this request" (found while checking the create pages). `WORK` now also names the five engine kinds (Image generation, Video generation, Audio generation, 3D object generation, World generation) and the older plain keys stay. The toast keys, timings and texts are unchanged.
 
 ### src/ui/save-media.ts · saveMedia
 - refers-to: src/ui/save-media.ts :: saveMedia, saveOne, saveMany, summarize, exampleName; src/io/api.ts :: downloadMedia, downloadBatch; src/ui/prefs.ts :: inDesktop, invokeHost
@@ -1213,6 +1328,613 @@ A failure toast sat over the bottom row of the open popover (overlap up to 20366
 
 ---
 
+## engine/models.ts, engine/labels.ts (v0.2.0) {#v020-models}
+
+### engine/models.ts · ModelStore
+- refers-to: engine/models.ts :: ModelStore, models
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One store holds the catalogue the engine serves at `/api/models`; the window never keeps a copy of its own. Ids are matched through `norm` (trim, lower-case, dots and underscores to hyphens) so a saved id from an older build still resolves. `list(page)` is cached per page and sorted by a short popularity list of public family names, then newest release, so the picker order is stable between loads. `apply` compares a JSON signature per selected model before and after a reload and emits `selected` only for a page whose selected model actually changed; a key save that only flips `available` therefore repaints rows but does not make the options bar rebuild or the prompt box reset. A failed first load raises one keyed error toast with Retry and leaves `failed` true so the picker can show its own state; a failed refresh after a good load keeps the old list and only logs. The store imports the toast module (an engine file importing a UI file) because the toast is the only user-visible channel for a load failure and no other module owns the first load; this is the one place the engine layer reaches up and it is read-only (no DOM is touched here).
+
+### engine/models.ts · reconcile
+- refers-to: engine/models.ts :: reconcile, settle, fallbackOf, nearest, fitNumber
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Switching model keeps what still makes sense and drops the rest. An enum value the new model does not offer falls back to that model's default; `durationSec` first snaps to the nearest offered value, a tie going to the higher one (10 s on a model with 4, 6, 8 becomes 8, 5 s between 4 and 6 becomes 6). Int and number options clamp to min and max and snap to step. `requires` removes an option whose gate is not met after the first pass. An option with no default is omitted, never invented: unset means Auto, Random or Default to the planner, which then leaves the provider field out. `count` is the one exception and always has a value (its min). A `required` enum with exactly one value and no default selects that value so the user is not asked to choose among one. `setModel` on the options bar never fires `onChange`; the caller reads `values()` after it.
+
+### engine/models.ts · missing
+- refers-to: engine/models.ts :: missing
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Catalogue amendment: `required: true` on an option means the request is refused with no value. `missing(model, values)` returns the keys of required options that are live (their `requires` gate is met) and have no value after reconcile; the options bar exposes it as `missing()`, and `reveal()` focuses and opens the first pill marked as needed so Generate can send the user there instead of failing silently. Required options never get an Auto, Random or Default entry in their menu, and their pill reads Choose until set.
+
+### engine/models.ts · promptNeed
+- refers-to: engine/models.ts :: promptNeed
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Catalogue amendment: a route may say `prompt: false`. `promptNeed(model, present)` answers `none` when the model takes no prompt field, `optional` when every route that matches the current input counts takes no prompt (or the model prompt is optional), otherwise `required`. The orchestrator asked for the "every matching route" rule rather than "first matching route"; the planner itself takes the first match, so the two differ only when a prompt-less route is followed by a later matching route that does take one, and the window then errs on the side of asking for a prompt. Input counts are passed in by the prompt box (`{ referenceImages: 2 }`); a `when` key that is not an input of the model is ignored.
+
+### engine/labels.ts · valueLabel
+- refers-to: engine/labels.ts :: optionLabel, unsetLabel, valueLabel, priceText, priceSummary
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Labels are derived from the option key and the raw value so the catalogue files stay free of display text: resolutions keep their own case (1K, 720p), ratios stay `16:9`, durations read `5 s`, quality words are title-cased, musical keys read `C minor`, mesh and image formats are upper-case, booleans read On and Off. A model may override one value's text through `labels` on the option. `unsetLabel` gives Random for a seed, Auto for aspect, resolution, duration, bpm and key, and Default for everything else; with `required` it gives Choose. `priceSummary` writes the per-unit line shown in picker rows (`from $0.15 per second`): it says `from` when the price varies by option or has a conditional surcharge, and `price not published` when the catalogue holds null. `priceText` is the one-line estimate for a planned request and says `about $0.30`, `free` or `price not published`. All text is English here and the UI passes it through `t()` at the point of use.
+
+---
+
+## engine/prompt-store.ts, engine/handoff.ts (v0.2.0) {#v020-store}
+
+### engine/prompt-store.ts · promptStore
+- refers-to: engine/prompt-store.ts :: promptStore, PageState, StateKey
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The state of a create page lives in a DOM-free store so a handoff can write a page that has not been shown yet and so the page controller never has to be reachable from other modules. `get` returns a clone, so no caller can mutate the store by accident. `patch(page, patch, source)` emits the changed keys when the source is `ui` (the page reporting its own edits) and every patched key for any other source: a handoff or a recreate that sets the same text twice must still make the page repaint, while the page echoing its own box back must not loop. State is session only on purpose: prompts are not persisted to disk, so a closed window never leaves a prompt behind and no key or reference id is stored anywhere but memory. `replan` is an event with no payload; the Preferences strategy select calls it so every visible page asks the planner again after the choice that changes its answers.
+
+### engine/handoff.ts · go, recreate, makeVideo
+- refers-to: engine/handoff.ts :: toImage, toVideo, toAudio, recreate, makeVideo, modeOf
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A handoff writes the destination state first and activates the page second, so the page already holds the new prompt, references and model when it becomes visible and nothing flashes the old content. `recreate` reads a request as the engine stored it (`payload.request` on the job), cleans the media map to string ids and arrays of string ids only, derives the input mode from the key names (any `reference*` key means reference mode), and returns `modelFound` so the page can say the original model is no longer offered while still restoring prompt, options and references. `makeVideo` keeps the current video model when it takes a start frame, then falls back to the default video model if it is available and takes one, then to the first available model that does; this makes the button work from a fresh session without forcing a model the person did not choose.
+
+---
+
+## ui/create/* (v0.2.0) {#v020-create}
+
+### ui/create/page.ts · CreatePage
+- refers-to: ui/create/page.ts :: CreatePage
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Built once per page and patched in place; nothing here rebuilds DOM after construction. The model store is the only owner of which model a page uses: the page selects through `models.select` and reacts to the store events, with an `applying` flag so its own writes do not echo back. If a handoff arrives before the catalogue is loaded the model, options, media and mode keys are parked in `deferred` and applied on the first store event. The root carries `is-settling` (visibility hidden) until the catalogue has loaded or failed, or 1.5 s have passed: without it the deck and option pills appear a frame after the first paint and the box grows upward, which measured 0.04 layout shift; with it the shift is 0. The bottom clearance is measured from the dock (box plus switcher) by a ResizeObserver and written to one custom property, which both the head and the feed read; the feed gets the same value plus a fixed air margin so its last item always clears the box. Planning is debounced 250 ms, every request is aborted when a newer one starts and answers are ignored unless their sequence number is current; the plan is reused by Generate only when its request signature still matches, otherwise Generate plans once more before sending. Fixable problems (`errors`) disable Generate and show the first message in the hint; a missing key, a required option the person has not chosen and a missing provider key do not disable it, because pressing the button then explains the next step (toast with an Open Preferences action, or the options bar reveals the missing choice). Blank text is allowed exactly when `models.promptNeed` is not `required` for the current references, which makes the default video model and Make video work without typing. The costly check opens only when `prefs.confirmCostly` is on and the estimate is $1.00 or more. The request id is reused while the outcome is uncertain (network error or 5xx) so a retry after a lost response replays on the engine instead of creating a second job; it is dropped after any answer that says the request was refused. After a send the page asks `jobs.resync` once after 400 ms when a returned job has not arrived over the event stream, so the card is never later than about a second. On a 409 `provider_not_configured` the page also refreshes the model store so the hint and the picker rows catch up with the engine.
+
+### ui/create/page.ts · onFeedAction, recreate
+- refers-to: ui/create/page.ts :: CreatePage.onFeedAction, CreatePage.recreate, CreatePage.open
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Recreate reads the job request (`payload.request`) of the card, or fetches the job when only the media is known, and falls back to the media prompt when no request was stored. Open passes the feed's finished items to the lightbox so arrow keys walk the same list the person is looking at; the lightbox actions map to the same handlers as the card actions. A "reveal in folder" action is not offered: the engine has no reveal route yet.
+
+### ui/create/page-switcher.ts · PageSwitcher
+- refers-to: ui/create/page-switcher.ts :: PageSwitcher
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The switcher sits under the box so it keeps one screen position on every page (the box grows upward, the switcher does not move). Phase 8 pages are `aria-disabled`, dimmed and carry a visible tag, and never activate. The same row is added to the two placeholder pages, otherwise a remembered Object or World page (restored from the saved studio state) would strand the person with no way back except the studio switcher.
+
+### ui/create/index.ts · mountCreatePages
+- refers-to: ui/create/index.ts :: mountCreatePages
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Runs once from `startApp` (see the app.ts entry): after the shell is built and before the first paint is revealed, which holds because `revealApp` waits for fonts. A second call does nothing. Each page's root replaces the placeholder in its page slot with `replaceChildren`, so there is no frame with both.
+
+### ui/create/mode-switch.ts · ModeSwitch
+- refers-to: ui/create/mode-switch.ts :: ModeSwitch
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Offered only when `models.inputModes` reports both a keyframe shape and a reference shape for the model (for example Seedance 2.5, Veo 3.1, Wan 3.0); for a model with one shape the control stays hidden and the mode is forced to that shape. It reuses the `.fc-seg` look from the picker stylesheet and only adds the chosen-state accent in `create.css`.
+
+### ui/create/* · found while checking, not fixed
+- refers-to: ui/create/page.ts; ui/feed/card.ts; backend library
+- kind: todo
+- logged: v0.2.0 · 2026-11-01
+
+- Identical bytes from a provider are stored once by the library, so two runs that return the same file show one card; the scratch mock had to vary its video bytes to show two. Real providers return distinct files.
+- The feed card changes a few pixels while a job moves from queued to finished (0.005 layout shift per run, inside `.fc-stage`, `.fc-clock`, `.fc-foot`, the feed's elements).
+- A third finding, the job toasts reading "Gen.image finished", is fixed: see the job-toasts entry in the gap closing section.
+
+---
+
+## ui/feed/* (v0.2.0) {#v020-feed}
+
+### ui/feed/feed.ts · Feed (slots)
+- refers-to: ui/feed/feed.ts :: Feed, Slot, slotsForJob, slotForMedia, bind, settle, adoptResults; ui/feed/model.ts :: slotCount, sameRun
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The feed owns one `Card` node per slot, never per state. A slot starts as a pending card keyed `j:<jobId>:<i>`; when the media arrives (library event, job results, or a resync) `bind` re-keys the same slot to `m:<mediaId>` and repaints the same node, so a finished result replaces its pending card in place with no node churn and no move. The number of slots for a job is `ceil(options.count / sameRunSiblings)`, where siblings are jobs of one kind, model and subscriber, with the same prompt, created within 3 s of each other (the engine may send one job per image or one job for a batch; both give the right number of cards). If a job returns fewer results than slots the spare slots are removed; if it returns more, the extras are inserted after the last slot of that job. Only the first slot of a job shows prompt, model and Cancel; the others show the chip "2 / 4".
+
+### ui/feed/feed.ts · placeColumn, relayout
+- refers-to: ui/feed/feed.ts :: placeColumn, placeTopGroup, relayout, measure, MIN_COL_W; styles/feed.css :: .fc-grid, .fc-col
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Masonry is real column elements (six pooled `.fc-col`, `--fc-cols` says how many are shown), not CSS columns, because CSS columns reflow every card when anything is added. A card is placed once: at the bottom in the shortest column (virtual height `1/ratio + gap`), and a top arrival goes to the column whose top card is oldest (ties: the shorter column), below the leading run of the same job. A card changes column only when the column count changes or the view switches. `MIN_COL_W` is 280 px: at 210 the 1360 px window showed six columns and the 16:9 pending cards were too short to hold state text, prompt and Cancel; at 280 it shows four.
+
+### ui/feed/feed.ts · canAdmit, arrive, hold, release, park, unpark
+- refers-to: ui/feed/feed.ts :: canAdmit, arrive, hold, release, park, unpark, busy, visibleHeld, scrollToTop, paintNew
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Arrivals at the top (new jobs, new generated media) are admitted only when the view is at its origin (`scrollTop <= 1`); otherwise they wait in `held` behind the "N new items" button, as the library does, and scrolling back to the origin releases them on its own (not under reduced motion, where only a click or `scrollToTop()` releases). Under reduced motion even at the origin only active jobs are admitted. Arrivals are never applied while a glide is running: they are parked (held, not counted by the button) and admitted together in one glide after the running one ends plus 80 ms (`GLIDE_SLACK_MS`). Reason, measured: Chrome counts a layout move of a node that already carries a running transform animation, even when a new inverse transform hides it. A page with six boxes, the first insert animated and a second insert 150 ms later gave layout shift 0.0643 with either cancel-and-replace or an additive animation, and 0.0000 when the second insert waited for the first to finish. With three jobs sent 120 ms apart at 4x CPU throttle the feed went from 0.42 to 0.005 after parking. `scrollToTop()` scrolls instantly and releases everything, so the create page calls it after Generate.
+
+### ui/feed/feed.ts · glide
+- refers-to: ui/feed/feed.ts :: glide, gliding, GLIDE_MS, FADE_MS, GLIDE_CAP
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Structure changes (insert, remove, bind with a ratio change) run inside `glide`: measure every card, cancel the glides still running, mutate, then give each card that moved on screen a 220 ms transform animation from where it was seen to where it is, and new cards a 180 ms fade. It is skipped under reduced motion, when the feed is hidden, and above 600 cards. Cancelling first matters: measuring is visual (it includes the running transform), so the new inverse starts exactly where the card was drawn; before this was done a retry produced a visible jump and layout shift 0.032, afterwards 0.
+
+### ui/feed/model.ts · jobProgress, usually; ui/feed/feed.ts · status
+- refers-to: ui/feed/model.ts :: jobProgress, usually, queuePosition, stageOf, expectedSec; ui/feed/feed.ts :: status, tick
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The spec rows describe a capped made-up percentage; the build brief overrides that. A determinate bar and a percent appear only when the job is `running` and `progress` is a finite number. Otherwise the card shows the state (waiting in queue with the position, uploading, generating, saving), the elapsed time counted from `createdAt`, and "usually about N s" from `payload.expectedSec`, with an indeterminate bar. The hint is replaced by "taking longer than usual" once elapsed passes `max(1.5 x expected, expected + 20 s)`. Texts are patched once a second by `tick`; the clock uses tabular figures and the hint line has a reserved height so the card never changes size.
+
+### ui/feed/card.ts · fc-fail (failed buttons)
+- refers-to: ui/feed/card.ts :: SHELL; styles/feed.css :: .fc-fail, .fc-actions, .fc-state
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Retry, Recreate and Dismiss live in their own `.fc-fail` row inside `.fc-state`, not in the hover `.fc-actions` pill. With one shared container the pending-to-failed flip moved the container from the top right corner to the middle of the card and pushed the foot up (layout shift 0.0069 for two cards, 4x throttle); with two containers the same flip measures 0.0007. On wide failed tiles the prompt line is hidden and the message is clamped to two lines so a 21:9 card (about 136 px) still fits message and buttons.
+
+### ui/feed/feed.ts · afterThumb, posterReady, pumpPosters
+- refers-to: ui/feed/feed.ts :: afterThumb, posterReady, pumpPosters, posterDelay; ui/feed/card.ts :: reload, onThumb
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A video thumbnail the engine could not make yet comes back as a placeholder without `immutable` in `cache-control`. After the first thumb load (only the first: `onThumb` passes `first`, because the re-check of the plain URL after a reload read the cached placeholder and looped) the card is queued for a re-check with `r=<n>` cache busting: every 5 s for 2 minutes, every 15 s up to 10 minutes, every 60 s up to an hour, then it stops; it pauses while the document is hidden and is pulled forward 1 s after the tab returns. When the thumb is real, `reload` swaps the image source in place (same box, so layout shift 0). Checked with three videos whose thumbs turned real after 9 to 11 s: 2 or 3 polls each, one swap each.
+
+### ui/feed/feed.ts · perform, retry, appeared
+- refers-to: ui/feed/feed.ts :: perform, cancel, dismiss, retry, appeared, deleteMedia, copy; ui/feed/feed.ts :: FeedAction, FeedItem
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The contract lists nine actions. The feed performs six itself because every page would repeat the same code: cancel (`jobs.cancel`, the button shows "Cancelling" and ignores a second click), dismiss (`jobs.dismiss`), retry (`generate()` with a new `clientRequestId`, then `scrollToTop()`, then dismiss of the old job once the new job's card exists or after 2.5 s), download (`saveMedia`), delete (`confirmAndDelete`) and copy-prompt (clipboard with a toast). It forwards `recreate`, `make-video` and `open` to `onAction`; for a failed card `recreate` passes `{ job }` with no media. `open` also marks the card as last viewed.
+
+### ui/feed/feed.ts · finished, markViewed, setClearance
+- refers-to: ui/feed/feed.ts :: finished, markViewed, setClearance; ui/feed/prefs.ts :: lastViewed, rememberViewed
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Three methods beyond the contract. `finished()` returns the finished media in feed order for the lightbox (open at the clicked index, step in feed order). `markViewed(id)` sets the "Last viewed" marker when the lightbox steps to another item (stored per page under `formcraft.feedViewed`). `setClearance(px)` sets `--fc-feed-clear`, the bottom padding that keeps the last card above the floating prompt box; a page can also set the variable itself. `feed.el` is the scroll container and needs a definite height.
+
+### ui/feed/card.ts · audio mini player
+- refers-to: ui/feed/card.ts :: toggleAudio, stopAudio; ui/media/audio-player.ts :: trackPlayback
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Audio cards carry a small play button, a scrub track and a time label, built in the card so no waveform is decoded for a whole page of audio files. The card's `<audio>` element joins `trackPlayback` from the audio player module, so starting it pauses the lightbox player and the other way round, and the feed keeps its own one-at-a-time rule for its cards.
+
+### styles/feed.css · isolation, toolbar, reserved bar
+- refers-to: styles/feed.css :: .fc-feed, .fc-top, .fc-body, .fc-bar, .fc-meta
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`.fc-feed` is an isolated stacking context so its `--z-raised` card layers cannot leak into the page; the sticky toolbar uses `--z-selected` to stay above them, and `.fc-body` reserves the toolbar row at its top so Cancel buttons never sit under it. The progress bar of a pending card keeps its 4 px row (opacity 0 when there is nothing to show) so a bar appearing does not move the prompt above it.
+
+### ui/feed/feed.ts · known limits
+- refers-to: ui/feed/feed.ts :: removeSlots, libraryMedia
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Removing a card that is far above the viewport (a delete from another window) lets the visible cards of that one column glide up by the removed height; there is no scroll compensation because the other columns do not move. A result whose real ratio differs from the requested one by more than 6% changes its card height once, when it arrives (for example an "auto" ratio request). The feed lists `listMedia({ kind, source: 'generated' })` and relies on the engine's `source` and `jobId` filters (see the media list filters entry in the engine log); before those routes existed it was driven with `wait` and `import` jobs that carry `payload.page`, `label`, `expectedSec` and `request`, and with route mocks for the generation job shape.
+
+---
+
+## ui/library/library-modal.ts (v0.2.0) {#v020-library}
+
+### ui/library/library-modal.ts · LibraryModal
+- refers-to: ui/library/library-modal.ts :: LibraryModal, openLibraryPicker, openLibraryBrowser, PickerOptions
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One lazy singleton `LibraryModal extends Dialog` serves both the picker (kinds, max, excluded ids; resolves with the chosen `Media[]`) and the browser (no selection cap, delete available), so there is one grid, one set of prefs and one live-event subscription. It is built on the first open and kept; later opens patch the title, tabs and selection state. Picker mode shows the n/max count, disables tiles already in the deck (`is-added`) and hides tabs for kinds the caller does not take. Preferences (show uploads, columns 3 to 12, cover or contain) are stored under `formcraft.library.*` keys, every read and write inside try/catch.
+
+### ui/library/library-modal.ts · Pager
+- refers-to: ui/library/library-modal.ts :: Pager, LibraryModal.load
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The All tab merges per-kind streams (images, video, audio, 3D, other) k-way by creation time into pages of 100, so paging is correct without the engine needing a merged listing. Items are appended in the order the merge yields them and are never re-sorted afterwards: a re-sort with a different tie-break than the server's swapped tiles created in the same millisecond after each page and made the grid move under the pointer. The end line stays hidden until there is at least one item so the first load does not shift it. A server-side `source` filter is used for the show-uploads switch, with a client-side filter as the fallback.
+
+### ui/library/library-modal.ts · LibraryModal.canInsert
+- refers-to: ui/library/library-modal.ts :: LibraryModal.onEvent, LibraryModal.flush, LibraryModal.ingest, LibraryModal.canInsert, LibraryModal.insert, LibraryModal.release
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Live arrivals (`added` events) are held behind an "N new item(s)" button in the selection strip and merged only on click, unless the grid is empty. A first version glided new tiles in with FLIP; it looked right frame by frame but Chromium still reports the reflow, and a tile arriving while someone aims a marquee or a click is the worse failure, so arrivals never move the grid on their own. Removals from other windows do apply live, and the tiles after the removed one reflow; that is accepted.
+
+### ui/library/library-modal.ts · LibraryModal.marquee
+- refers-to: ui/library/library-modal.ts :: LibraryModal.beginDrag, LibraryModal.moveDrag, LibraryModal.capture, LibraryModal.tick, LibraryModal.endDrag, Drag, Cell
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Rubber-band selection records every tile's rectangle in scroll-content coordinates at pointer down (`Cell`), so the hit test is plain arithmetic while the grid scrolls underneath, and an edge auto-scroll zone keeps extending the box during a drag. Shift or Ctrl adds to the base selection. The pointer maths divides by the zoom factor `k`. In picker mode the selection is capped at max and a drag stops adding at the cap.
+
+### ui/library/library-modal.ts · LibraryModal.focusout
+- refers-to: ui/library/library-modal.ts :: LibraryModal constructor focusout handler
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+When a focused control inside the modal becomes hidden (the Delete button when the selection empties), the browser drops focus to the body and the dialog's Escape handler, which listens inside the dialog, stops hearing keys. A `focusout` handler on the root moves focus back to the scroll area when focus left to nothing, so Escape keeps closing the modal. The grid key handler is named `onGridKey` because `Dialog` already owns a private `onKey` and TypeScript rejects the shadow.
+
+### styles/library-modal.css · .cv-dialog.fc-lib-dlg
+- refers-to: styles/library-modal.css :: .cv-dialog.fc-lib-dlg
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`Dialog` writes `--cv-dialog-w` inline and the base dialog rule sets a `min-width`, which held the modal wide at UI zoom 125 percent. The modal rule sets `min-width: 0` and sizes itself with `calc(100vw / var(--cv-zoom, 1) - 48px)` because `100vw` and `100vh` are not pre-divided by the root `zoom`. Date group headers are sticky at `--z-selected`, the marquee and check marks use `--z-raised`, and no new z-index token was needed.
+
+### engine behaviour · unreadable files import as kind other
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck.upload; backend library import route
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Observed against the engine on a scratch data folder: importing a `.jpg` of garbage bytes or a `.txt` returns a normal item with `kind: "other"` and `mime: "application/octet-stream"`; it does not fail. The deck drops such a card with a short note naming the file. The library grid shows these items under All with the generic file glyph. If the engine later rejects unreadable image, video and audio files at import, the deck check becomes a harmless second line.
+
+---
+
+## ui/lightbox/lightbox.ts, ui/media/audio-player.ts (v0.2.0) {#v020-lightbox}
+
+### ui/lightbox/lightbox.ts · openLightbox
+- refers-to: ui/lightbox/lightbox.ts :: openLightbox, Lightbox, ImageView, VideoView, AudioView, CardView
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One window is built on first open and kept; every later open or step patches it in place. Views are created once per kind and reused, so stepping through a run of images swaps the source of the same node and never rebuilds the stage. The image box is reserved before any bytes arrive: the stage-fit scale comes from the dimensions the library already holds, the thumbnail fills the box first and the full image fades over it when decoded, so the box rectangle does not change while loading. The window is not a modal: it uses `--z-temp`, no new token was needed, and the keyboard listener is a document capture listener that acts only while focus is inside the window or on the body, so the prompt box and dialogs keep their own keys.
+
+### ui/lightbox/lightbox.ts · ImageView
+- refers-to: ui/lightbox/lightbox.ts :: ImageView
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Zoom and pan are one transform, `translate(calc(-50% + tx), calc(-50% + ty)) scale(s)`, on an element centred in the stage, so fit, zoom about the cursor and pan clamp share one formula and nothing reads layout while moving. Zoom steps by 1.5 and is clamped between the fit scale and a ceiling; at the fit scale the pan offset is forced to zero. The zoom bar is revealed by hover or focus (opacity transition) instead of sitting over the image, because a permanent bar covered the lower edge of a fitted image.
+
+### ui/lightbox/lightbox.ts · clampRect, fitRect
+- refers-to: ui/lightbox/lightbox.ts :: clampRect, fitRect
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Move keeps at least 96 px of the title bar inside the viewport (`GRAB`) so the window can always be pulled back. `fitRect` additionally shrinks a stored or resized rectangle to the current viewport, and runs on open, on window resize and on restore from maximize, so a window saved on a large display never opens partly outside a small one. Size and position persist under `formcraft.lightbox` in a try/catch; a failed read falls back to the 1200 by 760 default.
+
+### ui/lightbox/lightbox.ts · peek
+- refers-to: ui/lightbox/lightbox.ts :: Lightbox.peek
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Below 760 px of window width the info panel becomes an overlay. The overlay is off on every fresh open (`peek` is reset), and the info button toggles it, so a narrow window opens on the media, not on the prompt text.
+
+### ui/lightbox/lightbox.ts · Up and Down
+- refers-to: ui/lightbox/lightbox.ts :: Lightbox.onKey, Lightbox.goGroup, Lightbox.drop
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Left and Right step one item. Up and Down jump to the first item of the previous or next job group, so a run of four images from one generation is one stop and the next generation is the next stop. Escape closes, plus and minus zoom and 0 fits (image view only), I toggles the info panel. The key listener ignores typing targets other than Escape and acts only while focus is inside the window or on the body. Remote deletes arrive as library events; the lightbox removes the item itself, steps to the neighbour and closes when the list is empty, so a caller never has to refresh it.
+
+### ui/lightbox/lightbox.ts · onAction
+- refers-to: ui/lightbox/lightbox.ts :: LightboxOptions, LightboxAction, Lightbox.fire, Lightbox.copyPrompt
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The lightbox owns no action logic. The caller passes the list of actions it supports and one `onAction(action, media)`. Recreate, make video, download, show in folder and delete show only where they apply to the item's kind and source. Copy prompt is the exception: the lightbox copies the prompt text itself and toasts the result, unless the caller lists `copy-prompt`, in which case the caller is called instead. Actions that start new work (recreate, make video) close the lightbox after the callback returns, because the feed behind it is where the new job appears.
+
+### ui/lightbox/lightbox.ts · CardView
+- refers-to: ui/lightbox/lightbox.ts :: CardView
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Model and splat media (and any other kind with no viewer) show a plain card with the kind glyph, the name and, for model and splat, the line "Preview arrives with the 3D tools". The 3D viewer, splat renderer and 3D upload rows belong to Phase 8; the card keeps the info panel, strip and actions working for those kinds meanwhile.
+
+### ui/media/audio-player.ts · peaks
+- refers-to: ui/media/audio-player.ts :: loadPeaks, AudioPlayer
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The file is fetched once and decoded through one shared `OfflineAudioContext(1, 1, 8000)`: a low rate keeps decode time and memory small, and 1024 peaks are enough for any bar count the player draws. Peaks are cached in a Map used as an LRU capped at 1024 entries, and a request for a source already decoding joins the in-flight promise, so two players on one file decode it once. Files over 48 MB skip decoding and draw plain bars, and so does any decode failure, so the player is always usable. The HTML audio element owns playback and the clock; the canvas only paints. Bars blend from the placeholder pattern to the real peaks over 240 ms so the waveform area never jumps from empty to full.
+
+### ui/media/audio-player.ts · trackPlayback
+- refers-to: ui/media/audio-player.ts :: trackPlayback
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One module-level set holds every registered media element; a `play` event on any pauses the rest. It is exported so the lightbox video view, the feed cards and any later player register with the same call and the rule holds across the whole window, not per component. The returned function unregisters; destroy paths call it.
+
+### styles/lightbox.css · audio player rules
+- refers-to: styles/lightbox.css :: .fc-ap
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The audio player has no stylesheet of its own: its rules are in `lightbox.css`, and `audio-player.ts` imports that file so any host gets them. The time label has a fixed minimum width and the volume range a fixed width, so the clock changing digits never moves the bar.
+
+---
+
+## ui/prompt/model-picker.ts, options-bar.ts, pick-pop.ts (v0.2.0) {#v020-picker}
+
+### ui/prompt/pick-pop.ts · PickPop
+- refers-to: ui/prompt/pick-pop.ts :: PickPop, closeActivePop, zoomOf
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Every popover in the prompt area is one class so they behave the same: `position: fixed` in `#overlay-root` at `--z-context` (above dialogs, so the picker still works when opened from one), glass tokens, no layout contribution. Built once and appended on first open, afterwards only hidden and shown, so opening never creates nodes. One open at a time through a module-level `active`. Placement prefers above the anchor (the prompt box sits at the bottom of the window), flips below when there is no room, clamps to 8 px from the viewport and pins `--fc-pop-room` so a filtered list does not resize the popover. The root element carries a CSS `zoom` for the interface-scale preference; measured in Chromium, rectangles come back in visual pixels (css pixels times zoom) while `style.left` and `style.bottom` are in css pixels, so `place()` divides every length it writes by the zoom and multiplies the margins it reads by it. A requestAnimationFrame loop re-places only while open and writes styles only when the rounded signature changes. Tab cycles inside the popover, Escape closes and returns focus to the anchor, and a capturing pointerdown outside closes it.
+
+### ui/prompt/model-picker.ts · ModelPicker
+- refers-to: ui/prompt/model-picker.ts :: ModelPicker, STYLE_KEY, GROUP_FROM, entries
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The pill has a fixed width (`--fc-mp-w`, 184 px) so no model name, Loading models or Models unavailable ever moves the options beside it; long names truncate with an ellipsis and the full name is in the title. Rows are created once per model id and patched (`paintRow`) on every catalogue change, so a key save flips Add your fal key to the price in place with no row rebuilt. Lists of 8 or more models show family headers, with a By family and Flat switch in the footer; the choice lives under `formcraft.pickerStyle` (read on each open so a Preferences control can change it) and older-tier models always sit under one Older models header. Fewer than 6 models hide the search box and the list takes type-ahead instead (letters typed within 700 ms extend one prefix). Choosing a model whose provider has no key is allowed: the pill turns its glyph to the warning colour and the row carries an Add your fal key button that opens Preferences on the Connections section through `hooks.openPreferences('connections')`. `hooks` is imported from `app.ts`; the cycle app.ts, model-picker.ts is safe because `hooks` is only read inside event handlers, never at module load. The popover height is pinned while filtering and the filter only toggles `hidden` on existing rows.
+
+### ui/prompt/options-bar.ts · OptionsBar
+- refers-to: ui/prompt/options-bar.ts :: OptionsBar, Stack, OWNED, FITS, claimed
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The bar is built once with every pill kind in a fixed order and each `sync()` only patches visibility, text and classes from the current model and values. A pill is shown only when the model has the option, its `requires` gate is met and its shape fits the control (`FITS`): a durationSec that is an int range gets the slider, an enum gets the same slider over its sorted values (ticks placed by index, so 4, 5, 6, 8, 10, 12, 15 are evenly spaced); a `count` int becomes the stepper; two to seven aspect values open as a grid with shape glyphs. Anything not claimed by a pill (including every `advanced` option and any key the catalogue invents) lands in the More popover as a row, sorted by `MORE_ORDER`, with a segmented control for up to 5 enum values and a native select above that, a toggle for bools, a slider with a number box for ranges and a text field or text area for strings. Options without a default carry an unset state (Auto, Random or Default) as a first menu entry or an Auto checkbox next to the number box; the duration slider has an Auto button that keeps its space with `visibility`.
+
+### ui/prompt/options-bar.ts · Stack
+- refers-to: ui/prompt/options-bar.ts :: Stack; styles/picker.css :: .fc-stack, .fc-stack-g, .fc-stack-cur
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Zero layout shift when a value changes: each value pill renders its text in a one-cell CSS grid together with an invisible copy of every candidate text (`.fc-stack-g`, `display: contents`, `visibility: hidden`), so the pill is always as wide as its widest possible value and the visible text is one span whose text node is patched. An earlier version kept the current value as one of the candidate spans and moved a class between them; when the current value was not a candidate a span was added and removed on every change, which the browser's mutation log showed as DOM churn, so the current text now has its own span and the candidates change only when the model changes. Measured in Chromium over aspect, resolution, duration, sound and count changes: 0 element nodes added or removed and every pill rectangle identical before and after. The duration readout inside the popover has a minimum width and right alignment for the same reason.
+
+### ui/prompt/options-bar.ts · required options
+- refers-to: ui/prompt/options-bar.ts :: paintLab, OptionsBar.missing, OptionsBar.reveal; styles/picker.css :: .is-need, .is-req
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+A required option is marked in three places and never silently defaulted: its pill reads Choose with a warning-coloured border, the More pill shows a warning dot when a required row inside it is empty, and the row label carries a small dot (muted when set, warning when empty). The popover offers no Auto entry for it, the duration Auto button is inert, and the number box starts empty with the placeholder Choose. The prompt box blocks Generate on `bar.missing().length` and calls `bar.reveal()` to open the first pill that needs input.
+
+### ui/prompt/options-bar.ts · DurationPill
+- refers-to: ui/prompt/options-bar.ts :: DurationPill
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The duration pill carries a timer glyph because an unset duration reads just Auto, which is ambiguous beside the aspect pill. The popover slider moves over indices when the option is an enum (the real catalogue has uneven sets such as 4, 5, 6, 8, 10, 12, 15) and over the value when it is an int range; ticks are drawn for at most 16 steps. A model with a single duration value shows no pill at all, because a control with nothing to choose is noise.
+
+### ui/prompt · checked (picker, options bar)
+- refers-to: ui/prompt/model-picker.ts, ui/prompt/options-bar.ts, ui/prompt/pick-pop.ts
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Chromium (Playwright) against a scratch build with `/api/models` mocked from the catalogue data plus ten synthetic video models: picker open, filter, keyboard, flat and grouped, add-key logging, load and failure and retry states, refresh in place; aspect, resolution, duration (keyboard, snapping on model switch), sound, count, More rows, audio lyrics and tuning, required marks, `missing`, `reveal`, `promptNeed`; zoom 1.25 placement (gap 7.5 px = 6 px times 1.25), light theme, 420 px viewport; 0 added or removed element nodes and unchanged pill rectangles over value changes; Test button and `models.refresh()` against mocked key routes. Screenshots are in the scratch folder. `npm run typecheck` was clean for these files at the time; the one error then reported was in `ui/prompt/reference-deck.ts` (`relabelRoot` not exported by `ui/dom.ts`), which is the deck's file and is checked again in the deck section.
+
+---
+
+## ui/prompt/prompt-box.ts, editor.ts, fullscreen.ts (v0.2.0) {#v020-prompt}
+
+### ui/prompt/editor.ts · MentionEditor
+- refers-to: ui/prompt/editor.ts :: MentionEditor, raw, plain, chipHtml, tidy, render
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The editor is `contenteditable="true"` with `white-space: pre-wrap`, not `plaintext-only`, because only the true mode lets `execCommand('insertHTML')` place a non-editable chip as one undoable step; Ctrl+Z after a pick or after Backspace on a chip restores it. Everything that could create rich content is cut off at the source: `beforeinput` cancels every `format*` type, lists and links, paste, copy, cut and drop are handled by hand and carry plain text only, and `tidy()` rewrites any foreign element that still slips in (a `div` from a spell-check replacement, say) by re-rendering the plain text and putting the caret back by character index. The stored text is plain with `@Label` for each chip; `raw()` serialises the DOM (text nodes, chips as `@label`, `br` as a newline) and `plain()` strips the one trailing newline Chromium keeps as a placeholder at the end of a pre-wrap editable. `render()` adds that newline back when the text ends with one, so the last empty line is real and the caret can sit on it.
+
+A zero-width space is the only caret landing spot Chromium accepts before a leading chip and after a trailing chip, so `render` and `convertAll` add one there; `raw()` removes it and a non-breaking space becomes a plain space, so neither ever reaches the stored text or the counter. The source writes both characters through `String.fromCharCode` constants because a literal in the file is invisible in review and the Write tool turned escapes into the real characters once.
+
+Newline is the `insertLineBreak` command with `insertText('\n')` as the fallback. Enter is decided on keydown (`keyCode 229` and `isComposing` are ignored, so a candidate-confirming Enter never submits); `beforeinput insertParagraph` is the fallback for virtual keyboards that send no useful keydown, and it inserts a newline, never a submit. A composition suspends every DOM rewrite (no chip conversion, no menu, no `tidy`) until `compositionend`, which is why the IME check in the scratch run kept the chip node identity and showed no menu while `@Im` was being composed.
+
+`edit(fn)` is the re-entrancy guard: our own command calls fire `input` and `beforeinput` synchronously, and without the flag a chip conversion inside an input handler would publish twice and re-open the menu.
+
+### ui/prompt/editor.ts · chipOver, indexAt, caretTo
+- refers-to: ui/prompt/editor.ts :: chipOver, replaceChip, indexAt, caretIndex, caretTo, confirmBeforeCaret, convertAll
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Caret positions are kept as an index into the plain text (`indexAt`, `caretTo`), so a re-render or a host `setText` can put the caret back without holding DOM nodes. A chip counts as `@` plus its label.
+
+Found in the Chromium run: after `insertHTML` of a chip plus its trailing character, the browser leaves the caret at the end of the text before the chip, so the next typed word landed in front of the chip ("see and more@Image2"). `chipOver` and `replaceChip` therefore compute the target index before the insert (`indexAt(start) + 1 + label length + trailing length`) and call `caretTo` right after it. The same fix covers a pick from the menu and a typed `@Label` followed by a boundary character.
+
+A typed `@label` becomes a chip when the next typed character is one of space, newline, `. , ; : ! ? ) ] } ' "`, and also on Enter, on blur and on `setMentions`; the match is case-insensitive and the chip takes the canonical casing of the mention. An unknown `@Name` stays text. `convertAll` skips the text node that holds the caret so a half-typed mention is never replaced under the user's hands.
+
+### ui/prompt/editor.ts · mention menu and chip menu
+- refers-to: ui/prompt/editor.ts :: MentionMenu, ChipMenu, menu, chips, context, evalMenu
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Both menus are singletons appended to `#overlay-root` with the family `cv-dd-pop` glass and `z-index: var(--z-portal)`, so they open above the fullscreen dialog's scrim (checked: `elementFromPoint` on the menu returns the menu while the dialog is open). Rows select on `pointerup` and `pointerdown` is cancelled, so the editor keeps focus and the caret while the menu is used.
+
+The menu opens when the text before the caret has an `@` whose preceding character is not `[A-Za-z0-9_]` (so `a@b` and email addresses never open it), the query has no newline or second `@`, is at most 40 characters and does not start with a space. Up and Down move, Enter and Tab pick, Escape closes the menu only (the fullscreen dialog stays open on that Escape). With no rows (an unknown query) the menu is closed and Enter is an ordinary Enter.
+
+The chip menu opens on click of a chip: Replace lists the other mentions of the same kind, Preview appears only when the host passed `onPreviewMention`, Remove deletes the chip and one following space through `execCommand('delete')`, so it is undoable. Tone (the colour a chip takes) is the number in the label modulo the palette size for that kind (Image1 and Image6 share a tone), else the order inside the kind.
+
+### ui/prompt/prompt-box.ts · PromptBox
+- refers-to: ui/prompt/prompt-box.ts :: PromptBox, makeParts, build, paint, take, setText, setMentions, setLimit, setCost, setHint, setCanSubmit
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The box is built once and every setter patches in place with compare-before-write helpers (`setText`, `setClass`, `setAttr`, `setHidden`, `setStyleVar`). `makeParts()` builds the bar (toolbar spot, cost slot, Generate) and the foot (hint, counter, Clear all) as one unit so the fullscreen frame gets a second identical set that `paint()` keeps in sync; the toolbar and the deck slot are single persistent elements that the options bar and the reference deck mount into once, and fullscreen moves them rather than rebuilding them.
+
+Reserved space: the editor is two lines (44 px) when empty and grows by line to a cap of 88 px; the cost slot is a fixed 116 px (hidden under 640 px width); the foot line is one fixed row whose hint is a single ellipsised line; the counter has a minimum width in `ch` with tabular numbers. The measured run (1360 by 860) showed card, bar, foot, Generate, counter, Clear all, expand tab and fullscreen button at identical rectangles while typing, adding chips, showing a 400-character hint, changing the cost text, going busy and swapping placeholder for text. While lines are added the card grows upward from the bottom edge and the bar, foot and Generate keep their place.
+
+Generate uses `aria-disabled`, never `disabled`, so it keeps focus and can explain itself. Blockers in order: busy (silent), blank (silent), over the limit (toast with the limit, through `tn`), host (`setCanSubmit(false, reason)`: toast with the reason). Its `title` is the host reason when blocked, else `Generate` with `(Enter)` when Enter-to-generate is on. A 400 ms guard after a submit stops a double click or a repeated Enter from sending twice. The box does not set busy itself: the host calls `setBusy(true)` inside `onSubmit` and `setBusy(false)` when the job has been accepted.
+
+The counter counts code points (`Array.from(text).length`), reads `N / max` with grouping, turns `--danger` when over, and shows the infinity sign when `setLimit(null)`. A host `setText` does not emit `input` (the host already knows); typing does. Extras beyond the contract that the create page uses: `on('input' | 'release', fn)`, `setReferenceCount(n)` (feeds the Clear all confirmation), `destroy()`, the `onPreviewMention` option and the exported `PromptCost`, `HintKind` and `Mention` types. The cost text is formed locally (`about $0.30`, `free`, `price not published`) because the box must not import `engine/labels.ts`; the page may swap in `priceText`.
+
+### ui/prompt/prompt-box.ts · onEnter
+- refers-to: ui/prompt/prompt-box.ts :: onEnter, prefs cache
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`prefs.enterToGenerate` is read once and cached through `onPrefs`, not read per key press. With it on, a plain Enter submits and Shift, Ctrl, Alt or Meta with Enter insert a newline; with it off, every Enter inserts a newline and only the button submits. On a coarse pointer (`(pointer: coarse)`) Enter is always a newline, because a phone keyboard has no Shift. A plain Enter that cannot submit (blank, busy, host-blocked) is swallowed with no newline and no toast, except over the limit, which toasts: pressing Enter on a prompt that is too long must say why. Checked in Chromium with the preference both ways and with an emulated touch device.
+
+### ui/prompt/prompt-box.ts · setBusy
+- refers-to: ui/prompt/prompt-box.ts :: setBusy, BUSY_MS, SUBMIT_GAP_MS, delayedIndicator
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`setBusy(true)` blocks Generate and Enter at once and starts a 10 s timer. When it fires the box releases itself and emits `release`, so a request that never answers cannot lock the prompt for good (the host listens to `release` to drop its own pending flag). The spinner is a delayed indicator: it appears only after 300 ms and, once shown, stays at least 250 ms. A busy period under 300 ms never shows a spinner at all (checked with a mutation observer on the button), and the arrow and the spinner share one grid cell so swapping them moves nothing. The spinner animation is `paused` until `is-pending`.
+
+### ui/prompt/prompt-box.ts · setExpanded
+- refers-to: ui/prompt/prompt-box.ts :: setExpanded, readExpanded, writeExpanded, EXPANDED_KEY
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The tab straddling the top border expands the editor to `clamp(viewport height - 700, 120, 500)` pixels, written to the card as `--fc-pb-exp` and recomputed on resize (860 high gives 160, 1400 gives 500, 700 gives 120). The change animates through the Web Animations API on height, min-height and max-height for 180 ms with the family glass easing, and not at all under `prefers-reduced-motion` or `body.animations-disabled`; the card is bottom-anchored so the bar, foot and Generate never move. The state persists in `formcraft.prompt.expanded` (try/catch on both accessors; with storage blocked the box still expands in memory) and is read at construction, so a reload renders expanded on the first paint with no animation. The chevron direction swaps through two always-present icons shown and hidden by class, not by re-rendering.
+
+### ui/prompt/prompt-box.ts · fullscreen
+- refers-to: ui/prompt/prompt-box.ts :: openFullscreen, closeFullscreen, buildFullscreen; ui/prompt/fullscreen.ts :: FullscreenEditor
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`FullscreenEditor` is a `Dialog` (so focus trap, Escape, scrim and the registry that `anyDialogOpen()` reads all come for free) at 1120 px wide and the viewport height less 64 px. It holds a second `MentionEditor` and a second bar and foot built by `makeParts()`. On open the text and mentions are copied into it, the persistent `toolbar` and `deckSlot` elements are moved into the dialog (a comment node marks the deck's old place), and the inline card's `min-height` is locked to its current height so the page behind does not jump. On close everything moves back, the lock is released, the inline editor takes the text, and focus returns to the inline editor in a microtask (the Dialog restores its own previous focus after `onClose`, so a synchronous focus would be overwritten). Generate inside fullscreen closes the dialog first and then submits once.
+
+### ui/prompt/prompt-box.ts · plug, guardDrag, onPaste, route
+- refers-to: ui/prompt/prompt-box.ts :: plug, guardDrag, onPaste, route, active
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The box owns file drops on a create page (R-PRM-023). Each host (the card, and the fullscreen frame) gets a drop overlay that reads the kinds from the drag items and asks `accepts(kinds)`: green copy cursor and "Drop to add", or red none cursor and "This model cannot use these files". A drop goes through `route`, which hands accepted files to `onFiles` and, for the rest, shows one keyed toast naming the kinds this model takes ("Only videos can be added here.", or "This model does not take reference files."). Unknown kinds (empty MIME while dragging) are allowed through at drag time and judged at drop time.
+
+Two window-level capture handlers back this up. `guardDrag` swallows a file drag that is outside the card and the fullscreen frame while the page is active (the page is visible and no foreign dialog is open), so the shell's own drop overlay and library import do not fire on a create page; a text drag is never touched. `onPaste` routes only files (clipboard images); text is left to the editor's own plain paste. Both step aside whenever `anyDialogOpen()` is true and the dialog is not the box's own fullscreen. The card also stops propagation of pointer, mouse, click, wheel and touch events, and of key events when the target is a typing element, so a shortcut bound to a bare key can never fire from inside the box (verified: window `keydown` count stayed 0 while typing, including in fullscreen).
+
+### ui/prompt/prompt-box.ts · attempt, fail, retry
+- refers-to: ui/prompt/prompt-box.ts :: attempt, safe, fail, retry
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Every public method and listener runs inside `attempt`. A throw is logged once (`[prompt-box]`) and shows an inline error with Try again in place of the card's inner content; the outer card, the toolbar and the deck slot stay where they are. Try again rebuilds only the inner DOM, re-attaches the same `toolbar` and `deckSlot` elements (identity kept, so the options bar and the deck keep working), and restores text, mentions, limit, cost, hint, busy and expanded state. Verified by forcing `paint` to throw.
+
+### ui/prompt/prompt-box.ts · setBlankOk
+- refers-to: ui/prompt/prompt-box.ts :: PromptBox.setBlankOk, blocker
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Added after the box was first written (three single-region edits in this file by the create page work). The blocker treated a blank prompt as always blocking, which made models with an optional prompt (the default video model, and Make video from an image) impossible to start without typing. `setBlankOk(true)` lets the page declare that blank is acceptable for the current model and references; the default stays false.
+
+### styles/prompt.css · layout, chips, light themes
+- refers-to: styles/prompt.css :: .fc-pb, .fc-ed, .fc-pb-bar, .fc-pb-cost, .fc-pb-foot, .fc-mn, .fc-mnm, .fc-cmenu, body.theme-light
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Tokens only (colour, space, radius, shadow, z-index); the card is the family glass (`--glass-bg`, `--glass-border`, `--glass-filter`, `--glass-shadow`) at a 1024 px maximum width. Line height is 22 px; a chip is 20 px tall inside that line, so a line holding chips is exactly as tall as one without (checked: 44 px both ways). Image chips are a pill with a 16 px round thumbnail; video and audio mentions are bold coloured text with no box, so they cost no width beyond the text. Chip text mixes the tone colour 78 percent with the text colour; in light themes it mixes 58 percent so the green and yellow tones stay readable on a cream surface, and the warning hint does the same (the screenshot run showed `--warn` alone nearly invisible on the light card). Every rule that sets `display` has an explicit `[hidden]` rule beside it, because the `hidden` attribute loses to a class that sets `display`.
+
+### styles/tokens.css · mention colours
+- refers-to: styles/tokens.css :: --fc-mn-image-1, --fc-mn-video-1, --fc-mn-audio-1
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Ten tones, one set for all themes: image blue, violet, teal, pink, lime; video orange, red, yellow; audio green, cyan. Colour is never the only carrier: image mentions have a thumbnail or a placeholder disc, and every mention keeps its `@Label` text.
+
+### ui/prompt/prompt-box.ts, editor.ts, fullscreen.ts · checked, not tested
+- refers-to: ui/prompt/prompt-box.ts, ui/prompt/editor.ts, ui/prompt/fullscreen.ts
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Chromium (Playwright, a scratch page outside the repo mounting the real module through a scratch Vite server): 233 checks in five scripts, all passing at the end of the run: Enter both ways, blocked states, busy and its timeout, limit, cost, hint, Clear all, mention menu and chips, undo, plain paste and copy, IME through the DevTools protocol, expand at four viewport heights with reload and resize, fullscreen with toolbar and deck moves, drag and drop accept and reject, window paste of files, error boundary, language relabel with a registered test table, light theme glance, 420 px phone, blocked storage, and DOM churn outside the editor. `npm run typecheck` clean.
+
+Not tested: WebKit (macOS WKWebView, Linux WebKitGTK) and real Windows WebView2 with a real IME. `execCommand('insertHTML')` with non-editable spans and the caret rules after it are the parts most likely to differ there.
+
+Rule for the popovers that open from the toolbar: they must sit above the fullscreen dialog's scrim (`--z-modal` plus the dialog layer, 1001 for the first open dialog), and they should detect outside clicks in the capture phase because the card stops pointer and mouse events in the bubble phase. `--z-context` is enough and is what the picker and options popovers use; only the editor's own mention and chip menus sit at `--z-portal`.
+
+---
+
+## ui/prompt/reference-deck.ts (v0.2.0) {#v020-deck}
+
+### ui/prompt/reference-deck.ts · ReferenceDeck
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck, DeckOptions, DeckMode
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The deck is built once with five fixed groups (first, last, images, videos, audios) and a mode only decides which are visible, so a mode switch hides and shows nodes and never rebuilds them. Cards live in a uid-keyed node map, which is why a keyframe swap or a move between groups reuses the same DOM node and its loaded preview. Limits come from the model's input limits through `setLimits`, with the spec fallbacks (3, 3, 2 items, 15 s, video MP4 only) when a limit is absent; singular keys (`sourceImage`, `sourceAudio`, `startFrame`, `endFrame`) cap at one and emit a plain string, plural keys emit arrays. In audio mode the image cap is one and audio is capped at 600 s in total; audio and image are exclusive there, and a mixed drop keeps the first kind it sees. `value()` is read-only and `setValue` and `clear` never call `onChange`; user actions call it through one microtask-coalesced, signature-compared queue so a batch of adds is a single change.
+
+### ui/prompt/reference-deck.ts · Gate
+- refers-to: ui/prompt/reference-deck.ts :: Gate, uploadGate, previewGate, ReferenceDeck.addFiles
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Dropped files are admitted synchronously (type, size, duplicates, capacity, then a card in its reserved slot with a spinner) so the cards appear at once and in accepted order; extra files past capacity are ignored with one toast. Each file is then imported alone through `importMediaFiles` behind a three-wide gate, and previews are downscaled to 512 px behind a two-wide gate, so ten files never open ten decodes at once and each card finishes on its own. Duration and poster probing of video and audio runs one file at a time so the time budget is spent in the order the user chose; a total-budget overflow is fatal for the rest of the batch. After the engine answers, the card is checked again: a repeated media id is dropped with the already-attached toast, the engine's own duration is the authority for the budget, and a result whose kind differs from the slot's kind is dropped with a short note. That last check exists because the engine imports unreadable or unrecognised files (garbage bytes in a `.jpg`, a text file) as kind `other` with mime `application/octet-stream` rather than failing, so a card would otherwise stay ready with something that is not an image.
+
+### ui/prompt/reference-deck.ts · ReferenceDeck.group slots
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck.makeAdd, ReferenceDeck.makeCard, ReferenceDeck.paint; styles/deck.css :: .fc-deck-cards, .fc-deck-list, .fc-deck-add
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Zero layout shift is done with geometry, not timing. The add card is the first child of its group and is never keyed, and the cards go into an inner `.fc-deck-list` with `display: contents`, so `patchList` (keyed by `dataset.key`, ignoring keyless children) patches only the cards and the add card never moves when a card arrives. Each group reserves its full capacity width through `--fc-slots` (`max + 1` slots, or one when the cap is one) with `width: min(100%, ...)`, so a group that fills up does not push the groups after it, and the seconds line of an omni add card is reserved with `data-time` and `min-height`. A cap-one group hides its add card once filled and the filled card takes the same slot. Card tags are digits only (the full label, such as Image 2, goes in the title and aria-label) because a long label truncated to a lone letter in a 56 px card.
+
+### ui/prompt/reference-deck.ts · ReferenceDeck.drag
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck.onDown, ReferenceDeck.onDragMove, ReferenceDeck.reorderTo, ReferenceDeck.endDrag, ReferenceDeck.onKeys
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Reorder of the images group is a pointer drag with a 6 px threshold, hit-testing the slot rectangles captured at drag start, and a FLIP glide through the `translate` property so the dragged card follows the pointer without touching layout. Pointer and rectangle maths divide by `k = rect.width / offsetWidth` so it stays right under the root UI zoom. Window listeners carry the drag so leaving the deck does not drop it, Escape cancels and restores, and a click that follows a real drag is swallowed so a drag never opens the preview. Alt+Arrow reorders from the keyboard and keeps focus on the moved card; Delete removes the focused card. Known note: Chromium's layout-shift observer ignores an element's own transform changes, so a FLIP glide that is visually held on its first frame is still reported as the layout move; the in-test shift log therefore attributes only input-driven moves (drag, remove, mode switch) and those are accepted.
+
+### ui/prompt/reference-deck.ts · ReferenceDeck.preview
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck.preview; ui/lightbox/lightbox.ts :: openLightbox
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The preview is the shared lightbox opened with `actions: []`, not a deck-private dialog, so images, video and audio get the same viewer, stepping and info panel as the rest of the app. The deck's own preview CSS was removed once this was settled.
+
+### ui/prompt/reference-deck.ts · AddMenu
+- refers-to: ui/prompt/reference-deck.ts :: AddMenu, menu
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+One Upload and From library menu is built on first use, mounted in `#overlay-root` at `--z-context`, and moved between add cards instead of one menu per group. It places itself with zoom-aware rectangle maths, supports arrow, Home, End, Enter and Escape, closes on outside press, and returns focus to the add card that opened it. A full group never opens it; clicking a full add card toasts the cap instead.
+
+### ui/prompt/reference-deck.ts · ReferenceDeck.setValue
+- refers-to: ui/prompt/reference-deck.ts :: ReferenceDeck.setValue, ReferenceDeck.hydrate, ReferenceDeck.accepts
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+`setValue` shows ready cards at once from the ids alone, then `hydrate` looks each id up for its name, kind and duration and fills the card in place; an id the library no longer has (404) is dropped and, being a real change to what will be sent, that drop does call `onChange`. A library `removed` event splices the matching cards out of their lists as well as detaching them, because detaching alone left stale entries in `value()`. `accepts()` is the prompt box's drop test: it answers false for known non-media top-level types (3D mime types among them) and true for an empty or unknown type, since a dropped file with no type is more often an image than not.
+
+### styles/deck.css, ui/prompt/reference-deck.ts · verification
+- refers-to: ui/prompt/reference-deck.ts, ui/library/library-modal.ts, styles/deck.css, styles/library-modal.css
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Checked in Chromium through Playwright against a scratch engine and data folder (not committed), with sample images, MP4, audio and a 150-item library made by ffmpeg and Pillow. Suites: deck images 37, deck modes 70, library modal 52, UI zoom 4, add menu 20, type, size and failure rules 9, all passing; a 4x CPU throttle run passed; `npm run typecheck` is clean. The suites cover capacity and toast, order kept, drag and keyboard reorder, duplicates, keyframe swap, omni per-clip, total and count limits and non-MP4 rejection, audio at 600 s, audio and image exclusivity, setValue and hydrate with a 404 drop, live library delete, 100-item paging and the end line, date groups, tabs, search, the show-uploads switch, columns and fit, marquee with auto-scroll, delete with confirmation, held live arrivals, and every picker rule. The scratch suites are not in the repo. Layout-shift remainders that are accepted: removals reflow the cards or tiles after the removed one, mode switches change the deck height, and the first mount of the host.
+
+---
+
+## ui/upload/upload-dialog.ts (v0.2.0) {#v020-upload}
+
+### ui/upload/upload-dialog.ts · openUploadDialog
+- refers-to: ui/upload/upload-dialog.ts :: openUploadDialog, UploadDialog
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The dialog extends the shared `Dialog` shell (title "Upload files", 520 px wide) and returns a promise of the media that were stored, in the order the files were added, resolved on Done or close. Rows are built once per file with `patchList` and painted inside `create`, because `patchList` calls `update` only for existing nodes. Three uploads run at once; a 50 MB limit and the kind and extension tables are checked before any bytes are sent, so a refused file costs no request.
+
+### ui/upload/upload-dialog.ts · request
+- refers-to: ui/upload/upload-dialog.ts :: UploadDialog.start
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Uploads go through `request` with an `AbortSignal` and not through `importMediaFiles`, because a per-file abort (Remove, or closing the dialog) and per-file error text are needed, and the importer reports a batch. The engine stores the file in the library as soon as the request succeeds; a library event follows, so other views update without the dialog's help.
+
+### ui/upload/upload-dialog.ts · kind mismatch
+- refers-to: ui/upload/upload-dialog.ts :: UploadDialog.start
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The engine decides the kind of a stored file when it imports it. When that kind is not one the dialog was opened for, the file is already in the library (the import route has no undo, and the dialog does not delete on its own) and the row shows a plain error that names what the file turned out to be. The error is not retryable, since sending the same bytes gives the same answer. Network failures (status 0), 408, 429 and 5xx keep Retry; other refusals do not.
+
+### ui/upload/upload-dialog.ts · drag events
+- refers-to: ui/upload/upload-dialog.ts :: UploadDialog.wire
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The app has window-level drag and drop import. The dialog stops drag events at its scrim so a drop inside the dialog is imported once, by the dialog, and not a second time by the window handler.
+
+### styles/upload.css · rows
+- refers-to: styles/upload.css
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Dialog zone, list and rows for the upload dialog. No `z-index` line is set in this file (checked by grep on 2026-11-01); the dialog takes its layer from the shared `Dialog` scrim.
+
+### Verification (lightbox, audio player, upload dialog)
+- refers-to: ui/lightbox/lightbox.ts, ui/media/audio-player.ts, ui/upload/upload-dialog.ts
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+The lightbox, audio player and upload dialog were checked in Chromium (Playwright) against scratch builds, with ffmpeg and Pillow making the sample media; those scripts are scratch, not in the repo. The feed (see its section) imports `trackPlayback` from the audio player module.
+
+---
+
 ## styles/* {#styles}
 
 ### src/styles/tokens.css · :root
@@ -1297,6 +2019,31 @@ Tokens only. Two layers used: `--z-raised` for the sticky section headers inside
 
 ---
 
+## styles/* v0.2.0 {#styles-v020}
+
+### src/styles · v0.2.0 stylesheets and where their entries are
+- refers-to: styles/picker.css, prompt.css, deck.css, library-modal.css, feed.css, lightbox.css, upload.css, create.css
+- kind: explainer
+- logged: v0.2.0 · 2026-11-01
+
+Eight stylesheets arrived with the Create pages; each is imported by the TS file that owns it, as the wave-2 rule says. The two entries below are theirs alone. The others sit with the component they style: `prompt.css` and the mention colours in `tokens.css` in the prompt-box section, `deck.css` in the reference-deck section, `library-modal.css` in the library section, `feed.css` in the feed section, `lightbox.css` (which also carries the audio player rules) in the lightbox section, `upload.css` in the upload section. The z-index use of all eight is in the layer table.
+
+### styles/picker.css · tokens
+- refers-to: styles/picker.css
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Every colour, radius, space, shadow, glass layer and z-index comes from `styles/tokens.css`; the only raw lengths are glyph and control sizes inside a pill (14 px glyph boxes, 22 px stepper buttons, 7ch readout) and the picker's fixed pill width and popover caps. `.fc-opts[hidden]` and the other `[hidden]` rules are explicit because `display: flex` and `display: inline-grid` on these elements would otherwise override the hidden attribute (found when a hidden bar still showed in the first browser check).
+
+### styles/create.css · layout
+- refers-to: styles/create.css :: .fc-cr, .fc-cr-head, .fc-cr-fade, .fc-cr-box, .fc-cr-pages
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Head: absolutely placed above the clearance, so its centre is the centre of the free area; opacity fades over 0.7 s and `visibility` flips after the fade (and immediately on return), so a faded head is never read by assistive tech or hit by the pointer. It uses `visibility: inherit` so the settling state hides it with the rest of the page; an explicit `visible` here let the head paint and shift one frame early. Feed layer fills the page; the fade layer is `--z-raised`, the dock `--z-rail`, and the dock itself ignores pointer events so the feed scrolls and selects through the gaps beside the box. `.fc-pb-deck:has(> .fc-deck[hidden])` drops the deck slot padding when the deck hides itself, otherwise a model with no reference inputs keeps 12 px of dead space over the text. The custom property `--fc-cr-clear` has a 200 px fallback so a page that has never been measured is close to right.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -1356,9 +2103,13 @@ F1 (2026-11-01, Linux, Node 22.23.4, Chromium 153 through Playwright, 4x CPU thr
 - Undo, redo, cut, copy, paste and select-all are text-field only; canvas, scene and board need their own command ids or an override hook in `ui/menus.ts`.
 - Native macOS menu has no `setAsWindowMenu` or `setAsHelpMenu` call, so macOS adds no automatic window list or help search field.
 - Space and Enter guard in `wireKeyboard` does not cover a focused checkbox or toggle outside a dialog (a bound Space still dispatches there).
-- Preferences with no reader yet: `enterToGenerate`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); the first six are hidden from Preferences behind notes until their studio mounts the row (see the E2 entry). `reopenLastStudio` and `rememberStudio` are read by `startApp` since E2. Commands registered after `startApp` without keys need their own `shortcuts.define`.
+- Preferences with no reader yet: `enterToGenerate`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); the first six are hidden from Preferences behind notes until their studio mounts the row (see the E2 entry). `reopenLastStudio` and `rememberStudio` are read by `startApp` since E2. Commands registered after `startApp` without keys need their own `shortcuts.define`. v0.2.0: `enterToGenerate` is now read by the prompt box, and `defaultImageCount` and `confirmCostly` by the Create page (`ui/create/page.ts`), with their rows in the Behavior and Generation groups; `openAsTabs`, `preferWebGpu`, `previewQuality` and `comfyuiUrl` still have no reader outside the Preferences dialog and the Connections panel.
 - E2 leftovers: the desktop paths of `saveMedia` (`pick_save_path`, `pick_folder`) ran only against a mock; selection has no touch gesture; the toast stack shifts older toasts up when one is added (foundation, see the E2 entry); Library and Outputs studios should call `saveMedia` and `confirmAndDelete` rather than their own routes; `download-batch` creation failures are reported by `save-media.ts`, not by the job-create hook.
 - F1 leftovers (D-06 in the verification report): rows added to an open Jobs popover still move its header and rows (0.060 for four jobs created at once; a fixed-height popover with transform-animated rows would remove it but changes the look), and the toast stack still shifts when a toast changes width or leaves (0.002 to 0.009 each; it needs transform-positioned toasts). The "N new items" control exists only on the Home file views; the nav counts still follow the feed at once. D-09 (Mac key glyphs) is the owner's call.
 - Foundation nits found by wave 2: `Dialog.open` re-appended the scrim on every open (fixed by F1, see the dialog entry); `icons.ts` lacks `pfInterface`, `pfPerformance`, `pfFold` (registered from `prefs-dialog.ts`); the foundation dialogs do not divide `vh` and `vw` sizes by `--cv-zoom`; `JobsList.sync` pre-removes rows that `patchList` now removes itself.
 - Owner calls: keep or move the Preview dialog (`home-files.ts`); `export-finished` sound has no emitter until the editor exports. The pinned cheatsheet and its button were built by E2 (the owner can still drop them).
 - Cross-side, for the engine log: re-importing a file whose soft-deleted row still exists restores the old row under its old name; an environment override for the allowed dev origins would remove the need to rewrite `Origin` when a test server runs on a port other than 5290 or 5291.
+- v0.2.0, not exercised: the Create pages, prompt area, feed, library modal, lightbox and upload dialog were checked in Chromium through Playwright against scratch engines and mocks. WebKit (macOS WKWebView, Linux WebKitGTK), Windows WebView2 with a real IME, and a real Tauri window were not run; `execCommand('insertHTML')` with non-editable chips and the caret rules after it are the parts most likely to differ there.
+- v0.2.0: no generation has met a real fal or World Labs key (see the providers todo in the engine log); the pages were driven against a mock of the fal queue and the engine's own runners.
+- v0.2.0: the Object (3D) and World pages are still Phase 8 placeholders with a page switcher on them, and the lightbox shows a plain card for model and splat media.
+- v0.2.0 layout-shift remainders accepted and recorded in their entries: removals reflow the cards or tiles after the removed one, deck mode switches change the deck height, the feed card moves a few pixels between queued and finished (0.005 per run), and a far-above removal in the feed glides the visible cards of one column.
