@@ -3,10 +3,62 @@ Copyright 2026 NodeAgentc, Inc.
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-formcraft is an independent work written from a behaviour specification. It contains no
-source code, assets, text or trademarks taken from any other application.
+formcraft is an independent work written from a behaviour specification. Apart from the
+owner's own form-family code named below, it contains no source code, assets, text or
+trademarks taken from any other application.
 
 Third-party material
 
-None yet. Every dependency, font, icon, model weight and asset added to this repository is
-listed here and in LICENSES.md before it ships, with its licence and any attribution it needs.
+Every third-party item that ships with formcraft or builds it is listed in LICENSES.md with
+its version, licence, where it ships and what the licence asks of us. These obligations must
+travel with the app.
+
+MPL-2.0, unmodified. The Rust crates cssparser, cssparser-macros, dtoa-short, option-ext and
+selectors (linked into the desktop binary) and the Python package certifi with its cacert.pem
+(part of the engine) are licensed under the Mozilla Public License 2.0. They are distributed
+unmodified; their source is the published package of the same name and version (crates.io for
+the crates, PyPI for certifi).
+
+Fonts. Inter (Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter) and
+JetBrains Mono (Copyright 2020 The JetBrains Mono Project Authors,
+https://github.com/JetBrains/JetBrainsMono) ship unmodified in the app under the SIL Open Font
+License 1.1. The copyright lines and the licence text (LICENSES.md) travel with the app, and
+the fonts are never sold on their own.
+
+Linux system libraries. On Linux, WebKitGTK and GTK (with libsoup) are LGPL-2.1-or-later
+shared libraries. The deb and rpm packages load them from the system and the AppImage carries
+them as separate libraries; they are neither statically linked nor modified, and they can be
+replaced. The LGPL text and the written offer are included in the Linux packages.
+
+ffmpeg. formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads
+FFmpeg 7.1.5 (the LGPL build that the form family publishes at
+https://github.com/nodemode-dev/formcut-binaries/releases/tag/ffmpeg-7.1.5-2), checks every
+file against a SHA-256 recorded in formcraft, installs it in a per-person folder shared with
+the other form apps, and runs it as a separate program. FFmpeg is licensed under the GNU Lesser
+General Public License, version 2.1 or later; this build is configured with --disable-gpl
+--disable-nonfree, and its libraries are shared and can be replaced by the person who installed
+it. The licence text, the third-party notices and the build record are installed beside the
+programs. libopus 1.6.1 and libvpx 1.17.0, compiled into the FFmpeg libraries, are licensed
+under the BSD 3-Clause licence; on Linux the download also carries libva 2.24.1 and libdrm
+2.4.134 (MIT), and on Windows and Linux it carries MIT-licensed codec headers (nv-codec-headers,
+AMF) compiled in.
+
+Source offer. The exact source of the FFmpeg, libopus and libvpx used (ffmpeg-7.1.5.tar.xz,
+libopus-1.6.1.tar.gz, libvpx-1.17.0.tar.gz, and for Linux libva-2.24.1.tar.bz2 and
+libdrm-2.4.134.tar.xz) is attached to the same release, beside the binaries, as the record
+requires; the record (ffmpeg-licence.json, installed with the programs) names every upstream
+download with its SHA-256 and the configure line of each target.
+
+PyInstaller. The engine is frozen with PyInstaller, which is a build tool and is not part of the
+app's requirements. PyInstaller is GPL-2.0-or-later with a special exception that permits
+building and distributing programs under any licence; the bootloader it places in the frozen
+engine is covered by that exception, so the engine is distributed under this project's licence.
+
+formvis. Parts of the desktop shell (including the splash page), the engine, the window
+(including the title bar, status bar, Home screen and the Preferences dialog) and the launcher
+scripts are adapted from formvis, the owner's own application, under the Apache License,
+Version 2.0, Copyright 2026 NodeAgentc, Inc. It is the same licensor and licence as formcraft,
+so no third-party notice is owed; the files are listed in LICENSES.md.
+
+Everything else (MIT, BSD, ISC, Apache-2.0, Zlib, PSF and similar licences) asks that its
+copyright notice and licence text be kept, and they ship with the installer; see LICENSES.md.

@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
 Current build version: v0.1.0
-Last updated: 2026-11-01 · frontend foundation (Phase 2 shell modules, tokens, io layer, studios registry)
+Last updated: 2026-11-01 · wave 2 merged (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) plus the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -19,10 +19,15 @@ frontend/
 ├── index.html                 critical inline style, theme-boot script, font preloads, #app, #overlay-root, #toast-root
 ├── public/
 │   ├── favicon.svg            standalone formcraft mark (the app icon is the shell side's)
-│   └── splash.html            the shell side's splash (not part of this log)
+│   ├── splash.html            the shell side's splash (not part of this log)
+│   └── sounds/
+│       ├── job-queued.wav     0.16 s alert, synthesised, 14156 bytes
+│       ├── job-succeeded.wav  0.46 s alert, synthesised, 40616 bytes
+│       ├── job-failed.wav     0.52 s alert, synthesised, 45908 bytes
+│       └── export-finished.wav  0.56 s alert, synthesised, 49436 bytes (no emitter until the editor exports)
 └── src/
     ├── main.ts                language first, then startApp
-    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, startApp
+    ├── app.ts                 SHELL template, studio and tool registration, minimal commands, hooks, mounts, wave-2 mounts, unbound shortcut entries, open-paths listener, startApp
     ├── version.ts             VERSION from package.json, APP_NAME
     ├── engine/
     │   ├── emitter.ts         typed Emitter, one failing listener never stops the rest
@@ -40,14 +45,41 @@ frontend/
     │   ├── i18n.ts            t(), tables, loaders, relabel, language persistence
     │   ├── toasts.ts          keyed toasts into #toast-root
     │   ├── dialogs.ts         Dialog class, confirmAction, promptName
-    │   └── controls.ts        labelled rows: slider, select, check, toggle, color, number, text, password
+    │   ├── controls.ts        labelled rows: slider, select, check, toggle, color, number, text, password
+    │   ├── titlebar.ts        mountTitleBar(m): the one entry point for the title bar, menus, tools, caption buttons and tabs
+    │   ├── menu.ts            MenuDef, MenuItem, PopupMenu, MenuBar (keyboard, Alt mnemonics off macOS), resolveItems
+    │   ├── menus.ts           buildMenus(native), Edit commands, Menus in Window command, registerMissing
+    │   ├── native-menu.ts     macOS app menu through @tauri-apps/api/menu, accelerator(), text_edit bridge, wantsNativeMenus
+    │   ├── caption-buttons.ts Windows and Linux caption buttons, drag and double press, Custom Title Bar and window commands
+    │   ├── titlebar-tools.ts  theme toggle, command search popover, settings gear, Search Commands command
+    │   ├── doc-tabs.ts        document tabs row model (one "Untitled project" tab), doc title, window title
+    │   ├── status.ts          mountStatusBar(m): status slots, Working latch, progress rule, engine and GPU slots, Jobs button, jobs-toggle command
+    │   ├── jobs-list.ts       JobsList popover (patchList rows, Cancel, Dismiss, Dismiss finished), tally() shared with the status bar
+    │   ├── home.ts            mountHome(m): Home screen (Start, Recent, Library, Outputs), show, hide, sync, homeAutoShow
+    │   ├── home-files.ts      library feed from /api/media plus events, HomeFiles grid and list, lazy thumbnails, Preview dialog
+    │   ├── importer.ts        importMediaFiles(files), onMediaImported, pickAndImport, registerImportCommand, command import
+    │   ├── prefs.ts           validated prefs store, onPrefs, home auto-show key, applyUiPrefs, startPrefs, inDesktop and invokeHost
+    │   ├── prefs-dialog.ts    mountPreferences: the 13-section dialog, rail with fold button, wire and port, scroll spy, Reset All Preferences
+    │   ├── keybinds-panel.ts  KeybindsPanel: actions by surface, search, record, add, remove, reset one, section and all, preset select
+    │   ├── keyview.ts         key cap markup, surface titles, live action list, the recording hold shared by panel and cheatsheet
+    │   ├── cheatsheet.ts      mountCheatsheet: hold Mod alone for 1 s, overlay of the active surface's shortcuts by command group
+    │   ├── sounds.ts          sounds, SOUND_EVENTS, wireSounds: Web Audio playback, settings, job transitions
+    │   └── panels/
+    │       ├── connections.ts    ConnectionsPanel: fal and World Labs key rows on /api/keys, ComfyUI address row
+    │       └── library-files.ts  LibraryFilesPanel: download folder, naming scheme, auto-download, engine data folder
     └── styles/
         ├── tokens.css         every colour, space, radius, shadow, size and z-index token
         ├── fonts.css          Inter 400, 500, 600 and JetBrains Mono 400, 700 from fontsource
         ├── shell.css          app grid, title bar, tabs row, studio switcher, stage, hosts, status, buttons
         ├── dialogs.css        scrim, dialog, fields, inputs, slider, check, toggle, swatches, toasts
         ├── scrollbars.css     no scrollbars drawn anywhere
-        └── light-mode.css     shadow, border and scrim overrides under body.theme-light
+        ├── light-mode.css     shadow, border and scrim overrides under body.theme-light
+        ├── menu.css           menubar buttons, popup menu, rows, check, keys, separators
+        ├── titlebar.css       title tools, search popover, caption buttons, document tab
+        ├── status.css         status slot widths, progress bar (determinate and indeterminate), Jobs button badge, Jobs popover
+        ├── home.css           .cv-home*, .cv-hf*, .cv-key (family), .fc-home-* and .fc-pv-* (formcraft); Home stops above the status bar
+        ├── prefs.css          Preferences frame, rail, wire, port, section cards, rows, key rows, sound rows
+        └── keybinds.css       key caps, rebinding panel, cheatsheet overlay
 ```
 
 ---
@@ -64,8 +96,29 @@ frontend/
 - [src/main.ts, src/app.ts](#app)
 - [engine/*](#engine)
 - [io/*](#io)
-- [ui/*](#ui)
-- [styles/*](#styles)
+- [ui/* foundation: dom, icons, themes, i18n, toasts, dialogs, controls](#ui)
+  - [ui/titlebar.ts](#titlebar)
+  - [ui/menu.ts](#menu)
+  - [ui/menus.ts](#menus)
+  - [ui/native-menu.ts](#native)
+  - [ui/caption-buttons.ts](#caption)
+  - [ui/titlebar-tools.ts](#tools)
+  - [ui/doc-tabs.ts](#tabs)
+  - [ui/status.ts](#status)
+  - [ui/jobs-list.ts](#jobs-list)
+  - [ui/home.ts](#home)
+  - [ui/home-files.ts](#home-files)
+  - [ui/importer.ts](#importer)
+  - [ui/prefs.ts](#prefs)
+  - [ui/prefs-dialog.ts](#prefs-dialog)
+  - [ui/panels/connections.ts](#connections)
+  - [ui/panels/library-files.ts](#library-files)
+  - [ui/keybinds-panel.ts](#keybinds)
+  - [ui/keyview.ts](#keyview)
+  - [ui/cheatsheet.ts](#cheatsheet)
+  - [ui/sounds.ts, public/sounds/*.wav](#sounds)
+- [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
+- [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [Verification record](#verification)
 - [Open items](#open)
 
@@ -122,6 +175,7 @@ Wave-2 components never edit `app.ts`; the orchestrator integrates them there. W
 - Preferences is a hook, not a mount: it is a dialog, so it opens through `hooks.openPreferences` and the `settings` command (Mod+Comma).
 - `onFilesDropped(fn)` receives the `File[]` of a window-level file drop. It only emits (see the entry below).
 - Other title-bar classes the CSS already understands but the shell does not set: `has-native-menus` and `has-caption-buttons` on `<html>`, to be set by the title-bar component. Only `has-overlay-titlebar` is set at boot (by the inline script, Tauri on macOS).
+- Status after wave 2: `startApp()` mounts the title bar (sets `has-native-menus` and `has-caption-buttons` when they apply), the status bar, Home, Preferences, the cheatsheet and the sounds itself, and fills `hooks.showHome` and `hooks.openPreferences`. `newProject`, `openProject` and `quit` stay unset until projects exist. See the `startApp` entry in the app section.
 
 ### src/styles/ · wave-2 stylesheets
 - refers-to: index.html :: stylesheet links; src/styles/*
@@ -135,7 +189,7 @@ A wave-2 module that needs CSS adds `src/styles/<name>.css` and imports it from 
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-The shell shows the drop overlay and emits the files; it does not call `importMediaFiles`. Whether a drop imports, and into which studio or project, belongs to the Library and studio owners, and an auto-import here would double up with theirs. The orchestrator wires `onFilesDropped(files => importMediaFiles(files))` (or a smarter router) when the Library lands.
+The shell shows the drop overlay and emits the files; it does not call `importMediaFiles`. Whether a drop imports, and into which studio or project, belongs to the Library and studio owners, and an auto-import here would double up with theirs. The orchestrator wires `onFilesDropped(files => importMediaFiles(files))` (or a smarter router) when the Library lands. Wired in wave 2: `startApp` calls `onFilesDropped((files) => void importMediaFiles(files))` with `importMediaFiles` from `ui/importer.ts`; a smarter router is still open.
 
 ---
 
@@ -170,6 +224,13 @@ Ids and order follow the build brief. Roots: `create`, `canvas`, `scene`, `board
 | `formcraft.shortcuts` | shortcuts.ts | preset and per-action overrides only (defaults are never stored, so default changes reach every user) |
 | `formcraft.studio` | app.ts | active leaf id and the remembered page per parent |
 | `formcraft.dialogSpots` | dialogs.ts | dragged positions of dialogs by title |
+| `formcraft.prefs` | prefs.ts | the validated preferences blob (each field validated on its own on read) |
+| `formcraft.prefsRailCollapsed` | prefs-dialog.ts | `1` when the Preferences rail is folded; the only fold state kept across reloads |
+| `formcraft.home.autoShow` | home.ts, prefs.ts | `0` or `1`; Home is shown at launch unless the value is exactly `0` (two readers on purpose, see the prefs.ts entry) |
+| `formcraft.home.files` | home-files.ts | sort (newest, name, size or kind) and view (grid or list), shared by the Recent, Library and Outputs pages |
+| `formcraft.sounds` | sounds.ts | enabled (off by default), volume (0.7), per-event switches; validated on read |
+| `formcraft.customTitleBar` | caption-buttons.ts | `1` or `0`; Windows and Linux desktop only, off by default |
+| `formcraft.menusInWindow` | native-menu.ts | `1` keeps the menus in the window on macOS desktop; read at start |
 
 Window event `nm:ui-settings-changed` (CustomEvent) fires after a theme, accent or intensity change; `onThemeChange` wraps it. Every storage read and write sits in try/catch and the app renders with storage blocked.
 
@@ -256,9 +317,9 @@ Removed from the inline style, quoted in full: `color-scheme: dark;`. The CSS mi
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Order matters: apply the theme (again, idempotent), register the studios, build the shell once with `mountOnce`, collect the mounts, register commands and let the shortcut registry adopt them, wire the studio change handler, restore the saved studio, wire brand, switcher, language and keyboard, wire the drop overlay, connect the event stream and start the jobs store, then wait for fonts (capped at 2.5 s) and `revealApp()`. A second call returns at once.
+Order matters: apply the theme (again, idempotent), register the studios, build the shell once with `mountOnce`, collect the mounts, register commands and let the shortcut registry adopt them, wire the studio change handler, restore the saved studio, mount the wave-2 components (title bar, status bar, Home, Preferences, cheatsheet, sounds; see the wave-2 mounts entry), define unbound shortcut entries, wire brand, switcher, language and keyboard, wire the drop overlay, connect the event stream and start the jobs store, then wait for fonts (capped at 2.5 s) and for the open-paths listener, and `revealApp()`. A second call returns at once.
 
-Measured in the production build at 1440 by 900: first paint with the dark background at 82 to 150 ms across runs (dev server and production build), reveal at about the first contentful paint, `#app` never visible before `app-ready` in any sampled frame, zero DOM mutations in 1.5 s of idle.
+Measured in the production build at 1440 by 900: first paint with the dark background at 82 to 150 ms across runs (dev server and production build), reveal at about the first contentful paint, `#app` never visible before `app-ready` in any sampled frame, zero DOM mutations in 1.5 s of idle. These numbers were taken before the wave-2 components existed; the wave-2 verification records carry their own.
 
 ### src/app.ts · wireKeyboard
 - refers-to: src/app.ts :: wireKeyboard, isTyping
@@ -272,7 +333,42 @@ One window-level `keydown` dispatcher for the whole app. It skips events already
 - kind: explainer
 - logged: v0.1.0 · 2026-11-01
 
-Minimal set: `new`, `open`, `quit`, `home`, `settings`, `about`, `theme-toggle`, `studio-<id>`, `page-<id>`, `tool-<id>`, `library`. `about` is a real dialog (version from `package.json`, licence line). `quit` calls the hook, else closes the Tauri window, else toasts that quit works in the desktop app. Command ids are the stable names menus, Home tiles and shortcuts refer to.
+Minimal set: `new`, `open`, `quit`, `home`, `settings`, `about`, `theme-toggle`, `shortcuts` (Keyboard Shortcuts..., opens Preferences at the keyboard section, or the "arrives in a later phase" toast while the hook is unset), `studio-<id>`, `page-<id>`, `tool-<id>`, `library`. Wave-2 modules add their own ids when mounted: `import`, `undo`, `redo`, `cut`, `copy`, `paste`, `select-all`, `menus-in-window`, `custom-title-bar`, `window-minimize`, `window-maximize`, `search-commands`, `jobs-toggle`. `about` is a real dialog (version from `package.json`, licence line). `quit` calls the hook, else closes the Tauri window, else toasts that quit works in the desktop app. Command ids are the stable names menus, Home tiles and shortcuts refer to.
+
+### src/app.ts · wave-2 mounts after the saved studio is restored
+- refers-to: src/app.ts :: startApp (mountTitleBar, mountStatusBar, mountHome, mountPreferences, mountCheatsheet, wireSounds)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Order inside `startApp`: restore the saved studio first, then `mountTitleBar(m)`, `mountStatusBar(m)`, `mountHome(m)`, `mountPreferences()`, set `hooks.showHome` (to `home.show()`) and `hooks.openPreferences` (to `prefs.show(section)`), `onFilesDropped` into `importMediaFiles`, `mountCheatsheet()`, `wireSounds()`, then the shortcut adoption described below. Reason: Home hides on every `active` event of the studio registry (so a studio shortcut leaves Home), and the start-up activation of the saved studio fires that event. With Home mounted before the restore, the activation hid it at launch even when the "show at launch" preference was on. Mounted after the restore, Home's first state is the one its preference asks for. The title bar and the other components do not depend on the order, but they sit with Home so there is one block of mounts. Each mount runs once and builds its DOM once; none of them touches the shell template.
+
+### src/app.ts · unbound shortcut entries
+- refers-to: src/app.ts :: startApp (shortcuts.adopt, shortcuts.define loop)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`shortcuts.adopt(commands.all())` skips commands without keys, so Home, About, Toggle Light and Dark, every page and tool command, Import... and the other keyless commands had no row in the Keyboard panel and could not be bound. After the wave-2 mounts (so their commands exist), `startApp` loops over `commands.all()` and, for each command with no `keys` and no definition yet (`!c.keys?.length && !shortcuts.has(c.id)`), calls `shortcuts.define({ action: c.id, keys: [], group: c.group })`. The rows then show as Unbound and can be given a key. Closes the open item raised by the shortcuts panel. A command registered after `startApp` is not covered: its owner calls `shortcuts.adopt` (with keys) or `shortcuts.define` (without).
+
+### src/app.ts · wireKeyboard, Space and Enter on controls
+- refers-to: src/app.ts :: wireKeyboard (early return after the guard line)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The dispatcher returns early for Space, Enter and NumpadEnter (no Ctrl, Meta or Alt held) when the event target is inside `button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]`, so a focused control keeps its own activation. Found by the shortcuts panel check: with a global action bound to Space, pressing Space on a focused studio-switcher button ran the action and `preventDefault` stopped the button from activating. Chords with Ctrl, Meta or Alt (Mod+Enter) still dispatch; Shift does not lift the guard. The list is narrower than the one the panel's author suggested (no `select`, no `[role="checkbox"]`): selects and text fields already count as typing, and a focused checkbox outside a dialog still lets a bound Space dispatch. Not covered, noted in the open items.
+
+### src/app.ts · theme-toggle uses isLightTheme
+- refers-to: src/app.ts :: registerCommands (`theme-toggle`)
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-01
+
+The command now runs `setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'light')`, the same rule as the title-bar sun and moon button. Before, the command tested `choice.theme === 'light'`, so from any other light theme (sand, duck, pro-light, classic and the rest) it selected `light` again and nothing turned dark, while the title-bar button went dark; the View menu item and the button disagreed in those themes. Reported by the title-bar work, fixed by the orchestrator in `app.ts`. The test was a condition, not a block, so there is no code to restore.
+
+### src/app.ts · open-paths listener, openPaths
+- refers-to: src/app.ts :: listenOpenPaths, openPaths, startApp (Promise.all before revealApp)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+In the desktop app, `listenOpenPaths` listens (dynamic import of `@tauri-apps/api/event`, so the web build never loads it) for the shell's `open-paths` event, whose payload is the list of `.fcrft` paths the person opened the app with or sent to a running copy. The shell queues such paths until the window reports ready and releases the queue once, from its `app_ready` command; `revealApp()` is what invokes `app_ready`. So the listener must exist before the reveal, or a project opened at launch is lost: `startApp` ends with `Promise.all([fontsReady(), listenOpenPaths()]).then(revealApp)`. A failing import or listen is swallowed and the app still reveals. `openPaths` calls `hooks.openProject()` when it is set (the hook takes no arguments today, so the paths are not passed on) and otherwise shows the keyed info toast "Opening project files arrives with projects in a later phase." The Tauri path is code-complete and was not run against a real shell in the frontend checks.
 
 ---
 
@@ -345,9 +441,16 @@ The browser's own `EventSource` retry is not enough: after a non-200 answer (a p
 - kind: rationale
 - logged: v0.1.0 · 2026-11-01
 
-Every setter reads the current value and writes only on change, so a repeat call mutates nothing (idle shell: zero mutations in 1.5 s). `setValue` skips the focused element so typing is never overwritten. `setHtml(node, html, key)` rewrites only when its key changes. `patchList` reconciles a keyed list by `dataset.key`, reusing nodes and moving instead of rebuilding. `pendingClass` adds its class only after a 300 ms delay and keeps it at least 250 ms, so quick operations never flicker a pending state.
+Every setter reads the current value and writes only on change, so a repeat call mutates nothing (idle shell: zero mutations in 1.5 s). `setValue` skips the focused element so typing is never overwritten. `setHtml(node, html, key)` rewrites only when its key changes. `patchList` reconciles a keyed list by `dataset.key`, reusing nodes, removing stale ones first (see the removal-pass entry below) and moving only what is out of place instead of rebuilding. `pendingClass` adds its class only after a 300 ms delay and keeps it at least 250 ms, so quick operations never flicker a pending state.
 
 `revealApp()` waits two animation frames, adds `app-ready` to `<body>`, and inside Tauri waits one more frame and calls `invoke('app_ready')` (dynamic import, so the web build never needs it). The web path is verified; the Tauri `app_ready` call is untested here (no window was opened).
+
+### src/ui/dom.ts · patchList removal pass
+- refers-to: src/ui/dom.ts :: patchList (first loop over container.children, then the insert loop with its cursor)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The first loop now removes every child whose `dataset.key` is not wanted (`child.remove()`) while it collects the survivors into `byKey`; children without a key are left alone. The insert loop then starts its cursor at the first remaining child and calls `insertBefore` only when a node is not already at the cursor. Before, stale rows were removed after the insert loop. When the first row of a list went away, every surviving row was `insertBefore`d the stale one, so each survivor was moved (a remove plus an add record) and lost its focus. The Jobs list showed it: 13 and 14 list-root records per run, each a move. The change is the move of the removal ahead of the insert loop; the earlier body is in the wave-1 commit of the frontend, and it is not quoted here because this log was written without version-control access. Callers do not change. `JobsList.sync` still removes rows of vanished jobs before it calls `patchList`; the DOM removal there is now redundant, the `rows` and `pending` map cleanup in the same loop is not, so leave it until that file is next touched.
 
 ### src/ui/icons.ts · ICONS
 - refers-to: src/ui/icons.ts :: ICONS, icon, hasIcon, iconNames
@@ -398,6 +501,543 @@ Each factory takes a label and a change callback (`onInput` for the slider) and 
 
 ---
 
+## ui/titlebar.ts {#titlebar}
+
+### src/ui/titlebar.ts · mountTitleBar
+- refers-to: src/ui/titlebar.ts :: mountTitleBar
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Called once from `startApp()`, after the shell is built, the app's own commands are registered (`about`, `settings`, `theme-toggle`, `studio-*`, `page-*`, `tool-*`, `library`, `new`, `open`, `quit`, `home`) and the saved studio is restored, and before the reveal. A second call returns the first handle. Order inside: register the Edit, Menus in Window, Custom Title Bar and window commands (each only when its id is free, so another module's command of the same id wins and nothing throws), caption buttons on `m.titlebar`, title tools on `m.titleTools`, document tabs on `m.tabs` and `m.docTitle`, the in-window `MenuBar` on `m.menubar`, then the native menu when `wantsNativeMenus()`. Handle `TitleBarHandle`: `refresh()` repaints tool titles, the sun and moon state and the native item states (everything also repaints itself on command, shortcut, language and theme changes), `setDocument(name, modified)` renames the one tab; `name` null or blank means the default "Untitled project".
+
+Wired by the orchestrator: `startApp()` calls `mountTitleBar(m)`, and its `onLanguage` handler runs `relabel(m.root)` (menu buttons, caption titles and the tab carry `data-en`). Still to wire: call `setDocument` when a project opens, renames or changes dirty state.
+
+---
+
+## ui/menu.ts {#menu}
+
+### src/ui/menu.ts · resolveItems, PopupMenu.setItems
+- refers-to: src/ui/menu.ts :: resolveItems, PopupMenu.setItems
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+An item whose command id is not registered is dropped, an empty submenu goes with it, and separators never lead, trail or double. The rebuild key is the resolved list, not the declared one, so a command registered after mount (a later phase) appears the next time the menu opens, and nothing is rebuilt otherwise. Menus are prebuilt in the constructor while hidden and every state change (label, keys, disabled, checked) is a patch through `setText`, `setDisabled`, `setClass`, `setAttr`. Key labels come from `shortcuts.label(id)`, so a rebinding shows at once. Menus live in `#overlay-root`, so no ancestor can trap them.
+
+### src/ui/menu.ts · PopupMenu constructor, pointerdown
+- refers-to: src/ui/menu.ts :: PopupMenu (panel pointerdown handler)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`pointerdown` on the panel and on the menubar buttons calls `preventDefault`, so a press never moves focus. Without it Cut and Paste would find the button focused instead of the text field and the Edit commands could not act. Keyboard opening is different (rows take focus), so `MenuBar` remembers the element that had focus (`returnTo`) and restores it before running the command.
+
+### src/ui/menu.ts · MenuBar.key
+- refers-to: src/ui/menu.ts :: MenuBar.key, altUp, open
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Ported from formvis with these changes: tokens and the foundation helpers; the formvis "hidden items" feature (`trimMenu`, `MENU_KEEP`, per-item colours) is dropped because formcraft has no Edit > Menus; `why()` (disabled-reason tooltips) is dropped; `commands` and `shortcuts` are the singletons. Keyboard model: F10 opens the first menu; Alt pressed and released alone focuses the bar; Alt+letter opens the menu with that first letter (File, Edit, View, Studio, Create, Tools, Window, Help are unique); on a focused bar the arrows, Home, End, Enter, Space and a letter move or open; in a menu the arrows, Home, End, type-ahead (700 ms), Enter, Escape (steps out of a submenu, then closes) and Tab work; Right and Left move across the bar when no submenu applies. Mnemonics and Alt are off on macOS. Added here: roving tabindex on the bar (one tab stop), `aria-expanded`, `menuitemcheckbox` for checkable commands, a visibility guard (a bar hidden by `has-native-menus` ignores F10), and focus goes to the panel when every row is disabled (Edit with no text field), so Escape still returns focus to where it was.
+
+---
+
+## ui/menus.ts {#menus}
+
+### src/ui/menus.ts · buildMenus
+- refers-to: src/ui/menus.ts :: buildMenus
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`buildMenus(native = false)`: File (New Project, Open Project, Import...; on the in-window bar also Preferences and Quit, left out of the native File menu because the app menu carries them), Edit (Undo, Redo, Cut, Copy, Paste, Select All), View (Toggle Light and Dark, Custom Title Bar, Menus in Window), Studio (the five studios from the registry plus Library), Create (its five pages), Tools (the six tools), Window (Home, Minimize, Maximize, Jobs), Help (Search Commands, Shortcuts, About). Studio, Create and Tools read the studios registry when a menu opens. Every entry is a command id. Jobs is `jobs-toggle`, registered by `ui/status.ts` (`mountStatusBar`); it was not exercised by the title-bar checks. `shortcuts` (Help) is registered by `app.ts` as "Keyboard Shortcuts...", which opens Preferences at the keyboard section; before that file registered it, the item simply did not show, because ids without a command are dropped. To add a menu item later, register the command and add its id here.
+
+### src/ui/menus.ts · File menu, Import...
+- refers-to: src/ui/menus.ts :: buildMenus (`file`)
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Orchestrator edit: the File list gained `import` between Open Project and the first separator after it (`new`, `open`, separator, `import`, then on the in-window bar separator, `settings`, separator, `quit`). The command is registered by `ui/importer.ts` when that module is first imported (`app.ts` imports it for `importMediaFiles`) and again, harmlessly, inside `mountHome`; `menus.ts` does not import `importer.ts`, because an id without a command is dropped anyway. Import... has no default key; it shows in the Keyboard panel as Unbound.
+
+### src/ui/menus.ts · registerEditCommands
+- refers-to: src/ui/menus.ts :: registerEditCommands, registerMissing
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`undo`, `redo`, `cut`, `copy`, `paste`, `select-all`, group Edit, enabled only while a writable text field or contenteditable has focus, `run` goes to `runTextEdit` (macOS in the desktop app: the shell's `text_edit` command so AppKit does it; everywhere else `execCommand`, with paste read from the clipboard and inserted as text, falling back to `execCommand('paste')`). Keys Mod+Z, Mod+Shift+Z (and Mod+Y), Mod+X, Mod+C, Mod+V, Mod+A are adopted into the shortcut registry as global actions so the menus and the cheatsheet show them; the keyboard dispatcher skips them while typing (they are not `allowWhileTyping`) and when no field has focus (the command is disabled), so the browser keeps Ctrl+C on selected page text. `registerMissing` registers only ids not already taken, so the order of wave-2 mounts cannot throw a duplicate-id error.
+TODO (later phases): canvas, scene and board undo need their own command ids, or an override hook here that is consulted before the text field path; today these six ids are text-field only.
+
+### src/ui/menus.ts · registerMenusInWindow
+- refers-to: src/ui/menus.ts :: registerMenusInWindow
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+View > Menus in Window, enabled only in the desktop app on macOS, checked from `formcraft.menusInWindow`. It takes effect at the next start (toast says so). Not asked for in the assignment; ported from formvis because `wantsNativeMenus()` needs the switch to be reachable, and because it is the only way to see the in-window bar on a Mac.
+
+---
+
+## ui/native-menu.ts {#native}
+
+### src/ui/native-menu.ts · NativeMenus.build
+- refers-to: src/ui/native-menu.ts :: NativeMenus.build
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+macOS in the desktop app only (`inTauri() && isMac && !menusInWindow()`). Builds through the dynamic `@tauri-apps/api/menu` import (a lazy 8 kB chunk the web build never loads): the app menu "formcraft" (About, separator, Preferences, separator, Hide, Quit), then one submenu per `MenuDef`. About is the app's own `about` command when registered (so it opens the same dialog as everywhere) and the predefined About otherwise. Preferences is the `settings` command (CmdOrCtrl+,). Hide and Quit are predefined. Checkable commands become check items. An accelerator Tauri rejects is dropped and the item rebuilt without it. `has-native-menus` goes on `<html>` only after `setAsAppMenu()` succeeded, so a failed build leaves the in-window bar in place. Overlapping builds fold into one more build. Rebuilds (debounced 300 ms) follow language changes and shortcut changes, so a rebinding reaches the macOS accelerator.
+
+### src/ui/native-menu.ts · accelerator
+- refers-to: src/ui/native-menu.ts :: accelerator
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+formvis stored key names; formcraft stores physical codes (`Mod+KeyN`, `Mod+Comma`, `Mod+Digit1`). The converter maps a code to what Tauri parses: letters and digits as the single character, punctuation as itself, named keys by name, `Mod` to `CmdOrCtrl`. Anything else (numpad, unknown) returns null and the item is built without a shortcut. NOT verified on a real Mac: this build ran on Linux, and the payloads were checked against a mocked `__TAURI_INTERNALS__` (see the verification record).
+
+### src/ui/native-menu.ts · refresh
+- refers-to: src/ui/native-menu.ts :: NativeMenus.refresh
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Enabled and checked states are pushed 150 ms after the last of `pointerup`, `keyup`, `focusin`, `focusout` or a command change, one pass for a burst (checked: six events in 400 ms gave one pass). An Edit item is enabled whenever a text field has focus, so Cmd+V works in a field even though the command registry would also say so; the menu item action simply runs the command, whose `run` is the `text_edit` path.
+
+---
+
+## ui/caption-buttons.ts {#caption}
+
+### src/ui/caption-buttons.ts · CaptionButtons
+- refers-to: src/ui/caption-buttons.ts :: CaptionButtons, sync, look
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Windows and Linux in the desktop app, off by default, turned on by View > Custom Title Bar (stored as `formcraft.customTitleBar`, `1` or `0`). Built once, hidden until wanted. `sync()` shows the box, sets `has-caption-buttons` on `<html>` (the shell stylesheet then pads the title bar by three button widths) and calls `setDecorations(!want)`. Minimize, Maximize or Restore (both icons built, one hidden), Close (through the window's close request). Also registers `window-minimize` and `window-maximize` (Window menu, enabled in the desktop app on any platform; "Zoom" on macOS).
+
+### src/ui/caption-buttons.ts · header mousedown
+- refers-to: src/ui/caption-buttons.ts :: CaptionButtons constructor (mousedown)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Deviation from formvis. formvis started the drag on `pointerdown` with `e.detail === 1` and maximised on `dblclick`. In Chromium (WebView2) `pointerdown.detail` is always 0, so that drag never started. Here: `mousedown` with `detail 1` starts `startDragging()`, `detail 2` toggles maximise, the same split Tauri's own drag-region script uses (a `dblclick` listener would also run after a native drag loop swallowed the second press). A press only counts on the title bar itself or on `.cv-menubar`, `.cv-title-tools`, `.cv-tb-doc`, `.cv-tb-app`, never on a button.
+
+### src/ui/caption-buttons.ts · drag-region attributes
+- refers-to: src/ui/caption-buttons.ts :: constructor (removeAttribute)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The shell template puts `data-tauri-drag-region` on the header and three children for the macOS overlay title bar. On Windows and Linux in the desktop app the attributes are removed at mount: left in place, Tauri's script and the handler above would both maximise on a double press (net: nothing). macOS keeps them.
+
+---
+
+## ui/titlebar-tools.ts {#tools}
+
+### src/ui/titlebar-tools.ts · TitleTools
+- refers-to: src/ui/titlebar-tools.ts :: TitleTools
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Three buttons in `m.titleTools`, in order: theme toggle (sun shown in a dark theme, moon in a light one, as formvis), command search, settings gear (runs `settings`, disabled when that command is absent). Titles and aria-labels carry the shortcut from the registry ("Preferences (Ctrl+,)") and repaint on language, shortcut, command and theme changes (one rAF, patched only when different). The workspace, dock, Claude Code and Lock tools of formvis are not ported.
+
+### src/ui/titlebar-tools.ts · search popover
+- refers-to: src/ui/titlebar-tools.ts :: open, fill, key
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Lives in `#overlay-root`, positioned `fixed` from the search button's rectangle when it opens (right edge aligned, clamped to the window, width 340 px or the window minus 16). Eight result rows and one empty-state row are built once; each keystroke patches label, keys and `hidden` (zero element churn, checked). Matches: enabled commands whose label contains the text, ranked prefix, then word start, then anywhere, then registry order; the six Edit ids and the search command itself are excluded (they would look enabled only because the search field has focus). Keyboard: ArrowDown and ArrowUp wrap, Enter runs, Escape and Tab close, focus returns to what had it before (the search button for a mouse open); ARIA combobox on the input, listbox rows, `aria-activedescendant`. Opens by the button and by the `search-commands` command (Mod+K, Help menu). Closes on an outside press, window blur and resize.
+
+### src/ui/titlebar-tools.ts · theme toggle logic
+- refers-to: src/ui/titlebar-tools.ts :: theme click handler; src/app.ts :: registerCommands (`theme-toggle`)
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-01
+
+The button switches `isLightTheme(choice.theme) ? 'studio' : 'light'`. The app's `theme-toggle` command used to test `choice.theme === 'light'` and so never went dark from the other light themes; the orchestrator changed it to the same `isLightTheme` rule (see the `theme-toggle` entry in the app section), and the button and the View menu item now agree in every theme.
+
+---
+
+## ui/doc-tabs.ts {#tabs}
+
+### src/ui/doc-tabs.ts · DocTabs
+- refers-to: src/ui/doc-tabs.ts :: DocTabs.setDocument, render
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Model: `tabs: DocTab[]` (`id`, `name | null`, `modified`), one entry today (`main`), rendered with `patchList` keyed by id, so later tabs add and remove nodes without rebuilding the strip. `setDocument(name, modified)` edits the active tab and re-renders only on a change. Shown text is `"<dot> <name>"` with a bullet while modified; the same text goes to `m.docTitle` (visible at the left under native menus) and to `document.title` plus `set_window_title` as `"<shown> - formcraft"`, both only when the composed text differs from the last one (checked: repeat and blank calls made no second invoke). The tab reserves its 6 px dot slot, so the dirty mark never moves the name. The tab has no close button until there is more than one tab to close.
+
+---
+
+## ui/status.ts {#status}
+
+### src/ui/status.ts · mountStatusBar, Latch
+- refers-to: src/ui/status.ts :: Latch, paintJobs; src/ui/dom.ts :: pendingClass, delayedIndicator
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Ported and adapted from formvis `ui/status.ts`; nothing of formvis' zoom, document readouts, memory, proof or tool-hint code was carried over. The Working indicator uses formvis' numbers (300 ms before it shows, 250 ms minimum once shown) but not `pendingClass` itself. `pendingClass` hides on a timer started when the job ends; when a second job starts inside that 250 ms hold, the old hide timer still fires and the indicator blinks off for the remainder of the new job's 300 ms delay. A generation queue chains jobs, so this is the common case, not an edge. `Latch` is the same contract with one state machine: a pending show is cancelled if the work ends first (a 200 ms job never shows anything, measured: zero class changes), and a pending hide is cancelled if work returns. The job summary text follows the latch, not the job store, so a quick job does not flash text either. `mountStatusBar(m)` returns `{ setHint(text), toggleJobs() }` and registers the `jobs-toggle` command (Window > Jobs).
+
+### src/ui/status.ts · progress rule
+- refers-to: src/ui/status.ts :: paintBusy; src/ui/jobs-list.ts :: tally
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Progress is only ever a value the engine sent. The bar is determinate when at least one job is running and every running job reports a number (the bar then shows the mean of the running jobs, and with one job it is exactly that job's value). Any running job with `progress: null` makes the bar indeterminate (a sliding marker), and a queue with nothing running shows an empty, still track with no percent. No timer interpolates, no minimum fill, no eased guess. The only smoothing is a 0.35 s linear CSS transition on the bar's transform between two real values. The bar fill is `transform: scaleX(var(--p))`, so a progress tick changes no layout. Indeterminate carries no `aria-valuenow`; with reduced motion or `animations-disabled` the marker rests in the middle of the track instead of sliding.
+
+### src/ui/status.ts · engine slot and offline state
+- refers-to: src/ui/status.ts :: onState, paintEngine; src/io/events.ts :: onConnection, onHello
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The slot reads the event stream, not a health poll, so there is no polling at all: `open` shows "Engine {version}" (version from `/api/health` fetched on every transition to open, with the `hello` event as the first source and as the fallback), `retrying` and `closed` show "Engine offline", the very first `connecting` shows "Engine connecting". Any non-open state is only painted after 800 ms, so a proxy hiccup that reconnects in under a second never flashes red; the open state paints at once. Measured: offline shows 0.9 to 1.0 s after the engine process is killed (EventSource error detection plus the 800 ms), recovery shows the version 3 to 4 s after the engine starts (engine start plus one reconnect backoff step). While offline the Working indicator is withdrawn and the summary says "Waiting for the engine", because stale "running" counts and a frozen percent would claim work that is not happening; rows stay listed, Cancel and Dismiss go `aria-disabled`, and a note in the popover foot says the list refreshes on return. `jobs.ts` already resyncs on reconnect, so interrupted jobs appear as failed ("The engine stopped while this job was running.") without any code here.
+
+### src/ui/status.ts · detectGpu
+- refers-to: src/ui/status.ts :: hasWebGpu, hasWebGl2, afterReveal
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Detection runs once, after `body.app-ready` (observed with a one-shot MutationObserver) and then in an idle callback, so it never competes with first paint. WebGPU is probed by `requestAdapter()` only (a 3 s race guards a hung driver) and the adapter is dropped; no device is requested. WebGL2 is probed on a detached canvas whose context is lost through `WEBGL_lose_context` and shrunk to 0 by 0, so nothing stays alive for the 3D stage's own renderer. Chromium logs "No available adapters." to the console when `requestAdapter()` returns null (headless and some Linux drivers); that is the browser's message, not an error of ours. The slot is empty until detection finishes; its width is reserved, so the text arriving moves nothing.
+
+### src/ui/status.ts · slots and reserved widths
+- refers-to: src/styles/status.css :: .cv-st-*
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Left to right: `.cv-st-where` 148 px (studio, or "Create · Image" for a page), `.cv-st-hint` (the one flexible slot, ellipsis, full text in the tooltip), `.cv-st-engine` 124 px, `.cv-st-gpu` 92 px, `.cv-st-sum` 132 px, `.cv-st-busy` 176 px (hidden with `visibility`, never `display`, so its width is always held), the Jobs button 56 px with a badge that is `visibility: hidden` at zero. The empty slots carry `min-height: 1.35em` so their own rectangles are stable too. Measured at 4x CPU throttle over a 15 s run that created, cancelled, timed out and dismissed jobs: every slot rectangle sampled 127 times had exactly one distinct value. Below 1100 px the where, summary and Working slots narrow, below 900 px the GPU slot goes, below 720 px the name goes. The job summary shows "N running · N queued" while the indicator is shown, "N failed" in the danger colour when nothing is active, and nothing otherwise. The badge counts undismissed jobs, accent while any are active, danger while any failed or timed out: a failure stays visible in the status bar until it is dismissed.
+
+---
+
+## ui/jobs-list.ts {#jobs-list}
+
+### src/ui/jobs-list.ts · patchList and the removal pass
+- refers-to: src/ui/jobs-list.ts :: JobsList.sync; src/ui/dom.ts :: patchList
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Ported and adapted from formvis `ui/jobs-list.ts`. At the time of writing `patchList` removed stale nodes only after its loop. When the first row of a list was removed, every surviving row was `insertBefore`d the stale one, so each survivor was moved (remove plus add records) and lost focus. `JobsList.sync` therefore removes rows whose job is gone first and then calls `patchList`, after which every survivor already sits at the cursor and nothing moves. Measured at 4x throttle across two runs (13 and 14 list-root records): each was one row added or removed, none a move; the finished row that settled early received 0 mutations while its neighbours kept updating; the popover and `#overlay-root` received 0 child changes after opening. The gap named for the foundation is closed: `patchList` now removes first (see the removal-pass entry in the dom.ts section), so the DOM removal in `sync` is redundant; the `rows` and `pending` cleanup beside it is not.
+
+### src/ui/jobs-list.ts · rows, focus and keyboard
+- refers-to: src/ui/jobs-list.ts :: JobsList.paint, refocus, onTab, onEscape, onOutside
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A row is built once (all nodes, detached) and then painted with compare-before-write helpers; the status icon is swapped through `setHtml` keyed by status so it changes only when the status does. The elapsed time is the only text that moves without an event: a 1 s ticker runs only while the popover is open and writes only for queued and running rows. Failed and timed-out rows show the engine's message in a three-line-clamped line (hidden until needed); a queued job with an error is a scheduled retry and says so. Row buttons use `aria-disabled` while a request is in flight (or the engine is offline), never `disabled`, so a focused button keeps focus; a failed request raises a toast and leaves the row as it was. When the focused row is removed (Dismiss by keyboard), focus moves to the next row's button, else the previous, else Dismiss finished, else Close. Opening focuses the popover (role dialog, not modal); Tab wraps inside it; Escape closes and returns focus to the Jobs button when focus was inside, and is ignored when a dialog or another control owns focus; an outside pointerdown closes without moving focus; the Jobs button and the Working indicator toggle it and count as inside. It positions itself above the Jobs button by `right` and `bottom` and repositions on resize.
+
+### src/ui/jobs-list.ts · stacking
+- refers-to: src/styles/status.css :: .cv-jobs
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The popover is a child of `#overlay-root` (itself at `--z-menu`) and takes `--z-menu` inside it, so dialogs (`--z-modal`) open above it and toasts (`--z-toast`) above those. The Home screen therefore has to sit below `--z-menu` (formvis used `calc(var(--z-menu) - 1)`); at `--z-home` (10000) it would cover this popover and every menu because they live in `#overlay-root`. Home does sit at `calc(var(--z-menu) - 1)` (see the home.ts section).
+
+---
+
+## ui/home.ts {#home}
+
+### src/ui/home.ts · wiring, mountHome
+- refers-to: src/ui/home.ts :: mountHome, homeAutoShow, setHomeAutoShow; src/app.ts :: startApp
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Ported and adapted from the owner's formvis `HomeScreen`; the page content, the tile grids and the data source are formcraft's own. Wired in `startApp`: `const home = mountHome(m)`, `hooks.showHome = () => home.show()`, `onFilesDropped` into `importMediaFiles` (imported from `ui/importer`, not from `io/api`; the two share a name). `importer.ts` registers the command `import` (label "Import...", group File, no default key) when first imported and again, harmlessly, inside `mountHome`. Preferences "Show Home screen at launch" reads and writes `homeAutoShow()` and `setHomeAutoShow(on)` (key `formcraft.home.autoShow`; `"0"` means off, anything else or missing means on); the setting applies at the next launch and `sync()` never re-shows Home. Still to wire: after a project is opened into an existing tab (no new tab appears), call `home.hide()`; a new `[role="tab"]` under the tabs mount hides Home by itself.
+
+### src/ui/home.ts · mountHome (visibility model)
+- refers-to: src/ui/home.ts :: mountHome, show, hide, sync, apply, activate
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Home is one section built once under `mounts().home` with `mountOnce`; showing and hiding toggle `hidden`. It is open at launch unless the preference says no, and the section is already in the markup when the shell reveals, so there is no empty frame. `sync()` is not the launch rule as in formvis: formcraft has no "no document open" state (studios work without a project), so launch is decided once and `sync()` only reacts to documents (a new `[role="tab"]` under the tabs mount while Home is open hides it) and refreshes the Back button.
+
+Hide triggers: Escape, a studio or tool tile (hide first, then run the command, because activating the studio that is already active emits no event), the `active` event of the studio registry (a shortcut such as Mod+3 while Home is open), a new tab, the Back button. Escape does nothing while a dialog is open, while a family popup (`.cv-menu`, `.cv-dd-pop`, `.cv-flyout`, `.cv-search-pop` inside `#overlay-root`) is open, or when another handler already took it (`defaultPrevented`); inside the filter field with text it clears the filter first and a second press hides Home.
+
+Back button: formvis shows it when a document is open. Here a first tab always exists (the untitled project), so a document count cannot drive it. Back is shown once Home has been left at least once (or when Home did not show at launch): it returns to wherever the person was. The same item sits in the narrow row for windows under 900 px, where the left nav is hidden.
+
+While open, the tabs-row container and the status footer get `inert`, so Tab never reaches controls hidden under Home; the title bar stays live (menus). Measured: of 40 Tab presses, 39 stayed inside Home; the other landed outside it while a toast was on screen (probably the toast's close button; not checked). Since the orchestrator stopped Home above the status bar, the status footer is visible but still inert here; see the next entry.
+
+### src/ui/home.ts · covered area and the drop hint
+- refers-to: src/styles/home.css :: .cv-home, .fc-home-drop; src/ui/home.ts :: drop observer, covered
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+`.cv-home` is `position: fixed` from the bottom of the title bar to the window edges at `calc(var(--z-menu) - 1)`, as in formvis, so it covers the tabs row (menus and dialogs stay above it; measured z 199, the dialog scrim at 1000 draws over it). As first built it also covered the status bar, which made the Jobs list unreachable while Home was open; the orchestrator moved its bottom edge up to the status bar (see the home.css entry in the wave-2 styles section), so the engine slot, the job summary and the badge stay on screen. Open point: `mountHome` still lists `m.status` among the nodes it marks `inert` while Home is open, so the status bar is visible but its Jobs button cannot be clicked or focused under Home; Window > Jobs in the title-bar menu (which stays live) opens the list. Dropping `m.status` from the `covered` array in `home.ts` makes the button usable.
+
+The shell's drop overlay (`.cv-drop`) lives inside the stage, under Home, so a file drag over Home showed nothing. Home mirrors the overlay's `hidden` attribute with a MutationObserver into its own `.fc-home-drop` (same words as the shell's overlay). The shell's wiring is untouched.
+
+### src/ui/home.ts · page content
+- refers-to: src/ui/home.ts :: homeHtml, BLURB, tile
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Start: greeting heading (empty in the markup, written by `paint()` before Home is first shown; `min-height` and `line-height` are `--ctl`, measured 32 px at first reveal), one line of text, the hero card, "Studios" (Create, Canvas, Scene, Board, Edit, from the studio registry), "Tools" (the six tools, from the registry), and the Recent strip with "See all". Tiles are buttons with `data-cmd` set to `studio-<id>` or `tool-<id>`, so they run the same commands as the menus and the shortcuts; a click is one delegated handler on the section. Studio tiles are a vertical card (five in a row at 1440 px), tool tiles horizontal (three by two). Descriptions are written fresh, one per id, in `BLURB`. The nav "Create" group holds New project (`new`), Open project... (`open`) and Import... (`import`); the foot holds Preferences (`settings`) and About (`about`). The key hint on the hero buttons is read from `shortcuts.label(command)` and repainted on `shortcuts` change, so a rebinding shows; Import... has no default key and shows none.
+
+---
+
+## ui/home-files.ts {#home-files}
+
+### src/ui/home-files.ts · Feed
+- refers-to: src/ui/home-files.ts :: Feed, feed
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+One module-level feed serves the four file views (Start strip, Recent, Library, Outputs), so the library is listed once, not four times. `GET /api/media` is read in pages of 500 (the engine's `MAX_LIST`) up to 2000 items; the Library count is the engine's `total`, the Recent and Outputs counts are counted from what is loaded. Newest first by `createdAt`.
+
+Updates: a library event `removed` drops the entry at once (and a tombstone keeps a slow page response from re-adding it); `added` and `changed` are collected for 120 ms and then fetched one by one with `GET /api/media/{id}` (more than 40 ids falls back to a full reload). Files that went through `importMediaFiles` are pushed in directly through `onMediaImported`, so they appear even if the event stream is down. When the connection state returns to `open` after `retrying`, the feed reloads in full and, if the reload finished and nothing was removed meanwhile, drops entries the engine no longer lists. Changes reach the views through one microtask-coalesced `change`.
+
+### src/ui/home-files.ts · HomeFiles
+- refers-to: src/ui/home-files.ts :: HomeFiles, revive, render, loadThumb
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Only the page being shown renders (`setActive`), so a library event patches one list, not four; counts are written for every page regardless. Rows are keyed by media id with `patchList`; created rows are also kept in a cache and re-attached by `create` when a filter is cleared, so a filter, a sort or a page switch never throws away a loaded thumbnail (checked: node identity survives filter on and off, sorting and a language switch; `rmItems` stayed 0). Rendering is capped at 120 rows with a "Show more" button, which keeps a 2000-item library cheap; the Start strip is capped at 8.
+
+Thumbnails: only image and video kinds request `/api/media/{id}/thumb` (other kinds keep the kind glyph and make no request); an IntersectionObserver with a 240 px margin starts each load when its row nears the viewport, and `swapMedia` (probe, decode, then set `src`) swaps it in over the glyph. One retry after 3 s on failure. The Start strip is a one-row horizontal strip with fixed-width cards, so its height does not depend on the window width; `--cv-hf-strip-h: 216px` is reserved and measured equal to the filled strip (cards measured 197 px plus the 16 px top padding).
+
+Empty and error text is hidden while the first read is in flight (no "empty" flash); a read failure shows the engine's own message.
+
+### src/ui/home-files.ts · Preview
+- refers-to: src/ui/home-files.ts :: Preview, openPreview
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The brief did not say what a click on a library item does, and a tile that does nothing is a dead end while the Library studio is a placeholder. A click opens one reusable `Dialog` titled "Preview" (constant, because `Dialog` remembers its dragged spot by title): image, video (controls) or audio (controls) or the kind glyph, name, kind, size, dimensions or length, added time, the prompt when there is one, and "Save a copy" (`POST /api/media/{id}/download`, success toast with the path). Closing stops playback and clears the sources. Remove it, or move it to the Library studio, if the owner prefers.
+
+---
+
+## ui/importer.ts {#importer}
+
+### src/ui/importer.ts · importMediaFiles, command
+- refers-to: src/ui/importer.ts :: importMediaFiles, pickAndImport, registerImportCommand, onMediaImported
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+One multipart request through `io/api`'s function of the same name (imported with an alias). The busy indicator is a keyed info toast shown by `delayedIndicator` after 300 ms and kept at least 250 ms, with a counter so overlapping imports share one toast; a fast import never shows it (checked: a 100 ms request showed nothing, a 900 ms request showed it from about 350 ms and removed it right after). Results: success toast with the count (singular and plural through `tn`), a warning when fewer items came back than files sent, an error toast with the engine's message on failure (checked: empty file gives "That file is empty.", a dropped connection gives "The engine did not answer."). The picker is one hidden `<input type="file" multiple>` appended to `body` on first use and cleared after each pick so the same file can be chosen again; it has no `accept` filter because the library takes every kind. The command `import` is listed in the File menu and the Home nav.
+
+---
+
+## ui/prefs.ts {#prefs}
+
+### src/ui/prefs.ts · uiScale is a CSS zoom on the root, plus --cv-zoom
+- refers-to: src/ui/prefs.ts :: applyUiPrefs, UI_SCALES; src/styles/prefs.css :: .cv-dialog.cv-prefs-dlg
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Interface scale is stored as a factor (0.8 to 2, default 1) and applied as `document.documentElement.style.zoom`, then a synthetic `resize` event so canvases and the dialog's own wire re-measure. An out-of-range or odd value is clamped and snapped to the nearest listed scale on load (passing 125 as a percent gave 200, the cap: the unit is a factor).
+
+Chrome's zoom does not rescale viewport units: `86vh` inside a zoomed root still means 86 percent of the real window height, then gets multiplied by the zoom, so at 125 percent the Preferences frame was 968 px tall in a 900 px window. `applyUiPrefs` therefore also writes `--cv-zoom` on the root (removed at scale 1) and the dialog divides its viewport-based sizes by it: `height: min(calc(86vh / var(--cv-zoom, 1)), 780px)` and `width: min(840px, calc(100vw / var(--cv-zoom, 1) - 280px))`. Measured at 1.25 and 1.5 in 1440x900 and 1.25 in 1100x700: the frame and the rail stay inside the window. Any other full-viewport dialog or sheet that uses `vh` or `vw` should divide by `--cv-zoom` the same way; the foundation's own dialogs do not yet.
+
+### src/ui/prefs.ts · homeAutoShow is a second reader of the Home key
+- refers-to: src/ui/prefs.ts :: HOME_KEY, homeAutoShow, setHomeAutoShow; src/ui/home.ts :: AUTO_KEY
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The Home screen's auto-show switch lives in `formcraft.home.autoShow` ('1' or '0', on unless the value is exactly '0'). The dialog owns the toggle but must not import `home.ts` (that would pull the Home screen into the first paint of the dialog), so `prefs.ts` repeats the key and the `!== '0'` rule. Both reads are in try/catch and default to on. If the Home module renames its key, change `HOME_KEY` here; there is no shared constant on purpose. Checked in the browser: untick writes '0', reload and reopen shows it unticked, tick writes '1'.
+
+### src/ui/prefs.ts · prefs other modules have to honour
+- refers-to: src/ui/prefs.ts :: Prefs, loadPrefs, onPrefs
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`prefs.ts` applies three prefs itself (`matchSystem` with the two theme ids through `matchMedia`, `uiScale`, `reduceMotion` as `body.animations-disabled`) and the language and sounds rows write to `setLanguage` and `sounds.set`. The rest are stored and validated but have no reader yet; the module that owns each behaviour has to call `loadPrefs()` (and `onPrefs` if it must react live): `enterToGenerate` (prompt fields), `reopenLastStudio` and `rememberStudio` (the shell's startup and studio switching), `openAsTabs` (document opening), `defaultImageCount` and `confirmCostly` (the generation phase), `preferWebGpu` and `previewQuality` (the 3D viewport and previews), `comfyuiUrl` (the optional local connection). The dialog says so where it matters: the Generation section tells the user models and defaults arrive with the providers phase. `inDesktop()` and `invokeHost(command, args)` are the desktop bridge the two panels use (dynamic import of `@tauri-apps/api/core`).
+
+### src/ui/prefs.ts · storage failure path
+- refers-to: src/ui/prefs.ts :: readRaw, savePrefs, memory, clearStoredPreferences
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Every `localStorage` read and write is inside try/catch. When storage throws (private window, blocked site data) `savePrefs` keeps the last value in `memory`, so the dialog and `onPrefs` listeners still work for the session and nothing crashes; `loadPrefs` prefers the stored string and falls back to `memory`, then to defaults. Each field is validated on its own, so one bad field in a stored blob (a string where a number belongs, an unknown preview quality, a ComfyUI address without a scheme) falls back to that field's default and leaves the rest. `savePrefs` writes only when the serialised value differs from what is already stored. `clearStoredPreferences` removes every key that starts with `formcraft.` and `nodemode_ui_settings`, clears `memory`, and leaves keys from anything else untouched (checked: an `unrelated.key` survived Reset All, as did nothing starting with `formcraft.`).
+
+---
+
+## ui/prefs-dialog.ts {#prefs-dialog}
+
+### src/ui/prefs-dialog.ts · build once, patch on show
+- refers-to: src/ui/prefs-dialog.ts :: PreferencesDialog.show, syncPrefs, syncTheme, syncSounds, syncGpu, markSection
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Ported and adapted from the owner's formvis Preferences dialog (rail, wire and port, stacked foldable section cards, scroll spy, Done bar), with formcraft's own sections, wording and engine calls. The whole dialog is built in the constructor (7 ms measured) and `mountPreferences` caches the instance, so the first `show` only unhides it. Every `show` after that runs `syncPrefs`, `syncTheme`, `syncSounds`, `syncGpu`, the keybinds panel's `refresh`, then the two panels' async refresh, and writes through the compare-first helpers (`setText`, `setClass`, `setAttr`, rows' own `.set`). The first reopen test found three places that rewrote identical attribute values on every show (`aria-pressed` on each theme swatch, `data-en` on the WebGPU note, `aria-selected` on the rail tabs); all three now go through `setAttr`.
+
+Measured with a MutationObserver on the overlay root and the CPU throttled 4x (CDP `Emulation.setCPUThrottlingRate`): three reopens of the same section gave 12 records, none inside the dialog subtree except the scrim's `hidden` toggles (6); five reopens across Keyboard, Alerts and Sounds, Connections, Library and Files and General gave 60 records, zero childList records inside the dialog, zero same-value attribute writes, zero characterData writes, and the layout-shift observer reported nothing. The only childList records come from the foundation: `Dialog.open` calls `appendChild(this.scrim)` on every open, which moves the already attached scrim to the end of `#overlay-root` (one remove plus one add per open). That is not a rebuild of anything, but it is a write that `dialogs.ts` could skip with `if (scrim.parentNode !== root)`. Not edited.
+
+### src/ui/prefs-dialog.ts · extra rail icons registered from this file
+- refers-to: src/ui/prefs-dialog.ts :: ICONS (Object.assign), iconOf
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Three rail icons did not exist in the foundation set: `pfInterface`, `pfPerformance` and `pfFold`. `icons.ts` belongs to the foundation, so the dialog adds them with `Object.assign(ICONS, {...})` when the module loads; they are inline `currentColor` strokes drawn for this dialog. The other ten rail icons reuse existing names (settings, viewGrid, create, plug, folder, scene, video, keyboard, bell, agent, refresh). If the foundation later adds its own versions, delete the `Object.assign` block and point `iconOf` at them.
+
+### src/ui/prefs-dialog.ts · rail prepended to the frame, wire and port appended
+- refers-to: src/ui/prefs-dialog.ts :: PreferencesDialog constructor, cv-prefs-rail, cv-prefs-wire, cv-prefs-port
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The rail is a child of the dialog frame (positioned at `right: calc(100% + var(--space-7))`) so it moves with the dialog when the header is dragged and closes with it, yet it sits outside the frame's box. It is prepended, not appended, so the Tab order meets the rail before the content, and the base class's focus trap (which walks `.cv-dialog` focusables) includes it. The wire is one SVG with two paths, a wide shade and the line; the port is a 14 px circle moved with `translateY` only. `drawWire` computes the path string and writes it only when it differs from the last one, and moves the port only when its integer Y changed, so scrolling the content (which drives the scroll spy) rarely writes anything. Active-tab scroll into view inside the rail's own overflow runs before the measurement, so the wire never points at a clipped tab.
+
+### src/ui/prefs-dialog.ts · change() own guard
+- refers-to: src/ui/prefs-dialog.ts :: PreferencesDialog.change, own
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A control writes through `updatePrefs`, and `onPrefs` then calls back into the dialog, which would run `syncPrefs` and write the row that was just edited (resetting the caret in a text row, or the slider thumb mid-drag). `change` raises `own` around the `updatePrefs` call, and the listener returns at once while it is up. External changes (another window, Reset All, the Home toggle) still reach `syncPrefs` because they do not pass through `change`. `onPrefs` itself fires only when the stored JSON actually changed, so a patch that clamps to the current value is silent.
+
+### src/ui/prefs-dialog.ts · Reset All Preferences scope
+- refers-to: src/ui/prefs-dialog.ts :: resetAll
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Reset goes through `confirmAction(..., 'Reset', true)` (the danger button, with Cancel focused), then `clearStoredPreferences()` and `location.reload()`. The confirm text tells the user what is kept: the library and projects, and the provider keys and download folder, which the engine holds and `localStorage` does not. Checked: Cancel leaves all six test keys in place; confirming leaves only the unrelated key, the page reloads, and `loadPrefs()` returns the defaults.
+
+### src/ui/prefs-dialog.ts · section and name resolution
+- refers-to: src/ui/prefs-dialog.ts :: PREF_SECTIONS, resolveSection
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+`mountPreferences().show(section?)` accepts a section id (`connections`), its label (`Library and Files`, case and spacing ignored) or an alias (`files`, `downloads`, `keys`, `shortcuts`, `keybinds`, `alerts`, `appearance`, `theme`), so the menu bar, the status bar and Home can open the dialog at the right card without importing the list. An unknown name falls back to the section last shown, or General on the first open. A folded target card is unfolded before the scroll. Fold state is not remembered across reloads on purpose (only the rail's state is, under `formcraft.prefsRailCollapsed`). Wired: `startApp` sets `hooks.openPreferences = (section) => prefs.show(section)`, and the `shortcuts` command opens the `keyboard` section.
+
+---
+
+## ui/panels/connections.ts {#connections}
+
+### src/ui/panels/connections.ts · keys never rest in the page
+- refers-to: src/ui/panels/connections.ts :: KeyRow, ConnectionsPanel.refresh, clearInputs
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+A key row is a password input (`autocomplete="new-password"`, 512 characters) with Save, Forget and a state line. The only thing the page ever shows or keeps of a stored key is the engine's `{set, last4}`; after a successful Save the input is emptied, and the dialog's `onClose` empties every key input, so a key typed and then abandoned is gone on reopen (checked: input value '' after reopen). Checked after Save: the full key string appears nowhere in the DOM text, attributes, or `localStorage`. Enter in the input saves. The engine's refusal (a value with spaces or line breaks) is shown in the note under the rows in the engine's own words. If `GET /api/keys` fails, both rows say nothing and the note says the key status is unknown, rather than claiming "Not set". A refresh answered after a newer apply is dropped (`seq`).
+
+The note under the rows depends on `store`: `system` says the keys are in the computer's password store, `file` says they are in a file only the user can read; both say the page shows the last four characters only. The text that says where keys are kept is chosen from the engine's answer, never assumed.
+
+### src/ui/panels/connections.ts · Get a key without a desktop shell
+- refers-to: src/ui/panels/connections.ts :: KeyRow.open; src/ui/prefs.ts :: inDesktop, invokeHost
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+In the desktop app the button calls the shell's `open_url` command (https hosts on its allow-list only) through a dynamic import of `@tauri-apps/api/core`, so the browser build never loads it. In a browser tab, where no shell exists, the same button toggles a line of selectable text with the address (fal's keys page, World Labs' keys page) instead of opening a window the page cannot control. If the desktop command fails the error is shown in the note and the address line is revealed. The desktop path is code-complete but was not exercised in the frontend checks: they ran in a browser.
+
+### src/ui/panels/connections.ts · dev origin guard
+- refers-to: src/ui/panels/connections.ts :: KeyRow.run; backend core/local_guard.py
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The engine refuses a mutating request (PUT, POST, DELETE) unless the Origin is one of its dev origins (127.0.0.1 or localhost on 5290 or 5291), a Tauri origin, or equal to the request's Host. A Vite dev server on any other port with a proxy that rewrites Host (`changeOrigin: true`) sends Origin 5304 and Host 8304, and the Save and Forget calls come back 403 `forbidden_origin`, which looks like a bug in the panel. For a test server on another port, proxy `/api` with `changeOrigin: false` and the origin check passes. In the packaged app the page is served by the engine, so Origin equals Host and nothing needs setting.
+
+---
+
+## ui/panels/library-files.ts {#library-files}
+
+### src/ui/panels/library-files.ts · every write goes to the engine, the engine validates
+- refers-to: src/ui/panels/library-files.ts :: LibraryFilesPanel.save, commitFolder, commitPattern
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Download folder, auto-download and the naming scheme are three fields of one `PUT /api/settings`; the panel never decides what is valid. The engine checks that the folder is a full path it can create and write, and that a naming pattern uses only known tokens, and answers with a plain sentence which the panel shows under the field as-is. On a refusal the input goes back to the saved value (checked: a relative path gave "The download folder must be a full path." and the field returned to the saved folder) and the saved state is untouched. "Use default" sends an empty folder and the engine answers with its default, which the field then shows. Naming is a select (standard pattern or custom): choosing custom reveals the pattern input pre-filled with `{model}_{date}_{HH}{mm}{SS}` and lists the tokens; a bad token ("Unknown token {bogus}. The tokens are ...") leaves the saved scheme alone, a good pattern saves, and going back to standard sends `default` and hides the input. The notes under the folder and data rows reserve their height (`min-height: 2.9em`) so a message arriving after the fetch does not push the rows below.
+
+### src/ui/panels/library-files.ts · desktop versus browser, and the data folder
+- refers-to: src/ui/panels/library-files.ts :: choose, reveal, refresh; src/ui/prefs.ts :: inDesktop
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Choose... calls the shell's `pick_folder` command in the desktop app; in a browser the button is disabled with a tooltip and the note tells the user to type the path, which is what the verification used. Show next to a folder calls the shell's `reveal_path` command and is disabled with a tooltip in a browser. The engine data folder comes from `GET /api/capabilities` (`dataDir`, and `dataDirSource` of `override` or `default`), is shown in a read-only input, and has no setter: moving the data folder is done by the environment or flag that starts the engine, not from this page. The desktop buttons are code-complete and were not run in the frontend checks.
+
+---
+
+## ui/keybinds-panel.ts {#keybinds}
+
+### src/ui/keybinds-panel.ts · KeybindsPanel (recording state)
+- refers-to: src/ui/keybinds-panel.ts :: active, toggleRecord, commit, stopListening, endAll, onKey, onPointer, onAway
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Written fresh from the behaviour specification and the foundation modules (no formvis file was ported). The studied rebinding dialog ended recording on success and on click-away but not on a conflict, which left its global listener suspended until another recording finished or the page reloaded. Here there is one `active` value (`record`, `conflict` or null) and every exit goes through `stopListening` (removes the capture listeners, releases the cheatsheet hold, disconnects the visibility watch) before anything else runs. A conflict calls `endAll` first and only then stores the pending prompt, so a prompt never coexists with a live capture. Exits: a key was captured, plain Escape, window blur, tab hidden, a pointer press anywhere except the active Record or Add button, a second Record on another row (moves the recording), the same button again, the action disappearing from the registry, the panel no longer being on screen (an IntersectionObserver, and a `getClientRects` check at the next key so a hidden panel never swallows a key).
+
+Checked by dispatching a synthetic keydown on `window` and reading `defaultPrevented`: true while recording, false after each exit above (including after a conflict, after Cancel and after closing the dialog mid-recording). A bare modifier never ends or records anything; auto-repeat and IME composition are ignored while recording.
+
+### src/ui/keybinds-panel.ts · conflicts, stale ids
+- refers-to: src/ui/keybinds-panel.ts :: clashes, liveActions (keyview.ts), apply
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+The studied tables kept keys reserved for action names that no longer existed, with no row to see or free them. The registry already ignores persisted overrides that have no definition (`conflicts` walks definitions only). What it cannot know is that a defined action's command was unregistered. The panel therefore lists, and counts as a conflict, only actions whose command is registered (`liveActions`, `clashes`); the dispatcher agrees, because `app.ts` passes `enabled: command exists and is enabled` to `resolve`. Measured: after `commands.register`'s disposer ran, the row vanished, its default key was free (no prompt) and Ctrl+U ran the live action. A saved override for ids that never existed (`ghost`, `bad` with non-string values) reserved nothing, showed no row, and Reset all removed them from storage.
+
+### src/ui/keybinds-panel.ts · Record replaces, Add appends, writes use set
+- refers-to: src/ui/keybinds-panel.ts :: apply
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Record means "this action now has exactly this key" (the same outcome as the registry's `assign`), Add appends a second key, the small x on a key cap removes that one, the arrow resets the action to the preset. All writes go through `shortcuts.set` after stripping the key from the other holders, because `assign` always replaces the whole list and so cannot add a second key. "Assign anyway" re-reads the holders at the moment of the click, not the ones shown when the prompt opened. Removing the last key stores an empty override (unbound), which the registry already treats as a real state. A pending prompt is dropped on any registry change not made by the panel (preset switch, a reset elsewhere).
+
+### src/ui/keybinds-panel.ts · key capture and Space, Enter
+- refers-to: src/ui/keybinds-panel.ts :: onKey, onKeyUp, onRootKey
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Capture is a window capture-phase keydown with `stopImmediatePropagation`, so the shell dispatcher never sees the key. The code of the captured key is remembered and its keyup is swallowed too: engines that activate a focused button on Space keyup (WebKit and Gecko, the Tauri targets) would otherwise click Record again. In Chromium the click is already suppressed by the keydown, so the swallow is a no-op there (checked by removing the listener: same result).
+
+The studied dispatcher ran a bound Space or Enter instead of activating a focused button. Inside the panel, `onRootKey` stops Enter and Space from bubbling out of buttons, selects and inputs, so a user who binds Space can still operate the panel by keyboard (Space on a focused Record button starts recording with the bound Space action not firing, checked). The Escape handler only intercepts when it has something to cancel (a pending prompt, or a non-empty search box); otherwise Escape bubbles and the dialog closes. The shell dispatcher has the same guard for the rest of the window (see the `wireKeyboard` Space and Enter entry in the app section).
+
+### src/ui/keybinds-panel.ts · wireKeyboard guard (history)
+- refers-to: src/app.ts :: wireKeyboard
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Measured on the panel's try page: with a global action bound to Space, pressing Space on a focused studio-switcher button ran the action and `preventDefault` stopped the button from activating, because `wireKeyboard` had the `e.repeat` guard but no control guard. Suggested then: return early for Space, Enter or NumpadEnter when the target is inside a button, link, summary, select or `[role]` control, keeping modified chords dispatching. Applied by the orchestrator in a narrower form, recorded in the app section.
+
+---
+
+## ui/keyview.ts {#keyview}
+
+### src/ui/keyview.ts · shared key view helpers
+- refers-to: src/ui/keyview.ts :: keycapsHtml, capLabels, surfaceTitle, surfaceNote, activeSurface, liveLabel, liveActions, holdSuspend, isHoldSuspended
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Extra file, not in the assignment, shared by the rebinding panel and the cheatsheet: key cap markup (`capLabels`, `keycapsHtml`, glyph caps on macOS), surface titles and notes, `activeSurface()`, the live action list (`liveActions(surface?)`, `liveLabel(action)`: actions whose command is registered, the rule the conflict entry above relies on), and the recording hold (`holdSuspend()` returns a release function, `isHoldSuspended()` is true while any hold is up) that keeps the cheatsheet from arming while a panel is capturing a key. Written fresh.
+
+---
+
+## ui/cheatsheet.ts {#cheatsheet}
+
+### src/ui/cheatsheet.ts · mountCheatsheet
+- refers-to: src/ui/cheatsheet.ts :: mountCheatsheet, arm, cancel, show
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+The overlay is built once at mount, hidden, into `#overlay-root`. Nothing in the DOM is touched before the timer fires: a keydown of the Mod key alone (Control, or Command on a Mac, with no Shift, Alt or the other modifier) arms a 1000 ms timer; the timer only shows the overlay. Cancel (clears the timer and hides) on: any other keydown, the Mod keyup or any keyup with Mod no longer held, window blur, tab hidden, pointer press, wheel, context menu. Auto-repeat of the Mod key is ignored, so the hold is measured from the first press. While a panel is recording, `isHoldSuspended()` stops it arming.
+
+Content: the active surface's actions, then global ones, grouped by command group, only actions that have a key and a registered command (disabled ones dimmed); patched in place with `patchList` on each show, so a second show changes only the root attribute. Header shows the surface and the preset. It is a peek only: `pointer-events: none`, `aria-hidden`, opacity transition of 120 ms started one frame after unhiding, no leave animation. `z-overlay` places it above dialogs (it shows over an open dialog). Home sits at `calc(var(--z-menu) - 1)`, below `#overlay-root`, so the overlay and the dialogs opened from Home draw above Home.
+
+Measured: shown at 1002 ms after the first Control keydown (1012 ms at 4x CPU); presses of 60, 150, 300 and 600 ms produced zero mutations under `#overlay-root`; Ctrl+C, Shift held first, Shift or K during the hold, blur before or after, a pointer press all stop it; mac mode shows on Meta only and renders glyph caps. Not built: a pinned or "keep open" mode, and a toggle button for it. Wired: `startApp` calls `mountCheatsheet()` once.
+
+---
+
+## ui/sounds.ts {#sounds}
+
+### src/ui/sounds.ts · playback
+- refers-to: src/ui/sounds.ts :: Sounds, context, buffer, start
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Web Audio only (`AudioBufferSourceNode` into a `GainNode` into the destination). The `AudioContext` is created lazily, never at import, and only once `navigator.userActivation.hasBeenActive` is true (when the API is missing it tries anyway), so no autoplay warning is logged and a disabled app never builds a context (checked: a whole job lifecycle with sounds off created none). Buffers are fetched from `/sounds/<id>.wav` once, decoded once and kept; a failed load retries after 5 s. Turning sounds on (a Preferences click, so a gesture) warms the context and all four buffers; when sounds were already on at start, the first pointer or key press does it. Gain per play is volume squared, a perceptual curve that keeps the low end of a 0 to 1 slider usable; volume 0 is silent. `play` is gated by the master switch and the per-event switch and collapses repeats of one event inside 150 ms; `preview` ignores both switches (the Preferences row must be audible while the master is off) but still honours the volume. Defaults: disabled, volume 0.7, every event on. Storage key `formcraft.sounds`, values validated on read, every access in try/catch. The Preferences Alerts section uses `sounds.settings`, `sounds.set`, `sounds.on`, `sounds.preview` and `SOUND_EVENTS`.
+
+Fetch plus `decodeAudioData` keeps the CSP as is (`connect-src` self); a media element would have needed `media-src`.
+
+### src/ui/sounds.ts · wireSounds
+- refers-to: src/ui/sounds.ts :: wireSounds, eventFor
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+One listener on `jobs.on('change')` and a map of the last status seen per job. Sound only when the status differs from the last one seen, so progress updates, dismissals and the repeated events a reconnect resync replays are silent. queued plays `job-queued`; succeeded plays `job-succeeded`; failed and timed_out play `job-failed`; running and cancelled are silent. A job first seen with no previous status is a baseline (no sound) unless its creation time is no more than 3 s before wiring or later: that keeps the startup resync of old finished jobs quiet while a job created by another client after start still sounds. Queued is delayed 140 ms and dropped if the same job reaches a terminal state first, so a job that finishes instantly makes one sound (the success), not two on top of each other; a job that is still running keeps its queued sound.
+
+Checked against the real engine: wait job (queued, success), wait job with a 1 s timeout (queued, failed), cancelled job (queued only), import of a missing path (failed once), import of a real file (success only), reload with old finished jobs and sounds on (nothing at start, context created only after the first click). The 140 ms rule dropped the queued sound for a job cancelled within 140 ms of queueing, which is intended. Wired: `startApp` calls `wireSounds()` once. `export-finished` has no emitter until the editor exports.
+
+### public/sounds/*.wav · how they were made
+- refers-to: public/sounds/job-queued.wav, job-succeeded.wav, job-failed.wav, export-finished.wav
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+All four are synthesised from arithmetic, with Python's `wave` module and `math.sin`: no sample, loop, preset or recording from anywhere. The generator lives in the build scratchpad (`make_sounds.py`), not in the repo; the recipe is below so they can be remade. 44100 Hz, mono, 16-bit PCM. Every note is a few sine partials (each with a second copy detuned by 0.21 percent and half the level, for a soft chorus) times a 6 ms linear attack and an exponential decay of time constant tau; notes are summed, the last 30 ms fades to zero, and the whole file is scaled to a peak of 0.55 of full scale (soft, and no clipping). Checked: first and last sample 0, mean 0.0000, largest sample-to-sample step 0.11 or less (no clicks), spectral peaks at the intended notes.
+
+| File | Notes (Hz, start s, tau s) | Partials (ratio: level) | Length |
+| --- | --- | --- | --- |
+| job-queued | 520 rising 38 percent over 18 ms (glide), 0, 0.034 | 1: 1.0, 2: 0.10 | 0.16 s |
+| job-succeeded | 659.26, 0, 0.105; 987.77, 0.105, 0.115 (level 0.9) | 1: 1.0, 2: 0.22, 3: 0.06 | 0.46 s |
+| job-failed | 392.00, 0, 0.12; 293.66, 0.15, 0.13 (level 0.95) | 1: 1.0, 2: 0.34, 3: 0.12 | 0.52 s |
+| export-finished | 523.25, 0, 0.10; 659.26, 0.09, 0.10; 783.99, 0.18, 0.10; 1046.5, 0.27, 0.12 (level 0.9) | 1: 1.0, 2: 0.22, 3: 0.06 | 0.56 s |
+
+Sizes 14156, 40616, 45908 and 49436 bytes (limit 60 KB); all under 0.6 s.
+
+---
+
 ## styles/* {#styles}
 
 ### src/styles/tokens.css · :root
@@ -430,6 +1070,58 @@ Inter 400, 500, 600 and JetBrains Mono 400, 700 through `@fontsource` imports, s
 
 ---
 
+## styles/* wave 2 {#styles-wave2}
+
+### src/styles/menu.css, src/styles/titlebar.css
+- refers-to: src/styles/menu.css, src/styles/titlebar.css
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Tokens only; no raw colour and no `z-index` anywhere in either file (menus and the popover take their layer from `#overlay-root`, which is `--z-menu`; inside it DOM order stacks a submenu over its parent and a dialog scrim at `--z-modal` over both). `.cv-menu`, `.cv-search-pop` get their glass from `tokens.css` (with `!important`), so these files only add geometry. Each TS file imports the sheet it needs, so a module used alone still has its CSS. `.cv-menu` and `.cv-search-pop` set `user-select: none` because they sit outside `.cv-app`, which is what carries it for the shell. Adapted from the formvis menu, title-bar and tab rules.
+
+### src/styles/status.css · slots and bar
+- refers-to: src/styles/status.css
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Status slot widths, the progress bar (`transform: scaleX(var(--p))`, determinate and indeterminate, resting marker under reduced motion), the Jobs button badge and the Jobs popover. The widths, the progress rule and the stacking are explained in the `status.ts` and `jobs-list.ts` sections; the popover takes `--z-menu` inside `#overlay-root`.
+
+### src/styles/home.css · tokens and local sizes
+- refers-to: src/styles/home.css
+- kind: explainer
+- logged: v0.1.0 · 2026-11-01
+
+Colours, radii, spacing, shadow and the one stacking line come from `tokens.css`; formvis's raw values were mapped to the nearest token (26 px title to `--fs-24`, 38 px buttons to `--ctl-xl`, 14 px and 9 px radii to `--radius-xl` and `--radius-md`, the white glow to a `color-mix` of `--cta-bg`). Layout-only sizes live as custom properties on `.cv-home`: nav width 232 px, content max width 1180 px, tile minimum 300 px, studio tile minimum 190 px, card minimum 168 px, strip height 216 px. The only `z-index` lines are `calc(var(--z-menu) - 1)` and `var(--z-raised)` (the drop hint inside Home). `.cv-key` is a hint chip (minimum 24 px square, grows for "Ctrl+N").
+
+### src/styles/home.css · .cv-home bottom edge
+- refers-to: src/styles/home.css :: .cv-home (bottom)
+- kind: removed
+- logged: v0.1.0 · 2026-11-01
+
+Orchestrator edit. Removed from the `.cv-home` rule, quoted in full:
+
+```css
+  bottom: 0;
+```
+
+It is now `bottom: var(--cv-status-h);`. With `bottom: 0` the fixed Home covered the status bar, so the Jobs summary, the badge and the Working indicator were out of sight while Home was open, and a queue running behind Home could not be watched. Home now stops above the status bar and the job queue stays visible. Nothing else in the rule changed (top is still `var(--cv-titlebar-h)`, the layer still `calc(var(--z-menu) - 1)`). Note the `inert` open point in the home.ts section: the footer is visible but not interactive while Home is open.
+
+### src/styles/prefs.css · tokens only, shared and own classes
+- refers-to: src/styles/prefs.css
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Colours, spacing, radii, shadows and every z-index come from `tokens.css` (`var(--z-raised)`, `var(--z-base)`, `var(--z-selected)`); no hex colour and no raw numeric z-index is in the file. `cv-` classes are the family-shared parts (frame, rail, wire, port, section cards, groups, rows, bar, themes) and `fc-` classes are formcraft-only (`fc-key*`, `fc-sound-*`, `fc-keys-note`, `fc-gpu-note`, `fc-prefs-value`). The sound rows dim their label and toggle when sounds are off but leave Preview usable, because a user turning sounds on is helped by hearing one first. The wire shade uses `var(--bg-scrim)`. The frame divides its viewport-based sizes by `--cv-zoom` (see the prefs.ts entry on the interface scale).
+
+### src/styles/keybinds.css · layers
+- refers-to: src/styles/keybinds.css
+- kind: rationale
+- logged: v0.1.0 · 2026-11-01
+
+Tokens only. Two layers used: `--z-raised` for the sticky section headers inside the panel's own scroll box, `--z-overlay` for the cheatsheet. The panel list height is `var(--fc-kb-list-h, min(56vh, 520px))`: the Preferences dialog can set the variable on a parent. The row grid reserves the binding cell height (`--ctl-md`), so the hint text that replaces the key caps while recording, and the "Unbound" text, never change a row's height; only the conflict prompt adds a line under its own row, on a user click. The recording hint pulses only under `prefers-reduced-motion: no-preference` (the global reduced-motion rule sets durations to 0.01 ms, which would make an infinite animation flicker). `#overlay-root > .fc-sheet` restates `pointer-events: none` because the shell rule `#overlay-root > *` sets auto and outranks a class.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -441,12 +1133,33 @@ Inter 400, 500, 600 and JetBrains Mono 400, 700 through `@fontsource` imports, s
 - Screenshots: `/home/claude/work/build/shots/b3_shell.png` (required), plus `b3_toast.png`, `b3_about.png`, `b3_light.png`, `b3_narrow.png`.
 - The browser scripts live in the session scratch folder, not in the repo, because the owner has paused tests until the app is stable; they are a one-off verification, not a suite.
 
+Wave 2 (2026-11-01, Linux, Chromium through Playwright):
+
+Each module was exercised through a temporary try page and its own scratch engine on its own ports (title bar 5301 and 8301, status bar 5302 and 8302, Home 5303 and 8303, Preferences 5304 and 8304, shortcuts panel and sounds 5305 and 8305), with at least one pass at 4x CPU throttle (CDP `Emulation.setCPUThrottlingRate`) and a MutationObserver counting childList changes. Pages and processes were removed afterwards. Screenshots are in `/home/claude/work/build/shots/` (`c1_*`, `C3_*` and the others by agent).
+
+- Title bar and menus: five scripts of 15, 56, 57, 6 and 10 checks, all passing; the 56-check script at 1x and at 4x. Cold production build at 4x CPU with a 200 KB/s, 150 ms network: first visible frame at 1429 ms already complete (8 menu buttons, 3 tools, 1 tab, a 40 px title bar, the final `document.title`), zero layout-shift entries, no console output. Every menu opened by pointer and keyboard; Edit commands against a real focused input (Copy only on the macOS `text_edit` path); zero element-level childList mutations in menubar, tools, tabs and overlay root across the run; a menu opens in about 10 ms at 4x; longest frame in a hover storm 54 ms. Desktop paths for Windows, Linux and macOS ran against a mocked `__TAURI_INTERNALS__`. 720 px and 400 px windows: no horizontal overflow. NOT verified: a real Tauri window on any platform, a real macOS menu bar (accelerator strings are standard Tauri names, unconfirmed on a Mac), WebView2 and WebKitGTK `startDragging`, a real predefined About item.
+- Status bar and Jobs list: measured at 4x over a 15 s run that created, cancelled, timed out and dismissed jobs; every slot rectangle sampled 127 times had one distinct value; the Jobs list roots took 13 and 14 records over two runs, each one row added or removed, none a move; a 200 ms job showed no Working indicator; offline showed 0.9 to 1.0 s after the engine was killed and the version returned 3 to 4 s after it started. Details in the status.ts and jobs-list.ts entries.
+- Home and importer: 50 of 50 checks in the main pass and 10 of 10 in the second (Outputs, previews, Save a copy, language switch keeping all 51 row nodes, engine-down message, light theme, 720 px). At 4x: cold load with 51 items, 8 strip rows added, layout shift 0; Library opened in 77 ms to two frames; importing 12 files added 12 rows, removed 0, kept 39 nodes, swapped in all 12 thumbnails; idle 0 mutations and 0 layout shift in 3 s. A production build of the try page kept every `z-index` a token. Not exercised: the Tauri build (file input and drop in the desktop web view), the Escape rule with a real title-bar menu open, Home with real documents.
+- Preferences and panels: reopen tests at 4x (60 records over five reopens, zero childList records inside the dialog, zero same-value attribute writes), interface scale at 1.25 and 1.5 in 1440x900 and 1.25 in 1100x700 (frame and rail stay inside the window), key abandoned and reopened (input empty), full key absent from DOM text, attributes and storage after Save, Reset All and Cancel against six test keys, folder and naming refusals returning to the saved value. The desktop buttons (`open_url`, `pick_folder`, `reveal_path`) were not run.
+- Shortcuts panel, cheatsheet and sounds, normal and 4x with the same counts: panel in a dialog 49 of 49, standalone panel 24 of 24, cheatsheet 24 of 24, sounds 26 of 26 (`AudioContext` state read as `running`, each `AudioBufferSourceNode.start` recorded with buffer length and gain). A MutationObserver on the panel root saw 12 childList changes over a full session, all on key-cap lists, the hint, the prompt text, the section counter and the status line; all 18 row nodes kept their identity.
+- Harness note: the engine's origin guard (`core/local_guard.py`) admits browser origins `127.0.0.1` and `localhost` on 5290 and 5291 only, so a POST, PUT or DELETE from a Vite server on another port answers 403 `forbidden_origin` (reads pass because they carry no `Origin`). Home verification used a temporary Vite config whose proxy rewrites `Origin`; the Preferences check found that a proxy with `changeOrigin: true` fails the guard and `changeOrigin: false` passes; the sound checks created jobs by Python HTTP straight to the engine. Nothing to fix for the packaged app, where the page is served by the engine.
+- Orchestrator integration (app.ts, ui/dom.ts, ui/menus.ts, styles/home.css): recorded here from reading the current files after the merge. No browser or typecheck run is claimed for those edits in this log.
+
 ---
 
 ## Open items {#open}
 
-- Not built here, by design: title-bar tools and menus, document tabs content, status bar and Jobs list, Home, Preferences and the cheatsheet, studio and tool content. Their mounts and hooks exist.
-- `onFilesDropped` only emits; the orchestrator wires the import.
-- The Tauri-only paths (`app_ready`, `quit` through the window API, the overlay title bar class) were not exercised: no desktop window was opened this turn.
-- Not checked under the family throttle (4x CPU, slow network).
+- Not built, by design: studio and tool content (placeholders in their mounts), projects (the `newProject`, `openProject` and `quit` hooks are unset), and document tabs beyond the one "Untitled project" tab. Title bar, menus, status bar, Jobs list, Home, Preferences, shortcuts panel, cheatsheet and alert sounds are built and mounted.
+- `onFilesDropped` is wired to `importMediaFiles`; a smarter router (studio-aware) is open.
+- The Tauri-only paths were not exercised against a real shell: `app_ready`, `quit` through the window API, the overlay title bar class, the native macOS menu and its accelerators, caption buttons and `startDragging`, `open_url`, `pick_folder`, `reveal_path`, the `open-paths` listener. Check `core:menu:*` permissions too: `core:default` is expected to carry them (the capability file only names `core:default`) and `plugin:menu|*` calls have never run against the real shell.
+- Throttle: the foundation was not checked under the family throttle; the wave-2 modules were checked at 4x CPU (the title bar cold start also on a slow network). The orchestrator's integration edits were not re-measured.
 - Accent text contrast on light themes (see themes.ts entry) and the font size trim (see fonts.css entry) wait on the owner.
+- Home status footer: `mountHome` still marks `m.status` inert while Home is open although Home now stops above the status bar; drop it from `covered` in `home.ts` to make the Jobs button usable under Home (see the home.ts section). Also call `home.hide()` when a project opens into an existing tab.
+- Projects phase hooks: File menu wants Save, Save As, Export and Close Project (register the commands, add their ids to `buildMenus`); `setDocument(name, modified)` must be called as the project changes; `openPaths` calls `hooks.openProject()` without the paths it received, so the hook needs a signature that takes them.
+- Undo, redo, cut, copy, paste and select-all are text-field only; canvas, scene and board need their own command ids or an override hook in `ui/menus.ts`.
+- Native macOS menu has no `setAsWindowMenu` or `setAsHelpMenu` call, so macOS adds no automatic window list or help search field.
+- Space and Enter guard in `wireKeyboard` does not cover a focused checkbox or toggle outside a dialog (a bound Space still dispatches there).
+- Preferences with no reader yet: `enterToGenerate`, `reopenLastStudio`, `rememberStudio`, `openAsTabs`, `defaultImageCount`, `confirmCostly`, `preferWebGpu`, `previewQuality`, `comfyuiUrl` (the owning module calls `loadPrefs()`); commands registered after `startApp` without keys need their own `shortcuts.define`.
+- Foundation nits found by wave 2, none edited by it: `Dialog.open` re-appends the scrim to `#overlay-root` on every open (`if (scrim.parentNode !== root)` would skip it); `icons.ts` lacks `pfInterface`, `pfPerformance`, `pfFold` (registered from `prefs-dialog.ts`); the foundation dialogs do not divide `vh` and `vw` sizes by `--cv-zoom`; `JobsList.sync` pre-removes rows that `patchList` now removes itself.
+- Owner calls: keep or move the Preview dialog (`home-files.ts`); a pinned cheatsheet mode and its toggle button; `export-finished` sound has no emitter until the editor exports.
+- Cross-side, for the engine log: re-importing a file whose soft-deleted row still exists restores the old row under its old name; an environment override for the allowed dev origins would remove the need to rewrite `Origin` when a test server runs on a port other than 5290 or 5291.
