@@ -178,6 +178,7 @@ frontend/
 - [ui/upload/upload-dialog.ts (v0.2.0)](#v020-upload)
 - [F1 v0.2.0 fixes: Upload and Library entries, cost view, help tips, mention preview](#f1-v020)
 - [F2 v0.2.0 fixes: feed order, send stage text, Preferences focus, deleted results](#f2-v020)
+- [Regression fixes v0.2.0: app shortcuts from the prompt box](#reg-v020)
 - [styles/* foundation: tokens, fonts, shell, dialogs, scrollbars, light-mode](#styles)
 - [styles/* wave 2: menu, titlebar, status, home, prefs, keybinds](#styles-wave2)
 - [styles/* v0.2.0: picker, prompt, deck, library modal, feed, lightbox, upload, create](#styles-v020)
@@ -2152,6 +2153,24 @@ A job that finished in the last two minutes is adopted on every load and reconne
 - D-04: six flows in Preferences, Connections (fal Test; World Labs Save by click, Test, Forget, Save by Enter, Forget again): before, Escape did not close Preferences in five of six (focus on the body); after, it closed in six of six and focus was on the Test button after Test and on the key field after Save and Forget. With focus put on the body by hand, Escape closes through the fallback.
 - D-05: a count 2 job, one result deleted, window opened within two minutes: before, `404 GET /api/media/<deleted id>` on the first load and on a reload; after, no response with a status of 400 or more over two loads and the three Create pages, and the only media calls were the four list reads plus the per-job list for the job with the deleted result.
 - Not run: WebKit and WebView2, a real Tauri window, a World Labs job from the engine (the feed has no World page yet; the text was checked with route-mocked jobs).
+
+---
+
+## Regression fixes v0.2.0 {#reg-v020}
+
+### ui/prompt/prompt-box.ts · appChord
+- refers-to: ui/prompt/prompt-box.ts :: EDIT_CODES, appChord, the KEYS listener in the constructor
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+The box stops key events from typing targets so plain keys never reach studio shortcuts (R-PRM-001). That also swallowed app chords: the regression verifier (D4-03) found Mod+Shift+L, Mod+K and Mod+Comma dead while the caret was in the prompt, although the Library button advertises Mod+Shift+L. Keys with Ctrl or Cmd and without Alt now pass through, except the editing chords (select all, copy, paste, cut, undo, redo, bold, italic, underline) and the caret and Enter keys, which stay with the editor.
+
+### engine/shortcuts.ts · adopt allowWhileTyping
+- refers-to: engine/shortcuts.ts :: Shortcuts.adopt
+- kind: rationale
+- logged: v0.2.0 · 2026-11-01
+
+Commands adopted from the command registry were never allowed while typing, so even a chord that reached the window was skipped in any text field. A command whose every binding is a Mod, Ctrl or Meta chord on a key other than A, C, V, X, Z or Y is now allowed while typing; Undo and Redo (Mod+Z, Mod+Shift+Z, Mod+Y) stay with the field. Checked in Chromium: Mod+Z in the prompt undid text there, Mod+Shift+L opened the library browser and Mod+Comma opened Preferences from inside the prompt.
 
 ---
 

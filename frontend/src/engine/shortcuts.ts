@@ -142,7 +142,8 @@ class Shortcuts {
     const fresh: ShortcutDef[] = [];
     for (const c of list) {
       if (!c.keys || !c.keys.length || this.defs.has(c.id)) continue;
-      fresh.push({ action: c.id, surface, keys: c.keys, group: c.group });
+      const chorded = c.keys.every((k) => /^(Mod|Ctrl|Meta)\+/.test(k) && !/^(KeyA|KeyC|KeyV|KeyX|KeyZ|KeyY)$/.test(k.split('+').pop() ?? ''));
+      fresh.push({ action: c.id, surface, keys: c.keys, group: c.group, allowWhileTyping: chorded });
     }
     if (fresh.length) this.define(fresh);
   }

@@ -67,6 +67,10 @@ function kindOfFile(f: File): string {
 
 const hasFiles = (e: DragEvent): boolean => Array.from(e.dataTransfer?.types ?? []).includes('Files');
 
+const EDIT_CODES = new Set(['KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY', 'KeyB', 'KeyI', 'KeyU', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', 'NumpadEnter']);
+
+const appChord = (e: KeyboardEvent): boolean => (e.ctrlKey || e.metaKey) && !e.altKey && !EDIT_CODES.has(e.code);
+
 function typing(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
@@ -399,7 +403,7 @@ export class PromptBox {
 
   private isolate(): void {
     for (const type of STOP) this.el.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
-    for (const type of KEYS) this.el.addEventListener(type, (e) => (typing(e.target) ? e.stopPropagation() : undefined));
+    for (const type of KEYS) this.el.addEventListener(type, (e) => (typing(e.target) && !appChord(e as KeyboardEvent) ? e.stopPropagation() : undefined));
   }
 
   private watch(): void {
