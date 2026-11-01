@@ -1,4 +1,4 @@
-<h1 align="center">formscene</h1>
+<h1 align="center">formcraft</h1>
 
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
@@ -10,7 +10,7 @@
 
 ## What it is
 
-formscene is a desktop studio for AI-assisted scenes. Generate images, video, music, sound, 3D meshes & explorable worlds from prompts & references; block out shots in a 3D scene w/ posable characters, props & framed cameras; paint & mask in a layered 2D canvas; collect references on a moodboard; cut the results in a built-in multi-track video editor. Everything lives in a local library on your own machine, & generation runs on your own provider keys: no account, no credits.
+formcraft is a desktop studio for AI-assisted scenes. Generate images, video, music, sound, 3D meshes & explorable worlds from prompts & references; block out shots in a 3D scene w/ posable characters, props & framed cameras; paint & mask in a layered 2D canvas; collect references on a moodboard; cut the results in a built-in multi-track video editor. Everything lives in a local library on your own machine, & generation runs on your own provider keys: no account, no credits.
 
 **Stack:** Tauri 2 shell · vanilla TypeScript, Vite & Three.js · Python FastAPI engine · macOS, Windows & Linux
 
@@ -20,7 +20,7 @@ Planning. The behaviour specification & dev plan are written & wait for the owne
 
 ## Family
 
-formscene is part of the form family: built & released by formcompiler for macOS, Windows & Linux, & installed, updated & connected to coding agents through FormPortal.
+formcraft is part of the form family: built & released by formcompiler for macOS, Windows & Linux, & installed, updated & connected to coding agents through FormPortal.
 
 ## Licensing
 
