@@ -131,6 +131,8 @@
   --scene-frame-line: rgba(255, 255, 255, 0.85);
   --scene-frame-guide: rgba(255, 255, 255, 0.15);
   --scene-light-sky: #f5f6f8;
+  --fc-board-guide: #f43f5e;
+  --cv-mask-rgb: 39, 187, 245;
 
   --z-base: 0;
   --z-raised: 8;

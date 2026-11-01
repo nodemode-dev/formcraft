@@ -24,11 +24,14 @@ import { newProject, openDroppedProjects, openProject, openProjectPaths } from '
 import { mountAngles } from './ui/tools/angles';
 import { mountRemoveBackground } from './ui/tools/remove-background';
 import { mountRemoveRegion } from './ui/tools/remove-region';
+import { mountBackgroundChange } from './ui/tools/background-change';
 import { mountFrameExtractor } from './ui/tools/frame-extractor';
 import { mountStoryboard } from './ui/tools/storyboard';
 import { mountMeshTools } from './ui/tools/mesh-tools';
 import { mountLibraryStudio } from './ui/library/library-studio';
 import { mountScene } from './ui/scene';
+import { mountCanvas } from './ui/canvas';
+import { dropFilesInBoard, mountBoard } from './ui/board';
 import { dropFilesInScene, sceneReadyToClose } from './ui/scene/bridge';
 import { openUploadDialog } from './ui/upload/upload-dialog';
 import { toast } from './ui/toasts';
@@ -401,17 +404,21 @@ export function startApp(): void {
   mountTool(m, 'angles', mountAngles);
   mountTool(m, 'remove-background', mountRemoveBackground);
   mountTool(m, 'remove-region', mountRemoveRegion);
+  mountTool(m, 'background-change', mountBackgroundChange);
   mountTool(m, 'frame-extractor', mountFrameExtractor);
   mountTool(m, 'storyboard', mountStoryboard);
   mountTool(m, 'mesh-tools', mountMeshTools);
   mountTool(m, 'library', mountLibraryStudio);
   mountTool(m, 'scene', mountScene);
+  mountTool(m, 'canvas', mountCanvas);
+  mountTool(m, 'board', mountBoard);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
   onFilesDropped((files, x, y) => {
     const rest = openDroppedProjects(files);
     if (!rest.length) return;
     if (studios.activeRoot === 'scene') void dropFilesInScene(rest, x, y);
+    else if (studios.activeRoot === 'board') void dropFilesInBoard(rest, x, y);
     else importDropped(rest);
   });
   mountCheatsheet();
