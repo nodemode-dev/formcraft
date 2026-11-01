@@ -319,6 +319,25 @@ function wireDrop(drop: HTMLElement): void {
   });
 }
 
+function openPaths(paths: readonly string[]): void {
+  if (!paths.length) return;
+  if (hooks.openProject) {
+    void hooks.openProject();
+    return;
+  }
+  toast(t('Opening project files arrives with projects in a later phase.'), 'info', { key: 'open-paths' });
+}
+
+async function listenOpenPaths(): Promise<void> {
+  if (!('__TAURI_INTERNALS__' in window)) return;
+  try {
+    const { listen } = await import('@tauri-apps/api/event');
+    await listen<string[]>('open-paths', (e) => openPaths(Array.isArray(e.payload) ? e.payload : []));
+  } catch {
+    return;
+  }
+}
+
 function fontsReady(): Promise<unknown> {
   if (!document.fonts) return Promise.resolve();
   const faces = Promise.all(['400 13px Inter', '500 13px Inter', '600 13px Inter', '400 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))).catch(() => undefined);
@@ -384,5 +403,5 @@ export function startApp(): void {
   jobs.start();
   onWarning((w) => toast(w.message, 'warning', { key: `engine-warning:${w.message}` }));
 
-  void fontsReady().then(revealApp);
+  void Promise.all([fontsReady(), listenOpenPaths()]).then(revealApp);
 }
