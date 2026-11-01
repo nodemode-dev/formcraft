@@ -82,6 +82,9 @@
 .fc-cr-row > * { pointer-events: auto; }
 .fc-cr-row > .fc-cr-pages { grid-column: 2; }
 .fc-cr-scene { grid-column: 1; justify-self: end; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: calc(var(--ctl-md) + 8px); padding: 0 var(--space-3); border: 1px solid var(--glass-border); border-radius: var(--radius-pill); background: var(--glass-bg); color: var(--text-secondary); font: inherit; font-size: var(--fs-12); white-space: nowrap; box-shadow: var(--shadow-sm); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+.fc-cr-scene { cursor: pointer; transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast); }
+.fc-cr-scene:hover:not(:disabled) { background: var(--surface-raised); border-color: var(--accent-line); color: var(--text-primary); }
+.fc-cr-scene:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .fc-cr-scene:disabled { opacity: 0.55; cursor: not-allowed; }
 .fc-cr-tools { grid-column: 3; justify-self: start; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--glass-border); border-radius: var(--radius-pill); background: var(--glass-bg); box-shadow: var(--shadow-sm); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
 .fc-cr-tool { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-12); white-space: nowrap; cursor: pointer; transition: color var(--transition-fast), background var(--transition-fast); }

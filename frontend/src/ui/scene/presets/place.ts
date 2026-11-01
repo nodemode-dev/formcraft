@@ -133,6 +133,39 @@ function extension(name: string): string {
   return at > 0 ? name.slice(at + 1).toLowerCase() : '';
 }
 
+const SAME = 1e-6;
+const LIFT_MIN = 1e-4;
+
+async function restOnFloor(ctx: PlaceParts, id: string, at: Spot): Promise<void> {
+  if (!(await ctx.view.whenBuilt(id))) return;
+  const object = ctx.store.object(id);
+  const box = ctx.view.boundsOf(id);
+  if (!object || !box) return;
+  const [x, y, z] = object.transform.position;
+  if (Math.abs(x - at.x) > SAME || Math.abs(y - at.y) > SAME || Math.abs(z - at.z) > SAME) return;
+  const lift = at.y - box.min.y;
+  if (!Number.isFinite(lift) || Math.abs(lift) < LIFT_MIN) return;
+  ctx.store.setTransform(id, { position: [x, y + lift, z] }, { history: false });
+}
+
+const rested = new WeakMap<object, Map<string, Spot>>();
+
+function keepResting(ctx: PlaceParts, id: string, at: Spot): void {
+  let spots = rested.get(ctx.store);
+  if (!spots) {
+    const fresh = new Map<string, Spot>();
+    spots = fresh;
+    rested.set(ctx.store, fresh);
+    ctx.store.on('added', (added, reason) => {
+      const again = reason === 'redo' ? fresh.get(added) : undefined;
+      if (again) void restOnFloor(ctx, added, again);
+    });
+    ctx.store.on('reset', () => fresh.clear());
+  }
+  spots.set(id, at);
+  void restOnFloor(ctx, id, at);
+}
+
 export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string | null {
   if (!ready(ctx)) return null;
   const at = spot ?? spotInFront(ctx);
@@ -145,7 +178,10 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
       return null;
     }
     const known = role && MODEL_ROLES.has(role) ? (role as ModelRole) : 'object';
-    return ctx.store.create('model', { name, asset, role: known, transform: { position: [at.x, at.y, at.z], rotation: [0, known === 'character' || known === 'creature' ? facing(ctx, at) : 0, 0] } })?.id ?? null;
+    const made = ctx.store.create('model', { name, asset, role: known, transform: { position: [at.x, at.y, at.z], rotation: [0, known === 'character' || known === 'creature' ? facing(ctx, at) : 0, 0] } });
+    if (!made) return null;
+    keepResting(ctx, made.id, at);
+    return made.id;
   }
   if (media.kind === 'splat') {
     const ext = extension(media.name);

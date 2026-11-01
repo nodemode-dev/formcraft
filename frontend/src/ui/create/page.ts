@@ -146,7 +146,7 @@ export class CreatePage {
     this.box.deckSlot.append(this.deck.el, this.note);
     this.dock = q(this.root, '.fc-cr-box');
     const row = el('<div class="fc-cr-row"></div>');
-    if (this.def.solid) row.append(new SceneNote().el);
+    if (this.def.mediaKind !== 'audio') row.append(new SceneNote().el);
     row.append(new PageSwitcher().el, new DockTools(page).el);
     this.dock.append(this.box.el, row);
 

@@ -2,12 +2,12 @@ import '../../styles/scene.css';
 import { defineSceneShortcuts } from '../../engine/scene/actions';
 import { shortcuts } from '../../engine/shortcuts';
 import { studios } from '../../engine/studios';
-import { delayedIndicator, el, q, setHidden, setText } from '../dom';
+import { delayedIndicator, el, q, setClass, setHidden, setText } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { registerProjectOpener } from '../projects/session';
 import { toast } from '../toasts';
-import { announceScene, bindScene, sceneApi } from './bridge';
+import { announceScene, bindScene, sceneApi, sceneUnsaved } from './bridge';
 import { SLOT_NAMES, type SceneContext, type SceneShell, type SlotName, type Slots } from './context';
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
@@ -57,14 +57,54 @@ export function mountScene(host: HTMLElement): void {
   let revealed = false;
   let reason = '';
   let pending: Promise<SceneContext> | null = null;
+  let opening = 0;
+  let openShown = false;
+  let openRun = 0;
+  let openDone: (() => void) | null = null;
 
   const paint = (): void => {
     const failed = state === 'failed';
-    setHidden(boot, !(failed || (state === 'loading' && revealed)));
+    const loading = state === 'loading';
+    const opened = openShown && !failed;
+    setHidden(boot, !(failed || (loading && revealed) || opened));
+    setClass(boot, 'is-opening', opened && !loading);
     setHidden(wait, failed);
     setHidden(fail, !failed);
     setHidden(retry, !failed);
-    setText(note, failed ? reason : t('Loading the Scene studio'));
+    setText(note, failed ? reason : t(loading ? 'Loading the Scene studio' : 'Opening the scene'));
+  };
+
+  const openBegin = (): void => {
+    opening++;
+    if (opening !== 1) return;
+    const run = ++openRun;
+    openDone = delayedIndicator(
+      () => {
+        if (run !== openRun) return;
+        openShown = true;
+        paint();
+      },
+      () => {
+        if (run !== openRun) return;
+        openShown = false;
+        paint();
+      },
+      openShown ? 0 : 300,
+    );
+  };
+
+  const openEnd = (): void => {
+    opening = Math.max(0, opening - 1);
+    if (opening !== 0 || !openDone) return;
+    const stop = openDone;
+    const run = openRun;
+    openDone = null;
+    stop();
+    window.setTimeout(() => {
+      if (opening !== 0 || run !== openRun) return;
+      openShown = false;
+      paint();
+    }, 300);
   };
 
   const set = (next: State): void => {
@@ -114,7 +154,13 @@ export function mountScene(host: HTMLElement): void {
 
   retry.addEventListener('click', begin);
   bindScene(() => load(state === 'failed'));
+  root.addEventListener('fc-sc-opening', (e) => {
+    if ((e as CustomEvent<boolean>).detail) openBegin();
+    else openEnd();
+  });
   registerProjectOpener('scene', async (project) => {
+    const covered = !sceneUnsaved();
+    if (covered) openBegin();
     try {
       const ctx = await sceneApi();
       const { openSceneProject } = await import('./chrome/files');
@@ -122,6 +168,8 @@ export function mountScene(host: HTMLElement): void {
     } catch (err) {
       console.error('[scene] open project', err);
       toast(t('The scene could not be opened.'), 'error', { key: 'scene-open-project' });
+    } finally {
+      if (covered) openEnd();
     }
   });
   studios.on('active', (id) => {

@@ -4,6 +4,8 @@ import type { SceneContext } from '../context';
 
 const GAP = 12;
 const MIN_HEIGHT = 288;
+const FIT_MANUAL = 400;
+const FIT_PROMPTED = 300;
 
 export const zoomOf = (): number => {
   const z = parseFloat(getComputedStyle(document.documentElement).zoom);
@@ -60,16 +62,34 @@ export class Dock {
     const width = panel.width || 360 * z;
     const left = ref.right - GAP * z - width;
     const rightEdge = ref.right - GAP * z;
-    let bottomEdge = ref.bottom - GAP * z;
-    for (const name of ['bottom-right', 'bottom'] as const) {
-      const r = slots[name].getBoundingClientRect();
-      if (r.height < 1 || r.width < 1 || r.right <= left || r.left >= rightEdge) continue;
-      bottomEdge = Math.min(bottomEdge, r.top - GAP * z);
+    const reach = (aside: number): number => {
+      let edge = ref.bottom - GAP * z;
+      for (const name of ['bottom-right', 'bottom'] as const) {
+        const r = slots[name].getBoundingClientRect();
+        if (r.height < 1 || r.width < 1 || r.right <= left - aside || r.left >= rightEdge - aside) continue;
+        edge = Math.min(edge, r.top - GAP * z);
+      }
+      return edge;
+    };
+    let bottomEdge = reach(0);
+    let shift = 0;
+    const column = slots['bottom-right'].getBoundingClientRect();
+    const need = this.panel.dataset.mode === 'prompted' ? FIT_PROMPTED : FIT_MANUAL;
+    if ((bottomEdge - topEdge) / z - GAP < need && column.height > 0 && column.width > 0) {
+      const aside = rightEdge - (column.left - GAP * z);
+      const outliner = slots.left.getBoundingClientRect();
+      const wall = outliner.width > 0 && outliner.height > 0 ? outliner.right + GAP * z : ref.left + GAP * z;
+      const beside = reach(aside);
+      if (aside > 0 && left - aside >= wall && beside > bottomEdge) {
+        shift = aside;
+        bottomEdge = beside;
+      }
     }
     const topPx = Math.max(GAP, (topEdge - ref.top) / z + GAP);
     const maxPx = Math.max(MIN_HEIGHT, (bottomEdge - topEdge) / z - GAP);
     setStyleVar(this.panel, '--fc-gen-top', `${Math.round(topPx)}px`);
     setStyleVar(this.panel, '--fc-gen-max', `${Math.round(maxPx)}px`);
+    setStyleVar(this.panel, '--fc-gen-shift', `${Math.round(shift / z)}px`);
     const inset = Math.ceil(width / z + GAP * 2);
     if (inset === this.inset) return;
     this.inset = inset;

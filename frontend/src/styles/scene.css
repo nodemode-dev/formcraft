@@ -33,18 +33,14 @@
 }
 
 .fc-sc-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.fc-sc-frame-box { position: absolute; box-sizing: border-box; border: 1px solid var(--scene-frame-line); box-shadow: 0 0 0 100vmax var(--scene-matte); }
-.fc-sc-third { position: absolute; background: var(--scene-frame-guide); }
-.fc-sc-third[data-at="v1"] { left: 33.3333%; top: 0; bottom: 0; width: 1px; }
-.fc-sc-third[data-at="v2"] { left: 66.6667%; top: 0; bottom: 0; width: 1px; }
-.fc-sc-third[data-at="h1"] { top: 33.3333%; left: 0; right: 0; height: 1px; }
-.fc-sc-third[data-at="h2"] { top: 66.6667%; left: 0; right: 0; height: 1px; }
+.fc-sc-frame-box { position: absolute; top: 0; left: 0; box-sizing: border-box; border: 1px solid var(--scene-frame-line); box-shadow: 0 0 0 100vmax var(--scene-matte); background: linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 33.3333% 0 / 1px 100% no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 66.6667% 0 / 1px 100% no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 0 33.3333% / 100% 1px no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 0 66.6667% / 100% 1px no-repeat; }
 .fc-sc-frame-focal { position: absolute; left: var(--space-2); top: var(--space-2); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1; font-variant-numeric: tabular-nums; color: var(--scene-frame-line); text-shadow: 0 1px 2px var(--scene-matte); }
 
 .fc-sc-stats { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; gap: var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius); background: var(--bg-scrim); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.2; font-variant-numeric: tabular-nums; pointer-events: none; }
 .fc-sc-stat { min-width: 7ch; text-align: right; }
 
 .fc-sc-boot { position: absolute; inset: 0; z-index: var(--z-temp); display: grid; place-content: center; justify-items: center; gap: var(--space-2); padding: var(--space-6); text-align: center; pointer-events: none; }
+.fc-sc-boot.is-opening { background: color-mix(in srgb, var(--canvas-bg) 72%, transparent); pointer-events: auto; cursor: progress; }
 .fc-sc-boot-icon { display: grid; place-items: center; color: var(--text-muted); }
 .fc-sc-boot-icon[data-k="fail"] { color: var(--warn); }
 .fc-sc-boot-note { max-width: 320px; font-size: var(--fs-13); color: var(--text-muted); }

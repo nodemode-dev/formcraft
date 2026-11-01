@@ -35,7 +35,7 @@ const fileSafe = (name: string): string => name.replace(/[\\/:*?"<>|\u0000-\u001
 export function copyName(name: string, taken: ReadonlySet<string>): string {
   const match = /^(.*?)(?: \((\d+)\))?$/.exec(name.trim());
   const base = ((match?.[1] ?? name).trim() || t(DEFAULT_NAME)).slice(0, NAME_MAX - 8);
-  let n = match?.[2] ? Number(match[2]) + 1 : 2;
+  let n = match?.[2] ? Number(match[2]) + 1 : 1;
   while (taken.has(`${base} (${n})`) && n < COPY_TRIES) n++;
   return `${base} (${n})`;
 }
@@ -120,7 +120,22 @@ export class SceneFiles {
     if (this.blocked()) return false;
     if (id === this.id) return true;
     if (!(await this.settle('open'))) return false;
-    return this.track(() => this.load(id, mark));
+    return this.opening(() => this.track(() => this.load(id, mark)));
+  }
+
+  private async opening(work: () => Promise<boolean>): Promise<boolean> {
+    const bus = this.ctx.slots.overlay;
+    const tell = (on: boolean): void => {
+      bus.dispatchEvent(new CustomEvent('fc-sc-opening', { bubbles: true, detail: on }));
+    };
+    tell(true);
+    try {
+      const ok = await work();
+      if (ok) await this.ctx.view.settled();
+      return ok;
+    } finally {
+      tell(false);
+    }
   }
 
   private async load(id: string, mark: boolean): Promise<boolean> {

@@ -472,6 +472,8 @@ frontend/
 - [Scene posing and animation library: ui/scene/pose/*, ui/scene/anims/* (v0.4.0, S12)](#v040-s12)
 - [Scene generate box and preview: ui/scene/generate/* (v0.4.0, S13)](#v040-s13)
 - [src/app.ts (v0.4.0)](#v040-app)
+- [F2 v0.4.0 fixes: timeline nudge keys, animation library through addClip, water depth offset, Striped perch, depth and mask passes](#f2-v040)
+- [F1 v0.4.0 fixes: frame and top-bar layout shift, scene opening indicator, copy name, hint bubble, Generate panel fit and modes, 3D drops, floor rest, Create Open in Scene](#f1-v040)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -5289,6 +5291,178 @@ The one listener `startApp` registers is the router that the v0.3.0 open items a
 - logged: v0.4.0 · 2026-11-01
 
 `ModelFormat` is now `'glb' | 'gltf' | 'fbx'` and `modelFormat(media)` returns `fbx` for an FBX file, so `previewable` is true for it. That one change is what lets the lightbox, a library tile click and the cover queue open an FBX: `ModelViewer` converts it with `fbxToGlb` on the fly (FBXLoader and GLTFExporter are lazy chunks, loaded only then) and shows the converted model. OBJ, STL, USDZ and Collada are still not previewed. The v0.3.0 viewers open item that said FBX was not previewed is closed for FBX only. `kinds.ts` still imports no three code.
+
+---
+
+## F2 v0.4.0 fixes {#f2-v040}
+
+Agent F2 (fix pass of the first v0.4.0 verification). Five items: D2-02 (arrow nudge of a picked key or clip, UIC-033, SCU-033), the animation library's strip call, D2-07 (water against a set floor), the "Reef fish" look, and R-SCE-126 (optional depth and mask passes, SCE-059). Every change to an existing file is a single-region hand Edit. No new file, so no org-map line. Reproduced and proved on a scratch Vite build served by an engine on port 8641 (Playwright Chromium, software GL), with a `window.__sc` hook injected by a scratch Vite plugin, never in the tree.
+
+### frontend/src/engine/scene/actions.ts · nudgeBack, nudgeForward, nudgeBackTen, nudgeForwardTen (D2-02)
+- refers-to: frontend/src/engine/scene/actions.ts :: SCENE_ACTIONS
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Four new actions in the Timeline group after `stepForward`: `scene.nudgeBack` and `scene.nudgeForward` on `Alt+ArrowLeft` and `Alt+ArrowRight`, `scene.nudgeBackTen` and `scene.nudgeForwardTen` on `Alt+Shift+ArrowLeft` and `Alt+Shift+ArrowRight`, gated `build`, `not-busy` and `timeline-selection` (which already means the timeline is open and a key or clip is picked). The Blender-like preset lists the same chords on purpose (no other action in either preset uses an Alt chord on an arrow, `sceneConflicts` finds nothing). Spec R-UIC-034 puts the nudge on the plain arrows when something is picked and the frame step otherwise; the fix brief asked for Alt, so plain Left and Right keep stepping the playhead even while a key is picked (after `I` the new key is picked, and stepping from there is the common move). Shift means ten frames, so there are two more actions rather than a modifier test inside one command (a command does not see the key event).
+
+### frontend/src/ui/scene/timeline/ops.ts, commands.ts · nudgePick (D2-02)
+- refers-to: frontend/src/ui/scene/timeline/ops.ts :: nudgePick; frontend/src/ui/scene/timeline/commands.ts :: registerTimelineCommands
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`nudgePick(ctx, frames)` moves the picked item by whole frames through the existing timeline operations, so each press is one undo step ("Move keyframe" or "Move clip") and a press that changes nothing leaves no step (`commitTimeline` drops an identical timeline). A key: target time is the key time plus the step, clamped to 0 and the duration and snapped by `frameTime`; if another key already sits on the target frame the move is refused with a warning toast (the drag refuses the same way, and `moveKey` would otherwise merge the two). A clip: the wanted start is limited to the room between the previous clip's end and the next clip's start (or 0 and the duration) before `moveStrip` is called, because `moveStrip` alone would pick the nearest gap that fits and a ten frame nudge against a neighbour could hop over it. At the boundary a ten frame press moves the item as far as it can, the next press changes nothing.
+
+Run (scratch scene, 1 s key picked after `I`): Alt+Right 1.0333, again 1.0667, Alt+Shift+Right 1.4, Alt+Left 1.3667, Alt+Shift+Left 1.0333, each press one history step; plain ArrowRight moved the playhead only; ten presses of Alt+Shift+Left stopped at 0 with no extra step; Ctrl+Z undid one press; with no pick, or in Record mode, the keys did nothing; a ten frame press onto an occupied frame moved nothing and showed the toast. Clips (1 s at 1 and 2.5): Alt+Right 1.0333, Alt+Shift+Right 1.3667, then 1.5 (stopped touching the next clip at 2.5, no hop), then no change; Alt+Shift+Left to 0 and no step at the edge; the last clip to 9 (the end) and no step beyond.
+
+### frontend/src/ui/scene/anims/place.ts, handlers.ts, drag.ts · animation cards add through timeline addClip
+- refers-to: frontend/src/ui/scene/anims/place.ts :: addClip (removed), Added (removed); frontend/src/ui/scene/anims/handlers.ts :: addToSelected; frontend/src/ui/scene/anims/drag.ts :: finish
+- kind: rationale, removed code
+- logged: v0.4.0 · 2026-11-01
+
+Reproduced with an uploaded animation whose accessor has no `max` (a header the S12 reader cannot take a length from, so `ClipInfo.seconds` was 0): clicking its card gave "Add nomax" and then, when the timeline driver had read the real clip, a second step "Fit clip" (two undo presses to remove one clip). The old `anims/place.ts :: addClip` wrapped `store.tl.addStrip` and `fitStrip` in one gesture, which only covers a length it already knows; the driver's own fit runs later for any strip that is not fitted. `timeline/ops.ts :: addClip` asks the driver for the clip's length first (the same reader the driver fits with) and adds and fits inside one gesture, so there is nothing left to fit. The cards now call it: `addToSelected` awaits `addClip(ctx, target, source, name)`, the drag drop calls `void addClip(ctx, drop.id, drop.source, drop.name, { start: drop.time })`, and S9's preset animation cards reach the same code through `clipCardHandlers` (checked by opening Presets, the Animations tab and clicking a card: one "Add clip" step, the panel closed, the timeline opened). `addClip` toasts its own refusal ("There is no room left on this row."), so the callers no longer toast.
+
+Removed: `place.ts :: addClip` and the `Added` type (a synchronous wrapper that set the selection, the pick, `setTimelineOpen(true)` and `requestRender`, with a retry at the default length on a full row and the message "There is no room left on this character's timeline for that animation."); its three imports went with it. The undo label is now "Add clip" for every card (it was "Add <name>"). The compatibility check (`fits`) and the drag ghost still use `inspectClip`.
+
+Run: nomax 2 steps before, 1 after; a clip with a header length 1 step before and after; a 3 s clip 1 step; kit clips filling a row until "There is no room left on this row." showed once; one undo removed only the last clip; a card dragged onto a clip row placed the strip at the pointer time as one step.
+
+### frontend/src/ui/scene/objects/water.ts · waterBuilder (D2-07)
+- refers-to: frontend/src/ui/scene/objects/water.ts :: waterBuilder
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The water material now sets `polygonOffset` with factor -2 and units -8, which pulls the surface toward the camera in depth only. The saved transform, the geometry and the bounds are untouched. Water at y 0 over a set floor at y 0 won or lost per pixel: the Studio sweep showed ragged patches of the cream floor through the water from a high camera, and a floor-mark oval through it from a grazing one. With the offset the water draws over a coplanar floor everywhere and the floor shows through at the water's 90 percent opacity. Choice made: the water wins (the brief's "small offset"); the other way round would hide a water plane the user just added inside every set footprint. Consequence, seen in the Forest clearing, whose ground top is exactly y 0: with water added at y 0 the grass is now covered consistently (before, the grass won in that view and the clearing looked like an island). Ground a little above the water still shows: in software GL a 2 cm raised disc was covered and a 3.2 cm one was not. The offset is in depth units, so on a hardware 24 bit buffer it is smaller (millimetres), which is still enough for the exact coplanar tie. A user who wants dry ground lowers the water by a few centimetres. The renderer uses a standard depth buffer (no logarithmic depth is set anywhere), so polygon offset applies. Checked on the Forest clearing and Studio sets from a high, a low and a grazing camera, before and after; the water object's position stayed `[0, 0, 0]`.
+
+### frontend/src/ui/scene/kit/creatures.ts · fish, fin, CREATURE_DEFS (Reef fish)
+- refers-to: frontend/src/ui/scene/kit/creatures.ts :: fish, fin, CREATURE_DEFS
+- kind: rationale, removed code
+- logged: v0.4.0 · 2026-11-01
+
+`creature.fish` was a round orange fish with a cream belly, two white bands, a cone tail and big white eyes, which reads as the well-known clownfish pattern. It is now "Striped perch": a slim olive-green body (a green upper shell and a silver-cream lower shell cut at one latitude so the seam is exact and does not z-fight), six dark-green vertical bands that stop at the seam, pale green gill plates, golden eyes with a dark pupil, a tall spiny first dorsal fin (four points) and a lower olive soft dorsal, a forked brick-red tail, brick-red anal and pelvic fins and small tan pectoral fins. The fins are thin extruded outlines (`fin`, a small local helper that maps a side profile in z and y to an `ExtrudeGeometry`). The id stays `creature.fish` (saved scenes refer to it); the name and description changed ("A slim green-and-silver perch with dark vertical bands, a spiny back fin and brick-red lower fins, made for pond, river and lake scenes."). Removed: the old body, belly, tail cone, dorsal cone, eye, fin cone and band code of `fish`. The thumbnail is rendered on the fly (`kit/thumbs.ts :: thumb`, 256 px, returned as a blob URL), so there is no stored image to replace; the regenerated thumbnail and a side and a three-quarter view were saved from the scratch build and looked at with Read.
+
+### frontend/src/ui/scene/view/output.ts, scene-view.ts · OutputSession.passBlob, SceneView.renderDepth, renderMask, OutputHost.bare (R-SCE-126)
+- refers-to: frontend/src/ui/scene/view/output.ts :: OutputSession.passBlob, passTargets, drawPass, depthRange, flatten, encode, dropPass, PassKind, PASS_FRAGMENT; frontend/src/ui/scene/view/scene-view.ts :: SceneView.renderDepth, renderMask, renderPass, hostFor().bare
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+`view.renderDepth(width, height)` and `view.renderMask(width, height)` return PNG blobs at the requested size, from the active camera at the playhead, with the same helper hiding as the colour pass (`around`) and a second host hook, `bare`, that also hides the sky dome and removes `scene.background` for the draw (the floor ground is already an invisible material). The colour pass code (`draw`, `renderFrame`, `read`, `paint`, `blob`) is unchanged; `end()` only also disposes the pass resources.
+
+One draw serves both passes: the scene renders into a 4 sample RGBA target with a depth texture, cleared to transparent black, so the target's alpha is the coverage of content and the depth texture holds the depth of what wrote depth. A full screen quad then turns that into the grey image: mask is `clamp((alpha - 0.04) / 0.86, 0, 1)` (edges keep their antialiasing, 90 percent opaque water still reads white); depth is the view-space distance from `perspectiveDepthToViewZ`, mapped linearly from the nearest to the farthest corner of the content's bounding box (white near, black far, black where nothing drew), clamped to the camera near and far. The content box is the union of `sync.boundsOf` for every shown object that is not a camera, light or group; water is left out unless it is all there is (it is 100 m wide and would flatten the range). Alpha and depth come from the scene's own materials, so skinned models, chroma keyed planes and cut-outs are right with no override material. Known limits: Gaussian splats do not write depth, so a splat-only area is black in the depth image (the mask still covers it through alpha); the mask thresholds opacity, so a very faint object (below 4 percent) is absent.
+
+`renderPass` mirrors `renderStill`: settle the builders, begin an output session, seek the playhead, render, end. Each call is its own session.
+
+Run: a mannequin, a cube and a sphere at 640 by 360 (colour, depth and mask in 7.5 s total in software GL): the sphere nearest and white in depth, the cube darkest, the mannequin between, the mask white on black with smooth edges; a forest set with a day sky and water: the sky is black in both images, the live view before and after the three renders differs in 0 pixels.
+
+### frontend/src/ui/scene/output/* · Capture option "Also save depth and mask" (R-SCE-126)
+- refers-to: frontend/src/ui/scene/output/controls.ts :: Controls.withPasses, readPasses, writePasses; capture.ts :: captureStill; save.ts :: saveExtras, saveArtifact; review.ts :: Review.mountPasses; types.ts :: Artifact.mask; frontend/src/styles/scene-output.css :: .fc-so-opt, .fc-so-passes, .fc-so-pass
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A switch (`button role="switch"`, so Space on it never reaches the global key dispatch, which skips buttons) labelled "Also save depth and mask", remembered under `formcraft.sceneStillPasses` ("1" or "0", every read and write in try/catch). It is an absolutely positioned chip under the Capture button (`top: calc(100% + space-2)`), not a member of the bar's flow: the bar is already as wide as the Build tools above it allow (253 px against the 350 px the tools and wand take), and a first version inside the flow made the bar 459 px, which widened the slot and moved the mode pill by 55 px on every Build and Record switch; as a floating chip the slot and the pill do not move (slot left 433 and width 495 in both modes at 1360 px and 203 and 495 at 900 px, and no layout shift entries on a Build to Record switch at 4x CPU throttling). It is disabled while a render runs.
+
+With the switch on, `captureStill` renders the still as before, then `renderDepth` and `renderMask` at the same size, and names them after the still (`scene-3.png`, `scene-3-depth.png`, `scene-3-mask.png`; the counter is reserved once, for the still). If the passes fail the still is kept and a warning toast says the depth and mask could not be made; a stop request during them cancels the whole capture as before. `Artifact` gained `mask` (beside the existing `depth`), `record.ts` passes `mask: null`. `saveArtifact` uploads the still first and then the two images with `importMediaFiles` (visible library images, not hidden); a failed upload toasts and leaves that file unsaved, the still stays saved (there is no retry button for the extras, the user captures again). The review dialog shows two small tiles under the still's size line (the image, its name, "In the library" or "Not saved"), built before the dialog opens, so nothing moves after it shows; the tiles are hidden with no passes and for recordings. Make image, Make video and Open still act on the still only.
+
+Run (Record mode, option on): the review showed the still and both tiles with 1280 by 720 images, and the library listed `scene-1.png`, `scene-1-depth.png` and `scene-1-mask.png`, none hidden; the option persisted across a reload and, switched off, a capture added one file and no tiles; the option was disabled during the capture. No console errors beyond the WebGPU adapter warning.
+
+## F1 v0.4.0 fixes {#f1-v040}
+
+Agent F1 (fix pass of the first v0.4.0 verification). Eleven items: the frame box layout shift, the top-centre tool shift (S7), D2-03 (scene opening indicator), D2-04 (copy name), D2-08 (hint bubble), D2-05 (Generate panel fit), D2-06 and PRM-017 (Manual and Prompted), FBX and role handling for scene drops, resting dropped and uploaded models on the floor, D2-10 (dead file), and Open in Scene on the Create Image and Video pages. Every change to an existing file is a single-region hand Edit; one file was removed with `rm`. No new file, so no org-map line. Proved on a scratch Vite build served by an engine on port 8631 with a fal mock on 8632 (Playwright Chromium, software GL, a `window.__sc` hook added by a scratch Vite plugin, never in the tree). Layout shift was read with a `layout-shift` PerformanceObserver at CPU throttle 4x.
+
+### frontend/src/ui/scene/view/frame-overlay.ts, styles/scene.css · FrameOverlay, .fc-sc-frame-box
+- refers-to: frontend/src/ui/scene/view/frame-overlay.ts :: FrameOverlay.show; frontend/src/styles/scene.css :: .fc-sc-frame-box
+- kind: rationale, removed code
+- logged: v0.4.0 · 2026-11-01
+
+Reproduced: a Build and Record switch and the camera view toggle each reported 0.198, 0.145, 0.111 and 0.068 on the frame box. Chrome counts a change of an element's start point, including ink overflow, and the box carries a `box-shadow: 0 0 0 100vmax` matte, so moving it with `left` and `top` shifts a viewport sized rect every time. The box is now pinned at `top: 0; left: 0` and placed with the `translate` property (`show()` sets the `translate` property through `setStyleVar` as `${x}px ${y}px`, then width and height); transform changes are not counted and a size-only change keeps the start point. The four thirds elements (`.fc-sc-third*`) and their rules were removed: the guide lines are four one pixel `linear-gradient` backgrounds on the box at 33.3333% and 66.6667% in each axis, in the `--scene-frame-guide` token, so there is nothing to insert or reflow. Markup is now the box and its focal label only.
+
+Run at 4x: camera view on and off, Build to Record and back (with and without camera view), and an aspect change in camera view: 0 on the frame box in every step. The only shifts left in those steps are `.fc-tl-dur` (see the next entry).
+
+### frontend/src/styles/scene-chrome.css · top-centre and top-right reserve (S7)
+- refers-to: frontend/src/styles/scene-chrome.css :: [data-slot="top-centre"], [data-slot="top-right"]
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Reproduced: a mode switch moved the top-centre tools and the top-right controls by 0.0082 (the Build only tools are `hidden` in Record and the flex row recentred). The top-centre slot is now a four column grid with explicit areas (mode in column 1, tools 2, wand 3, Add 4, the object bar over columns 2 to 4) and any hidden child except the object bar becomes `display: inline-flex; visibility: hidden`, so a hidden control keeps its box and nothing moves. Hidden top-right children are reserved the same way. The object bar is `justify-self: start` so it does not stretch the grid.
+
+Run: Build to Record and back, 4x: 0 (was 0.00813 per switch). Not reserved, left to S11's files: `.fc-tl-dur` still shifts 0.00025 per mode switch because the timeline bar is a different width in Build and Record (`styles/scene-timeline.css`, `ui/scene/timeline/**`).
+
+### frontend/src/ui/scene/index.ts, chrome/files.ts, styles/scene.css · opening indicator (D2-03, R-SCE-004, R-SCE-109)
+- refers-to: frontend/src/ui/scene/index.ts :: mountScene (openBegin, openEnd, paint, fc-sc-opening, registerProjectOpener); frontend/src/ui/scene/chrome/files.ts :: SceneFiles.opening, SceneFiles.openId; frontend/src/styles/scene.css :: .fc-sc-boot.is-opening
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+Opening a scene showed only per-object placeholders. The existing boot layer (`.fc-sc-boot`, inside the reserved viewport box) now doubles as the scene opening indicator: `files.ts :: opening(work)` dispatches a bubbling `fc-sc-opening` CustomEvent from `ctx.slots.overlay` (true before, false after), awaits `view.settled()` after the load so the layer stays until the objects are built, and `index.ts` counts the events and shows the layer through `delayedIndicator` (300 ms delay, 250 ms minimum visible, no delay when it is already shown), then holds it 300 ms after the last end so back to back opens do not blink. The layer gets `.is-opening`: a 72 percent `--canvas-bg` veil, `pointer-events: auto` (clicks cannot reach the scene mid open) and `cursor: progress`. The note reads "Opening the scene". Covered: Open and Open recent from the menu, the scene picker, Home, Open Project and the OS open path (through `registerProjectOpener`, which wraps the call with its own begin and end only when `sceneUnsaved()` is false, because an unsaved scene asks first and the dialog must not sit under the veil), and the `.fcrft` drop. A fast open never reaches 300 ms, so nothing paints and nothing flashes.
+
+Run (menu path and Home path only; the OS open and `.fcrft` drop paths reach the same wrapper but were not driven): with a delayed open the layer appeared after the delay over the viewport box and left once the objects were built; a fast open painted nothing. Not covered: Revert (it reloads the saved copy through its own path).
+
+### frontend/src/ui/scene/chrome/files.ts · copyName (D2-04, R-SCE-106)
+- refers-to: frontend/src/ui/scene/chrome/files.ts :: copyName
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The counter started at 2 when the name had no suffix, so the first copy was "name (2)". It now starts at 1 for a name with no suffix and at the suffix plus one for a name that already has one (`/^(.*?)(?: \((\d+)\))?$/`), still skipping names taken by an existing scene. Run: Save "Probe scene", then Save a copy three times (accepting the default each time): "Probe scene (1)", then "(2)", then "(3)".
+
+### frontend/src/styles/scene-presets.css · .fc-pr-hint, .fc-pr-hint-tip (D2-08)
+- refers-to: frontend/src/styles/scene-presets.css :: .fc-pr-hint, .fc-pr-hint-tip
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+At 900 px the centred empty-scene hint ran under the 16:9 aspect control. The bubble is now anchored by its right edge to just right of the Add button (`right: calc(50% - var(--space-5))`, no `left` or translate) and capped at `min(18rem, calc(100cqw - 2 * var(--space-4)))`, so it grows leftwards into free space; the tip uses `right: calc(var(--space-5) - 4px)` with no translate so it still points at the button. Run: at 900, 980, 1100, 1360 and 1700 px wide (860 tall) the hint's rect intersects none of the camera, aspect, focal, Generate, Add or outliner rects (before, at 900 it ran under the aspect control). The hint is absolutely positioned and fades with opacity, so it adds no layout shift.
+
+### frontend/src/ui/scene/generate/dock.ts, styles/scene-generate.css · Dock.measure (D2-05)
+- refers-to: frontend/src/ui/scene/generate/dock.ts :: Dock.measure; frontend/src/styles/scene-generate.css :: .fc-gen
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+At 860 px tall with the inspector or the preview box present the panel was squeezed between the top bars and the bottom-right column (inspector, preview) and its body scrolled. `measure()` now computes the free height with a `reach(aside)` helper: the lowest edge the panel may use is the top of any bottom slot that overlaps it horizontally. When the free height is below `FIT_MANUAL` (400 px, or `FIT_PROMPTED`, 300 px, in Prompted mode) and the bottom-right column exists, the panel is moved left by the column's width plus a gap (`--fc-gen-shift`, applied as `translate: calc(var(--fc-gen-shift) * -1) 0` with a `--transition-normal` glide, off under reduced motion) when that gets clear of the outliner and the free height improves; otherwise it keeps its height and scrolls. `--fc-gen-top` and `--fc-gen-max` are still set as before and the right inset ledger entry still carries the panel width. Raised `FIT_PROMPTED` from 240 to 300 after the Prompted panel overlapped the inspector by 10 px.
+
+Run: 860 and 960 px tall with the inspector open and a selected object: the panel sat beside the inspector (at 1360 by 860: panel 656 to 1016, inspector from 1028), overlapping no other part, and the Manual body did not scroll (scrollHeight 485, clientHeight 485). Known side effects: in Record at 1360 wide the frame is slightly smaller than before (the Generate toggle row is reserved), and the panel glides sideways when the inspector opens or closes.
+
+### frontend/src/ui/scene/generate/panel.ts, saved.ts, styles/scene-generate.css · Manual and Prompted (D2-06, PRM-017, R-PRM-046)
+- refers-to: frontend/src/ui/scene/generate/panel.ts :: GeneratePanel.setMode, paintMode, paintTimeline; frontend/src/ui/scene/generate/saved.ts :: Saved.mode; frontend/src/styles/scene-generate.css :: .fc-gen-modes, .fc-gen-mode, .fc-gen-quick, [data-mode="prompted"]
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A two tab pill (`role="tablist"`, Manual and Prompted, arrow keys move between tabs) sits first in the body. Manual is the existing full panel. Prompted (`data-mode="prompted"` on the panel root) hides the frame row, the reference deck, the toolbar and the options bar by CSS and shows only a quick row (a timeline button that toggles the timeline panel, and a second prompt history) beside the prompt box, plus the footer with Update; the footer wraps so the note takes its own line. The chosen mode is saved with the panel's other state (`saved.mode`, default `manual`, read defensively). In Prompted the Update button runs `generate` (it sends the prompt as it stands) where Manual runs `again`; `paintAgain()` is called on input and after the deck settles so the enabled state follows the text. The mode is set with one dataset write and `aria-selected`, so nothing is rebuilt and nothing flashes on a switch.
+
+Run end to end against the fal mock: Manual to Prompted hid the options and kept the prompt text; typing enabled Update; Update posted one generation and the preview card tracked it. Layout shift on four mode switches (Prompted, Manual, Prompted, Manual) at 4x: 0 each; the panel height went 531 px in Manual to 282 px in Prompted and back, with no body scroll in either.
+
+### frontend/src/ui/scene/presets/drop.ts · dropFiles, bringModels, bringModel, offerClips
+- refers-to: frontend/src/ui/scene/presets/drop.ts :: dropFiles
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A 3D file dropped on the Scene studio went through the plain import with no role step and an FBX was not converted, so it could not build in the scene. `dropFiles` now splits the drop into model files (`glb`, `gltf`, `fbx`) and the rest. The rest still go through `importMediaFiles` (its own toasts). Each model file goes through `bringModel`, the same sequence as the upload dialog's `read` and `sendModel`: an FBX is converted with `fbxToGlb`, the hidden FBX original is imported with `importModelFile(..., { hidden: true })` and linked both ways (`meta.sourceId` on the GLB, `meta.glbId` and the role on the original), then the visible GLB is imported under the swapped name and `patchMediaMeta` stores the guessed role, the clip list and the rig; a GLB or glTF is read with `probeGltf` (a read failure falls back to no role). `guessRole` copies the dialog's rule: clips and no meshes is `animation`, a skinned humanoid is `character`, anything else `object`. If the save fails the role is still used for this drop (the media is patched locally). A slow batch shows the delayed "Adding to the library..." toast through `delayedIndicator`; each failure is one error toast with the file name, keyed per file.
+
+Non animation items are merged with the other imports and placed together with `addMedia` at the drop point, so crowding and spreading work across the whole batch. An animation only file is never placed as an object: `offerClips` adds its first clip to the selected rigged object through `clipCardHandlers(...).click()` (the library's own path: skeleton fit check, `addClip` as one undo step, the mismatch and no skeleton toasts), naming it `<file>` or `<file> / <clip>` for a multi clip file as the library does; with nothing selected it toasts that animations are not placed as objects and where to add them. Only the first clip of a file is offered; the rest are in the Animations library.
+
+Run: `hero.fbx` (22 bones) became `hero.glb`, role character, rig mixamo, clips 2, placed as a character; the hidden `hero.fbx` carried `glbId` pointing back and `hidden: true`. `moves.fbx` with nothing selected: no object and the new info toast; with a shape selected: no object and the library's "Select a character or rigged model..." toast; with the character selected: one strip "moves / Dance" on its track. `alienmoves.glb` on a selected rig added one strip. A junk `.fbx` gave one error toast and no object. A mixed drop of a JPG and two GLBs placed all three. Note: the test `hero.fbx` converts to a degenerate skin (the converted GLB's bounds are all zero, so the character is invisible); the same call is used by the upload dialog and the mesh tools, so this is the converter or the synthetic test file, not the drop (`ui/viewers/fbx-convert.ts` is not in F1's files). Not exercised: a real OS drag and drop (the drop event was dispatched on `window` with a `DataTransfer`), a real Mixamo FBX, a `.gltf` with external files.
+
+### frontend/src/ui/scene/presets/place.ts · restOnFloor, keepResting (uploaded models rest on the floor)
+- refers-to: frontend/src/ui/scene/presets/place.ts :: placeMedia
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+A model from the library, an upload or a drop was placed with its origin at the placement point, so a model whose origin is its centre sank half into the floor. After `store.create('model', ...)`, `keepResting` records the placement point and `restOnFloor` waits for `view.whenBuilt(id)`, reads `view.boundsOf(id)` (the world box of the built model) and lifts the object by `at.y - box.min.y` with `setTransform(..., { history: false })`, so the lowest point sits on the placement point (y 0 on the floor, the hit height when dropped onto a surface). The continuation runs in the microtask after the `built` event, before the next render frame, so there is no visible jump. It is skipped if the position no longer equals the placement point (the user already moved it), if the box is empty (a skinned mesh whose bounds are zero), or if the lift is under 0.0001. The lift is not a history step, so one drop is still one undo step. Because the creation step's redo snapshot holds the pre lift position, `keepResting` also watches `added` with reason `redo` (one listener per store, kept in a `WeakMap`, cleared on `reset`) and lifts again, so redo does not leave a model half sunk. Kit presets (`addPreset`) are not changed; their origins already stand on the floor.
+
+Run: a 1 m crate centred on its origin dropped on the floor: y 0.5, lowest point 0 (before it was y 0 and lowest point -0.5); a 1.8 m skinned model and a 1.4 m room dropped onto the crate: lowest point equal to the hit height (0.59); a 1 m box dropped onto the top edge of a 1 m slab: lowest point equal to the hit height; one undo removed the box and one redo brought it back at the same height with the same lowest point (before the `redo` listener it came back 0.5 m too low); history grew by exactly one per drop.
+
+### frontend/src/ui/scene/view/place.ts · removed (D2-10)
+- refers-to: frontend/src/ui/scene/view/place.ts (removed)
+- kind: removed code
+- logged: v0.4.0 · 2026-11-01
+
+S2's placement module, unused since the bridge and the presets use `presets/place.ts` (S9). Grep for `view/place` and for any relative import of `./place` inside `ui/scene/view` and `ui/scene/*.ts` found no importer (the two `./place` imports in `anims/` are that folder's own file). Removed with `rm`; `tsc --noEmit` is clean. The mention in the S2 text above (`bridge.ts` reaching `view/place.ts` by dynamic import) is historical.
+
+### frontend/src/ui/create/page.ts, styles/create.css · Open in Scene on Image and Video
+- refers-to: frontend/src/ui/create/page.ts :: CreatePage (the `fc-cr-row` build); frontend/src/styles/create.css :: .fc-cr-scene
+- kind: rationale
+- logged: v0.4.0 · 2026-11-01
+
+The button was appended only when `def.solid` was true (the 3D object and world pages), so Image and Video had none. It is now added for every page whose result can be placed in a scene (`def.mediaKind !== 'audio'`; `placeable` in `presets/sources.ts` accepts model, splat, image and video, not audio). `SceneNote.open` already asks for the newest generated item of the page's media kind, so no logic changed. The button sits in column 1 of the `.fc-cr-row` grid and the page switcher and tools have explicit columns, so adding it moves nothing. `.fc-cr-scene` had no cursor, hover or focus rule: it now has `cursor: pointer`, a colour, background and border transition, a hover (`--surface-raised` background, `--accent-line` border, `--text-primary` colour, not when disabled) and a `:focus-visible` outline in `--accent-color`, tokens only.
+
+Run: Image, Video, 3D object and World pages show the button at the same rect (324, 780, 131 by 36); Audio shows none; switching through all pages gave a layout shift of 0; hover and focus computed styles changed as written; a click on the Image page opened the Scene studio.
+
+Closes these bullets of Open items v0.4.0 (the orchestrator owns that list): the loading indicator (D2-03), the Generate pill and the 860 px fit (D2-06, D2-05), the copy name (D2-04), the hint bubble (D2-08), the dead file (D2-10), the Create Image and Video button, uploaded models resting on the floor, and the dropped scene files bullet. Left open: the `.fc-tl-dur` shift of 0.00025 per mode switch (S11 files), the scene picker dialog shifting 0.08 when its list loads (`ui/scene/chrome/picker.ts`), the Record frame being slightly smaller at 1360 wide, the panel gliding sideways when the inspector toggles, Revert not covered by the opening indicator, and the converter output for the synthetic `hero.fbx`.
 
 ---
 

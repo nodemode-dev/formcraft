@@ -12,8 +12,7 @@ export class FrameOverlay {
   constructor(parent: HTMLElement) {
     this.root = el(
       '<div class="fc-sc-frame" hidden aria-hidden="true">' +
-        '<div class="fc-sc-frame-box"><i class="fc-sc-third" data-at="v1"></i><i class="fc-sc-third" data-at="v2"></i><i class="fc-sc-third" data-at="h1"></i><i class="fc-sc-third" data-at="h2"></i>' +
-        '<span class="fc-sc-frame-focal"></span></div></div>',
+        '<div class="fc-sc-frame-box"><span class="fc-sc-frame-focal"></span></div></div>',
     );
     this.box = this.root.querySelector('.fc-sc-frame-box') as HTMLElement;
     this.label = this.root.querySelector('.fc-sc-frame-focal') as HTMLElement;
@@ -31,8 +30,7 @@ export class FrameOverlay {
     const last = this.last;
     if (!last || last.x !== rect.x || last.y !== rect.y || last.width !== rect.width || last.height !== rect.height) {
       this.last = { ...rect };
-      setStyleVar(this.box, 'left', `${rect.x}px`);
-      setStyleVar(this.box, 'top', `${rect.y}px`);
+      setStyleVar(this.box, 'translate', `${rect.x}px ${rect.y}px`);
       setStyleVar(this.box, 'width', `${rect.width}px`);
       setStyleVar(this.box, 'height', `${rect.height}px`);
     }

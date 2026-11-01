@@ -36,14 +36,17 @@ const SHELL = (id: string): string =>
   `<section class="fc-gen" id="${id}" role="region" aria-label="${t('Generate from scene')}" data-en-aria="Generate from scene" hidden>` +
   `<header class="fc-gen-head"><span class="fc-gen-mark">${icon('image', 16)}</span><h3 class="fc-gen-title" data-en="Generate from scene">${t('Generate from scene')}</h3>` +
   `<button class="cv-icon-btn fc-gen-close" type="button" data-en-title="Close" title="${t('Close')}" aria-label="${t('Close')}">${icon('close', 16)}</button></header>` +
-  `<div class="fc-gen-body"><p class="fc-gen-lead" data-en="The active camera's frame is sent with your prompt.">${t("The active camera's frame is sent with your prompt.")}</p>` +
+  `<div class="fc-gen-body"><div class="fc-gen-modes" role="tablist" aria-label="${t('Generate mode')}" data-en-aria="Generate mode">` +
+  `<button class="fc-gen-mode" type="button" role="tab" data-mode="manual" aria-selected="true"><span data-en="Manual">${t('Manual')}</span></button>` +
+  `<button class="fc-gen-mode" type="button" role="tab" data-mode="prompted" aria-selected="false" tabindex="-1"><span data-en="Prompted">${t('Prompted')}</span></button></div>` +
+  `<p class="fc-gen-lead" data-en="The active camera's frame is sent with your prompt.">${t("The active camera's frame is sent with your prompt.")}</p>` +
   `<div class="fc-gen-frame"><span class="fc-gen-cam-slot"></span>` +
   `<button class="fc-pill fc-gen-icon fc-gen-grid" type="button" aria-pressed="false">${icon('gridFloor', 16)}</button>` +
   `<span class="fc-gen-gap"></span>` +
   `<button class="fc-pill fc-gen-icon fc-gen-dl" type="button" data-en-title="Download frame" title="${t('Download frame')}" aria-label="${t('Download frame')}">${icon('download', 16)}</button>` +
   `<button class="fc-pill fc-gen-icon fc-gen-save" type="button" data-en-title="Save frame to library" title="${t('Save frame to library')}" aria-label="${t('Save frame to library')}">${icon('library', 16)}</button></div>` +
   `<div class="fc-gen-box"></div>` +
-  `<div class="fc-gen-foot"><button class="cv-btn fc-gen-again" type="button" aria-disabled="true">${icon('refresh', 14)}<span data-en="Update">${t('Update')}</span></button>` +
+  `<div class="fc-gen-foot"><span class="fc-gen-quick"></span><button class="cv-btn fc-gen-again" type="button" aria-disabled="true">${icon('refresh', 14)}<span data-en="Update">${t('Update')}</span></button>` +
   `<span class="fc-gen-foot-note" data-en="Uses the last prompt and settings on a new frame.">${t('Uses the last prompt and settings on a new frame.')}</span></div></div></section>`;
 
 export class GeneratePanel {
@@ -61,7 +64,11 @@ export class GeneratePanel {
   private readonly dlBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
   private readonly againBtn: HTMLButtonElement;
+  private readonly modes: HTMLElement;
+  private readonly timelineBtn: HTMLButtonElement;
+  private readonly footNote: HTMLElement;
 
+  private mode: 'manual' | 'prompted' = 'manual';
   private model: WindowModel | null = null;
   private shape = '';
   private options: Record<string, unknown> = {};
@@ -85,6 +92,10 @@ export class GeneratePanel {
     this.dlBtn = q<HTMLButtonElement>(this.el, '.fc-gen-dl');
     this.saveBtn = q<HTMLButtonElement>(this.el, '.fc-gen-save');
     this.againBtn = q<HTMLButtonElement>(this.el, '.fc-gen-again');
+    this.modes = q(this.el, '.fc-gen-modes');
+    this.footNote = q(this.el, '.fc-gen-foot-note');
+    this.timelineBtn = el<HTMLButtonElement>(`<button class="fc-pill fc-gen-icon fc-gen-tl" type="button">${icon('timer', 16)}</button>`);
+    this.mode = saved.mode;
 
     this.deck = new ReferenceDeck({ mode: 'images', onChange: () => this.onDeck() });
     this.box = new PromptBox({
@@ -105,6 +116,7 @@ export class GeneratePanel {
 
     q(this.el, '.fc-gen-cam-slot').replaceWith(this.cam.el);
     this.box.toolbar.append(this.picker.el, new SceneHistory({ onPick: (entry) => this.fromHistory(entry) }).el, this.bar.el);
+    q(this.el, '.fc-gen-quick').append(this.timelineBtn, new SceneHistory({ onPick: (entry) => this.fromHistory(entry) }).el);
     this.box.deckSlot.append(this.deck.el, this.note);
     q(this.el, '.fc-gen-box').append(this.box.el);
     this.dock = new Dock(ctx, this.el);
@@ -113,7 +125,7 @@ export class GeneratePanel {
     this.box.setText(ctx.store.doc.prompt);
     this.sync();
     this.paintGrid();
-    this.paintAgain();
+    this.paintMode();
   }
 
   get open(): boolean {
@@ -144,8 +156,23 @@ export class GeneratePanel {
     this.dlBtn.addEventListener('click', () => void this.frame('download'));
     this.saveBtn.addEventListener('click', () => void this.frame('save'));
     this.againBtn.addEventListener('click', () => {
-      if (this.againBtn.getAttribute('aria-disabled') !== 'true') void this.run('again');
+      if (this.againBtn.getAttribute('aria-disabled') !== 'true') void this.run(this.mode === 'prompted' ? 'generate' : 'again');
     });
+    this.timelineBtn.addEventListener('click', () => {
+      editor.setTimelineOpen(true);
+    });
+    this.modes.addEventListener('click', (e) => {
+      const tab = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('[data-mode]') : null;
+      if (tab) this.setMode(tab.dataset.mode === 'prompted' ? 'prompted' : 'manual');
+    });
+    this.modes.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      const next = e.key === 'ArrowLeft' || e.key === 'Home' ? 'manual' : 'prompted';
+      this.setMode(next);
+      q<HTMLButtonElement>(this.modes, `[data-mode="${next}"]`).focus();
+    });
+    editor.on('panels', () => this.paintTimeline());
     this.el.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -160,6 +187,7 @@ export class GeneratePanel {
       store.setPrompt(text);
       this.local = false;
       this.paintState();
+      this.paintAgain();
       this.schedulePlan();
     });
     editor.on('grid', () => this.paintGrid());
@@ -179,9 +207,40 @@ export class GeneratePanel {
     onLanguage(() => {
       relabel(this.el);
       setAttr(this.el, 'aria-label', t('Generate from scene'));
+      setAttr(this.modes, 'aria-label', t('Generate mode'));
       this.paintGrid();
       this.paintNote();
+      this.paintMode();
     });
+  }
+
+  private setMode(next: 'manual' | 'prompted'): void {
+    if (next === this.mode) return;
+    this.mode = next;
+    writeSaved({ mode: next });
+    this.paintMode();
+  }
+
+  private paintMode(): void {
+    const prompted = this.mode === 'prompted';
+    if (this.el.dataset.mode !== this.mode) this.el.dataset.mode = this.mode;
+    for (const tab of Array.from(this.modes.querySelectorAll<HTMLButtonElement>('[data-mode]'))) {
+      const on = tab.dataset.mode === this.mode;
+      setAttr(tab, 'aria-selected', String(on));
+      setAttr(tab, 'tabindex', on ? '0' : '-1');
+      setClass(tab, 'is-on', on);
+    }
+    const english = prompted ? 'Sends this prompt with a new frame of the scene.' : 'Uses the last prompt and settings on a new frame.';
+    this.footNote.dataset.en = english;
+    setText(this.footNote, t(english));
+    this.paintTimeline();
+    this.paintAgain();
+  }
+
+  private paintTimeline(): void {
+    setHidden(this.timelineBtn, this.ctx.editor.timelineOpen);
+    setTitle(this.timelineBtn, t('Open the timeline'));
+    setAttr(this.timelineBtn, 'aria-label', t('Open the timeline'));
   }
 
   private pullPrompt(): void {
@@ -201,10 +260,14 @@ export class GeneratePanel {
   }
 
   private paintAgain(): void {
-    const ready = !!this.memory.entry.last && !this.busy;
+    const prompted = this.mode === 'prompted';
+    const written = this.box.text.trim() !== '' || this.blankOk;
+    const ready = !this.busy && (prompted ? written : !!this.memory.entry.last);
     setAttr(this.againBtn, 'aria-disabled', ready ? 'false' : 'true');
     setClass(this.againBtn, 'is-disabled', !ready);
-    setTitle(this.againBtn, ready ? t('Run the last request again on a new frame of the scene') : t('Nothing to run again yet'));
+    const why = prompted ? t('Write a prompt first') : t('Nothing to run again yet');
+    const what = prompted ? t('Send this prompt with a new frame of the scene') : t('Run the last request again on a new frame of the scene');
+    setTitle(this.againBtn, ready ? what : why);
     setClass(this.dlBtn, 'is-disabled', this.framing);
     setClass(this.saveBtn, 'is-disabled', this.framing);
     setAttr(this.dlBtn, 'aria-disabled', this.framing ? 'true' : 'false');
@@ -298,6 +361,7 @@ export class GeneratePanel {
     this.blankOk = this.model ? models.promptNeed(this.model, frameCounts(this.model, value)) !== 'required' : false;
     this.box.setBlankOk(this.blankOk);
     this.paintState();
+    this.paintAgain();
   }
 
   private paintNote(): void {
