@@ -1,0 +1,15 @@
+{
+  "format": "form-app",
+  "format_version": 2,
+  "id": "formcraft",
+  "app": "formcraft",
+  "name": "FormCraft",
+  "version": "0.7.0",
+  "agents": {
+    "mcp": {
+      "available": true,
+      "binary": "formcraft",
+      "args": ["mcp"]
+    }
+  }
+}

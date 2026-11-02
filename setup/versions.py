@@ -57,6 +57,8 @@ OPTIONAL = [
     ("frontend/package-lock.json", json_version),
     ("frontend/package-lock.json (root package)", package_lock_root),
     ("src-tauri/Cargo.lock", cargo_lock_version),
+    ("setup/form-app.json", json_version),
+    ("setup/mcpb/manifest.json", json_version),
 ]
 
 

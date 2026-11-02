@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "formcraft",
+  "display_name": "FormCraft",
+  "version": "0.7.0",
+  "description": "Drive the FormCraft studio from an agent: generate images, video, audio, 3D and worlds, search the library, manage projects and cut edits.",
+  "long_description": "Starts the FormCraft engine in MCP mode over stdio. It attaches to a running FormCraft app when there is one and otherwise runs headless. Generation uses your own provider keys stored in FormCraft; agents must be allowed in FormCraft Preferences.",
+  "author": {
+    "name": "NodeAgentc, Inc."
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/nodemode-dev/formcraft",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nodemode-dev/formcraft"
+  },
+  "icon": "icon.png",
+  "keywords": ["generation", "image", "video", "audio", "3d", "studio", "video-editor"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/formcraft-engine",
+    "mcp_config": {
+      "command": "${__dirname}/server/formcraft-engine",
+      "args": ["mcp"],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/formcraft-engine.exe"
+        }
+      }
+    }
+  },
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"]
+  }
+}

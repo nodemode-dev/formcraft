@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - 'compile_v*'
+    tags:
+      - 'compile_v*'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      FORMCRAFT_DATA_DIR: ${{ runner.temp }}/formcraft-data
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install window dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Type check the window
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Build the window
+        working-directory: frontend
+        run: npm run build
+      - name: Install engine dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Engine self-check
+        run: python backend/formcraft_engine.py --selfcheck
+      - name: Version agreement
+        run: python setup/versions.py
+      - name: Skills check
+        run: |
+          if [ -f .claude/skills/check_skills.py ]; then
+            python .claude/skills/check_skills.py
+          else
+            echo "skipped: .claude/skills/check_skills.py is not in this tree"
+          fi

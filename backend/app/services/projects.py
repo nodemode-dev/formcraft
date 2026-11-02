@@ -18,7 +18,9 @@ from typing import BinaryIO
 
 from app.core import config, db
 from app.core.errors import ApiError
-from app.services import events, media
+from PIL import Image, ImageOps
+
+from app.services import events, media, thumbs
 
 log = logging.getLogger("formcraft.projects")
 
@@ -38,6 +40,10 @@ MAX_TOTAL_BYTES = 16 << 30
 MAX_RATIO = 1000
 RATIO_FLOOR = 16 << 20
 MAX_SUFFIX = 9999
+PREVIEW_SUFFIX = ".preview.webp"
+PREVIEW_MAX_BYTES = 256 << 10
+PREVIEW_EDGE = 1024
+PREVIEW_MIN_EDGE = 32
 ID_PATTERN = re.compile(r"[0-9a-f]{32}")
 MEMBER_PATTERN = re.compile(r"media/([0-9a-f]{32})\.([a-z0-9]{1,8})")
 DRIVE_PATTERN = re.compile(r"[A-Za-z]:")
@@ -382,6 +388,50 @@ def _index_entry(row, budget: list[int]) -> dict:
     return entry
 
 
+def _preview_bytes(cover_id) -> bytes | None:
+    found = media.live_row(cover_id) if cover_id else None
+    if found is None or found["kind"] not in ("image", "video"):
+        return None
+    source = media.file_path(found)
+    if found["kind"] == "video":
+        raw = thumbs.poster(source, found["duration_sec"], PREVIEW_EDGE)
+        if raw is None:
+            return None
+        source = io.BytesIO(raw)
+    Image.MAX_IMAGE_PIXELS = 400_000_000
+    with Image.open(source) as opened:
+        opened.load()
+        orientation = opened.getexif().get(0x0112)
+        upright = ImageOps.exif_transpose(opened) if orientation and orientation != 1 else opened
+        flat = thumbs._flatten(upright)
+        edge = PREVIEW_EDGE
+        while edge >= PREVIEW_MIN_EDGE:
+            sized = flat.copy()
+            sized.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            sized.save(out, "WEBP", quality=80, method=4)
+            if out.tell() <= PREVIEW_MAX_BYTES:
+                return out.getvalue()
+            edge = int(edge * 0.8)
+    return None
+
+
+def _write_preview(final: Path, cover_id) -> None:
+    preview = final.with_name(final.name + PREVIEW_SUFFIX)
+    partial = final.parent / f".{uuid.uuid4().hex}.part"
+    try:
+        data = _preview_bytes(cover_id)
+        if data is None:
+            preview.unlink(missing_ok=True)
+            return
+        partial.write_bytes(data)
+        os.replace(partial, preview)
+    except Exception as exc:
+        log.warning("no preview was written for %s (%s)", final.name, exc)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
     row = _row(project_id, doc=True)
     parsed = _parse_doc(row)
@@ -425,6 +475,7 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
         raise ApiError(500, "export_failed", f"Could not write the project file: {exc.strerror or 'disk error'}.") from None
     finally:
         partial.unlink(missing_ok=True)
+    _write_preview(final, manifest["coverId"])
     db.run("UPDATE projects SET file_path = ? WHERE id = ?", (str(final), project_id))
     announce("changed", project_id)
     if missing:

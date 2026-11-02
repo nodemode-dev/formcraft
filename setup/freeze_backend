@@ -40,6 +40,7 @@ ext="$(fc_exe)"
 src="$(fc_native_path "$FORMCRAFT_ROOT")"
 extra=()
 if [ -d "$FORMCRAFT_ROOT/backend/app/data" ]; then extra+=(--add-data "$src/backend/app/data${sep}data"); fi
+if [ -f "$FORMCRAFT_ROOT/setup/mcp_stdio.py" ]; then extra+=(--paths "$src/setup" --hidden-import mcp_stdio); fi
 if [ -n "${FORMCRAFT_PYI_ARCH:-}" ]; then extra+=(--target-arch "$FORMCRAFT_PYI_ARCH"); fi
 mode=--onefile
 if [ "$os" = macos ]; then
