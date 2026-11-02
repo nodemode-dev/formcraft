@@ -34,7 +34,7 @@ formcompiler itself writes `latest.json`, `SHA256SUMS.txt`, `form-app.json`, the
 
 ## CI rules
 
-`.github/workflows/ci.yml`: triggers `push` on `main` and `compile_v*`, `pull_request`, no `paths` filter; `permissions: contents: read`; concurrency cancels only pull request runs; jobs `frontend` (Node 22, `npm ci`, `npm run build`), `engine` (Python 3.12, `compileall`, `formcraft_engine.py --selfcheck`), `shell` (`cargo check --locked`), `scripts` (`./formcraft version`, `bash -n`, YAML parse, release notes, U+2014 and emoji scan, the skills check). No pytest, vitest, Playwright or `npm test`.
+`.github/workflows/ci.yml`: triggers `push` on `main` and `compile_v*` (branches and tags), `pull_request`, no `paths` filter; `permissions: contents: read`; concurrency cancels only pull request runs; one job `check` on a matrix of ubuntu, macos and windows (Node 22, Python 3.12): `npm ci`, `npm run typecheck`, `npm run build` in `frontend/`, `pip install -r backend/requirements.txt`, `formcraft_engine.py --selfcheck`, `setup/versions.py`, `check_skills.py` (skipped with a printed line when absent). No cargo, compileall, `bash -n`, YAML parse, release notes, text scan or tests in CI. No pytest, vitest, Playwright or `npm test`.
 
 ## Updater
 

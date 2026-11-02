@@ -36,7 +36,7 @@ Day-to-day work happens on `main`. A release is cut by pushing a branch named `c
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and `compile_v*` and on pull requests. It builds and type-checks only: the window (`npm ci`, `npm run build`), the engine (`compileall` and `formcraft_engine.py --selfcheck`), the shell (`cargo check --locked`) and the scripts (`./formcraft version`, shell syntax, release notes, a scan for em dashes and emoji in Markdown, the skills check). There are no feature tests until the owner declares the app stable. A cancelled run on `main` or a `compile_v*` ref counts as a refusal, so those runs are never cancelled.
+`.github/workflows/ci.yml` runs on pushes to `main` and `compile_v*`, on `compile_v*` tags and on pull requests. It has one job, `check`, run on ubuntu, macos and windows. Each run does `npm ci`, the type check and the build in `frontend/`, installs `backend/requirements.txt`, runs `formcraft_engine.py --selfcheck` and `setup/versions.py`, then the skills check (skipped with a printed line when `check_skills.py` is absent). It never runs cargo, compileall, shell syntax checks, a text scan or any test. There are no feature tests until the owner declares the app stable. A cancelled run on `main` or a `compile_v*` ref counts as a refusal, so those runs are never cancelled.
 
 ## Build locally
 
@@ -52,7 +52,7 @@ python3 setup/package_desktop.py linux-tar    # a tarball of the deb's files, Li
 ## Notes and the MCP bundle
 
 - `python3 setup/release_notes.py v0.8.0` prints the `CHANGELOG.md` section for a version, without its heading. formcompiler uses it for the release text.
-- `python3 setup/mcpb.py` packs one `.mcpb` per platform and architecture, the Claude Desktop bundle, from the built engine (`--binary`, `--platform`, `--arch`, `--out`) and `setup/mcpb/manifest.json`. The bundle runs the frozen engine with the argument `mcp`. It is attached to the release and is not part of the catalogue.
+- `python3 setup/mcpb.py` packs one `.mcpb` per platform and architecture, the Claude Desktop bundle, from the built engine, named `formcraft-mcp-<version>-<platform>-<arch>.mcpb` (`--binary`, `--platform`, `--arch`, `--out`) and `setup/mcpb/manifest.json`. The bundle runs the frozen engine with the argument `mcp`. It is attached to the release and is not part of the catalogue.
 - `setup/form-app.json` is a bundled copy of the agent block (`formcraft mcp`) that formcompiler's generated `form-app.json` can supersede.
 
 ## Signing and the updater key

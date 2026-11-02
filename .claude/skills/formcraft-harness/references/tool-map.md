@@ -17,7 +17,7 @@ Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spen
 
 `agentsAllowed` (engine setting, off by default) is checked before any tool runs. The server is stateless JSON at `POST /mcp`, dual era: `2026-07-28` (`server/discover`, version in `_meta`) and `2025-11-25` (`initialize`, `notifications/initialized`, `ping`). Tools only, plus a few resources (`formcraft://models/{page}`, `library/{id}`, `project/{id}`, `jobs`) and prompts (`shot_workflow`, `edit_workflow`, `generate_safely`).
 
-Tool failures answer `isError` with the engine `error.code`. A window tool with no window answers `window_required` and never hangs (bridge timeout 120 s, 600 s for renders). Secrets never appear in results, resources, logs or errors.
+Tool failures answer `isError` with the engine `error.code`. A window tool with no window answers `window_required` within a few seconds after the window closes (bridge timeout 90 s, 900 s for `edit_export`, 180 s for `scene_capture`). Secrets never appear in results, resources, logs or errors.
 
 ## Engine-direct tools
 

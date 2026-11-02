@@ -14,7 +14,7 @@ The server speaks two protocol generations: the stateless `2026-07-28` revision 
 
 ## Engine tools and window tools
 
-Engine tools work with the window closed. Window tools need the app open and answer `window_required` at once when no window is polling; they never hang. Tool names are frozen.
+Engine tools work with the window closed. Window tools need the app open and answer `window_required` when no window is polling, and within a few seconds after the window closes or reloads, instead of waiting out the call limit (90 seconds; longer for `edit_export` and `scene_capture`). Tool names are frozen.
 
 | Group | Tools |
 | --- | --- |
@@ -33,16 +33,16 @@ Never exposed: provider keys (reading, writing or testing them), engine settings
 
 ## Consent, token and policies
 
-- Master switch: Preferences, Agents, Allow agents. It is the engine setting `agentsAllowed` and is off by default. While it is off every agent call is refused.
-- Token: a random token in a file in the data folder beside the engine lock, readable only by you. `formcraft mcp` reads it and sends it as a bearer token to `/mcp`. Rotate it in Preferences, Agents; the token itself is never shown or returned.
+- Master switch: Preferences, Agents, "Let outside agents use formcraft". It is the engine setting `agentsAllowed` and is off by default. While it is off every agent call is refused.
+- Token: a random token in the file `agent.token` in the data folder, readable only by you. `formcraft mcp` reads it (or takes `FORMCRAFT_MCP_TOKEN`) and sends it as a bearer token to `/mcp`. Rotate it in Preferences, Agents; the token itself is never shown or returned.
 - Policy per client: each client (by the name it reports when it connects) is set to allow, ask or deny.
-- Ask: risky actions ask in the window and wait up to 120 seconds. Risky means `generate`, `library_delete`, `projects_delete`, `library_import`, overwriting exports and installing a pack. With no window open a risky call is refused.
+- Ask: risky actions always ask in the window and wait up to 120 seconds. Risky means `generate`, `library_delete`, `projects_delete`, `library_import`, `starter_pack_install`, `library_save_copy` or `projects_export` with `overwrite`, and `command_run` for a command marked risky. With no window open a risky call is refused. If the agent gives up while the prompt is showing, the prompt closes by itself.
 - Activity: Preferences, Agents lists the last 200 calls with client, tool, status and time, and a Stop button that cancels every pending bridged call.
 - Secrets never appear in results, resources, logs or errors.
 
 ## The cost rule
 
-`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. The calls are idempotent by `clientRequestId`. The same confirm-before-costly-runs preference that guards the window applies. A cancelled World Labs job may still be charged by the provider.
+`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. The calls are idempotent by `clientRequestId`. A cancelled World Labs job may still be charged by the provider.
 
 ## Connect a client
 
@@ -69,7 +69,7 @@ Edit `claude_desktop_config.json` (Settings, Developer, Edit Config), then resta
 }
 ```
 
-The file is `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows (escape backslashes in JSON) and `~/.config/Claude/` on Linux. A per-platform `.mcpb` bundle attached to releases runs the packaged engine in MCP mode and installs without editing JSON.
+The file is `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows (escape backslashes in JSON) and `~/.config/Claude/` on Linux. A per-platform `.mcpb` bundle attached to releases (`formcraft-mcp-<version>-<platform>-<arch>.mcpb`) runs the packaged engine in MCP mode and installs without editing JSON.
 
 ### Codex
 
@@ -77,7 +77,8 @@ The file is `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\
 [mcp_servers.formcraft]
 command = "/path/to/formcraft"
 args = ["mcp"]
-startup_timeout_sec = 30
+startup_timeout_sec = 60
+tool_timeout_sec = 120
 ```
 
 This goes in `~/.codex/config.toml`, or `.codex/config.toml` in a trusted project. The default start-up limit is 10 seconds; raise it if the first start is slow.
@@ -96,7 +97,7 @@ This goes in `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project.
 
 ## Launcher options
 
-`formcraft mcp [--attach] [--root DIR] [--read-root DIR] [--where]`. `--attach` never starts an engine. `--root` and `--read-root` confine where agents may import from and save to. `--where` prints which engine it found. The environment variable `FORMCRAFT_MCP_URL` points at a specific engine. On stdout the launcher writes only protocol messages, one per line; logs go to standard error and the engine log.
+`formcraft mcp [--attach] [--root DIR] [--read-root DIR] [--user-data-dir DIR] [--where]`. `--attach` never starts an engine. `--root` and `--read-root` confine where agents may import from and save to. `--user-data-dir` picks the data folder. `--where` prints the data folder, the engine it found and the token file, and starts nothing. The environment variable `FORMCRAFT_MCP_URL` points at a specific engine and `FORMCRAFT_MCP_TOKEN` supplies the token. On stdout the launcher writes only protocol messages, one per line; logs go to standard error and the engine log.
 
 ## Skills
 

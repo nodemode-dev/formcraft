@@ -35,12 +35,12 @@ Start with the engine log: `logs/formcraft-engine.log` in the data folder (Prefe
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Every call is refused | Allow agents is off by default. Turn it on in Preferences, Agents |
+| Every call is refused | "Let outside agents use formcraft" is off by default. Turn it on in Preferences, Agents |
 | The client says the server did not start | run the same command in a terminal: `./formcraft mcp --where`. Raise the client's start-up timeout (Codex `startup_timeout_sec`) |
 | The client shows no tools or a protocol error | something wrote to standard output. Only the launcher may; check that the path points at `formcraft`, not a wrapper script that prints |
 | A tool answers `window_required` | it needs the open app. Open formcraft and keep its window running |
 | `generate` refuses with a cost message | pass `acceptCostUsd` at or above the estimate from `plan_generation` |
-| A tool waits and then says the call was not approved | the approval prompt in the window timed out after 120 seconds, or the client policy is deny |
+| A tool waits and then says the call was not approved | the approval prompt in the window was denied or timed out after 120 seconds. A client set to deny is refused at once with `client_denied` |
 | The client was rejected after rotating the token | restart the client so `formcraft mcp` reads the new token file |
 
 See [[Agents-and-MCP]] for the full setup.
