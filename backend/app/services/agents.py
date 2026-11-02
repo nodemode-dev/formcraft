@@ -20,6 +20,7 @@ log = logging.getLogger("formcraft.agents")
 TOKEN_NAME = "agent.token"
 STATE_NAME = "agents.json"
 GONE_SEC = 40
+GRACE_SEC = 2.0
 APPROVAL_SEC = 120
 CALL_SEC = 90
 POLICIES = ("allow", "ask", "deny")
@@ -120,6 +121,16 @@ def remembered(client: str, tool: str) -> bool:
         return tool in _load()["remembered"].get(client, [])
 
 
+def approval_key(tool: str, args: dict) -> str:
+    from app.services import mcp_tools
+
+    if tool == "command_run":
+        return f"{tool}:{args.get('id')}"
+    if callable(mcp_tools.TOOLS.get(tool, {}).get("risky")):
+        return f"{tool}:{args.get('path') or args.get('dir') or ''}"
+    return tool
+
+
 def remember(client: str, tool: str) -> None:
     with _lock:
         state = _load()
@@ -194,19 +205,40 @@ class Bridge:
         self.wake = asyncio.Event()
         self.calls: dict[str, asyncio.Future] = {}
         self.approvals: dict[str, tuple] = {}
-        self.last_poll = 0.0
+        self.until = 0.0
+        self.last_start = 0.0
+        self.closed = 0.0
         self.polling = 0
         self.epoch = 0
 
     def connected(self) -> bool:
-        return self.polling > 0 or (self.last_poll > 0 and time.monotonic() - self.last_poll < GONE_SEC)
+        if self.polling > 0 and self.last_start >= self.closed:
+            return True
+        return time.monotonic() < self.until
 
-    async def next_item(self, wait: float):
-        self.last_poll = time.monotonic()
+    def bye(self) -> None:
+        now = time.monotonic()
+        self.closed = now
+        self.until = now + GRACE_SEC
+
+    def requeue(self, item: dict) -> None:
+        kind = item.get("kind")
+        if (kind == "call" and item.get("id") not in self.calls) or (kind == "approval" and item.get("id") not in self.approvals):
+            return
+        self.queue.appendleft(item)
+        self.wake.set()
+
+    async def next_item(self, wait: float, gone=None):
+        start = time.monotonic()
+        self.last_start = start
         self.polling += 1
+        left = False
         try:
-            end = time.monotonic() + wait
+            end = start + wait
             while True:
+                if gone is not None and await gone():
+                    left = True
+                    return None
                 if self.queue:
                     return self.queue.popleft()
                 remaining = end - time.monotonic()
@@ -214,13 +246,20 @@ class Bridge:
                     return None
                 self.wake.clear()
                 try:
-                    await asyncio.wait_for(self.wake.wait(), min(remaining, 1.0))
+                    await asyncio.wait_for(self.wake.wait(), min(remaining, 0.25))
                 except asyncio.TimeoutError:
                     pass
-                self.last_poll = time.monotonic()
+        except asyncio.CancelledError:
+            left = True
+            raise
         finally:
             self.polling -= 1
-            self.last_poll = time.monotonic()
+            now = time.monotonic()
+            if left:
+                if self.polling == 0:
+                    self.until = min(self.until, now + GRACE_SEC) if self.closed > start else now + GRACE_SEC
+            elif start >= self.closed:
+                self.until = now + GONE_SEC
 
     def _put(self, item: dict) -> None:
         self.queue.append(item)
@@ -242,7 +281,7 @@ class Bridge:
         end = time.monotonic() + limit
         try:
             while True:
-                done, _ = await asyncio.wait({future}, timeout=1.0)
+                done, _ = await asyncio.wait({future}, timeout=0.25)
                 if done:
                     return future.result()
                 if ctx is not None and ctx.cancelled:
@@ -272,23 +311,43 @@ class Bridge:
             future.set_exception(ToolError(str(error.get("code") or "window_error")[:64], str(error.get("message") or "The window could not run that.")[:500]))
         return True
 
-    async def ask(self, client: str, tool: str, args: dict, cost) -> None:
+    def _withdraw(self, item_id: str) -> None:
+        entry = self.approvals.get(item_id)
+        if entry is not None and not entry[0].done():
+            entry[0].set_result(False)
+        if any(i.get("id") == item_id for i in self.queue):
+            self._drop(item_id)
+        else:
+            self._put({"kind": "withdraw", "id": item_id})
+
+    async def ask(self, client: str, tool: str, args: dict, cost, ctx=None) -> None:
         if not self.connected():
             raise ToolError("window_required", f"{tool} needs your approval in the FormCraft window and the window is not open. Open FormCraft, then call again.")
         item_id = uuid.uuid4().hex
         future = asyncio.get_running_loop().create_future()
-        self.approvals[item_id] = (future, client, tool)
+        self.approvals[item_id] = (future, client, approval_key(tool, args))
         item = {"kind": "approval", "id": item_id, "tool": tool, "args": args, "client": client}
         if cost is not None:
             item["costUsd"] = cost
         self._put(item)
+        end = time.monotonic() + APPROVAL_SEC
         try:
-            allowed = await asyncio.wait_for(future, APPROVAL_SEC)
-        except asyncio.TimeoutError:
-            raise ToolError("approval_timeout", f"No answer within {APPROVAL_SEC} seconds, so {tool} did not run.") from None
+            while True:
+                done, _ = await asyncio.wait({future}, timeout=0.25)
+                if done:
+                    allowed = future.result()
+                    break
+                if ctx is not None and ctx.cancelled:
+                    self._withdraw(item_id)
+                    raise ToolError("cancelled", f"The request for {tool} was cancelled.")
+                if time.monotonic() > end:
+                    self._withdraw(item_id)
+                    raise ToolError("approval_timeout", f"No answer within {APPROVAL_SEC} seconds, so {tool} did not run.")
+        except asyncio.CancelledError:
+            self._withdraw(item_id)
+            raise
         finally:
             self.approvals.pop(item_id, None)
-            self._drop(item_id)
         if not allowed:
             raise ToolError("approval_denied", f"The owner declined {tool}.")
 
@@ -319,8 +378,8 @@ class Bridge:
 bridge = Bridge()
 
 
-async def ask(client: str, tool: str, args: dict, cost) -> None:
-    await bridge.ask(client, tool, args, cost)
+async def ask(client: str, tool: str, args: dict, cost, ctx=None) -> None:
+    await bridge.ask(client, tool, args, cost, ctx)
 
 
 class Catalogue:

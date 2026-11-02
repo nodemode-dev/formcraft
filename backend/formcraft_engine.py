@@ -111,6 +111,13 @@ def run_mcp(argv: list[str]) -> int:
     candidates = [os.path.join(resource_dir(), "mcp_stdio.py"), os.path.join(resource_dir(), "setup", "mcp_stdio.py"), os.path.join(here, "..", "setup", "mcp_stdio.py")]
     path = next((p for p in candidates if os.path.isfile(p)), None)
     if path is None:
+        if getattr(sys, "frozen", False):
+            try:
+                import mcp_stdio as module
+            except ImportError:
+                module = None
+            if module is not None:
+                return int(module.main(argv) or 0)
         print("formcraft: the MCP launcher (mcp_stdio.py) is not bundled with this engine.", file=sys.stderr)
         return 2
     spec = importlib.util.spec_from_file_location("formcraft_mcp_stdio", path)

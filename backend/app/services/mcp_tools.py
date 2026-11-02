@@ -206,9 +206,20 @@ async def run(name: str, args: dict, ctx) -> dict:
     return {"text": None, "structured": _plain(result), "images": None}
 
 
-async def precheck(name: str, args: dict) -> None:
+async def precheck(name: str, args: dict, ctx=None) -> None:
     if name == "generate":
         await _t(_pre_generate, args)
+    elif name == "library_import":
+        _check_read(args["paths"], ctx)
+    elif name == "library_save_copy":
+        _check_write(args.get("dir"), ctx)
+        _check_write(args.get("path"), ctx)
+        if not args.get("dir") and not args.get("path"):
+            _check_write(str(svc.settings.download_dir()), ctx)
+    elif name == "projects_export":
+        _check_write(args.get("path"), ctx)
+    elif name == "projects_import":
+        _check_read([args["path"]], ctx)
 
 
 def _model(cls, **kw):

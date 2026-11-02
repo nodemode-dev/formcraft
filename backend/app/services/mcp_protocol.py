@@ -163,9 +163,9 @@ async def _gate(ctx: Ctx, name: str, args: dict, tool: dict, studio: bool):
     readonly = bool((tool.get("annotations") or {}).get("readOnlyHint"))
     risky = agents.window_risky(name, args) if studio else mcp_tools.is_risky(name, args)
     need = risky or (policy == "ask" and not readonly)
-    if need and not agents.remembered(ctx.client, name):
+    if need and not agents.remembered(ctx.client, agents.approval_key(name, args)):
         cost = None if studio else mcp_tools.approval_cost(name, args)
-        await agents.ask(ctx.client, name, args, cost)
+        await agents.ask(ctx.client, name, args, cost, ctx)
 
 
 async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
@@ -200,7 +200,7 @@ async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
             status = "error"
             raise ToolError("invalid_arguments", problem)
         if not studio:
-            await mcp_tools.precheck(name, args)
+            await mcp_tools.precheck(name, args, ctx)
         try:
             await _gate(ctx, name, args, tool, studio)
         except ToolError:

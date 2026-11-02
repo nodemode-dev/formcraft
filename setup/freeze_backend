@@ -23,6 +23,16 @@ sign_engine() {
   for f in "${files[@]}"; do codesign --verify "$f" || fc_die "engine file failed its signature check: $f"; done
   fc_say "engine signed: ${#files[@]} Mach-O files, $signed signed here, $kept already signed by PyInstaller"
 }
+mcp_smoke() {
+  local d reply
+  d="$(mktemp -d)"
+  reply="$(printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | "$1" mcp --user-data-dir "$d" | head -n 1)" || true
+  rm -rf "$d"
+  case "$reply" in
+    '{'*'"id"'*) fc_say "engine mcp mode answered a ping" ;;
+    *) fc_die "engine mcp mode did not answer a ping: $reply" ;;
+  esac
+}
 fc_cargo_path
 fc_venv_activate
 python -c "import PyInstaller" 2>/dev/null || fc_die "PyInstaller missing, run ./formcraft install-desktop"
@@ -40,7 +50,7 @@ ext="$(fc_exe)"
 src="$(fc_native_path "$FORMCRAFT_ROOT")"
 extra=()
 if [ -d "$FORMCRAFT_ROOT/backend/app/data" ]; then extra+=(--add-data "$src/backend/app/data${sep}data"); fi
-if [ -f "$FORMCRAFT_ROOT/setup/mcp_stdio.py" ]; then extra+=(--paths "$src/setup" --hidden-import mcp_stdio); fi
+if [ -f "$FORMCRAFT_ROOT/setup/mcp_stdio.py" ]; then extra+=(--add-data "$src/setup/mcp_stdio.py${sep}."); fi
 if [ -n "${FORMCRAFT_PYI_ARCH:-}" ]; then extra+=(--target-arch "$FORMCRAFT_PYI_ARCH"); fi
 mode=--onefile
 if [ "$os" = macos ]; then
@@ -64,6 +74,7 @@ if [ "$mode" = --onedir ]; then
   cp -R "dist-engine/$FORMCRAFT_ENGINE_NAME" "$out"
   if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then sign_engine "$out"; fi
   "$out/$FORMCRAFT_ENGINE_NAME" --selfcheck
+  mcp_smoke "$out/$FORMCRAFT_ENGINE_NAME"
   fc_say "engine folder ready: $out"
   exit 0
 fi
@@ -71,4 +82,5 @@ mkdir -p "$FORMCRAFT_ROOT/src-tauri/binaries"
 out="$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-${triple}${ext}"
 cp "dist-engine/${FORMCRAFT_ENGINE_NAME}${ext}" "$out"
 "$out" --selfcheck
+mcp_smoke "$out"
 fc_say "sidecar ready: $out"

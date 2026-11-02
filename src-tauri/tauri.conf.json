@@ -72,7 +72,8 @@
     "resources": {
       "../LICENSE": "licenses/LICENSE",
       "../NOTICE": "licenses/NOTICE",
-      "../LICENSES.md": "licenses/LICENSES.md"
+      "../LICENSES.md": "licenses/LICENSES.md",
+      "../setup/form-app.json": "form-app.json"
     },
     "createUpdaterArtifacts": true
   },

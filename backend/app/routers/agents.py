@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, Query, Response
+from fastapi import APIRouter, Body, Query, Request, Response
 from pydantic import BaseModel, StrictBool
 
 from app.core.errors import ApiError
@@ -18,11 +18,20 @@ def post_catalogue(body: dict = Body(...)):
 
 
 @router.get("/agents/bridge/next")
-async def bridge_next(wait: float = Query(25, ge=0, le=30)):
-    item = await agents.bridge.next_item(wait)
+async def bridge_next(request: Request, wait: float = Query(25, ge=0, le=30)):
+    item = await agents.bridge.next_item(wait, request.is_disconnected)
     if item is None:
         return Response(status_code=204)
+    if await request.is_disconnected():
+        agents.bridge.requeue(item)
+        return Response(status_code=204)
     return item
+
+
+@router.post("/agents/bridge/bye")
+def bridge_bye():
+    agents.bridge.bye()
+    return Response(status_code=204)
 
 
 @router.post("/agents/bridge/{item_id}/result")

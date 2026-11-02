@@ -18,7 +18,7 @@ if errorlevel 1 exit /b 1
 cd /d "%ROOT%\backend"
 set "EXTRA="
 if exist app\data set EXTRA=--add-data "%ROOT%\backend\app\data;data"
-if exist setup\mcp_stdio.py set EXTRA=%EXTRA% --paths "%ROOT%\setup" --hidden-import mcp_stdio
+if exist "%ROOT%\setup\mcp_stdio.py" set EXTRA=%EXTRA% --add-data "%ROOT%\setup\mcp_stdio.py;."
 if defined FORMCRAFT_PYI_ARCH set EXTRA=%EXTRA% --target-arch %FORMCRAFT_PYI_ARCH%
 for %%p in (build\pyinstaller dist-engine) do if exist %%p rmdir /s /q %%p
 pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack" --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring %EXTRA% "%ROOT%\backend\formcraft_engine.py"
@@ -28,9 +28,16 @@ copy /y dist-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-en
 if errorlevel 1 exit /b 1
 "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" --selfcheck
 if errorlevel 1 exit /b 1
+echo {"jsonrpc":"2.0","id":1,"method":"ping"}| "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" mcp --user-data-dir "%TEMP%\formcraft-mcp-smoke" | findstr /c:"\"id\"" >nul
+set "SMOKE=%ERRORLEVEL%"
+if exist "%TEMP%\formcraft-mcp-smoke" rmdir /s /q "%TEMP%\formcraft-mcp-smoke"
+if not "%SMOKE%"=="0" goto nosmoke
 echo [formcraft] sidecar ready: %ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe
 exit /b 0
 
+:nosmoke
+echo [formcraft] error: engine mcp mode did not answer a ping
+exit /b 1
 :novenv
 echo [formcraft] error: backend venv missing, run formcraft.bat install
 exit /b 1

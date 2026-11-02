@@ -59,9 +59,16 @@ async def post_mcp(request: Request):
     meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
     wants_stream = "text/event-stream" in request.headers.get("accept", "") and meta.get("progressToken") is not None and message.get("method") == "tools/call"
     if not wants_stream:
+        async def watch() -> None:
+            while not await request.is_disconnected():
+                await asyncio.sleep(0.25)
+            ctx.cancel.set()
+
+        watcher = asyncio.create_task(watch())
         try:
             reply = await mcp_protocol.handle(message, ctx)
         finally:
+            watcher.cancel()
             inflight.pop(key, None)
         return JSONResponse(reply) if reply is not None else Response(status_code=202)
     queue: asyncio.Queue = asyncio.Queue()

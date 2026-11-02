@@ -16,13 +16,14 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 START_LIMIT = 90.0
 READY_WAIT = 100.0
+EARLY_HOLD = 1.5
 CALL_TIMEOUT = 1500.0
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PV = "io.modelcontextprotocol/protocolVersion"
 
 out_lock = threading.Lock()
 real_out = None
-state = {"url": "", "token": "", "ready": threading.Event(), "failed": "", "child": None, "owned": False, "client": "unknown", "legacy": False, "stopping": False}
+state = {"url": "", "token": "", "ready": threading.Event(), "failed": "", "child": None, "owned": False, "client": "unknown", "legacy": False, "stopping": False, "announced": False}
 cancelled: set = set()
 workers: list = []
 session = secrets.token_hex(8)
@@ -335,10 +336,20 @@ def handle_line(message) -> None:
     if method == "ping":
         emit(rpc_ok(rid, {}))
         return
-    if method == "tools/list" and not (state["ready"].is_set() and not state["failed"]):
-        emit(rpc_ok(rid, static_tools(meta.get(PV) == "2026-07-28")))
-        return
+    if method == "tools/list":
+        ready = state["ready"].wait(EARLY_HOLD)
+        if not (ready and not state["failed"]):
+            emit(rpc_ok(rid, static_tools(meta.get(PV) == "2026-07-28")))
+            if state["legacy"] and not state["announced"]:
+                state["announced"] = True
+                threading.Thread(target=announce_ready, daemon=True).start()
+            return
     forward(message)
+
+
+def announce_ready() -> None:
+    if state["ready"].wait(READY_WAIT) and not state["failed"] and not state["stopping"]:
+        emit({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
 
 
 def watch_changes() -> None:
