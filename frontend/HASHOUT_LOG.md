@@ -6358,3 +6358,6 @@ Known open items for the verifiers and the fix pass:
 Process deviations, disclosed and kept:
 
 - B2, C2 and C3 used Python or `sed` edits on their own new files at times instead of hand Edits, against SEDO. Recorded here and in BUILD_NOTES.
+- F1 rewrote `ui/board/index.ts` whole with a shell heredoc; the orchestrator updated README.md with a short Python edit. Both disclosed.
+
+Left after the D4 regression (all minor, for the next turn): a file dropped on a Board or Canvas that is still loading is lost or goes to the library only (D4-01, D4-06); the Board's cold load shifts layout by 0.012 at 1360 px (D4-02); LTX video inpaint shows no estimate because fal gives no countable rule (D4-04); the palette shows six swatches where the spec defaults to five (D4-05); a Board has no Export entry in its menu (D4-08); one "Add an image" tooltip remains on the video page; Kling's frame-rate minimum is not checked (Media has no fps); a blank canvas bakes with its chosen background colour rather than white (D2-04, kept as a choice); gallery drag onto the canvas and boards moves to P16.

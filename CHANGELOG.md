@@ -2,6 +2,26 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.5.0 · 2026-11-02
+
+### Added
+
+- The Canvas studio: start from your files, the library or a blank canvas in nine sizes; paint, erase, draw shapes, place pictures and 3D models, transform them, and paint an inpainting mask; Generate sends inpainting models the picture and the mask, and edit models the whole composition with your references; results stay in a strip beside the canvas and load as the new base on a click. Canvases are projects, and Edit image opens any picture from the lightbox, the Library or Create.
+- The Board studio: boards of pictures, videos, notes, colours and links in a fast grid with sections, ratings, tags, search, filters, a palette in the inspector, Present and Use as reference, plus a free canvas view with groups, snapping, text notes, Fit to grid, Pack collage and Auto-group. Boards save themselves.
+- Background change: swap a video's background or scene from a reference picture, with six verified video-edit models, examples made by formcraft, and history that remembers your settings.
+- Remove a region now works on video: paint the mask on a frame and the engine makes the mask video the model needs.
+
+### Changed
+
+- The Canvas and Board studios load their heavy parts only when you first open them, so start-up stays light.
+- Closing the window asks about an unsaved canvas too, and waits for a board's last save.
+
+### Not yet
+
+- fal's acceptance of the engine's mask videos and the mask colour one eraser model expects are unconfirmed until a real run.
+- Dragging a library item straight onto the canvas or a board; use Edit image, the library picker or a file drop.
+- The Edit studio (the video editor) arrives in the next turn.
+
 ## 0.4.0 · 2026-11-01
 
 ### Added
