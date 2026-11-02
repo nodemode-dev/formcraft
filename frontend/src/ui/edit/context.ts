@@ -1,0 +1,30 @@
+import type { EditStore } from '../../engine/edit/store';
+import type { Tick } from '../../engine/edit/types';
+
+export interface Transport {
+  readonly playing: boolean;
+  readonly playhead: Tick;
+  play(): void;
+  pause(): void;
+  toggle(): void;
+  seek(t: Tick): void;
+  onTick(fn: (t: Tick) => void): () => void;
+}
+
+export interface PreviewApi {
+  invalidate(): void;
+  snapshotPng(): Promise<Blob | null>;
+  onRender(fn: () => void): () => void;
+}
+
+export interface EditContext {
+  readonly store: EditStore;
+  readonly transport: Transport;
+  readonly preview: PreviewApi;
+  readonly exporting: () => boolean;
+  addMedia(mediaIds: string[], at?: Tick): Promise<void>;
+  openExport(): void;
+  setStatus(text: string): void;
+}
+
+export type SlotMount = (slot: HTMLElement, ctx: EditContext) => void | Promise<void>;
