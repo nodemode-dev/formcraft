@@ -8,14 +8,16 @@ import { mediaFileUrl } from '../../io/api';
 import { toast } from '../toasts';
 import { mountChrome } from './chrome';
 import type { SceneContext, SceneShell } from './context';
-import { mountGenerate } from './generate';
 import { kit } from './kit';
 import { BUILDERS } from './objects';
 import { mountOutput } from './output';
 import { mountPanels } from './panels';
 import { mountPose } from './pose';
 import { mountPresets } from './presets';
+import { mountShot } from './shot';
 import { mountTimeline } from './timeline';
+import { mountWorld } from './world';
+import { mountPack } from './pack';
 import { SceneView, registerEditCommands, registerViewCommands } from './view';
 import { createStorePort } from './view/store-port';
 
@@ -24,9 +26,11 @@ function mountParts(ctx: SceneContext): void {
   mountOutput(ctx);
   mountPanels(ctx);
   mountPresets(ctx);
-  mountGenerate(ctx);
+  mountWorld(ctx);
+  mountPack(ctx);
   mountPose(ctx);
   mountTimeline(ctx);
+  mountShot(ctx);
   ctx.commands.refresh();
 }
 
