@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.5.0-f97316" alt="version v0.5.0" />
+  <img src="https://img.shields.io/badge/version-v0.6.0-f97316" alt="version v0.6.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -18,7 +18,7 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 
 - **Create images, video & audio** 32 image, 35 video & 12 music, sound & voice models on fal, picked from one list w/ the options each model really has, references from your library, & a dollar estimate before every run
 - **3D objects & worlds** image or text to 3D objects & explorable worlds, shown in built-in model & Gaussian splat viewers w/ covers in the feed & library
-- **A 3D scene studio** stage rigged characters, props, sets, lights, water, pictures, models & worlds; pose characters bone by bone, animate them on a timeline w/ keyframes & motion clips, frame up to six cameras, then capture a PNG or record an MP4 & send it straight to image or video generation
+- **A 3D scene studio for real shots** stand inside a World Labs world at true scale or a set, place rigged characters & props (generated from a prompt or picture right in the scene, or from the CC0 starter pack), pose & frame them, then describe the shot in the prompt bar & turn the camera's frame into a photoreal still, & a still into a clip
 - **An original starter kit** 89 characters, creatures, objects, sets, skies, motions & poses, all made in code, nothing borrowed
 - **A 2D canvas** paint, erase, shapes, pictures & 3D models in layers, an inpainting mask, & Generate that sends the mask or the whole composition to the right kind of model
 - **Moodboards** boards of pictures, videos, notes, colours & links in a fast grid w/ sections, ratings, tags & a palette, plus a free canvas w/ groups, snapping & layout tools
@@ -27,7 +27,7 @@ formcraft is a desktop studio for AI-assisted scenes. Generate images, video, mu
 - **Tools** Angles w/ an orbit sphere, Remove background, Remove a region w/ mask painting, a Frame extractor, & Storyboard w/ shots, a timeline, playback & sketching
 - **A real library** folders, tags, favourites, characters, prompt history & drag & drop over a grid that stays smooth at ten thousand items
 - **Projects** `.fcrft` files that carry their media w/ them, opened from Home, the File menu or your file manager
-- **A checked model catalogue** 112 models as data, each field, limit & price read from the provider's own schema & price page
+- **A checked model catalogue** 122 models as data, each field, limit & price read from the provider's own schema & price page
 - **Your keys, your machine** generation runs on fal & the World Labs API w/ keys kept in the system password store; the library, jobs & settings stay on this computer
 - **A real job queue** every job has a state, real progress when the provider reports it, cancel, a timeout & recovery after a restart, all visible in the status bar's Jobs list
 - **One library** imports & results are stored by content, w/ thumbnails, video posters & durations, & saved copies that never overwrite a file
@@ -93,7 +93,7 @@ formcraft/
 
 ## Status
 
-In build: v0.5.0 adds the Canvas studio, the Board studio (moodboards), Background change & video region removal, on top of v0.4.0's Scene studio. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Request shapes were checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. The Edit studio (the video editor) is a placeholder until its phase & comes next. Not yet run on a real Mac or Windows PC.
+In build: v0.6.0 reworks the Scene studio around making real shots: worlds as environments at true scale, generate objects, characters & worlds from inside the scene, a prompt bar on the stage w/ Animate, real materials & light, & a CC0 starter pack. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Everything was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. The Edit studio (the video editor) comes next. Not yet run on a real Mac or Windows PC.
 
 ## Family
 

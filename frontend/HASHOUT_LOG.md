@@ -661,6 +661,7 @@ frontend/
 - [Starter pack in the scene: ui/scene/pack/*, setup/pack_manifest.py (v0.6.0, W6)](#v060-w6)
 - [F1 v0.6.0 fixes: character reference pictures, shot bar settle, chips above the bar, put in hand, dialog defaults, pose framing](#F1-v060fix)
 - [F2 v0.6.0 fixes: rig fallback message, pack Knight after reopen, contact shadow on world floors, pack cards listed once](#F2-v060fix)
+- [F6 v0.6.0 fixes: references travel with an export, dead references, the results strip on reopen](#f6-v060)
 - [F7 v0.6.0 fixes: dialog model defaults, bar and cards layout shift, Knight portrait framing](#f7-v060)
 - [Verification record](#verification)
 - [Open items](#open)
@@ -6785,6 +6786,15 @@ Open items listed by the fragments:
 - Pack realism: the characters are stylised low-poly (chibi proportions, weapons as separate meshes hidden by `hideNodes`); no CC0 or CC BY 4.0 source with photoreal rigged people and a pinned file was found. The skies are 1K and soft as a visible background (A1).
 - Licence evidence: the three.js repository states CC0 only for Venice Sunset; the other seven skies rest on Poly Haven's site-wide statement. The owner confirms or drops them (LICENSES.md, section 16).
 - Licences: v0.6.0 added no package (LICENSES.md, section 3); the starter pack is downloadable content recorded in section 16 and in `NOTICE`.
+
+Update after D1, F1, F2, D4, F6 and F7 (release state):
+
+- The five assembled sets are now bundled in the engine (`backend/app/pack/sets/`, `bundled: true`, 18 manifest items); the starter pack line above about waiting sets is superseded.
+- D4 closed D-01 to D-08 and D-11; F7 closed D-10, the rest of D-09 and D4-02; F6 closed D4-01 (references travel with an export) and D4-03 (the results strip comes back). D5 then ran the pack Knight case on three data folders (pack installed, not installed, installed before import): every shot was sent with the Knight's portrait, the strip came back, no defect. On a folder without the pack the Knight draws as an empty placeholder while his portrait still goes. D5 also saw Escape not close the Presets panel (unconfirmed).
+- Toast stack: stacked toasts at the bottom right still shift layout (0.010 to 0.040 at 4x CPU, measured by F7); a fixed-slot stack is a carry-over.
+- At 900 px the shot bar sits at its 340 px floor from the start because the inspector's width is always reserved (F7, chosen over a moving bar).
+- A missing reference that is re-rendered as a portrait says nothing to the user; only a reference that cannot be remade raises the warning toast (F6).
+- Mac key arrows (U+21E7, U+21A9) in `engine/shortcuts.ts` and `ui/keyview.ts` are symbols, not emoji; kept since v0.1.0.
 
 ## F6 v0.6.0 fixes {#f6-v060}
 

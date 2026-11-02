@@ -2,6 +2,31 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.6.0 · 2026-11-02
+
+### Added
+
+- Worlds are places now: a World Labs world opened in the Scene studio becomes its environment at true scale, with its real floor for placing things, its panorama as background and light, and the camera inside at eye height. Every file a world comes with is kept.
+- Generate from inside the scene: an object, a character or a world, from a prompt, a picture or the current frame, landing sized and placed. Characters come back rigged (or get an automatic skeleton) and can be posed and animated; props can go into a character's hand.
+- A prompt bar on the stage: describe the shot, pick the model, Generate from the camera; characters in the frame send their reference picture so the same person appears shot after shot; results line up on the stage and Animate turns a still into a clip.
+- Real materials and light: models keep their textures and finishes, with filmic tone mapping, sky and world lighting, and soft shadows, the same in the live view, stills and recordings.
+- A starter pack you can install from the presets: CC0 characters, sets and skies, checked file by file.
+- Two new verified models: a rigged-character model and a rigging model.
+
+### Changed
+
+- The Scene studio's Generate panel is replaced by the prompt bar.
+
+### Fixed
+
+- A scene exported and opened on another computer keeps its characters' reference pictures and its results strip, so the next shot still shows the same people; a reference that has gone missing is redrawn or skipped instead of stopping the shot.
+- The prompt bar no longer moves when the inspector opens or a new result arrives; Generate world and Generate object start on the recommended model; character portraits include the whole face.
+
+### Not yet
+
+- Everything here was checked against provider mocks and software rendering; the first real run with fal and World Labs keys is the true test (collider and panorama alignment, the rigged files' bone names).
+- The video editor arrives in the next turn.
+
 ## 0.5.0 · 2026-11-02
 
 ### Added
