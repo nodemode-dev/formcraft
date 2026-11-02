@@ -17,6 +17,10 @@ function typing(target: EventTarget | null): boolean {
   return false;
 }
 
+let liveTable: Record<string, () => void> | null = null;
+
+export const liveEditActions = (): Readonly<Record<string, () => void>> | null => liveTable;
+
 export function attachKeys(core: Core, actions: Actions): () => void {
   const { store, ctx } = core;
   const go = (t: number): void => ctx.transport.seek(clamp(snapToFrame(t, store.doc.fps), 0, Math.max(0, store.duration())));
@@ -57,6 +61,7 @@ export function attachKeys(core: Core, actions: Actions): () => void {
       if (keysValidity(core).ok) core.openGraph(core.root.querySelector('[data-act="graph"]') as HTMLElement);
     },
   };
+  liveTable = table;
   const onKey = (e: KeyboardEvent): void => {
     if (e.defaultPrevented || e.isComposing || anyDialogOpen() || studios.activeRoot !== 'edit') return;
     const onButton = e.target instanceof Element && !!e.target.closest('button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]');
@@ -68,5 +73,8 @@ export function attachKeys(core: Core, actions: Actions): () => void {
     table[action]();
   };
   window.addEventListener('keydown', onKey);
-  return () => window.removeEventListener('keydown', onKey);
+  return () => {
+    window.removeEventListener('keydown', onKey);
+    if (liveTable === table) liveTable = null;
+  };
 }

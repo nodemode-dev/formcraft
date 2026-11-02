@@ -1,7 +1,6 @@
 import '../styles/prefs.css';
 import { promptStore } from '../engine/prompt-store';
 import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
-import { VERSION } from '../version';
 import { checkRow, colorRow, selectRow, sliderRow } from './controls';
 import { Dialog, confirmAction } from './dialogs';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from './dom';
@@ -9,6 +8,8 @@ import { toast } from './toasts';
 import { ICONS, icon } from './icons';
 import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
+import { buildUpdates } from './prefs-updates';
+import { AgentsPanel } from './prefs-agents';
 import { ConnectionsPanel } from './panels/connections';
 import { LibraryFilesPanel } from './panels/library-files';
 import {
@@ -300,17 +301,14 @@ class PreferencesDialog extends Dialog {
       grp('Events', ...SOUND_EVENTS.map(({ id }) => this.eventRows.get(id)?.el).filter((n): n is HTMLElement => !!n),
         nt('Preview plays a tone even while sounds are off.')));
 
+    const agents = new AgentsPanel(() => this.isOpen);
     this.add('Agents',
-      grp('Outside agents', nt('Letting outside agents drive formcraft over MCP arrives in a later phase. Nothing is exposed until then.')));
+      grp('Outside agents', ...agents.access),
+      grp('Clients', ...agents.clients),
+      grp('Recent calls', ...agents.activity),
+      grp('Connect a client', ...agents.setup));
 
-    const version = el('<div class="cv-field"><span></span><span class="fc-prefs-value"></span></div>');
-    const versionLabel = q(version, ':scope > span');
-    versionLabel.dataset.en = 'Installed version';
-    setText(versionLabel, t('Installed version'));
-    setText(q(version, '.fc-prefs-value'), `formcraft v${VERSION}`);
-    this.add('Updates',
-      grp('Version', version,
-        nt('Updates come through FormPortal. Open FormPortal to see whether a newer formcraft is available and to install it.')));
+    this.add('Updates', grp('Version', ...buildUpdates()));
 
     const wrap = el('<div class="cv-prefs"></div>');
     wrap.append(this.pages);

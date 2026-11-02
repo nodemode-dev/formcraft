@@ -2,9 +2,11 @@ import { commands, type Command } from '../../engine/commands';
 import { EDIT_ACTIONS } from '../../engine/edit/actions';
 import { shortcuts } from '../../engine/shortcuts';
 import { studios } from '../../engine/studios';
-import { editApi, editExporting, editLoaded } from './bridge';
+import { editApi, editExporting, editLoaded, onEditReady } from './bridge';
 
 const GROUP = 'Edit file';
+
+let liveActions: (() => Readonly<Record<string, () => void>> | null) | null = null;
 
 function register(list: readonly Command[]): void {
   const fresh = list.filter((c) => !commands.get(c.id));
@@ -12,8 +14,22 @@ function register(list: readonly Command[]): void {
 }
 
 export function registerEditCommands(): void {
-  const listed: Command[] = EDIT_ACTIONS.map((a) => ({ id: a.id, label: a.label, group: a.group, run: () => undefined, enabled: () => false }));
   const idle = (): boolean => !editExporting();
+  const table = (): Readonly<Record<string, () => void>> | null => (editLoaded() && idle() ? (liveActions?.() ?? null) : null);
+  const listed: Command[] = EDIT_ACTIONS.map((a) => ({
+    id: a.id,
+    label: a.label,
+    group: a.group,
+    studio: 'edit',
+    enabled: () => !!table()?.[a.id],
+    run: () => table()?.[a.id]?.(),
+  }));
+  onEditReady(() => {
+    void import('./timeline/keys').then((m) => {
+      liveActions = m.liveEditActions;
+      commands.refresh();
+    });
+  });
   const here = (): boolean => studios.rootOf(studios.active) === 'edit' && idle();
   const file = (id: string, label: string, run: () => Promise<unknown>, enabled: () => boolean = here): Command => ({
     id,

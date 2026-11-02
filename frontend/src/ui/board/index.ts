@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { mountMediaDrawer } from '../panels/media-drawer';
 import { registerProjectOpener } from '../projects/session';
 import { toast } from '../toasts';
+import type { BoardContext } from './context';
 import './icons';
 import type { BoardShell } from './shell/shell';
 import { boardSkeleton } from './shell/skeleton';
@@ -106,6 +107,13 @@ export async function dropFilesInBoard(files: File[], x: number, y: number): Pro
 export async function dropMediaOnBoard(media: Media[], x: number, y: number): Promise<boolean> {
   const made = await shellOf();
   return made ? made.dropMedia(media, x, y) : false;
+}
+
+export const boardLoaded = (): boolean => shell !== null;
+
+export async function boardApi(): Promise<BoardContext | null> {
+  const made = await shellOf();
+  return made ? made.ctx : null;
 }
 
 export async function boardReadyToClose(): Promise<boolean> {

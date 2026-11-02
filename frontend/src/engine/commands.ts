@@ -1,13 +1,20 @@
 import { Emitter } from './emitter';
 
+export type CommandParams = Record<string, unknown>;
+
 export interface Command {
   id: string;
   label: string | (() => string);
   keys?: string[];
-  run(): void | Promise<void>;
+  run(params?: CommandParams): void | Promise<void>;
   enabled?(): boolean;
   checked?(): boolean;
   group?: string;
+  description?: string;
+  studio?: string;
+  params?: Record<string, unknown>;
+  mutates?: boolean;
+  risky?: boolean;
 }
 
 type CommandEvents = {
@@ -61,11 +68,11 @@ class Commands {
     }
   }
 
-  async run(id: string): Promise<boolean> {
+  async run(id: string, params?: CommandParams): Promise<boolean> {
     const cmd = this.map.get(id);
     if (!cmd || !this.enabled(cmd)) return false;
     try {
-      await cmd.run();
+      await cmd.run(params);
       return true;
     } catch (err) {
       console.error('[command]', id, err);

@@ -75,9 +75,18 @@ export interface ExportDeps {
   afterEnd(): void;
 }
 
+export interface ExportOutcome {
+  ok: boolean;
+  message: string;
+  rows: string[];
+  mediaId: string | null;
+  plan: { format: string; width: number; height: number; frames: number } | null;
+}
+
 export interface ExportApi {
   open(): void;
   cancel(): void;
+  runWith(over: Partial<ExportSettings>): Promise<ExportOutcome>;
   readonly running: boolean;
 }
 
@@ -116,6 +125,7 @@ class ExportPanel extends Dialog implements ExportApi {
   private controller: AbortController | null = null;
   private failure = '';
   private resultMedia: Media | null = null;
+  private outcome: ExportOutcome | null = null;
 
   constructor(private readonly deps: ExportDeps) {
     super('Export', 460);
@@ -379,6 +389,7 @@ class ExportPanel extends Dialog implements ExportApi {
       this.succeed(plan, result.via, result.audioCodec, rows);
     } catch (err) {
       if (isCancel(err) || controller.signal.aborted) {
+        this.outcome = { ok: false, message: t('Export cancelled'), rows: [], mediaId: null, plan: null };
         toast(t('Export cancelled'), 'info', { key: 'edit-export-cancel' });
         if (this.isOpen) super.close();
         this.view = 'form';
@@ -398,7 +409,29 @@ class ExportPanel extends Dialog implements ExportApi {
     this.controller?.abort();
   }
 
+  async runWith(over: Partial<ExportSettings>): Promise<ExportOutcome> {
+    const refuse = (message: string): ExportOutcome => ({ ok: false, message, rows: [], mediaId: null, plan: null });
+    if (this.controller) return refuse(t('Export already in progress'));
+    if (this.deps.store().duration() <= 0) return refuse(t('Project is empty'));
+    const kept = this.settings;
+    this.settings = { ...kept, ...over };
+    this.outcome = null;
+    try {
+      if (!this.support) {
+        const { width, height } = this.dims();
+        this.support = await probeFormats(width, height, true);
+      }
+      const choice = this.current();
+      if (!choice || !choice.available) return refuse(choice?.reason || t('This format cannot be exported on this computer.'));
+      await this.start();
+      return this.outcome ?? refuse(t('The export did not finish.'));
+    } finally {
+      this.settings = kept;
+    }
+  }
+
   private fail(message: string): void {
+    this.outcome = { ok: false, message, rows: [], mediaId: null, plan: null };
     this.failure = message;
     setText(this.doneHead, t('Export failed'));
     setText(this.doneNote, message);
@@ -491,6 +524,13 @@ class ExportPanel extends Dialog implements ExportApi {
 
   private succeed(plan: ExportPlan, via: ExportPlan['path'], audioCodec: string | null, rows: Row[]): void {
     const bad = rows.some((r) => r.mark === 'bad');
+    this.outcome = {
+      ok: !bad,
+      message: bad ? t('Export finished with problems') : t('Export finished'),
+      rows: rows.map((r) => r.text),
+      mediaId: this.resultMedia?.id ?? null,
+      plan: { format: plan.format, width: plan.width, height: plan.height, frames: plan.frames },
+    };
     const how = via === 'window' ? t('Encoded in this window') : t('Encoded by the engine');
     const sound = plan.audio ? (audioCodec ? t('with {codec} audio').replace('{codec}', audioCodec.toUpperCase()) : t('with sound')) : t('without sound');
     setText(this.doneHead, bad ? t('Export finished with problems') : t('Export finished'));

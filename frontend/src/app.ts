@@ -458,5 +458,9 @@ export function startApp(): void {
   onWarning((w) => toast(w.message, 'warning', { key: `engine-warning:${w.message}` }));
 
   void guardClose();
-  void Promise.all([fontsReady(), listenOpenPaths()]).then(revealApp);
+  void Promise.all([fontsReady(), listenOpenPaths()])
+    .then(revealApp)
+    .then(() => import('./automation'))
+    .then((m) => m.startAutomation())
+    .catch((err: unknown) => console.error('[agents] start', err));
 }
