@@ -173,7 +173,7 @@ def _inputs(inputs, f: Findings) -> dict:
             f.bad(where + ".min", "must be a whole number of at least 0")
         elif whole(spec.get("max")) and spec["min"] > spec["max"]:
             f.bad(where, "min is larger than max")
-        for key in ("maxSec", "totalSec", "maxMB"):
+        for key in ("minSec", "maxSec", "totalSec", "maxMB", "minSidePx"):
             if key in spec and not (num(spec[key]) and spec[key] > 0):
                 f.bad(f"{where}.{key}", "must be a number above zero")
         if "types" in spec and not (isinstance(spec["types"], list) and spec["types"] and all(isinstance(t, str) and "/" in t for t in spec["types"])):
@@ -469,6 +469,12 @@ def _price(p, keys: set, inputs: dict, f: Findings) -> None:
             f.note("price.megapixels", "is missing or not a table of numbers, so no estimate can be made")
     if "minimum" in p and not (num(p["minimum"]) and p["minimum"] >= 0):
         f.bad("price.minimum", "must be a number")
+    tiers = p.get("lengthTiers")
+    if tiers is not None:
+        if not (isinstance(tiers, list) and all(isinstance(t, dict) and num(t.get("overSec")) and t["overSec"] >= 0 and num(t.get("factor")) and t["factor"] > 0 for t in tiers)):
+            f.bad("price.lengthTiers", "must be a list of {overSec, factor} with a source length of 0 or more and a factor above zero")
+        elif unit not in ("video", "second"):
+            f.note("price.lengthTiers", "only applies to prices per video or per second")
     for key in ("note", "source", "checked"):
         if key in p and not isinstance(p[key], str):
             f.bad(f"price.{key}", "must be text")

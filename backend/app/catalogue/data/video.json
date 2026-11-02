@@ -3390,7 +3390,8 @@
         "unit": "video",
         "usd": 0.15,
         "by": [{"when": {"resolution": "720p"}, "usd": 0.2}],
-        "note": "Quoted for a source of up to 5 s; fal says the price doubles for a longer source. 1080p is listed at 0.40 on the page but the endpoint does not accept it.",
+        "lengthTiers": [{"overSec": 5, "factor": 2}],
+        "note": "Quoted for a source of up to 5 s; fal says the price doubles for a longer source (lengthTiers). 1080p is listed at 0.40 on the page but the endpoint does not accept it.",
         "source": "https://fal.ai/models/fal-ai/pixverse/swap/llms.txt",
         "checked": "2026-11-01"
       },
@@ -3411,7 +3412,7 @@
       "docs": "https://fal.ai/models/fal-ai/wan/v2.7/edit-video",
       "prompt": {"field": "prompt", "required": true, "maxChars": null},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 10, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
+        "sourceVideo": {"min": 1, "max": 1, "minSec": 2, "maxSec": 10, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
         "referenceImages": {"min": 0, "max": 1}
       },
       "routes": [
@@ -3477,7 +3478,7 @@
       "docs": "https://fal.ai/models/alibaba/happy-horse/video-edit",
       "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
+        "sourceVideo": {"min": 1, "max": 1, "minSec": 3, "maxSec": 15, "minSidePx": 320, "maxMB": 100, "types": ["video/mp4", "video/quicktime"]},
         "referenceImages": {"min": 0, "max": 5, "maxMB": 10, "types": ["image/jpeg", "image/png", "image/webp"]}
       },
       "routes": [
@@ -3537,7 +3538,7 @@
       "docs": "https://fal.ai/models/kling/v4/video-to-video/edit",
       "prompt": {"field": "prompt", "required": true, "maxChars": 26000},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 30, "maxMB": 300},
+        "sourceVideo": {"min": 1, "max": 1, "minSec": 3, "maxSec": 30, "minSidePx": 700, "maxMB": 300},
         "referenceImages": {"min": 0, "max": 10, "maxMB": 30}
       },
       "routes": [
@@ -3564,12 +3565,13 @@
         "unit": "second",
         "usd": null,
         "by": [{"when": {"resolution": "720p"}, "usd": 0.094}, {"when": {"resolution": "1080p"}, "usd": 0.141}],
+        "lengthTiers": [{"overSec": 0, "factor": 2}],
         "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate quotes one second at the published rate; multiply by the clip length and by two. expectedSec is a typical figure, fal publishes none.",
         "source": "https://fal.ai/models/kling/v4/video-to-video/edit/llms.txt",
         "checked": "2026-11-01"
       },
       "expectedSec": 180,
-      "note": "The source must be 3 to 30 s, at least 700 px on both sides, 23.9 to 60 fps, aspect ratio 0.4 to 2.5 (the catalogue cannot express these). Refer to the source as @Video1 and the images as @Image1, @Image2 and so on in the prompt. The output length defaults to the source length."
+      "note": "The source must be 3 to 30 s, at least 700 px on both sides, 23.9 to 60 fps, aspect ratio 0.4 to 2.5 (minSec and minSidePx are checked by the page; frame rate and aspect are not). Refer to the source as @Video1 and the images as @Image1, @Image2 and so on in the prompt. The output length defaults to the source length."
     },
     {
       "id": "kling-o3-edit-pro",
@@ -3585,7 +3587,7 @@
       "docs": "https://fal.ai/models/fal-ai/kling-video/o3/pro/video-to-video/edit",
       "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
+        "sourceVideo": {"min": 1, "max": 1, "minSec": 3, "maxSec": 15, "minSidePx": 720, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
         "referenceImages": {"min": 0, "max": 4, "maxMB": 50}
       },
       "routes": [
@@ -3625,7 +3627,7 @@
       "docs": "https://fal.ai/models/fal-ai/kling-video/o3/standard/video-to-video/edit",
       "prompt": {"field": "prompt", "required": true, "maxChars": 2500},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 15, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
+        "sourceVideo": {"min": 1, "max": 1, "minSec": 3, "maxSec": 15, "minSidePx": 720, "maxMB": 200, "types": ["video/mp4", "video/quicktime"]},
         "referenceImages": {"min": 0, "max": 4, "maxMB": 50}
       },
       "routes": [
@@ -3656,7 +3658,7 @@
       "label": "Bria Video Eraser",
       "family": "Bria",
       "maker": "Bria",
-      "blurb": "Erases an object from a clip up to 5 s, from a mask video or a short text.",
+      "blurb": "Erases an object from a clip under 5 s, from a mask video or a short text.",
       "kind": "video",
       "pages": ["remove-region"],
       "provider": "fal",
@@ -3665,8 +3667,8 @@
       "docs": "https://fal.ai/models/bria/video/erase/mask",
       "prompt": {"field": "prompt", "required": false, "maxChars": null},
       "inputs": {
-        "sourceVideo": {"min": 1, "max": 1, "maxSec": 5},
-        "maskVideo": {"min": 0, "max": 1, "requiredWithout": "prompt", "maxSec": 5}
+        "sourceVideo": {"min": 1, "max": 1, "maxSec": 4.9},
+        "maskVideo": {"min": 0, "max": 1, "requiredWithout": "prompt", "maxSec": 4.9}
       },
       "routes": [
         {
@@ -3694,7 +3696,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 60,
-      "note": "The mask route takes a mask video as long as the source; the prompt route (no mask) takes a short name of the thing to erase, such as women. fal does not say which colour marks the area to erase in the mask video, so none is stated here. Sources longer than 5 s are cut to 5 s by fal unless auto_trim is off; formcraft refuses them instead. A second endpoint, bria/bria_video_eraser/erase/mask, takes the same input and has the same price."
+      "note": "The mask route takes a mask video as long as the source; the prompt route (no mask) takes a short name of the thing to erase, such as women. fal does not say which colour marks the area to erase in the mask video, so none is stated here. fal asks for a duration of less than 5 s (maxSec 4.9 here); it cuts longer sources to 5 s unless auto_trim is off, and formcraft refuses them instead. A second endpoint, bria/bria_video_eraser/erase/mask, takes the same input and has the same price."
     },
     {
       "id": "ltx-2-3-inpaint",

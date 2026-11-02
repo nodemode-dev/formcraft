@@ -1923,3 +1923,10 @@ Left out on purpose: video inpainting endpoints whose page names no maker or sta
 - logged: v0.5.0 · 2026-11-01
 
 All nine planned requests (six background, two Bria routes, one LTX) were posted to a copy of the mock and validated against the fal OpenAPI input schema: status IN_QUEUE, no errors, no unknown fields, no nulls. Bria with neither mask nor prompt and Kling 4.0 with no prompt are refused by the planner.
+
+### app/catalogue/data/video.json, app/catalogue/validate.py · lengthTiers, minSec, minSidePx (F2 v0.5.0)
+- refers-to: frontend/src/ui/tools/background-change/prompt-box.ts `scaleCost`, `tooSmall`
+- kind: decision
+- logged: v0.5.0 · 2026-11-02
+
+The planner quotes per-second prices for one second, ceiled to the cent, which the page cannot scale without error, and per-video prices that depend on clip length had no data at all. `price.lengthTiers: [{overSec, factor}]` is the machine-readable form (PixVerse Swap `[{5, 2}]`, Kling 4.0 `[{0, 2}]`; sources are the entries' existing fal price pages). `inputs.sourceVideo.minSec` and `minSidePx` carry the minimums that were only in notes (Wan 2 s; Happy Horse 3 s and 320 px; Kling 4.0 3 s and 700 px; Kling O3 3 s and 720 px). The planner ignores all three; the page reads them. `validate.py` checks the shapes. Bria Video Eraser `maxSec` is 4.9 (fal: "less than 5 s"). Engine selfcheck: 120 models, 0 rejected.

@@ -118,7 +118,9 @@ export type InputName =
 export interface InputLimit {
   min: number;
   max: number;
+  minSec?: number;
   maxSec?: number;
+  minSidePx?: number;
   totalSec?: number;
   maxMB?: number;
   types?: string[];
@@ -155,6 +157,7 @@ export interface ModelPrice {
   add?: ModelPriceRule[];
   multiply?: string[];
   minimum?: number;
+  lengthTiers?: { overSec: number; factor: number }[];
   megapixels?: Record<string, number>;
   note?: string;
   source?: string;

@@ -20,10 +20,10 @@ export type HintKind = 'info' | 'warning' | 'error';
 export type HistoryPlace = 'right' | 'bottom' | 'none';
 
 const NOUN: Record<string, { one: string; upload: string; pick: string; a?: string; change?: string; changeTitle?: string }> = {
-  image: { one: 'image', upload: 'Upload image', pick: 'Choose from library' },
+  image: { one: 'image', a: 'an', upload: 'Upload image', pick: 'Choose from library' },
   either: { one: 'image or video', a: 'an', upload: 'Upload image or video', pick: 'Choose from library', change: 'Change source', changeTitle: 'Choose a different picture or video' },
   video: { one: 'video', upload: 'Upload video', pick: 'Choose from library' },
-  audio: { one: 'audio file', upload: 'Upload audio', pick: 'Choose from library' },
+  audio: { one: 'audio file', a: 'an', upload: 'Upload audio', pick: 'Choose from library' },
 };
 
 const EXT: Record<string, RegExp> = {

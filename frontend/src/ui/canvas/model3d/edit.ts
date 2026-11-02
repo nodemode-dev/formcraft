@@ -242,7 +242,7 @@ export class Edit3D {
   }
 
   private onOutside(e: PointerEvent): void {
-    if (!this.node) return;
+    if (!this.node || e.button !== 0) return;
     const t0 = e.target instanceof Node ? e.target : null;
     if (t0 && (this.root.contains(t0) || this.btn.contains(t0))) return;
     void this.close(true);

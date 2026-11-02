@@ -37,12 +37,35 @@ export function composePrompt(model: WindowModel, typed: string): string {
   return max ? text.slice(0, max) : text;
 }
 
-export function scaleCost(plan: Plan | null, model: WindowModel | null, seconds: number | null): Plan | null {
-  if (!plan || !model || seconds === null || seconds <= 0 || model.price.unit !== 'second' || plan.cost.usd === null) return plan;
-  const twice = model.id === 'kling-4-0-edit-video' ? 2 : 1;
-  const usd = plan.cost.usd * seconds * twice;
+function ceilCent(usd: number): number {
+  return Math.ceil(Math.round(usd * 1e6) / 1e4) / 100;
+}
+
+function rateFor(model: WindowModel, options: Record<string, unknown>): number | null {
+  const hit = model.price.by?.find((r) => Object.entries(r.when).every(([k, v]) => String(options[k]) === String(v)));
+  return hit ? hit.usd : model.price.usd;
+}
+
+export function scaleCost(plan: Plan | null, model: WindowModel | null, seconds: number | null, options: Record<string, unknown> = {}): Plan | null {
+  if (!plan || !model || seconds === null || seconds <= 0 || plan.cost.usd === null) return plan;
+  const unit = model.price.unit;
+  if (unit !== 'second' && unit !== 'video') return plan;
+  const tier = (model.price.lengthTiers ?? []).filter((x) => seconds > x.overSec).sort((a, b) => b.overSec - a.overSec)[0];
+  const factor = tier ? tier.factor : 1;
   const n = Math.round(seconds * 10) / 10;
-  return { ...plan, cost: { ...plan.cost, usd, perJob: usd, exact: false, basis: `${plan.cost.basis}; scaled to a ${n} s clip${twice > 1 ? ', billed on input plus output length' : ''}` } };
+  let usd: number;
+  let basis: string;
+  if (unit === 'second') {
+    const rate = rateFor(model, options);
+    if (rate === null) return plan;
+    usd = ceilCent(rate * seconds * factor);
+    basis = `${plan.cost.basis}; scaled to a ${n} s clip${factor > 1 ? ', billed at ' + factor + ' times the length' : ''}`;
+  } else {
+    if (!tier) return plan;
+    usd = ceilCent(plan.cost.usd * factor);
+    basis = `${plan.cost.basis}; a source over ${tier.overSec} s costs ${factor} times as much (${n} s clip)`;
+  }
+  return { ...plan, cost: { ...plan.cost, usd, perJob: usd, exact: false, basis } };
 }
 
 export interface Submitted {
@@ -234,7 +257,9 @@ export class PromptBox {
   private paintLimits(m: WindowModel): void {
     const lim = inputLimits(m, 'sourceVideo');
     const sec = lim?.maxSec ? Math.min(lim.maxSec, MAX_SOURCE_SEC) : MAX_SOURCE_SEC;
-    const note = t('Source video: MP4, up to {n} s.').replace('{n}', String(sec));
+    let note = lim?.minSec ? t('Source video: MP4, {min} to {n} s.').replace('{min}', String(lim.minSec)) : t('Source video: MP4, up to {n} s.');
+    note = note.replace('{n}', String(sec));
+    if (lim?.minSidePx) note += ' ' + t('At least {px} px on the short side.').replace('{px}', String(lim.minSidePx));
     setText(q(this.el, '.fc-vfx-limits'), note);
   }
 
@@ -258,6 +283,18 @@ export class PromptBox {
     };
   }
 
+  private tooSmall(m: WindowModel | null, src: Media | null): string | null {
+    const lim = m ? inputLimits(m, 'sourceVideo') : null;
+    if (!m || !lim || !src) return null;
+    if (lim.minSec && src.durationSec !== null && src.durationSec < lim.minSec) {
+      return t('Source too short: needs {n} s, this is {d} s.').replace('{n}', String(lim.minSec)).replace('{d}', String(Math.round(src.durationSec * 10) / 10));
+    }
+    if (lim.minSidePx && src.width !== null && src.height !== null && Math.min(src.width, src.height) < lim.minSidePx) {
+      return t('Source too small: needs {n} px a side, this is {w} x {h}.').replace('{n}', String(lim.minSidePx)).replace('{w}', String(src.width)).replace('{h}', String(src.height));
+    }
+    return null;
+  }
+
   private gate(): string | null {
     const m = this.model();
     if (m && !usable(m)) return t('This model does not take a source video and a reference image.');
@@ -265,7 +302,7 @@ export class PromptBox {
     if (!this.source.value && !this.reference.value) return t('Add a source video and a reference image.');
     if (!this.source.value) return t('Add a source video.');
     if (!this.reference.value) return t('Add a reference image.');
-    return null;
+    return this.tooSmall(m, this.source.value);
   }
 
   private paintRun(): void {
@@ -273,7 +310,7 @@ export class PromptBox {
     const gate = this.gate();
     let h = runHint(model, this.loop.plan, this.loop.error);
     if (!h.blocked && gate) h = { blocked: gate, hint: gate, hintKind: 'info' };
-    this.runBar.paint({ model, plan: scaleCost(this.loop.plan, model, this.source.value?.durationSec ?? null), blocked: h.blocked, hint: h.hint, hintKind: h.hintKind, busy: this.sending });
+    this.runBar.paint({ model, plan: scaleCost(this.loop.plan, model, this.source.value?.durationSec ?? null, this.options.values()), blocked: h.blocked, hint: h.hint, hintKind: h.hintKind, busy: this.sending });
     setClass(this.el, 'is-ready', h.blocked === null && !this.sending);
   }
 
@@ -287,7 +324,7 @@ export class PromptBox {
     this.sending = true;
     this.paintRun();
     try {
-      const created = await runGenerate(model, req, scaleCost(this.loop.matching(req), model, src.durationSec));
+      const created = await runGenerate(model, req, scaleCost(this.loop.matching(req), model, src.durationSec, this.options.values()));
       const job = created?.[0];
       if (!job) return;
       const res = req.options?.resolution;

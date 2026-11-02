@@ -334,12 +334,15 @@ export class CanvasView {
   }
 
   addMedia(items: ReadonlyArray<{ id: string; kind: string; width: number | null; height: number | null }>, at?: Pt): number {
-    const centre = at ?? this.viewCentre();
     const out: BoardNode[] = [];
+    const there = this.port.nodes();
+    const taken = (c: Pt): boolean => there.concat(out).some((n) => !n.parent && Math.abs(n.x + n.width / 2 - c.x) < 24 && Math.abs(n.y + n.height / 2 - c.y) < 24);
+    let c: Pt = at ?? this.viewCentre();
     for (const m of items) {
       if (m.kind !== 'image' && m.kind !== 'video') continue;
-      const off = out.length * 32;
-      out.push(mediaNode(m.kind, m.id, m.width, m.height, { x: centre.x + off, y: centre.y + off }));
+      for (let tries = 0; tries < 80 && taken(c); tries += 1) c = { x: c.x + 64, y: c.y + 48 };
+      out.push(mediaNode(m.kind, m.id, m.width, m.height, c));
+      c = { x: c.x + 64, y: c.y + 48 };
     }
     this.addNodes(out);
     return out.length;
@@ -398,6 +401,7 @@ export class CanvasView {
       const placed = { ...draft, text: clean, height: Math.max(draft.height, fitHeight(clean, draft.width, draft.height), height) };
       this.commit([...base, placed]);
       this.select([id]);
+      this.setTool('select');
       return;
     }
     const cur = base.find((n) => n.id === id);

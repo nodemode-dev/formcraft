@@ -124,7 +124,7 @@ class RemoveRegion {
       onReset: () => this.end(),
       onModel: (model) => this.useModel(model),
     });
-    this.downloadBtn = toolButton({ label: 'Download', icon: 'download', title: 'Save the image on screen', run: () => void this.download() });
+    this.downloadBtn = toolButton({ label: 'Download', icon: 'download', title: 'Save what is on screen', run: () => void this.download() });
     this.shell.actions.append(this.downloadBtn);
 
     this.root = el(
@@ -143,7 +143,7 @@ class RemoveRegion {
         `<label class="fc-mr-frame" hidden><span class="fc-mr-size-lab" data-en="Frame">Frame</span>` +
         `<input type="range" min="0" max="1000" step="1" value="0" data-en-title="Choose the frame to paint on"><output class="fc-mr-frame-out"></output></label>` +
         `<span class="fc-mr-fill"></span>` +
-        `<button class="cv-btn fc-mr-cmp-btn" type="button" data-act="compare" data-en-title="Hold to see the image before this change (C)">${icon('maskCompare', 14)}<span data-en="Hold to compare">Hold to compare</span></button>` +
+        `<button class="cv-btn fc-mr-cmp-btn" type="button" data-act="compare" data-en-title="Hold to see it before this change (C)">${icon('maskCompare', 14)}<span data-en="Hold to compare">Hold to compare</span></button>` +
         `</div><div class="fc-mr-stage"></div></div>`,
     );
     this.toolBtns = { brush: q(this.root, '[data-tool="brush"]'), eraser: q(this.root, '[data-tool="eraser"]') };

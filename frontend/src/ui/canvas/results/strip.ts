@@ -28,7 +28,7 @@ export function tiles(ctx: CanvasContext): Tile[] {
   const view = ctx.store.resultsView();
   const pending = view.filter((b) => b.status === 'pending');
   const rest = view.filter((b) => b.status !== 'pending');
-  for (const b of pending) out.push({ key: `p:${b.id}`, kind: 'pending', bundle: b });
+  for (const b of pending) for (let i = 0; i < Math.max(1, b.count); i += 1) out.push({ key: i === 0 ? `p:${b.id}` : `p:${b.id}:${i}`, kind: 'pending', bundle: b });
   if (pending.length && rest.length) out.push({ key: 'rule', kind: 'rule' });
   for (const b of rest) {
     if (b.status === 'failed') out.push({ key: `f:${b.id}`, kind: 'failed', bundle: b });
@@ -75,7 +75,7 @@ export function mountResults(ctx: CanvasContext): HTMLElement {
     }
     setHidden(img, !src);
     const count = tile.bundle.count;
-    setText(q(node, '.fc-cg-tile-x'), tile.kind !== 'media' && count > 1 ? `x${count}` : '');
+    setText(q(node, '.fc-cg-tile-x'), tile.kind === 'failed' && count > 1 ? `x${count}` : '');
     const current = tile.kind === 'media' && tile.media === baseMedia();
     setClass(node, 'is-current', current);
     setClass(node, 'is-loading', tile.kind === 'media' && tile.media === loading);

@@ -67,7 +67,7 @@
 .fc-cg-reset-all:hover:not(:disabled) { background: var(--danger-fill); color: var(--text-on-accent); }
 .fc-cg-reset-all:disabled { opacity: 0.45; cursor: default; }
 
-.fc-cg-e3d { position: absolute; inset: 0; pointer-events: none; }
+.fc-cg-e3d, .fc-cv-slot > .fc-cg-e3d { position: absolute; inset: 0; pointer-events: none; }
 .fc-cg-e3d[hidden] { display: none; }
 .fc-cg-e3d-frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .fc-cg-e3d-canvas { display: block; width: 100%; height: 100%; }

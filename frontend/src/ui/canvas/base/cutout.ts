@@ -49,7 +49,7 @@ export async function removeBackground(ctx: CanvasContext, nodeId: string): Prom
         ctx.toast(t('The layer changed while the background was being removed, so the cut-out was not applied. It is in your library.'), 'warning', { key: `canvas-cutout:${nodeId}` });
         return;
       }
-      ctx.store.updateNode(nodeId, { asset: { $media: result.id } });
+      ctx.store.updateNodes([{ id: nodeId, patch: { asset: { $media: result.id } } }], 'Remove background');
       ctx.toast(t('Background removed.'), 'success', { key: `canvas-cutout:${nodeId}` });
     },
     fail: (_job, message) => fail(message),

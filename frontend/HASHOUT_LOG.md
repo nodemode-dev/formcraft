@@ -228,7 +228,7 @@ frontend/
     │   │   ├── recent.ts          RecentProjects: the Home project list (strip on Start, grid on Recent), cover, kind, time, Delete
     │   │   └── tiles.ts           tile badges (New, Soon, Phase 15) and the disabled Background change command; v0.4.0: Mesh tools badge through 0.4 (NEW_THROUGH)
     │   ├── canvas/                    the Canvas studio (v0.5.0): app.ts imports only index.ts
-    │   │   ├── index.ts               mountCanvas(host): the light host (skeleton, slots, delayed loading note, project opener); lazy load of studio.ts on first activation; canvasApi, canvasLoaded, onCanvasReady (C2, F1 v0.5.0)
+    │   │   ├── index.ts               mountCanvas(host): the light host (skeleton, slots, delayed loading note, project opener); lazy load of studio.ts on first activation (C2, F1 v0.5.0; the unused canvasApi, canvasLoaded, onCanvasReady re-exports left in F2 v0.5.0, the live ones are in base/bridge.ts)
     │   │   ├── studio.ts              startStudio(shell): store, stage, tools, baker, commands, input, toolbar, then every mount* of base, files, generate, model3d, results (eager glob inside the lazy chunk) (F1 v0.5.0)
     │   │   ├── context.ts             CanvasContext and SLOT_NAMES (C2)
     │   │   ├── stage/                 view canvas and baking (C2)
@@ -604,6 +604,7 @@ frontend/
 - [Background change and video regions: ui/tools/background-change/*, remove-region.ts (v0.5.0, V2)](#v050-v2)
 - [src/app.ts (v0.5.0)](#v050-app)
 - [F1 v0.5.0 fixes: lazy Canvas and Board, board tab name, Library Edit image, tool shell wording](#F1-v040)
+- [F2 v0.5.0 fixes: Edit 3D outside click, background change estimates and minimums, results tiles, board sections and canvas adds](#F2-v040)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -6112,6 +6113,77 @@ The Library lightbox lists Edit image after Make video and the item context menu
 - logged: v0.5.0 · 2026-11-01
 
 An optional `noun: 'either'` selects an entry in `NOUN` with its own article, upload text, Change label and title ("Change source", "or drop an image or video here"). Remove a region passes it; every other tool keeps its words (checked in the DOM).
+
+## F2 v0.5.0 fixes {#F2-v040}
+
+### styles/canvas-generate.css, ui/canvas/model3d/edit.ts · Edit 3D outside click (D-02)
+- refers-to: styles/canvas.css (`.fc-cv-slot > * { pointer-events: auto }`), ui/canvas/model3d/edit.ts `onOutside`
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+The Edit 3D root fills the overlay slot (inset 0) and the slot rule gave every direct child `pointer-events: auto`, which beat `.fc-cg-e3d { pointer-events: none }` by order, so the root swallowed stage clicks, wheel and drags. The selector is now `.fc-cv-slot > .fc-cg-e3d` (one more class, wins). Only the dials and the Edit 3D button take the pointer. `onOutside` also ignores non-primary buttons, so a middle or right drag pans without committing. Checked: with the old rule re-injected the point outside the model hits the root, wheel does nothing and the click does not commit; with the fix it hits the stage, the wheel zooms (0.59 to 0.69) with Edit 3D still open, and a primary click outside commits (view stored, selection cleared).
+
+### ui/tools/background-change/prompt-box.ts, io/api.ts, backend catalogue video.json, validate.py · estimates and limits (D-03, D-04, D2-03, D2-08, D2-07)
+- refers-to: backend/app/planner/pricing.py, ui/tools/tool-shell.ts (RunBar), V1_MODELS.md
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+`scaleCost` took the planner's per-second quote, which is already ceiled to the cent for one second, and multiplied it (0.094 became 0.10 before x6). It now takes the unrounded rate from the model's own `price` (`by` rule matching the current options, else `usd`), multiplies by the clip length and the tier factor, and ceils once (`ceilCent` rounds to 1e-4 first so 0.1 x 6 stays 0.60). Per-video prices use the same tiers: new machine-readable `price.lengthTiers: [{overSec, factor}]` (largest `overSec` below the clip length wins). PixVerse Swap has `[{5, 2}]` from fal's own "doubles above 5 s" line (the entry's existing source and check date); Kling 4.0 has `[{0, 2}]` (billed on input plus output, source already cited), which replaces the hard-coded model id. The validator checks the shape. Results for a 6 s clip at 720p: PixVerse $0.40, Wan $0.60, Happy Horse $1.68, Kling O3 Pro $1.01, Kling 4.0 $1.13 (3 s: $0.57).
+
+Minimums: `inputs.sourceVideo.minSec` and `minSidePx` (validator accepts both) for Wan 2 s, Happy Horse 3 s and 320 px, Kling 4.0 3 s and 700 px, Kling O3 3 s and 720 px, all from the entries' fal-cited notes. The page gates Generate with a short reason ("Source too short: needs 3 s, this is 1 s", "Source too small: needs 720 px a side, this is 384 x 216") and the limits line names the range and the pixel floor. Frame rate (Kling 23 to 60 fps) is not in `Media`, so it is not checked; the Examples clips are 24 fps. Bria Video Eraser `maxSec` is 4.9 for both videos (fal: "less than 5 s"), blurb and note reworded.
+
+### frontend/public/examples/*, tools/make_examples.py (build record) · Examples clips (D2-02)
+- refers-to: LICENSES.md section 9, NOTICE
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+The four clips and references are drawn at 384x216 as before and now written at 1280x720; clips run at 24 fps for 3 s (72 frames, 19 to 26 KB each, still H.264 without audio), references are 1280x720 JPEGs (17 to 45 KB). Every background model's input minimum is met (Happy Horse 320 px and 3 s, Kling 700 or 720 px and 23.9 fps, Wan 2 s). File sizes updated in LICENSES.md.
+
+### ui/tools/tool-shell.ts, ui/tools/remove-region.ts · wording (D-05 residue)
+- refers-to: F1 v0.5.0 `noun: 'either'`
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+The default article before "image" and "audio file" was "a", giving "or drop a image here" on every image tool; both nouns now carry `a: 'an'`. Remove a region's Download tooltip reads "Save what is on screen" and the compare tooltip "Hold to see it before this change (C)", neutral for picture and video. Checked with a video loaded: "Change source", "Save what is on screen".
+
+### ui/canvas/results/strip.ts · one pending tile per requested image (D-06)
+- refers-to: engine/canvas ResultBundle.count, R-CNV-045
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+`tiles()` emits `count` pending tiles per pending bundle (keys `p:<id>`, `p:<id>:1`, ...). Any of them removes the bundle (one run). The "xN" badge now shows on failed bundles only. Count 2 shows two spinning tiles, then two media tiles.
+
+### ui/canvas/base/cutout.ts · undo label (D-08)
+- refers-to: engine/canvas/store.ts `updateNodes(patches, label)`
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+The swapped cut-out goes through `updateNodes(..., 'Remove background')`, so the undo entry is named. Checked: `undoLabel` reads "Remove background".
+
+### engine/board/store.ts, ui/board/grid/grid.ts · new section opens in rename (D-09)
+- refers-to: ui/board/grid/toolbar.ts, selbar.ts, shell/commands.ts (the three callers of `addSection`)
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+`addSection` emits a new `sectionAdded` event with the id; the grid (when active) remembers it and, once `syncHeads` has built that head, calls the shared `startRename` (input shown, focused, selected) that the name click also uses. One place covers the toolbar, the selection bar and the command. Loading or importing a board never emits it. Checked: focus lands in the input with "New section" selected, typing renames, Escape keeps the name.
+
+### ui/board/canvas/view.ts · spread adds and text tool (D-10)
+- refers-to: ui/board/canvas/add.ts, ops.ts `mediaNode`
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+`addMedia` starts at the drop point or view centre and, for each item, steps by 64 x 48 while a top-level node already has its centre within 24 px, so four separate uploads cascade instead of stacking (a batch cascades the same way). After a new note is committed the tool returns to select (an empty or cancelled note keeps the tool). Checked in the browser with four single uploads and a note.
+
+### ui/canvas/index.ts · duplicate exports (D2-05)
+- refers-to: ui/canvas/base/bridge.ts
+- kind: fix
+- logged: v0.5.0 · 2026-11-02
+
+F1 had already made the second implementation a re-export; the re-export line had no importer and is removed. The live `canvasApi`, `canvasLoaded` and `onCanvasReady` stay in `base/bridge.ts`.
+
+### Left as specified
+- D-11 (Blender-like canvas keys equal Standard): by the specification, left.
+- D-12 (Bria prompt-only route not offered): acceptable, left.
 
 ---
 

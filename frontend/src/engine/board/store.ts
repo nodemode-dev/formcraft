@@ -14,7 +14,7 @@ import {
   type Viewport,
 } from './types';
 
-export type StoreEvents = BoardEvents & { filter: [] };
+export type StoreEvents = BoardEvents & { filter: []; sectionAdded: [string] };
 export type SelectMode = 'set' | 'add' | 'toggle' | 'remove';
 export type NewItem = Partial<Item> & { kind: ItemKind };
 
@@ -263,6 +263,7 @@ export class BoardStore {
     this.doc_.sections.push(s);
     this.touch();
     this.emitter.emit('sections');
+    this.emitter.emit('sectionAdded', s.id);
     return s;
   }
 

@@ -11,8 +11,6 @@ import { toast } from '../toasts';
 import { announceCanvas, bindCanvas, canvasApi } from './base/bridge';
 import { SLOT_NAMES, type CanvasContext, type SlotName, type Slots } from './context';
 
-export { canvasApi, canvasLoaded, onCanvasReady } from './base/bridge';
-
 type State = 'idle' | 'loading' | 'ready' | 'failed';
 
 const slot = (name: SlotName): string => `<div class="fc-cv-slot" data-slot="${name}"></div>`;

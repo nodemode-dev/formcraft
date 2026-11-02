@@ -43,6 +43,7 @@ export class GridView {
   private readonly emptyText: HTMLElement;
   private readonly cards = new Map<string, CardNode>();
   private readonly heads = new Map<string, Head>();
+  private renameWanted = '';
   private boxes = new Map<string, CardBox>();
   private byY: CardBox[] = [];
   private tallest = 0;
@@ -91,6 +92,9 @@ export class GridView {
       this.schedule(true);
     });
     s.on('sections', () => this.schedule(true));
+    s.on('sectionAdded', (id) => {
+      if (this.active) this.renameWanted = id;
+    });
     s.on('filter', () => this.schedule(true));
     s.on('view', () => this.schedule(true));
     s.on('reset', () => {
@@ -225,6 +229,11 @@ export class GridView {
           setAttr(h.chev, 'aria-expanded', hb.collapsed ? 'false' : 'true');
         }
         setHidden(h.del, hb.id === null);
+      }
+      const fresh = this.renameWanted ? this.heads.get(this.renameWanted) : undefined;
+      if (fresh && this.active) {
+        this.renameWanted = '';
+        this.startRename(fresh, this.store.section(fresh.key)?.name ?? '');
       }
     }
     for (const [key, h] of this.heads) {
@@ -389,6 +398,14 @@ export class GridView {
     this.store.select([hit.id], 'toggle');
   }
 
+  private startRename(h: Head, name: string): void {
+    h.input.value = name;
+    h.input.hidden = false;
+    h.name.hidden = true;
+    h.input.focus();
+    h.input.select();
+  }
+
   private headAct(btn: HTMLElement): void {
     const head = btn.closest<HTMLElement>('.fc-bg-head');
     const key = head?.dataset.lane ?? '';
@@ -397,13 +414,8 @@ export class GridView {
     if (!h) return;
     if (act === 'fold' && key) this.store.setCollapsed(key, !this.store.section(key)?.collapsed);
     else if (act === 'fold') return;
-    else if (act === 'rename' && key) {
-      h.input.value = this.store.section(key)?.name ?? '';
-      h.input.hidden = false;
-      h.name.hidden = true;
-      h.input.focus();
-      h.input.select();
-    } else if (act === 'drop-section' && key) this.store.removeSection(key);
+    else if (act === 'rename' && key) this.startRename(h, this.store.section(key)?.name ?? '');
+    else if (act === 'drop-section' && key) this.store.removeSection(key);
   }
 
   private activate(id: string): void {
