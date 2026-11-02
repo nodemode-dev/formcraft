@@ -245,6 +245,45 @@ def media_refs(doc) -> list[str]:
     return list(dict.fromkeys(node["$media"] for node in _ref_nodes(doc)))
 
 
+PLAIN_KEYS = ("referenceImageId", "referenceId")
+LINK_KEYS = ("referenceImageId", "referenceId", "sourceId")
+
+
+def _is_id(value) -> bool:
+    return isinstance(value, str) and ID_PATTERN.fullmatch(value) is not None
+
+
+def _plain_slots(doc) -> list[tuple[object, object]]:
+    slots: list[tuple[object, object]] = []
+    if not isinstance(doc, dict):
+        return slots
+    objects = doc.get("objects")
+    for obj in objects if isinstance(objects, list) else []:
+        data = obj.get("data") if isinstance(obj, dict) else None
+        if isinstance(data, dict):
+            slots.extend((data, key) for key in PLAIN_KEYS if _is_id(data.get(key)))
+    shots = doc.get("shots")
+    if isinstance(shots, list):
+        slots.extend((shots, at) for at, value in enumerate(shots) if _is_id(value))
+    return slots
+
+
+def plain_refs(doc) -> list[str]:
+    return list(dict.fromkeys(holder[key] for holder, key in _plain_slots(doc)))
+
+
+def _links_of(info) -> list[str]:
+    if not isinstance(info, dict):
+        return []
+    return [info[key] for key in LINK_KEYS if _is_id(info.get(key))]
+
+
+def _relink(info, remap: dict[str, str]):
+    if not isinstance(info, dict) or not remap:
+        return info
+    return {key: (remap.get(value, value) if key in LINK_KEYS and _is_id(value) else value) for key, value in info.items()}
+
+
 def _plural(count: int, noun: str) -> str:
     return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
@@ -346,10 +385,17 @@ def _index_entry(row, budget: list[int]) -> dict:
 
 def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
     row = _row(project_id, doc=True)
-    refs = media_refs(_parse_doc(row))
+    parsed = _parse_doc(row)
+    refs = media_refs(parsed)
     wanted = list(refs)
     if row["cover"] and row["cover"] not in refs:
         wanted.append(row["cover"])
+    extra = plain_refs(parsed)
+    for media_id in refs:
+        held = media.live_row(media_id)
+        if held is not None:
+            extra.extend(_links_of(media._meta_of(held["meta"])))
+    wanted.extend(media_id for media_id in dict.fromkeys(extra) if media_id not in wanted)
     rows, missing = [], []
     for media_id in wanted:
         found = media.live_row(media_id)
@@ -534,7 +580,7 @@ def _stamp(raw, fallback: str) -> str:
     return raw
 
 
-def _bring_in(zf: zipfile.ZipFile, info: zipfile.ZipInfo, meta: dict, media_id: str) -> str:
+def _bring_in(zf: zipfile.ZipFile, info: zipfile.ZipInfo, meta: dict, media_id: str, later: list | None = None) -> str:
     ext = MEMBER_PATTERN.fullmatch(info.orig_filename).group(2)
     name = _member_name(meta.get("name"), media_id, ext)
     try:
@@ -544,7 +590,9 @@ def _bring_in(zf: zipfile.ZipFile, info: zipfile.ZipInfo, meta: dict, media_id: 
         raise _damaged(_shown(name)) from None
     except ApiError as err:
         raise ApiError(err.status, err.code, f"{_shown(name)} in the project file: {err.message}") from None
-    if created:
+    if created and later is not None:
+        later.append((item["id"], meta.get("role"), meta.get("info")))
+    elif created:
         media.restore_info(item["id"], meta.get("role"), meta.get("info"))
     return item["id"]
 
@@ -574,6 +622,11 @@ def _import_archive(zf: zipfile.ZipFile, origin: str | None, fallback: str) -> d
         wanted.append(cover)
     remap: dict[str, str] = {}
     missing = 0
+    later: list = []
+    extra = plain_refs(doc)
+    for media_id in refs:
+        extra.extend(_links_of(index.get(media_id, {}).get("info")))
+    wanted.extend(media_id for media_id in dict.fromkeys(extra) if media_id not in wanted)
     for media_id in wanted:
         present = media.live_row(media_id)
         if present is not None and media.file_path(present).is_file():
@@ -582,12 +635,16 @@ def _import_archive(zf: zipfile.ZipFile, origin: str | None, fallback: str) -> d
         if info is None:
             missing += media_id in refs
             continue
-        actual = _bring_in(zf, info, index.get(media_id, {}), media_id)
+        actual = _bring_in(zf, info, index.get(media_id, {}), media_id, later)
         if actual != media_id:
             remap[media_id] = actual
+    for actual, role, info in later:
+        media.restore_info(actual, role, _relink(info, remap))
     if remap:
         for node in _ref_nodes(doc):
             node["$media"] = remap.get(node["$media"], node["$media"])
+        for holder, key in _plain_slots(doc):
+            holder[key] = remap.get(holder[key], holder[key])
     cover = remap.get(cover, cover) if cover else None
     if cover and media.live_row(cover) is None:
         cover = None

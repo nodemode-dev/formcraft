@@ -40,13 +40,15 @@ export function mountLayout(ctx: SceneContext, root: HTMLElement, bar: HTMLEleme
     const tl = timelineBox();
     const open = editor.timelineOpen;
     const tlTop = tl && tl.height > 0 ? Math.round(tl.top) : -1;
-    const next = `${Math.round(area.width)}|${Math.round(area.bottom)}|${edges.left}|${edges.right}|${tlTop}|${open}`;
+    const panelW = Number.parseFloat(getComputedStyle(root).getPropertyValue('--fc-panel-w')) || 320;
+    const right = Math.max(edges.right, panelW + MARGIN);
+    const next = `${Math.round(area.width)}|${Math.round(area.bottom)}|${edges.left}|${right}|${tlTop}|${open}`;
     const lift = tl && tl.height > 0 ? Math.max(MARGIN, (area.bottom - tl.top) / z + GAP) : MARGIN;
     if (force || next !== key) {
       key = next;
       settle();
       const from = edges.left > SIDE_RESERVE ? edges.left + GAP : MARGIN;
-      const to = Math.max(from, area.width / z - (edges.right > SIDE_RESERVE ? edges.right + GAP : MARGIN));
+      const to = Math.max(from, area.width / z - (right + GAP));
       const width = Math.min(Math.max(to - from, MIN_WIDTH), MAX_WIDTH, area.width / z - 2 * MARGIN);
       const left = from + Math.max(0, (to - from - width) / 2);
       setStyleVar(root, '--fc-shot-w', `${Math.round(width)}px`);

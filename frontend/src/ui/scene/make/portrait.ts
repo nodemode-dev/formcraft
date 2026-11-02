@@ -12,7 +12,19 @@ const HEIGHT = 1024;
 const FOV = 24;
 const HEAD_SPAN = 0.32;
 const HEAD_DROP = 0.15;
+const HEAD_PAD = 1.5;
+const HEAD_MID = 0.45;
 const STORE = 'formcraft.portraits';
+
+function headBoneY(root: THREE.Object3D): number | null {
+  root.updateMatrixWorld(true);
+  let y: number | null = null;
+  const at = new THREE.Vector3();
+  root.traverse((o) => {
+    if (y === null && (o as THREE.Bone).isBone && /head/i.test(o.name) && !/end|top|neck/i.test(o.name)) y = o.getWorldPosition(at).y;
+  });
+  return y;
+}
 
 const flying = new Map<string, Promise<string>>();
 const watched = new WeakSet<SceneContext>();
@@ -54,9 +66,13 @@ export function shoot(root: THREE.Object3D): Promise<Blob> {
   const box = measure({ scene: root as THREE.Group, animations: [], skinned: [], bones: [] });
   if (box.isEmpty()) return Promise.reject(new Error('empty'));
   const size = box.getSize(new THREE.Vector3());
-  const span = Math.max(1e-6, size.y * HEAD_SPAN);
+  const headY = headBoneY(root);
+  const above = headY === null ? 0 : box.max.y - headY;
+  const bounded = above > size.y * 0.04 && above < size.y * 0.7;
+  const span = Math.max(1e-6, bounded ? above * HEAD_PAD : size.y * HEAD_SPAN);
   const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
-  const centre = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - size.y * HEAD_DROP, (box.min.z + box.max.z) / 2);
+  const centreY = bounded && headY !== null ? headY + above * HEAD_MID : box.max.y - size.y * HEAD_DROP;
+  const centre = new THREE.Vector3((box.min.x + box.max.x) / 2, centreY, (box.min.z + box.max.z) / 2);
   const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, dist / 50, dist * 20);
   camera.position.set(centre.x, centre.y, centre.z + dist + size.z / 2);
   camera.lookAt(centre);

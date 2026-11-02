@@ -34,6 +34,15 @@ export function mountShot(ctx: SceneContext): void {
   watchHands(ctx);
 }
 
+export function shotIds(ctx: SceneContext): string[] {
+  return mounted.get(ctx)?.store.libraryIds() ?? [];
+}
+
+export function restoreShots(ctx: SceneContext, ids: unknown): Promise<void> {
+  const list = Array.isArray(ids) ? ids.filter((v): v is string => typeof v === 'string') : [];
+  return list.length ? (mounted.get(ctx)?.store.restore(list) ?? Promise.resolve()) : Promise.resolve();
+}
+
 export function addShotResult(ctx: SceneContext, media: Media): void {
   mounted.get(ctx)?.store.add(media);
 }

@@ -21,6 +21,7 @@ import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
 import { packNote } from '../pack';
+import { restoreShots, shotIds } from '../shot';
 import { uploadCover } from './cover';
 import { pickScene } from './picker';
 import { askUnsaved, type UnsavedReason } from './unsaved';
@@ -152,12 +153,12 @@ export class SceneFiles {
       toast(t('That project is not a scene.'), 'error', { key: 'scene-open-failed' });
       return false;
     }
-    this.install(project);
+    await this.install(project);
     if (mark) void patchProject(project.id, { opened: true }).catch(() => undefined);
     return true;
   }
 
-  private install(project: Project<unknown>): void {
+  private async install(project: Project<unknown>): Promise<void> {
     this.leaveRecord();
     const issues = this.ctx.store.load(project.doc);
     this.id = project.id;
@@ -167,6 +168,8 @@ export class SceneFiles {
       const text = tn(issues.length, '{n} part of this scene could not be read and was repaired.', '{n} parts of this scene could not be read and were repaired.');
       toast(text, 'warning', { key: 'scene-repaired' });
     }
+    const doc = project.doc;
+    await restoreShots(this.ctx, doc && typeof doc === 'object' ? (doc as { shots?: unknown }).shots : null);
   }
 
   async revert(): Promise<boolean> {
@@ -177,7 +180,7 @@ export class SceneFiles {
     return this.opening(() =>
       this.track(async () => {
         try {
-          this.install(await getProject<unknown>(id));
+          await this.install(await getProject<unknown>(id));
           return true;
         } catch (err) {
           toast(reason(err, t('The saved scene could not be loaded.')), 'error', { key: 'scene-revert-failed' });
@@ -208,7 +211,7 @@ export class SceneFiles {
 
   private write(name: string, fresh: boolean): Promise<boolean> {
     const { store } = this.ctx;
-    const doc = store.snapshot() as unknown as ProjectDoc;
+    const doc = { ...store.snapshot(), shots: shotIds(this.ctx) } as unknown as ProjectDoc;
     const signature = contentSignature(store.doc);
     return this.track(async () => {
       let project: Project | null = null;

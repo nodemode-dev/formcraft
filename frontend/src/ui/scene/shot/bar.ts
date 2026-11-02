@@ -18,7 +18,7 @@ import { SceneHistory } from '../generate/history';
 import { ModelPick } from '../generate/model-pick';
 import { needKey, submitFrame } from '../generate/run';
 import { readSaved, writeSaved } from '../generate/saved';
-import { characterRefs } from './refs';
+import { alive, characterRefs } from './refs';
 import type { ShotFloat } from './strip';
 import type { ShotStore } from './store';
 
@@ -222,12 +222,19 @@ export class ShotBar {
     return Math.max(0, frameSlot(model) === 'referenceImages' ? max - 1 : max);
   }
 
-  private async gather(model: WindowModel): Promise<{ ids: string[]; names: string[]; left: string[] }> {
-    const chars = await characterRefs(this.ctx);
+  private async gather(model: WindowModel): Promise<{ ids: string[]; names: string[]; left: string[]; gone: string[] }> {
+    const gone: string[] = [];
+    const chars = await characterRefs(this.ctx, gone);
     const room = this.room(model);
     const ids: string[] = [];
     const names: string[] = [];
     const left: string[] = [];
+    for (const m of this.used.slice()) {
+      if (await alive(m.id)) continue;
+      gone.push(m.name);
+      this.used = this.used.filter((u) => u.id !== m.id);
+      this.float.setUsed(this.used);
+    }
     for (const c of chars) {
       if (ids.length < room) {
         ids.push(c.imageId);
@@ -239,7 +246,7 @@ export class ShotBar {
       if (ids.length < room) ids.push(m.id);
       else left.push(m.name);
     }
-    return { ids, names, left };
+    return { ids, names, left, gone };
   }
 
   private scheduleNote(): void {
@@ -295,7 +302,8 @@ export class ShotBar {
       this.prompt.focus();
       return;
     }
-    const got = await this.gather(model).catch(() => ({ ids: [] as string[], names: [] as string[], left: [] as string[] }));
+    const got = await this.gather(model).catch(() => ({ ids: [] as string[], names: [] as string[], left: [] as string[], gone: [] as string[] }));
+    if (got.gone.length) toast(t('A reference picture is no longer in your library, so this shot went without it: {names}.').replace('{names}', got.gone.join(', ')), 'warning', { key: 'scene-shot-ref-gone' });
     const wanted: Record<string, unknown> = { ...readSaved().options };
     const fit = fitAspect(model, this.ctx.store.doc.aspect);
     if (fit) wanted.aspectRatio = fit;

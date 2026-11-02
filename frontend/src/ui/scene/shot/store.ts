@@ -66,6 +66,46 @@ export class ShotStore {
     return this.of(this.key);
   }
 
+  libraryIds(): string[] {
+    const out: string[] = [];
+    for (const s of this.of(this.key)) if (s.state === 'done' && s.media) out.push(s.media.id);
+    return out;
+  }
+
+  async restore(ids: readonly string[]): Promise<void> {
+    const key = this.key;
+    const found: Media[] = [];
+    await Promise.all(
+      ids.slice(0, KEEP).map(async (id, at) => {
+        try {
+          const m = await getMedia(id);
+          if (m.kind === 'image' || m.kind === 'video') found[at] = m;
+        } catch {
+          return;
+        }
+      }),
+    );
+    if (key !== this.key) return;
+    const list = this.of(key);
+    const fresh = found.filter((m) => m && !list.some((s) => s.media?.id === m.id));
+    if (!fresh.length) return;
+    for (const m of fresh) {
+      list.push({
+        id: `shot-${++serial}`,
+        kind: m.kind === 'video' ? 'video' : 'image',
+        state: 'done',
+        queued: false,
+        media: m,
+        failure: null,
+        prompt: m.prompt ?? '',
+        modelId: '',
+        sourceId: null,
+        ratio: this.ctx.store.doc.aspect,
+      });
+    }
+    this.events.emit('change');
+  }
+
   get(id: string): Shot | undefined {
     return this.of(this.key).find((s) => s.id === id);
   }

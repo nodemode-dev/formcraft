@@ -661,6 +661,7 @@ frontend/
 - [Starter pack in the scene: ui/scene/pack/*, setup/pack_manifest.py (v0.6.0, W6)](#v060-w6)
 - [F1 v0.6.0 fixes: character reference pictures, shot bar settle, chips above the bar, put in hand, dialog defaults, pose framing](#F1-v060fix)
 - [F2 v0.6.0 fixes: rig fallback message, pack Knight after reopen, contact shadow on world floors, pack cards listed once](#F2-v060fix)
+- [F7 v0.6.0 fixes: dialog model defaults, bar and cards layout shift, Knight portrait framing](#f7-v060)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -6784,3 +6785,63 @@ Open items listed by the fragments:
 - Pack realism: the characters are stylised low-poly (chibi proportions, weapons as separate meshes hidden by `hideNodes`); no CC0 or CC BY 4.0 source with photoreal rigged people and a pinned file was found. The skies are 1K and soft as a visible background (A1).
 - Licence evidence: the three.js repository states CC0 only for Venice Sunset; the other seven skies rest on Poly Haven's site-wide statement. The owner confirms or drops them (LICENSES.md, section 16).
 - Licences: v0.6.0 added no package (LICENSES.md, section 3); the starter pack is downloadable content recorded in section 16 and in `NOTICE`.
+
+## F6 v0.6.0 fixes {#f6-v060}
+
+### ui/scene/shot/refs.ts · alive, usable, imageFor, characterRefs
+refers-to: D4-01
+kind: fix
+logged: v0.6.0 · 2026-11-02
+A reference id kept in the scene document or in a model's library meta was trusted without a check, so one id that no longer resolves made the planner refuse the whole shot. Each id is now looked up first; a dead one falls through to the portrait path (which re-renders the picture) and, when nothing can be made, the character is listed in `lost`.
+
+### ui/scene/shot/bar.ts · gather, run
+refers-to: D4-01
+kind: fix
+logged: v0.6.0 · 2026-11-02
+Picked "use as reference" stills that are gone are dropped from the list, and one warning toast names whatever went without a reference ("A reference picture is no longer in your library, so this shot went without it: ..."). The shot then goes ahead.
+
+### ui/scene/shot/store.ts · libraryIds, restore
+refers-to: D4-03
+kind: add
+logged: v0.6.0 · 2026-11-02
+The results strip can list its finished library item ids and rebuild from a list (ids that no longer exist are skipped, items already shown are not doubled).
+
+### ui/scene/shot/index.ts · shotIds, restoreShots
+refers-to: D4-03
+kind: add
+logged: v0.6.0 · 2026-11-02
+Two entry points for the scene file code.
+
+### ui/scene/chrome/files.ts · write, install
+refers-to: D4-03
+kind: fix
+logged: v0.6.0 · 2026-11-02
+The saved document carries `shots` (a small id list, outside the scene signature so it never marks the scene unsaved). `install` is now async and awaits the strip rebuild before the opening overlay lifts, so the strip is in place on the first painted frame after open or revert.
+
+## F7 v0.6.0 fixes {#f7-v060}
+
+### ui/scene/make/dialog.ts · fillModels
+refers-to: D-10
+kind: fix
+logged: v0.6.0 · 2026-11-02
+A select that was just refilled already holds its first option, so testing the current value first always kept it and the catalogue default (Marble 1.0 Draft, Hunyuan 3D 3.1 Pro) was never reached. A refill now skips that test: the user's remembered pick wins if there is one, else the catalogue default for the page. An unchanged list still keeps the current value. Checked: world opens on marble-1-0-draft, object on hunyuan-3d-3-1-pro, and after picking Marble 1.1 Plus the next world dialog opens on it.
+
+### ui/scene/shot/layout.ts · measure
+refers-to: D-09
+kind: fix
+logged: v0.6.0 · 2026-11-02
+The bar's width and x came from the right inset, which jumps by the inspector's width when an object lands and the inspector opens, so the bar and its cards re-laid out (0.0481 at 1360, 0.0857 at 900). The right edge is now max(inset, panel width token + margin): the room for the inspector is reserved from the first paint and the inspector overlaps nothing. Layout code only; no shot logic touched. The bar is narrower at 900 px before an object exists (it is at its 340 px floor).
+
+### styles/scene-shot.css · .fc-shot-cards
+refers-to: D-09
+kind: fix
+logged: v0.6.0 · 2026-11-02
+Newest-first cards were inserted in front and pushed the older ones right (0.0035 at 1360, 0.0081 to 0.0164 at 900). The row is reversed and packed to the left (safe flex-end): the oldest card keeps the leftmost slot and a new one appears at the right end. Visual order is therefore oldest left, newest right; tab order is still newest first.
+
+### ui/scene/make/portrait.ts · shoot, headBoneY
+refers-to: D4-02
+kind: fix
+logged: v0.6.0 · 2026-11-02
+The crop assumed the head is the top third of the body. It now reads the head bone's height and frames from there to the top of the bounds (span 1.5 times that, centred 0.45 up), falling back to the old proportions when no head bone is found or its height is implausible. The pack Knight's portrait now holds the whole face and helmet.
+
+Measured (4x CPU, 1360 and 900 px, load, two results, object lands, world; layout-shift observer): bar and cards 0.0481/0.0035 (1360) and 0.0857/0.0164 (900) down to 0 and 0. What remains are shifts of the bottom-right toast stack (`toast-root`, stacked engine warnings from the mock providers), 0.0101 and 0.0153 at 1360, 0.0231 and 0.0404 at 900; that is outside this list.

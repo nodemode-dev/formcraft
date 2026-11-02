@@ -231,7 +231,8 @@ export class MakeDialog {
   private fillModels(): void {
     const list = this.candidates();
     const sig = list.map((m) => m.id).join('|');
-    if (this.select.dataset.sig !== sig) {
+    const refilled = this.select.dataset.sig !== sig;
+    if (refilled) {
       this.select.dataset.sig = sig;
       this.select.replaceChildren(
         ...list.map((m) => {
@@ -245,7 +246,7 @@ export class MakeDialog {
     const wanted = recall()[this.kind];
     const have = new Set(list.map((m) => m.id));
     const page = models.defaultFor(PAGE_FOR[this.kind]);
-    const keep = have.has(this.select.value) ? this.select.value : wanted && have.has(wanted) ? wanted : page && have.has(page) ? page : (list.find((m) => m.available) ?? list[0])?.id;
+    const keep = !refilled && have.has(this.select.value) ? this.select.value : wanted && have.has(wanted) ? wanted : page && have.has(page) ? page : (list.find((m) => m.available) ?? list[0])?.id;
     if (keep && this.select.value !== keep) this.select.value = keep;
   }
 
