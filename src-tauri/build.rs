@@ -8,6 +8,8 @@ const APP_COMMANDS: &[&str] = &[
     "pick_folder",
     "pick_save_path",
     "pick_open_path",
+    "find_family_app",
+    "launch_app_with_path",
     "take_open_paths",
 ];
 

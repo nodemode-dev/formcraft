@@ -28,6 +28,8 @@
     "allow-pick-folder",
     "allow-pick-save-path",
     "allow-pick-open-path",
+    "allow-find-family-app",
+    "allow-launch-app-with-path",
     "allow-take-open-paths"
   ]
 }

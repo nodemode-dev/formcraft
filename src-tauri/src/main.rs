@@ -7,6 +7,7 @@ mod engine;
 mod external;
 mod file_manager;
 mod instance;
+mod launch;
 mod opens;
 mod packaged;
 mod reveal;
@@ -124,6 +125,8 @@ fn main() {
             external::pick_folder,
             external::pick_save_path,
             external::pick_open_path,
+            launch::find_family_app,
+            launch::launch_app_with_path,
             opens::take_open_paths
         ])
         .plugin(tauri_plugin_dialog::init())
