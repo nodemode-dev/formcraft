@@ -19,7 +19,7 @@ export class CameraPick {
         `<span class="fc-gen-cam-i">${icon('genCamera', 14)}</span><span class="fc-gen-cam-t"></span><span class="fc-pill-chev">${icon('chevronDown', 12)}</span></button>`,
     );
     this.label = q(this.el, '.fc-gen-cam-t');
-    this.pop = new PickPop({ anchor: this.el, label: 'Choose a camera', className: 'fc-gen-cam-pop', prefer: 'down', onOpen: () => this.paintList() });
+    this.pop = new PickPop({ anchor: this.el, label: 'Choose a camera', className: 'fc-gen-cam-pop', prefer: 'up', onOpen: () => this.paintList() });
     this.pop.el.innerHTML = `<div class="fc-gen-cam-list" role="listbox" tabindex="-1"></div><div class="fc-gen-cam-foot"></div>`;
     this.list = q(this.pop.el, '.fc-gen-cam-list');
     this.foot = q(this.pop.el, '.fc-gen-cam-foot');

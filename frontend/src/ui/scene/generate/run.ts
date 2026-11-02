@@ -9,10 +9,17 @@ import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
 import { importFrame } from './frame';
 import { frameMedia } from './frame-models';
-import type { Snapshot } from './memory';
+
+export interface Snapshot {
+  modelId: string;
+  prompt: string;
+  options: Record<string, unknown>;
+  refs: Record<string, string | string[]>;
+}
 
 export interface Outcome {
   jobs: Job[];
+  frame?: Media;
 }
 
 function uuid(): string {
@@ -59,7 +66,11 @@ export async function submitFrame(ctx: SceneContext, model: WindowModel, snap: S
     toast(reason(err, t('The scene frame could not be captured.')), 'error', { key: 'scene-gen-frame' });
     return null;
   }
-  const req: GenerateRequest = { ...baseRequest(model, snap), media: frameMedia(model, frame.id, snap.refs) };
+  const out = await sendPlanned(model, { ...baseRequest(model, snap), media: frameMedia(model, frame.id, snap.refs) });
+  return out ? { ...out, frame } : null;
+}
+
+export async function sendPlanned(model: WindowModel, req: GenerateRequest): Promise<Outcome | null> {
   try {
     const plan = await planRequest(req);
     if (plan.errors.length) {
