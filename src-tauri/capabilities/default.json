@@ -30,6 +30,10 @@
     "allow-pick-open-path",
     "allow-find-family-app",
     "allow-launch-app-with-path",
-    "allow-take-open-paths"
+    "allow-take-open-paths",
+    "allow-app-restart",
+    "allow-updater-ready",
+    "updater:allow-check",
+    "updater:allow-download-and-install"
   ]
 }

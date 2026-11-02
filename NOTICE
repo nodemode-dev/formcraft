@@ -115,6 +115,14 @@ Scene starter kit. The mannequins, creatures, objects, sets, shapes, skies, moti
 of the Scene studio are formcraft's own procedural code under the Apache License 2.0. No model,
 image, texture, audio or font file from anyone else ships with them.
 
+Updater. The desktop app links tauri-plugin-updater 2.14.0 (Rust, Apache-2.0 OR MIT, Copyright (c)
+2017 - Present Tauri Apps Contributors) and the window loads its JavaScript bindings
+@tauri-apps/plugin-updater 2.14.0 (MIT OR Apache-2.0), both unmodified, to check for and install
+signed updates. The plugin brings crates for HTTPS and archive handling, among them rustls, ring
+(Apache-2.0 AND ISC), rustls-webpki (ISC), minisign-verify (MIT) and webpki-root-certs
+(CDLA-Permissive-2.0, the Mozilla root list); LICENSES.md, section 1, lists them with their
+obligations.
+
 Linux system libraries. On Linux, WebKitGTK and GTK (with libsoup) are LGPL-2.1-or-later
 shared libraries. The deb and rpm packages load them from the system and the AppImage carries
 them as separate libraries; they are neither statically linked nor modified, and they can be

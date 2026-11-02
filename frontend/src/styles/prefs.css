@@ -107,3 +107,8 @@
 .fc-sound-row.is-off > span, .fc-sound-row.is-off .cv-toggle { opacity: 0.45; }
 .fc-sound-ctl { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 .fc-prefs-value { justify-self: end; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.fc-upd-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-1) 0; }
+.fc-upd-actions .cv-btn { padding: 0 var(--space-3); }
+.fc-upd-bar { width: 100%; visibility: hidden; }
+.fc-upd-bar.is-on { visibility: visible; }
+.fc-upd-state { min-height: calc(var(--fs-12) * 1.5); }

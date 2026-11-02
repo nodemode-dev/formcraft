@@ -51,7 +51,9 @@
         "name": "formcraft project",
         "description": "formcraft project",
         "role": "Editor",
-        "mimeType": "application/x-formcraft-project"
+        "rank": "Owner",
+        "mimeType": "application/x-formcraft-project",
+        "exportedType": { "identifier": "ai.nodemode.formcraft.project", "conformsTo": ["public.data"] }
       }
     ],
     "linux": {
@@ -67,6 +69,18 @@
         "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml" }
       }
     },
-    "createUpdaterArtifacts": false
+    "resources": {
+      "../LICENSE": "licenses/LICENSE",
+      "../NOTICE": "licenses/NOTICE",
+      "../LICENSES.md": "licenses/LICENSES.md"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/nodemode-ai/formcompiler/releases/download/formcraft-updates/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

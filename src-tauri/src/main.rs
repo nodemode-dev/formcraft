@@ -13,6 +13,7 @@ mod packaged;
 mod reveal;
 mod text_edit;
 mod traffic_lights;
+mod updater;
 mod window_state;
 
 const FALLBACK_SIZE: (f64, f64) = (1323.0, 860.0);
@@ -101,6 +102,10 @@ fn boot(handle: tauri::AppHandle) {
 }
 
 fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    if argv.get(1).is_some_and(|word| word == "mcp") {
+        std::process::exit(packaged::run_mcp(&argv[2..]));
+    }
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .plugin(instance::plugin())
@@ -127,9 +132,12 @@ fn main() {
             external::pick_open_path,
             launch::find_family_app,
             launch::launch_app_with_path,
-            opens::take_open_paths
+            opens::take_open_paths,
+            updater::app_restart,
+            updater::updater_ready
         ])
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
             reveal::round_splash(&handle);

@@ -17,6 +17,8 @@ const START_LIMIT: Duration = Duration::from_secs(120);
 const STOP_GRACE: Duration = Duration::from_millis(1500);
 const PORT_LINE: &str = r"running on http://127\.0\.0\.1:(\d+)";
 const ENTRY: &str = "formcraft_engine.py";
+const PORT_FILE: &str = "engine.port";
+const LOCK_FILE: &str = "engine.lock";
 
 #[derive(Default)]
 pub struct Engine {
@@ -105,6 +107,9 @@ fn start_dev(handle: &AppHandle) -> Result<u16, String> {
 }
 
 fn start_packaged(handle: &AppHandle) -> Result<u16, String> {
+    if let Some(port) = attachable(&PathBuf::from(default_data_dir(handle))) {
+        return Ok(port);
+    }
     let program = packaged::engine_program().ok_or_else(|| "The engine program was not found beside the app.".to_string())?;
     let mut command = Command::new(program);
     command.env("FORMCRAFT_PORT", "0");
@@ -236,6 +241,48 @@ fn json_body(body: &str) -> Option<serde_json::Value> {
     let start = body.find('{')?;
     let end = body.rfind('}')?;
     serde_json::from_str(body.get(start..=end)?).ok()
+}
+
+fn pid_alive(pid: u32) -> bool {
+    #[cfg(unix)]
+    {
+        Command::new("kill")
+            .args(["-0", pid.to_string().as_str()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("tasklist")
+            .args(["/FI", format!("PID eq {pid}").as_str(), "/NH"])
+            .creation_flags(0x0800_0000)
+            .output()
+            .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).split_whitespace().any(|word| word == pid.to_string()))
+    }
+}
+
+fn read_json(path: &Path) -> Option<serde_json::Value> {
+    json_body(&std::fs::read_to_string(path).ok()?)
+}
+
+fn announced(data: &Path) -> Option<(u16, Option<u32>)> {
+    let raw = std::fs::read_to_string(data.join(PORT_FILE)).ok()?;
+    let text = raw.trim();
+    if text.starts_with('{') {
+        let value = json_body(text)?;
+        let port = u16::try_from(value["port"].as_u64()?).ok()?;
+        return Some((port, value["pid"].as_u64().and_then(|pid| u32::try_from(pid).ok())));
+    }
+    Some((text.parse().ok()?, None))
+}
+
+fn attachable(data: &Path) -> Option<u16> {
+    let (port, named) = announced(data)?;
+    let pid = named.or_else(|| read_json(&data.join(LOCK_FILE)).and_then(|lock| lock["pid"].as_u64()).and_then(|pid| u32::try_from(pid).ok()))?;
+    (port > 0 && pid_alive(pid) && healthy(port)).then_some(port)
 }
 
 fn healthy(port: u16) -> bool {

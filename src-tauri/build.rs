@@ -11,6 +11,8 @@ const APP_COMMANDS: &[&str] = &[
     "find_family_app",
     "launch_app_with_path",
     "take_open_paths",
+    "app_restart",
+    "updater_ready",
 ];
 
 fn main() {
