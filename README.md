@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.7.0-f97316" alt="version v0.7.0" />
+  <img src="https://img.shields.io/badge/version-v0.8.0-f97316" alt="version v0.8.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -111,7 +111,7 @@ The wiki source is `.docs/wiki/`: [Home](https://github.com/nodemode-dev/formcra
 
 ## Status
 
-In build: v0.7.0 adds the Edit studio, a multi-track video editor: overlay, main & audio tracks, trim, split, ripple, snapping, bookmarks, keyframes w/ a graph editor, nine mask kinds, blur, text, stickers, an original sound set, backgrounds & guides, export to MP4 or WebM to disk & the library. Shots, library items & lightbox items go to it w/ Add to edit; a shared media panel now feeds Canvas, Board & Scene too. Which export format works depends on the encoders on your machine; the export panel says what is missing & why. v0.6.0 reworked the Scene studio around making real shots. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Generation was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. Not yet run on a real Mac or Windows PC.
+In build: v0.8.0 opens formcraft to agents & gets it ready to release. `formcraft mcp` is an MCP server over stdio: 44 engine tools (generate, jobs, library, projects & more) plus 30 studio tools through the open window. Agents are off until you switch them on in Preferences, Agents; risky calls ask first, & generate needs an accepted cost. It ships two Claude skills, CI that builds & type-checks, MCP bundles, an in-app updater (needs the owner's key) & a new icon. v0.7.0 added the Edit studio, a multi-track video editor: overlay, main & audio tracks, trim, split, ripple, snapping, bookmarks, keyframes w/ a graph editor, nine mask kinds, blur, text, stickers, an original sound set, backgrounds & guides, export to MP4 or WebM to disk & the library. Shots, library items & lightbox items go to it w/ Add to edit; a shared media panel now feeds Canvas, Board & Scene too. Which export format works depends on the encoders on your machine; the export panel says what is missing & why. v0.6.0 reworked the Scene studio around making real shots. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Generation was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. Not yet run on a real Mac or Windows PC.
 
 ## Family
 

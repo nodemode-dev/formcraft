@@ -2,6 +2,50 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.8.0 · 2026-11-02
+
+### Added
+
+- Agents can now use formcraft through MCP.
+  - `formcraft mcp` speaks both current protocol versions on stdio. It attaches to a running app, or starts its own engine and stops it when the client leaves.
+  - 44 engine tools cover status, models, plan and estimate, generate, jobs and waiting, the library, folders, tags, characters, prompt history, projects, sounds and the starter pack.
+  - 30 studio tools run through the open window, including commands, Edit timeline building and export, scene staging and capture, and canvas and board.
+- Consent:
+  - Agents are off until you switch them on in Preferences, Agents.
+  - Each client can be set to allow, ask or deny.
+  - Risky calls ask in the window.
+  - `generate` needs an accepted cost.
+  - The token stays in the data folder, and the activity list has a Stop button.
+- Two Claude skills: one for changing this repository and one for driving the app. The repository also has client configs for Claude Code, Codex and Cursor.
+- Release groundwork:
+  - CI that builds and type-checks on three systems.
+  - Release notes from this changelog.
+  - Per-platform MCP bundles and a Linux tarball.
+  - A bundled `form-app.json`, and licence texts shipped with the app.
+  - An Updates section in Preferences for in-app updates, which needs the owner's signing key.
+- A `.fcrft` export also writes a `.preview.webp` for FormPortal.
+- A new app icon.
+- A wiki, a branching guide, a ledger audit (every studied feature now has a status) and a test plan for later.
+
+### Changed
+
+- The Edit studio's commands do real work from menus and the keyboard editor. In v0.7.0 they were placeholders.
+- The app attaches to an engine that is already running for the same data folder.
+
+### Fixed
+
+- The frozen engine can run as the MCP server.
+- A call made right after the window reloads is no longer lost.
+- Remembering an approval covers only that command.
+- Window tools appear for clients that list tools once.
+
+### Not yet
+
+- The LGPL text and the written offer for ffmpeg are not yet files in the repository, so they do not ship.
+- The updater has no signing key or feed until formcompiler provides them.
+- Not yet tried on macOS or Windows, with real MCP clients, or with Claude Desktop and an `.mcpb`.
+- The formcompiler and FormPortal changes are written up for the owner, not made.
+
 ## 0.7.0 · 2026-11-02
 
 ### Added
