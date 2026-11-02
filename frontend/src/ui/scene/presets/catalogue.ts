@@ -2,7 +2,7 @@ import type { ClipSource } from '../../../engine/scene/types';
 import type { ClipMeta, MetaMedia } from '../../../io/api-media-meta';
 import type { KitCategory, KitItem } from '../contract';
 
-export type SectionId = 'characters' | 'objects' | 'sets' | 'creatures' | 'animations' | 'skybox';
+export type SectionId = 'pack' | 'characters' | 'objects' | 'sets' | 'creatures' | 'animations' | 'skybox';
 export type TabId = 'all' | SectionId;
 export type CardKind = 'model' | 'shape' | 'water' | 'light' | 'sky' | 'clip';
 
@@ -27,6 +27,7 @@ export interface PresetCard {
 
 export const TABS: readonly TabDef[] = [
   { id: 'all', label: 'All', icon: 'viewGrid' },
+  { id: 'pack', label: 'Starter pack', icon: 'download' },
   { id: 'characters', label: 'Characters', icon: 'spFigure' },
   { id: 'objects', label: 'Objects', icon: 'cube' },
   { id: 'sets', label: 'Sets', icon: 'scene' },
@@ -49,6 +50,7 @@ const SECTION_OF: Partial<Record<KitCategory, SectionId>> = {
 };
 
 const GLYPH: Record<SectionId, string> = {
+  pack: 'download',
   characters: 'spFigure',
   objects: 'cube',
   sets: 'scene',
@@ -68,6 +70,15 @@ function fromKit(item: KitItem, section: SectionId): PresetCard {
   const kind: CardKind = item.category === 'shapes' ? 'shape' : item.category === 'skybox' ? 'sky' : item.category === 'animations' ? 'clip' : 'model';
   const glyph = kind === 'shape' ? 'cube' : GLYPH[section];
   return make(item.id, section, kind, item.name, item.description, glyph, item, kind === 'clip' ? { kit: item.id } : null, false);
+}
+
+export function packCard(item: { id: string; kind: string; name: string; description: string }, kit: KitItem | null, section: SectionId): PresetCard {
+  const kind: CardKind = item.kind === 'sky' ? 'sky' : 'model';
+  const glyph = item.kind === 'sky' ? 'sun' : item.kind === 'set' ? 'scene' : 'spFigure';
+  const key = section === 'pack' ? `pack:${item.id}` : `pack:${item.id}#kit`;
+  const card = make(key, section, kind, item.name, item.description, glyph, kit, null, true);
+  card.haystack = `${item.name} ${item.description} starter pack`.toLowerCase();
+  return card;
 }
 
 export function kitCards(items: readonly KitItem[]): PresetCard[] {

@@ -20,6 +20,7 @@ import { projectStore } from '../../projects/store';
 import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
+import { packNote } from '../pack';
 import { uploadCover } from './cover';
 import { pickScene } from './picker';
 import { askUnsaved, type UnsavedReason } from './unsaved';
@@ -260,6 +261,8 @@ export class SceneFiles {
         }
         const written = await exportProject(id, path, path !== null);
         toast(t('Exported to {path}').replace('{path}', () => written.path), 'success', { key: 'scene-export' });
+        const note = packNote(this.ctx);
+        if (note) toast(note, 'info', { key: 'scene-export-pack', ms: 9000 });
         return true;
       } catch (err) {
         toast(reason(err, t('The scene could not be exported.')), 'error', { key: 'scene-export' });

@@ -6,7 +6,9 @@ import { icon } from '../../icons';
 import { rootZoom } from '../../viewers/stage';
 import { clipCardHandlers } from '../anims';
 import type { SceneContext } from '../context';
-import { ALL_LIMIT, SECTIONS, TABS, kitCards, matches, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
+import { PackSection } from '../pack/section';
+import { packStore } from '../pack/state';
+import { ALL_LIMIT, SECTIONS, TABS, kitCards, matches, packCard, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
 import { cardNode, ThumbLoader } from './cards';
 import { CardDrag, Ghost } from './drag';
 import { addPreset, spotInFront, spotUnder } from './place';
@@ -99,6 +101,9 @@ export class PresetsPanel {
   private uploads: PresetCard[] = [];
   private fetching = false;
   private refresh = 0;
+  private readonly pack = new PackSection();
+  private readonly packCards = new Map<string, PresetCard>();
+  private readonly kitPackCards = new Map<string, PresetCard>();
 
   constructor(
     private readonly ctx: SceneContext,
@@ -122,6 +127,11 @@ export class PresetsPanel {
       this.sections.set(s.id as SectionId, { root, grid: q(root, '.fc-pr-grid'), more: q<HTMLButtonElement>(root, '.fc-pr-more'), cards: [] });
     }
     for (const card of cards) this.attach(card);
+    const packSec = this.sections.get('pack');
+    if (packSec) packSec.root.insertBefore(this.pack.root, packSec.grid);
+    packStore.on(() => this.syncPack());
+    this.syncPack();
+    this.syncKitPack();
 
     const ghost = new Ghost(ctx.slots.modal);
     this.drag = new CardDrag(ctx, ghost, {
@@ -203,6 +213,50 @@ export class PresetsPanel {
     section.cards = section.cards.filter((c) => c !== card);
   }
 
+  private arm(card: PresetCard): void {
+    const node = this.entries.get(card.key)?.node;
+    if (!node) return;
+    const ready = card.kit !== null;
+    setAttr(node, 'aria-disabled', ready ? null : 'true');
+    if (ready && node.dataset.thumb === 'none') {
+      node.dataset.thumb = 'idle';
+      this.loader.watch(card, node);
+    }
+  }
+
+  private syncPack(): void {
+    const info = packStore.snapshot.info;
+    if (!info) return;
+    for (const item of info.items) {
+      const kit = this.ctx.kit.item(`pack:${item.id}`) ?? null;
+      let card = this.packCards.get(item.id);
+      if (!card) {
+        card = packCard(item, kit, 'pack');
+        card.description = item.credit ? `${item.description} ${item.credit}`.trim() : item.description;
+        this.packCards.set(item.id, card);
+        this.attach(card);
+      } else if (kit && !card.kit) {
+        card.kit = kit;
+      }
+      this.arm(card);
+    }
+    if (!this.isOpen) this.syncKitPack();
+    this.paint();
+  }
+
+  private syncKitPack(): void {
+    const info = packStore.snapshot.info;
+    if (!info) return;
+    const target: Record<string, SectionId> = { character: 'characters', set: 'sets', sky: 'skybox' };
+    for (const item of info.items) {
+      const kit = this.ctx.kit.item(`pack:${item.id}`);
+      if (!kit || this.kitPackCards.has(item.id)) continue;
+      const card = packCard(item, kit, target[item.kind]);
+      this.kitPackCards.set(item.id, card);
+      this.attach(card);
+    }
+  }
+
   private async syncUploads(): Promise<void> {
     if (this.fetching) return;
     this.fetching = true;
@@ -251,9 +305,10 @@ export class PresetsPanel {
         const entry = this.entries.get(card.key);
         if (entry) setHidden(entry.node, !shown.has(card));
       }
-      setHidden(section.root, shown.size === 0);
+      const lone = id === 'pack' && !searching && open;
+      setHidden(section.root, shown.size === 0 && !lone);
       setHidden(section.more, !(capped && found.length > ALL_LIMIT));
-      if (shown.size > 0) any = true;
+      if (shown.size > 0 || lone) any = true;
     }
     setHidden(this.none, any);
     for (const [id, node] of this.tabs) {
@@ -268,11 +323,11 @@ export class PresetsPanel {
 
   private paintSky(): void {
     const current = this.ctx.store.doc.skybox;
-    const section = this.sections.get('skybox');
-    for (const card of section?.cards ?? []) {
+    const cards = [...(this.sections.get('skybox')?.cards ?? []), ...(this.sections.get('pack')?.cards ?? []).filter((c) => c.kind === 'sky')];
+    for (const card of cards) {
       const node = this.entries.get(card.key)?.node;
       if (!node) continue;
-      const on = card.kit?.skybox === current;
+      const on = card.kit?.skybox === current || (card.kit !== null && card.kit.id === current);
       setClass(node, 'is-current', on);
       setAttr(node, 'aria-pressed', on ? 'true' : 'false');
     }
@@ -321,6 +376,7 @@ export class PresetsPanel {
   private onDown(e: PointerEvent): void {
     const entry = this.entryOf(e.target);
     if (!entry || e.button !== 0) return;
+    if (entry.card.section === 'pack' && !entry.card.kit) return;
     if (entry.card.kind === 'clip') {
       this.watchStrips(entry.card);
       this.handlersFor(entry.card)?.pointerDown(e);
@@ -332,6 +388,11 @@ export class PresetsPanel {
     const entry = this.entryOf(e.target);
     if (!entry || this.drag.justDragged) return;
     const card = entry.card;
+    if (card.section === 'pack' && !card.kit) {
+      setText(this.live, t('Install the starter pack to use this.'));
+      this.ctx.toast(t('Install the starter pack to use this.'), 'info', { key: 'pack-needed' });
+      return;
+    }
     if (card.kind === 'clip') {
       if (!this.watching) this.watchStrips(card);
       this.handlersFor(card)?.click();
@@ -423,6 +484,8 @@ export class PresetsPanel {
       this.input.focus({ preventScroll: true });
       return;
     }
+    this.syncKitPack();
+    this.paint();
     this.root.hidden = false;
     this.size?.observe(this.ctx.slots.modal);
     this.clampOffset();

@@ -1,7 +1,363 @@
 {
   "schema": 1,
   "name": "formcraft starter pack",
-  "version": "0",
-  "note": "No items are listed yet. Each item needs id, kind (character, set or sky), file, files (path, url, sha256, bytes) and licence (CC0-1.0 or CC-BY-4.0); see W6_PACK_CONTRACT.md.",
-  "items": []
+  "version": "1",
+  "items": [
+    {
+      "id": "kaykit-barbarian",
+      "kind": "character",
+      "name": "Barbarian",
+      "description": "A bearded fur-hatted fighter in a stylised low-poly look.",
+      "file": "characters/kaykit-barbarian.glb",
+      "files": [
+        {
+          "path": "characters/kaykit-barbarian.glb",
+          "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Barbarian.glb",
+          "sha256": "cefc311a0e10c7858b6141f5ada7e33268727564fb8ac1347aab97d000669cc6",
+          "bytes": 3613268
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Kay Lousberg",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47",
+      "licenceText": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "licenceQuote": "License: (Creative Commons Zero, CC0)",
+      "credit": "Barbarian by Kay Lousberg (KayKit Adventurers), CC0 1.0",
+      "rig": "kaykit-medium",
+      "facing": "+z",
+      "ground": "min",
+      "hideNodes": [
+        "1H_Axe_Offhand",
+        "Barbarian_Round_Shield",
+        "1H_Axe",
+        "2H_Axe",
+        "Mug"
+      ],
+      "rawHeight": 2.3,
+      "note": "All weapon and shield meshes are always visible in the file; hide hideNodes. Rawheight is the body, head top to feet, in file units; the proportions are chibi."
+    },
+    {
+      "id": "kaykit-knight",
+      "kind": "character",
+      "name": "Knight",
+      "description": "A helmeted knight in plate armour and a red cape.",
+      "file": "characters/kaykit-knight.glb",
+      "files": [
+        {
+          "path": "characters/kaykit-knight.glb",
+          "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb",
+          "sha256": "60428e3abc09ba83e595d256e3af8c5c976b46cdae599f0802fc82b4a3445168",
+          "bytes": 3659532
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Kay Lousberg",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47",
+      "licenceText": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "licenceQuote": "License: (Creative Commons Zero, CC0)",
+      "credit": "Knight by Kay Lousberg (KayKit Adventurers), CC0 1.0",
+      "rig": "kaykit-medium",
+      "facing": "+z",
+      "ground": "min",
+      "hideNodes": [
+        "1H_Sword_Offhand",
+        "Badge_Shield",
+        "Rectangle_Shield",
+        "Round_Shield",
+        "Spike_Shield",
+        "1H_Sword",
+        "2H_Sword"
+      ],
+      "rawHeight": 2.3,
+      "note": "All weapon and shield meshes are always visible in the file; hide hideNodes. Rawheight is the body, head top to feet, in file units; the proportions are chibi."
+    },
+    {
+      "id": "kaykit-mage",
+      "kind": "character",
+      "name": "Mage",
+      "description": "A young mage in a pointed hat and robe.",
+      "file": "characters/kaykit-mage.glb",
+      "files": [
+        {
+          "path": "characters/kaykit-mage.glb",
+          "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Mage.glb",
+          "sha256": "cf898585da33fab50c724d31605fb931eb2912e6d2280092141e98ca81ad507d",
+          "bytes": 3589240
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Kay Lousberg",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47",
+      "licenceText": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "licenceQuote": "License: (Creative Commons Zero, CC0)",
+      "credit": "Mage by Kay Lousberg (KayKit Adventurers), CC0 1.0",
+      "rig": "kaykit-medium",
+      "facing": "+z",
+      "ground": "min",
+      "hideNodes": [
+        "Spellbook",
+        "Spellbook_open",
+        "1H_Wand",
+        "2H_Staff"
+      ],
+      "rawHeight": 2.3,
+      "note": "All weapon and shield meshes are always visible in the file; hide hideNodes. Rawheight is the body, head top to feet, in file units; the proportions are chibi."
+    },
+    {
+      "id": "kaykit-rogue",
+      "kind": "character",
+      "name": "Rogue",
+      "description": "A green-clad scout with long hair and a cape.",
+      "file": "characters/kaykit-rogue.glb",
+      "files": [
+        {
+          "path": "characters/kaykit-rogue.glb",
+          "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue.glb",
+          "sha256": "e825437cd4d2ee9c1960b517a74a69101e33eb409ae7fa8cedc7134a998fbb7d",
+          "bytes": 3616284
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Kay Lousberg",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47",
+      "licenceText": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "licenceQuote": "License: (Creative Commons Zero, CC0)",
+      "credit": "Rogue by Kay Lousberg (KayKit Adventurers), CC0 1.0",
+      "rig": "kaykit-medium",
+      "facing": "+z",
+      "ground": "min",
+      "hideNodes": [
+        "Knife_Offhand",
+        "1H_Crossbow",
+        "2H_Crossbow",
+        "Knife",
+        "Throwable"
+      ],
+      "rawHeight": 2.3,
+      "note": "All weapon and shield meshes are always visible in the file; hide hideNodes. Rawheight is the body, head top to feet, in file units; the proportions are chibi."
+    },
+    {
+      "id": "kaykit-rogue-hooded",
+      "kind": "character",
+      "name": "Rogue Hooded",
+      "description": "The same scout with the hood up.",
+      "file": "characters/kaykit-rogue-hooded.glb",
+      "files": [
+        {
+          "path": "characters/kaykit-rogue-hooded.glb",
+          "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue_Hooded.glb",
+          "sha256": "93e6e25213009952276d9cf34f5d96a243767334c66f280db0433ddfabb91545",
+          "bytes": 3597652
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Kay Lousberg",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47",
+      "licenceText": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "licenceQuote": "License: (Creative Commons Zero, CC0)",
+      "credit": "Rogue Hooded by Kay Lousberg (KayKit Adventurers), CC0 1.0",
+      "rig": "kaykit-medium",
+      "facing": "+z",
+      "ground": "min",
+      "hideNodes": [
+        "Knife_Offhand",
+        "1H_Crossbow",
+        "2H_Crossbow",
+        "Knife",
+        "Throwable"
+      ],
+      "rawHeight": 2.3,
+      "note": "All weapon and shield meshes are always visible in the file; hide hideNodes. Rawheight is the body, head top to feet, in file units; the proportions are chibi."
+    },
+    {
+      "id": "sky-venice-sunset",
+      "kind": "sky",
+      "name": "Venice Sunset",
+      "description": "Equirectangular 1024 x 512 HDR sky: dusk, warm light on a quay.",
+      "file": "skies/venice_sunset_1k.hdr",
+      "files": [
+        {
+          "path": "skies/venice_sunset_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/venice_sunset_1k.hdr",
+          "sha256": "0e72ed46b5316cb5fb67fc81ff85b024a09146fd89ef3811a8d2299647ada118",
+          "bytes": 1397783
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Greg Zaal",
+      "source": "https://polyhaven.com/a/venice_sunset",
+      "licenceText": "https://github.com/mrdoob/three.js/blob/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/hdr-native/README.md",
+      "licenceQuote": "[Venice Sunset by Greg Zaal](https://polyhaven.com/a/venice_sunset), [CC0 / Poly Haven](https://polyhaven.com/license)",
+      "credit": "Venice Sunset by Greg Zaal, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": true,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-blouberg-sunrise-2",
+      "kind": "sky",
+      "name": "Blouberg Sunrise",
+      "description": "Equirectangular 1024 x 512 HDR sky: low sun over a beach, soft clouds.",
+      "file": "skies/blouberg_sunrise_2_1k.hdr",
+      "files": [
+        {
+          "path": "skies/blouberg_sunrise_2_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/blouberg_sunrise_2_1k.hdr",
+          "sha256": "1cb809a131ff3cb7df94b639d5967fc6fc08ecd25b6c43930af3b5d99f1d8855",
+          "bytes": 1539084
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Greg Zaal and Rico Cilliers",
+      "source": "https://polyhaven.com/a/blouberg_sunrise_2",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Blouberg Sunrise by Greg Zaal and Rico Cilliers, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-spruit-sunrise",
+      "kind": "sky",
+      "name": "Spruit Sunrise",
+      "description": "Equirectangular 1024 x 512 HDR sky: clear sunrise, hard sun.",
+      "file": "skies/spruit_sunrise_1k.hdr",
+      "files": [
+        {
+          "path": "skies/spruit_sunrise_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/spruit_sunrise_1k.hdr",
+          "sha256": "38199a31e945906f6778431e989256a92d9d78b0cfc0f902accad9f5244bf50f",
+          "bytes": 1500948
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Greg Zaal",
+      "source": "https://polyhaven.com/a/spruit_sunrise",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Spruit Sunrise by Greg Zaal, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-quarry-01",
+      "kind": "sky",
+      "name": "Quarry",
+      "description": "Equirectangular 1024 x 512 HDR sky: clear morning over a quarry.",
+      "file": "skies/quarry_01_1k.hdr",
+      "files": [
+        {
+          "path": "skies/quarry_01_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/quarry_01_1k.hdr",
+          "sha256": "a3101f0ae89ed847dbed88da3ffa3ddb17b5acf8063099b26ceae08f640eea9b",
+          "bytes": 1477951
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Sergej Majboroda",
+      "source": "https://polyhaven.com/a/quarry_01",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Quarry by Sergej Majboroda, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-pedestrian-overpass",
+      "kind": "sky",
+      "name": "Pedestrian Overpass",
+      "description": "Equirectangular 1024 x 512 HDR sky: city overpass in evening light.",
+      "file": "skies/pedestrian_overpass_1k.hdr",
+      "files": [
+        {
+          "path": "skies/pedestrian_overpass_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/pedestrian_overpass_1k.hdr",
+          "sha256": "3d2c4068676cfead5dce9a12896cf1ebcac4e97914938e3c2987b70cad4e4c4a",
+          "bytes": 1513980
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Greg Zaal",
+      "source": "https://polyhaven.com/a/pedestrian_overpass",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Pedestrian Overpass by Greg Zaal, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-moonless-golf",
+      "kind": "sky",
+      "name": "Moonless Golf",
+      "description": "Equirectangular 1024 x 512 HDR sky: clear night with a faint horizon glow.",
+      "file": "skies/moonless_golf_1k.hdr",
+      "files": [
+        {
+          "path": "skies/moonless_golf_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/moonless_golf_1k.hdr",
+          "sha256": "4f597078024bd81429431e872d466d8808653ad62a8bc8c61d8052af7466c3aa",
+          "bytes": 1672754
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Greg Zaal",
+      "source": "https://polyhaven.com/a/moonless_golf",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Moonless Golf by Greg Zaal, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-ferndale-studio-04",
+      "kind": "sky",
+      "name": "Ferndale Studio",
+      "description": "Equirectangular 1024 x 512 HDR sky: soft indoor studio light.",
+      "file": "skies/ferndale_studio_04_1k.hdr",
+      "files": [
+        {
+          "path": "skies/ferndale_studio_04_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/ferndale_studio_04_1k.hdr",
+          "sha256": "71e136500f8b0227ac287ebf00a68d83773ea4eb11d84f54ead1af4a73d5937a",
+          "bytes": 1564004
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Dimitrios Savva and Jarod Guest",
+      "source": "https://polyhaven.com/a/ferndale_studio_04",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Ferndale Studio by Dimitrios Savva and Jarod Guest, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    },
+    {
+      "id": "sky-monochrome-studio-02",
+      "kind": "sky",
+      "name": "Monochrome Studio",
+      "description": "Equirectangular 1024 x 512 HDR sky: neutral grey studio.",
+      "file": "skies/monochrome_studio_02_1k.hdr",
+      "files": [
+        {
+          "path": "skies/monochrome_studio_02_1k.hdr",
+          "url": "https://raw.githubusercontent.com/mrdoob/three.js/8086b3fda07a70bffad7ee39265c9617994ec482/examples/textures/equirectangular/monochrome_studio_02_1k.hdr",
+          "sha256": "c8e142f3dbeb5d3f3dc42921b61481269bf9c6f29f3e28330f284c478f3c7e6e",
+          "bytes": 1562415
+        }
+      ],
+      "licence": "CC0-1.0",
+      "author": "Grzegorz Wronkowski",
+      "source": "https://polyhaven.com/a/monochrome_studio_02",
+      "licenceText": "https://polyhaven.com/license",
+      "licenceQuote": "Our assets are all licensed as CC0",
+      "credit": "Monochrome Studio by Grzegorz Wronkowski, Poly Haven, CC0 1.0",
+      "licenceStatedInRepo": false,
+      "note": "File as shipped in the three.js repository (MIT code licence; the repository states the CC0 licence in a README only for Venice Sunset, the other seven were checked on the Poly Haven page and API by id)."
+    }
+  ],
+  "notes": [
+    "items use only raw.githubusercontent.com (pinned commit) or github.com releases hosts, as W6_PACK_CONTRACT.md asks; optionalItems need other hosts (arweave.net, dl.polyhaven.org) and are not installed unless the engine allow-list is widened",
+    "set items have pending:true until packsets/*.glb are uploaded to the starter-pack-1 release of nodemode-dev/formcraft",
+    "sha256 is of the exact bytes at url"
+  ],
+  "totalBytes": 30304895
 }

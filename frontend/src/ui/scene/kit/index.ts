@@ -5,6 +5,7 @@ import { CREATURE_DEFS } from './creatures';
 import { BODY_SPECS, buildCharacter } from './mannequin';
 import { buildClip, MOTION_DEFS } from './motions';
 import { applyPose, buildPose, POSE_DEFS, type KitPoseEx } from './poses';
+import { packKit } from '../pack/bridge';
 import { buildProp, PROP_DEFS } from './props';
 import { HUMANOID_RIG } from './rig';
 import { buildSet, SET_DEFS } from './sets';
@@ -108,13 +109,15 @@ const thumbs = createThumbs({
   applyPose,
 });
 
+const pack = packKit(items, byId);
+
 export const kit: KitApi = {
   items,
   item: (id) => byId.get(id),
-  model: async (id) => instantiate(template(id)),
+  model: async (id) => (pack.has(id) ? pack.model(id) : instantiate(template(id))),
   clip: async (id) => clipSync(id),
   pose: (id): KitPose | undefined => poseSync(id),
-  thumb: (id) => thumbs.thumb(id),
+  thumb: (id) => (pack.has(id) ? pack.thumb(id) : thumbs.thumb(id)),
 };
 
 export function poseHips(id: string): [number, number, number] | undefined {
