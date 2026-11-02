@@ -399,6 +399,10 @@ def _outputs(o, kind, f: Findings) -> None:
         f.bad("outputs.thumbnail", "must be a dotted path")
     if "extra" in o and not (isinstance(o["extra"], list) and all(isinstance(p, str) and PATH_RE.match(p) for p in o["extra"])):
         f.bad("outputs.extra", "must be a list of dotted paths")
+    if "fallback" in o and not (
+        isinstance(o["fallback"], list) and o["fallback"] and all(isinstance(p, str) and p in (o.get("extra") or []) for p in o["fallback"])
+    ):
+        f.bad("outputs.fallback", "must be a non-empty list of paths that are also listed in extra")
 
 
 def _when(cond, keys: set, inputs: dict, where: str, f: Findings) -> None:

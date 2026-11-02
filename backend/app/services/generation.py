@@ -462,10 +462,15 @@ class Pass:
             urls = extract(raw, outputs.get("paths"))
             if outputs.get("pick") == "first":
                 urls = urls[:1]
+            spare = extract(raw, outputs.get("extra"))
             if not urls:
-                raise _error(Problem("provider", f"{self.name} finished but sent back no file. Try again."), self.pid)
+                backup = extract(raw, outputs.get("fallback")) or (spare if outputs.get("extra") and not outputs.get("fallback") else [])
+                if not backup:
+                    raise _error(Problem("provider", f"{self.name} finished but sent back no file. Try again."), self.pid)
+                urls = backup
+                self.remote["fellBack"] = True
             self.remote["outputs"] = urls
-            self.remote["extra"] = extract(raw, outputs.get("extra"))
+            self.remote["extra"] = spare
             if self.pid == "worldlabs" and self.kind == "splat":
                 self.remote["world"] = worlds.describe(raw)
             self.save()
@@ -476,6 +481,8 @@ class Pass:
         for index, url in enumerate(urls):
             if str(index) in saved:
                 continue
+            if self.flag.is_set():
+                raise asyncio.CancelledError()
             item = await self.fetch(url, index)
             saved[str(index)] = item["id"]
             if not self.detached:
@@ -551,7 +558,10 @@ class Pass:
             return
         if await self.stop_remote(sub) or why != "user":
             return
-        self.salvage(sub)
+        events.warn(
+            f"{self.name} could not stop {self.call.get('label') or 'this run'}. It may still finish and be billed there; "
+            "formcraft will not save its result because you cancelled it."
+        )
 
     def cancel_late(self, future: asyncio.Future) -> None:
         if future.cancelled() or future.exception() is not None:
@@ -559,25 +569,6 @@ class Pass:
         task = asyncio.ensure_future(self.stop_remote(future.result()))
         _background.add(task)
         task.add_done_callback(_background.discard)
-
-    def salvage(self, sub: Submission) -> None:
-        clone = Pass(self.ctx, detached=True)
-        task = asyncio.ensure_future(clone.finish(sub))
-        _background.add(task)
-        task.add_done_callback(_background.discard)
-
-    async def finish(self, sub: Submission) -> None:
-        label = self.call.get("label") or "A run"
-        try:
-            async with asyncio.timeout(SALVAGE_SEC.get(self.kind, 600)):
-                await self.wait(sub)
-                await self.collect(sub)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            log.info("a cancelled %s request ended without files (%s)", self.pid, type(exc).__name__)
-            return
-        events.warn(f"{label} finished before {self.name} could stop it. Its files were saved to your library.")
 
 
 class GenerationRunner(jobs.Runner):

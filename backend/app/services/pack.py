@@ -27,8 +27,10 @@ KIND = "pack-install"
 SCHEMA = 1
 KINDS = ("character", "set", "sky")
 LICENCES = ("CC0-1.0", "CC-BY-4.0")
-ITEM_KEYS = ("id", "kind", "name", "description", "file", "licence", "author", "source", "credit", "rig", "facing", "ground", "scale", "height", "walk")
-BUNDLED = Path(__file__).resolve().parents[1] / "pack" / "manifest.json"
+ITEM_KEYS = ("id", "kind", "name", "description", "file", "licence", "author", "source", "credit", "rig", "facing", "ground", "scale", "height", "walk", "hideNodes")
+BUNDLED_ROOT = Path(__file__).resolve().parents[1] / "pack"
+BUNDLED = BUNDLED_ROOT / "manifest.json"
+_checked: dict[str, tuple] = {}
 WHO = "the starter pack host"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -93,7 +95,10 @@ def _bad_file(raw, loose: bool) -> tuple[dict | None, str]:
     if not parts or any(part in (".", "..") or not PART_RE.match(part) for part in parts):
         return None, f"{path}: the path is not a safe relative path"
     url = raw.get("url")
-    if not isinstance(url, str) or len(url) > 2048 or any(ord(ch) <= 32 for ch in url) or not (url.startswith(("https://", "http://")) if loose else host_ok(url)):
+    bundled = raw.get("bundled") is True
+    if bundled:
+        url = None
+    elif not isinstance(url, str) or len(url) > 2048 or any(ord(ch) <= 32 for ch in url) or not (url.startswith(("https://", "http://")) if loose else host_ok(url)):
         return None, f"{path}: the download address must be a pinned GitHub raw or release address"
     digest = raw.get("sha256")
     if not isinstance(digest, str) or not SHA_RE.match(digest):
@@ -101,7 +106,7 @@ def _bad_file(raw, loose: bool) -> tuple[dict | None, str]:
     size = raw.get("bytes")
     if isinstance(size, bool) or not isinstance(size, int) or not 0 < size <= MAX_FILE_BYTES:
         return None, f"{path}: bytes must be a whole number up to 2 GB"
-    return {"id": path, "path": path, "url": url, "sha256": digest, "bytes": size}, ""
+    return {"id": path, "path": path, "url": url, "sha256": digest, "bytes": size, "bundled": bundled}, ""
 
 
 def _bad_item(raw, seen: set, loose: bool) -> tuple[dict | None, list[dict], str]:
@@ -130,6 +135,7 @@ def _bad_item(raw, seen: set, loose: bool) -> tuple[dict | None, list[dict], str
         return None, [], f"{name}: file must be one of its files"
     item = {key: raw[key] for key in ITEM_KEYS if key in raw and isinstance(raw[key], (str, int, float, list))}
     item["paths"] = [found["path"] for found in files]
+    item["bundled"] = all(found["bundled"] for found in files)
     return item, files, ""
 
 
@@ -198,7 +204,26 @@ def _write_state(root: Path, state: dict) -> None:
 
 
 def final_path(root: Path, entry: dict) -> Path:
-    return root.joinpath(*PurePosixPath(entry["path"]).parts)
+    return (BUNDLED_ROOT if entry.get("bundled") else root).joinpath(*PurePosixPath(entry["path"]).parts)
+
+
+def _bundled_ok(entry: dict, final: Path) -> bool:
+    try:
+        info = final.stat()
+    except OSError:
+        return False
+    if info.st_size != entry["bytes"]:
+        return False
+    key = (info.st_mtime_ns, info.st_size, entry["sha256"])
+    if _checked.get(entry["path"]) == key:
+        return True
+    try:
+        good = _digest(final) == entry["sha256"]
+    except OSError:
+        return False
+    if good:
+        _checked[entry["path"]] = key
+    return good
 
 
 def part_path(final: Path) -> Path:
@@ -206,6 +231,8 @@ def part_path(final: Path) -> Path:
 
 
 def _vouched(entry: dict, final: Path, state: dict) -> bool:
+    if entry.get("bundled"):
+        return _bundled_ok(entry, final)
     record = state["files"].get(entry["id"])
     try:
         info = final.stat()
@@ -262,6 +289,8 @@ def _fail_record(root: Path, entry_id: str, code: str, message: str) -> None:
 
 def verify(entry: dict, root: Path, cancel: threading.Event | None = None) -> bool:
     final = final_path(root, entry)
+    if entry.get("bundled"):
+        return _bundled_ok(entry, final)
     try:
         if not final.is_file() or final.stat().st_size != entry["bytes"] or _digest(final, cancel) != entry["sha256"]:
             raise OSError("mismatch")
@@ -300,7 +329,8 @@ def status() -> dict:
             "installed": all(row["state"] == "installed" for row in mine),
             "files": [{"path": path, "state": row["state"], "bytes": row["bytes"], "total": row["total"], "error": row["error"]} for path, row in zip(item["paths"], mine)],
         })
-    every = list(rows.values())
+    loose = {entry["id"] for entry in manifest["files"] if entry["bundled"]}
+    every = [row for key, row in rows.items() if key not in loose]
     whole = bool(every) and all(row["state"] == "installed" for row in every)
     untouched = all(row["bytes"] == 0 for row in every)
     return {
@@ -308,7 +338,7 @@ def status() -> dict:
         "name": manifest["name"],
         "version": manifest["version"],
         "state": "installed" if whole else "missing" if untouched else "partial",
-        "bytes": sum(entry["bytes"] for entry in manifest["files"]),
+        "bytes": sum(entry["bytes"] for entry in manifest["files"] if not entry["bundled"]),
         "installedBytes": sum(row["bytes"] for row in every if row["state"] == "installed"),
         "items": items,
     }
@@ -365,7 +395,9 @@ def start_install(ids: list[str] | None) -> dict:
         return {"job": jobs.get(active["id"]), "jobId": active["id"], "existing": True}
     root = root_for(manifest["version"])
     state = _read_state(root) if root.is_dir() else {"files": {}, "failed": {}}
-    wanted = [entry for entry in manifest["files"] if ids is None or set(entry["items"]) & set(ids)]
+    wanted = [entry for entry in manifest["files"] if not entry["bundled"] and (ids is None or set(entry["items"]) & set(ids))]
+    if not wanted:
+        raise ApiError(409, "pack_bundled", "Those starter pack items ship with formcraft and are already available, so there is nothing to install.")
     need = 0
     for entry in wanted:
         row = file_state(entry, root, state)
@@ -597,6 +629,8 @@ def _dev_origins(manifest: dict) -> list[str]:
         return []
     found = []
     for entry in manifest["files"]:
+        if entry["bundled"]:
+            continue
         parts = urlsplit(entry["url"])
         origin = f"{parts.scheme}://{parts.netloc}"
         if origin not in found:
@@ -621,7 +655,7 @@ class InstallRunner(jobs.Runner):
         if not manifest["ok"]:
             raise jobs.JobError("invalid_input", manifest["error"])
         wanted = ctx.payload.get("ids")
-        files = [entry for entry in manifest["files"] if wanted is None or set(entry["items"]) & set(wanted)]
+        files = [entry for entry in manifest["files"] if not entry["bundled"] and (wanted is None or set(entry["items"]) & set(wanted))]
         if not files:
             raise jobs.JobError("invalid_input", "There are no starter pack files to install.")
         root = root_for(manifest["version"])

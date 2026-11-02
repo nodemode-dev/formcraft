@@ -83,7 +83,7 @@ export class Picker {
     return best;
   }
 
-  private floorBelow(x: number, y: number, z: number): THREE.Vector3 | null {
+  floorBelow(x: number, y: number, z: number): THREE.Vector3 | null {
     const down = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 0, 60);
     return this.castSurfaces(down)?.point ?? null;
   }

@@ -93,7 +93,13 @@ def check_file(entry: dict, item_id: str) -> list[str]:
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
         bad.append("bytes must be a positive whole number")
     url = entry.get("url")
-    if not isinstance(url, str):
+    if entry.get("bundled") is True:
+        local = DEFAULT.parent.joinpath(*PurePosixPath(path).parts) if isinstance(path, str) and not bad else None
+        if local is None or not local.is_file():
+            bad.append("bundled file is not in backend/app/pack")
+        elif local.stat().st_size != entry.get("bytes") or hashlib.sha256(local.read_bytes()).hexdigest() != entry.get("sha256"):
+            bad.append("bundled file does not match its sha256 or size")
+    elif not isinstance(url, str):
         bad.append("url is missing")
     else:
         why = pinned(url)
@@ -150,7 +156,9 @@ def main() -> int:
                 if low in paths:
                     sub.append("path is used twice")
                 paths.add(low)
-            if not sub:
+            if not sub and part.get("bundled") is True:
+                total += part["bytes"]
+            elif not sub:
                 size, found, error = fetch(part["url"], args.timeout, not args.quick)
                 if error:
                     sub.append(error)

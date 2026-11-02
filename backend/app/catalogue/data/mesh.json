@@ -2465,6 +2465,9 @@
         "paths": [
           "rigged_character_glb.url"
         ],
+        "fallback": [
+          "model_glb.url"
+        ],
         "thumbnail": "thumbnail.url",
         "extra": [
           "rigged_character_fbx.url",

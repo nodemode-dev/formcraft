@@ -20,6 +20,18 @@ function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
   return Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
 }
 
+function freeShared(root: THREE.Object3D): void {
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh & { skeleton?: THREE.Skeleton };
+    mesh.geometry?.dispose();
+    for (const mat of materialsOf(mesh)) {
+      for (const value of Object.values(mat)) if (value && (value as THREE.Texture).isTexture) (value as THREE.Texture).dispose();
+      mat.dispose();
+    }
+    mesh.skeleton?.dispose();
+  });
+}
+
 function ownTree(source: THREE.Object3D): THREE.Object3D {
   const copy = SkeletonUtils.clone(source);
   copy.animations = source.animations.map((clip) => clip.clone());
@@ -119,8 +131,10 @@ export const modelBuilder: Builder = {
       throw loadError(env.signal, MESSAGES.model);
     }
     const { model, clips } = loaded;
+    const shared = Boolean(ref && 'kit' in ref);
     if (env.signal.aborted) {
-      disposeTree(model);
+      if (shared) freeShared(model);
+      else disposeTree(model);
       checkAbort(env.signal);
     }
     const owns = new Map<THREE.Material, Own>();
@@ -181,9 +195,14 @@ export const modelBuilder: Builder = {
         built.tick = undefined;
         node.removeFromParent();
         model.removeFromParent();
-        disposeTree(model);
+        if (shared) freeShared(model);
+        else disposeTree(model);
         for (const item of owns.values()) {
-          for (const tex of [item.metalnessMap, item.roughnessMap]) if (tex && item.mat.metalnessMap !== tex && item.mat.roughnessMap !== tex) releaseTexture(tex);
+          for (const tex of [item.metalnessMap, item.roughnessMap]) {
+            if (!tex || item.mat.metalnessMap === tex || item.mat.roughnessMap === tex) continue;
+            if (shared) tex.dispose();
+            else releaseTexture(tex);
+          }
         }
         owns.clear();
         meshes.length = 0;

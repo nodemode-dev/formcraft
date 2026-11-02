@@ -163,8 +163,15 @@ tools on the developer's machine and not shipped. No third-party footage, still 
 used. LICENSES.md, section 9, lists the files. Version 0.5.0 added no package to the window,
 the engine or the desktop shell.
 
-Downloadable content (starter pack). The Scene studio's starter pack is not bundled with the
-app. When the person asks for it, the engine downloads it from pinned GitHub addresses
+Bundled sets (starter pack). Five sets ship inside the app and the engine at
+backend/app/pack/sets (6.2 MB): Restaurant kitchen, Apartment room, Town street, Moon base and
+Stone hall, each assembled by formcraft from unmodified pieces by Kay Lousberg (KayKit
+Restaurant Bits, Furniture Bits, City Builder Bits, Space Base Bits and Dungeon Remastered, at
+the commits listed in LICENSES.md section 16.3), CC0 1.0; each source's LICENSE.txt reads
+"License: (Creative Commons Zero, CC0)".
+
+Downloadable content (starter pack). The rest of the Scene studio's starter pack is not
+bundled with the app. When the person asks for it, the engine downloads it from pinned GitHub addresses
 (raw.githubusercontent.com at a fixed commit), checks each file's size and SHA-256, and keeps
 it in the data folder; formcraft does not redistribute it. Every item is CC0 1.0, which asks
 for nothing; the credits below are courtesy credits.

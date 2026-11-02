@@ -1,6 +1,7 @@
 import { listMediaByRole } from '../../../io/api-media-meta';
 import { onLibrary } from '../../../io/events';
-import { el, escapeHtml, q, setAttr, setClass, setHidden, setText } from '../../dom';
+import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from '../../dom';
+import { handTarget, holdInHand, type HandSide } from '../hand';
 import { onLanguage, relabel, t } from '../../i18n';
 import { icon } from '../../icons';
 import { rootZoom } from '../../viewers/stage';
@@ -66,6 +67,7 @@ function skeleton(): string {
     `<header class="fc-pr-head"><span class="fc-pr-title" id="fc-pr-title" data-en="Presets">${word('Presets')}</span>` +
     `<button type="button" class="fc-pr-x" data-en-title="Close" title="${word('Close')}" aria-label="${word('Close')}">${icon('close', 16)}</button></header>` +
     `<div class="fc-pr-rail"><div class="fc-pr-tabs" role="tablist" aria-orientation="vertical" aria-label="${word('Categories')}">${tabs}</div>` +
+    `<label class="fc-pr-hand"><span data-en="Put in hand">${word('Put in hand')}</span><select class="fc-pr-handsel"><option value="">${word('Off')}</option><option value="right">${word('Right hand')}</option><option value="left">${word('Left hand')}</option></select></label>` +
     `<label class="fc-pr-keep"><input type="checkbox"><span data-en="Keep open after adding">${word('Keep open after adding')}</span></label></div>` +
     `<div class="fc-pr-main"><label class="fc-pr-find"><span class="fc-pr-find-i">${icon('search', 14)}</span>` +
     `<span class="fc-pr-sr" data-en="Search presets">${word('Search presets')}</span>` +
@@ -82,6 +84,7 @@ export class PresetsPanel {
   private readonly head: HTMLElement;
   private readonly input: HTMLInputElement;
   private readonly keepBox: HTMLInputElement;
+  private readonly handSel: HTMLSelectElement;
   private readonly note: HTMLElement;
   private readonly scroll: HTMLElement;
   private readonly none: HTMLElement;
@@ -118,6 +121,9 @@ export class PresetsPanel {
     this.none = q(this.root, '.fc-pr-none');
     this.live = q(this.root, '[role="status"]');
     this.keepBox.checked = this.keep;
+    this.handSel = q<HTMLSelectElement>(this.root, '.fc-pr-handsel');
+    this.paintHand();
+    ctx.store.on('selection', () => this.paintHand());
     for (const tab of TABS) this.tabs.set(tab.id, q<HTMLButtonElement>(this.root, `[data-tab="${tab.id}"]`));
     this.loader = new ThumbLoader(ctx.kit, this.scroll);
 
@@ -250,7 +256,7 @@ export class PresetsPanel {
     const target: Record<string, SectionId> = { character: 'characters', set: 'sets', sky: 'skybox' };
     for (const item of info.items) {
       const kit = this.ctx.kit.item(`pack:${item.id}`);
-      if (!kit || this.kitPackCards.has(item.id)) continue;
+      if (!kit || this.kitPackCards.has(item.id) || this.sections.get(target[item.kind])?.cards.some((c) => c.kit?.id === kit.id)) continue;
       const card = packCard(item, kit, target[item.kind]);
       this.kitPackCards.set(item.id, card);
       this.attach(card);
@@ -398,13 +404,39 @@ export class PresetsPanel {
       this.handlersFor(card)?.click();
       return;
     }
+    const who = this.holder(card);
     const done = addPreset(this.ctx, card, card.kind === 'sky' ? { x: 0, y: 0, z: 0 } : spotInFront(this.ctx));
-    if (done.ok) this.added(card);
+    if (done.ok) {
+      this.grip(done.id, who);
+      this.added(card);
+    }
   }
 
   private dropped(card: PresetCard, clientX: number, clientY: number): void {
+    const who = this.holder(card);
     const done = addPreset(this.ctx, card, spotUnder(this.ctx, clientX, clientY));
-    if (done.ok) this.added(card);
+    if (done.ok) {
+      this.grip(done.id, who);
+      this.added(card);
+    }
+  }
+
+  private paintHand(): void {
+    const who = handTarget(this.ctx);
+    setDisabled(this.handSel, !who);
+    if (!who && this.handSel.value !== '') this.handSel.value = '';
+    setTitle(this.handSel, who ? '' : t('Select a character first to put the object in a hand.'));
+  }
+
+  private holder(card: PresetCard): { of: string; side: HandSide } | null {
+    const of = handTarget(this.ctx);
+    const role = card.kit?.role;
+    if (!of || !this.handSel.value || card.kind !== 'model' || (role && role !== 'object')) return null;
+    return { of, side: this.handSel.value as HandSide };
+  }
+
+  private grip(id: string | null, who: { of: string; side: HandSide } | null): void {
+    if (id && who) void holdInHand(this.ctx, id, who.of, who.side);
   }
 
   private added(card: PresetCard): void {

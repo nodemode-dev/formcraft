@@ -625,7 +625,21 @@ The files are the 1024 x 512 Radiance `.hdr` copies in the three.js repository, 
 | Ferndale Studio (`ferndale_studio_04`) | Dimitrios Savva and Jarod Guest | https://polyhaven.com/a/ferndale_studio_04 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Ferndale Studio by Dimitrios Savva and Jarod Guest, Poly Haven, CC0 1.0 |
 | Monochrome Studio (`monochrome_studio_02`) | Grzegorz Wronkowski | https://polyhaven.com/a/monochrome_studio_02 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Monochrome Studio by Grzegorz Wronkowski, Poly Haven, CC0 1.0 |
 
-### 16.3 Decisions and gaps
+### 16.3 Bundled sets: assembled from KayKit pieces by Kay Lousberg
+
+Unlike the characters and skies, these five sets ship inside the app and the frozen engine at `backend/app/pack/sets/` (6.2 MB in all) and are served by the engine from its own folder after a SHA-256 check, with no download. formcraft assembled each set into one GLB from unmodified KayKit pieces (geometry and textures as published), in metres; the recipes are kept in the planning records.
+
+| Set (file) | Pieces from (repository at pinned commit) | Licence evidence | Credit line |
+| --- | --- | --- | --- |
+| Restaurant kitchen (`sets/kitchen.glb`) | KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0 at `153c8a7535b48237854cb54ff6890679f8c574d1` | `LICENSE.txt` in that repository: "License: (Creative Commons Zero, CC0)" | Restaurant kitchen: pieces by Kay Lousberg (KayKit), CC0 1.0 |
+| Apartment room (`sets/apartment.glb`) | KayKit-Furniture-Bits-1.0 at `96d5930a8dbdb363409bbc2d3341718b00e17c9c`, plus Restaurant Bits above | `LICENSE.txt` in each repository, same wording | Apartment room: pieces by Kay Lousberg (KayKit), CC0 1.0 |
+| Town street (`sets/street.glb`) | KayKit-City-Builder-Bits-1.0 at `63976910ca04d16f0fc531b9c614244be8128713` | `LICENSE.txt`, same wording | Town street: pieces by Kay Lousberg (KayKit), CC0 1.0 |
+| Moon base (`sets/moonbase.glb`) | KayKit-Space-Base-Bits-1.0 at `6dfbcac9927d06283752c4defd4882cfe0d29666` | `LICENSE.txt`, same wording | Moon base: pieces by Kay Lousberg (KayKit), CC0 1.0 |
+| Stone hall (`sets/tavern.glb`) | KayKit-Dungeon-Remastered-1.0 at `b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07` | `LICENSE.txt`, same wording | Stone hall: pieces by Kay Lousberg (KayKit), CC0 1.0 |
+
+Obligation: none (CC0); the credit lines are kept in the manifest.
+
+### 16.4 Decisions and gaps
 
 - Licence evidence for seven of the eight skies: the house rule asks for the licence text in the source repository, and the three.js repository states it only for Venice Sunset. The other seven rest on Poly Haven's own site-wide statement, checked by asset id against the Poly Haven API on 2026-11-02; the files are Poly Haven's content at 1K. This reading is a decision the owner can overrule: removing the seven items from the manifest leaves the pack working with one sky.
 - Not in the manifest, so not recorded as shipped: five scenes assembled from KayKit Restaurant, Furniture, City Builder, Space Base and Dungeon Remastered pieces (same author, CC0, listed in the sidecar with their commits), which wait for their release files; the 100Avatars R1 VRM characters (Polygonal Mind, CC0) and seven 2K sky originals, which need hosts the engine does not allow. Each needs a row in this section before it is added to the manifest.

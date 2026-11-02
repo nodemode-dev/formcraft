@@ -12,6 +12,8 @@ import { Chips, type Chip } from './chips';
 import { readyCharacter, loadGlb } from './glb';
 import { landModel } from './land';
 import { PAGE_FOR, acceptsPicture, clipPrompt, glbCandidates, modelsFor, optionsFor, picturesFor, resultsOf, submit } from './request';
+import { holdInHand } from '../hand';
+import { setReference } from './portrait';
 import { estimateHeight, estimateSize } from './size';
 import type { MakeKind, MakeSpec, Phase, Spot } from './types';
 
@@ -215,7 +217,8 @@ export class Tracker {
     const candidates = await glbCandidates(results);
     if (!candidates.length) throw new Error(t('The provider did not send back a 3D model.'));
     if (kind === 'object') return this.finishObject(task, candidates);
-    return this.finishCharacter(task, candidates);
+    const remote = done.payload.remote as { fellBack?: boolean } | undefined;
+    return this.finishCharacter(task, candidates, remote?.fellBack === true);
   }
 
   private done(task: Task, media: Media, text: string): void {
@@ -245,10 +248,15 @@ export class Tracker {
     const target = task.spec.size ?? guess.metres;
     const landed = await landModel(this.ctx, media, { spot: task.spot, target, by: 'longest', role: 'object', name: task.label, signal: task.abort.signal });
     if (!landed) throw new Error(t('The model is empty.'));
+    const hand = task.spec.hand;
+    if (hand && this.ctx.store.object(hand.of) && (await holdInHand(this.ctx, landed.id, hand.of, hand.side))) {
+      this.done(task, media, t(hand.side === 'right' ? 'placed in the right hand' : 'placed in the left hand'));
+      return;
+    }
     this.done(task, media, `${t('placed, about')} ${target < 10 ? target.toFixed(2) : target.toFixed(1)} m`);
   }
 
-  private async finishCharacter(task: Task, list: readonly MetaMedia[]): Promise<void> {
+  private async finishCharacter(task: Task, list: readonly MetaMedia[], fellBack: boolean): Promise<void> {
     let pick = list[0];
     let loaded = await loadGlb(pick, task.abort.signal);
     for (const other of list.slice(1)) {
@@ -261,7 +269,8 @@ export class Tracker {
     }
     const height = task.spec.size ?? estimateHeight(task.spec.prompt).metres;
     const rigged = loaded.skinned.length > 0;
-    const method = task.spec.rig === 'provider' ? this.rigModel() : null;
+    if (fellBack && !rigged) toast(`${task.label}: ${t("The provider's rig was missing, so the textured model is kept and a skeleton is fitted here.")}`, 'warning', { key: `scene-make-rig-${task.id}` });
+    const method = task.spec.rig === 'provider' && !fellBack ? this.rigModel() : null;
     let source: MetaMedia = pick;
     let current = loaded;
     if (!rigged && method && !task.cancelled) {
@@ -277,6 +286,7 @@ export class Tracker {
     if (plan.kind === 'failed') throw new Error(t(plan.reason));
     const media = plan.media as MetaMedia;
     await patchMediaMeta(media.id, { role: 'character' }).catch(() => undefined);
+    if (task.spec.picture && !task.spec.fromFrame) await setReference(media, task.spec.picture.id).catch(() => undefined);
     void ensureCover(media).catch(() => undefined);
     if (task.detached || !task.spot) return this.done(task, media, '');
     this.phase(task, 'placing');

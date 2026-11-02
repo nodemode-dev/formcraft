@@ -49,7 +49,8 @@ backend/
     │   ├── fal.py                 fal: queue submit, status, result, cancel, CDN upload, key check, error classes
     │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check; 0.6.0: fetch_world, a fallback when full_res is missing
     ├── pack/
-    │   └── manifest.json          the pinned starter pack list (schema 1, items with files, url, sha256, bytes); 0.6.0: lists 13 items (5 KayKit characters, 8 Poly Haven skies from the three.js repository), 30.3 MB, sets not listed until their release files exist (A1 v0.6.0 section)
+    │   ├── manifest.json          the pinned starter pack list (schema 1, items with files, url, sha256, bytes); 0.6.0: lists 18 items (5 KayKit characters and 8 Poly Haven skies downloaded from GitHub, 30.3 MB, plus 5 bundled sets, 6.2 MB; F2 v0.6.0 section)
+    │   └── sets/                  the five bundled set glb files (kitchen, apartment, street, moonbase, tavern), served from here, no download (0.6.0, F2)
     ├── routers/
     │   ├── system.py              /api/health, /api/capabilities (0.4.0: videoEncode)
     │   ├── settings.py            /api/settings
@@ -146,6 +147,7 @@ backend/
 - [V1 v0.5.0 catalogue: video background change and video region removal models](#v1-v050)
 - [W1 v0.6.0 engine: world assets, world completion, starter pack](#w1-v060)
 - [A1 v0.6.0 catalogue: rigging and character models, starter pack sources](#a1-v060)
+- [F2 v0.6.0 fixes: output fallbacks, cancelled runs are never stored, bundled pack sets](#f2-v060fix)
 
 ---
 
@@ -2034,3 +2036,30 @@ No CC0 or CC BY 4.0 source reachable from the sandbox has photoreal rigged human
 Held back from the shipped manifest: five assembled sets (kitchen, apartment, street, moonbase, tavern) built offline from KayKit kit pieces, because their release files at `nodemode-dev/formcraft` tag `starter-pack-1` do not exist yet; the 100Avatars VRM characters (Polygonal Mind, CC0, host `arweave.net`) and seven 2K sky originals (`dl.polyhaven.org`), because the engine allows only GitHub hosts. The assembly recipes (`pack-layouts.json`) and the held-back entries live in the sidecar, not in this tree.
 
 The strict rule asks for the licence text in the source repository. Only Venice Sunset meets it (the three.js README at `examples/textures/hdr-native/README.md` states "CC0 / Poly Haven"); the other seven skies rest on Poly Haven's own site-wide statement, checked per asset id against the Poly Haven API. That reading is recorded as a decision in LICENSES.md section 16.
+
+---
+
+## F2 v0.6.0 fixes: output fallbacks, cancelled runs are never stored, bundled pack sets {#f2-v060fix}
+
+Agent F2, from D1's verification (D-02, D-05, D-08). Window side in `frontend/HASHOUT_LOG.md` (section F2 v0.6.0 fixes). The anchor is `f2-v060fix` because `f2-v030-fixes` and the v0.5.0 forms exist.
+
+### app/services/generation.py · Pass.collect, catalogue `outputs.fallback`
+- refers-to: app/services/generation.py :: Pass.collect; app/catalogue/validate.py :: _outputs; app/catalogue/data/mesh.json (meshy-7-1-character); CAT_00_SCHEMA.md (outputs)
+- kind: fix
+- logged: v0.6.0 · 2026-11-01
+
+D-02: when none of `outputs.paths` is in the result the job used to fail with "sent back no file" and drop everything else the provider returned, including a paid textured model. Now `outputs.fallback` (a new optional catalogue key, a list of paths that must also be listed in `extra`, checked by the validator) names the outputs that stand in for the main one; for a model that declares `extra` but no `fallback`, every extra file found is kept instead. The job records `remote.fellBack = true` and still fails with the old message when neither exists. `meshy-7-1-character` lists `model_glb.url` as its fallback (its rigged file is the main output, the unrigged textured mesh the stand-in). Run against the mock with the rigged output removed: the job succeeded, the textured model is in the library and the window fitted a skeleton on it.
+
+### app/services/generation.py · Pass.interrupted (salvage removed)
+- refers-to: app/services/generation.py :: Pass.interrupted, Pass.collect
+- kind: removed-code
+- logged: v0.6.0 · 2026-11-01
+
+D-08: when a user cancel could not stop the provider (World Labs has no cancel call), `salvage` started a detached copy of the pass that polled to the end and saved the result "to your library", so a cancelled world appeared 12 s after the cancel. Removed with its `finish` method. A cancel now ends the run; the engine only warns that the provider may still finish and bill, and that formcraft will not save the result. `collect` also refuses to start another download once the cancel flag is set. Run against the mock: cancel 3 s into a world job, 60 s later 0 splats in the library, no further polling of the operation, job `cancelled`. The `SALVAGE_SEC` table and the `detached` flag stay unused for now (harmless; delete with the next generation.py pass).
+
+### app/services/pack.py · bundled files
+- refers-to: app/services/pack.py :: _bad_file, _bundled_ok, final_path, status, start_install, InstallRunner; app/pack/manifest.json; app/pack/sets/*.glb; setup/pack_manifest.py :: check_file
+- kind: rationale
+- logged: v0.6.0 · 2026-11-01
+
+D-05: the five CC0 sets (6.2 MB, assembled from KayKit pieces, recipes in the sidecar) ship in the repository as `app/pack/sets/*.glb` and are manifest items whose file entry carries `"bundled": true` instead of a url. They are available at once, with no Install: the engine hashes the file (size, mtime and sha256, cached in memory per mtime) and reports it installed; `serve` streams it from the app folder with the same headers and ETag. A bundled file is never deleted on a mismatch (it is part of the app; the item just shows as not installed). Pack level `state`, `bytes`, `installedBytes` and the install job count only downloadable files, so a pack with only the sets still reads `missing` and Install still means the 13 downloads; asking to install only bundled ids answers 409 `pack_bundled`. The items carry `bundled: true` in `GET /api/pack`. `app/pack` already rides in the engine freeze (`--add-data backend/app/pack:app/pack` in `setup/freeze_backend`), so the sets and manifest ship in the frozen engine. `ITEM_KEYS` gained `hideNodes`, which the manifest had always carried but the engine dropped (the window's weapon hiding for the pack characters read an empty list). `setup/pack_manifest.py` checks a bundled entry against the file in `app/pack` instead of downloading; `totalBytes` is now the whole 36,724,763. Verified on a scratch engine: sets listed installed, `GET /api/pack/file/set-kitchen` 200 with the glb type, the five thumbnails and a placed Moon base in the window.

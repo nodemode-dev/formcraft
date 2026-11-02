@@ -12,6 +12,7 @@ const MIN_SIDE = 2;
 const MAX_SIDE = 30;
 const MAX_CASTER = 14;
 const BLUR = 0.16;
+const OVER_SPLATS = 900;
 
 const BLUR_VERTEX = `
 varying vec2 vUv;
@@ -63,7 +64,8 @@ export class ContactShadows {
     private readonly renderer: THREE.WebGLRenderer,
     private readonly sync: ObjectSync,
     private readonly source: SceneSource,
-    private readonly suppressed?: () => boolean,
+    private readonly overSplats?: () => boolean,
+    private readonly floorAt?: (x: number, y: number, z: number) => number | null,
   ) {
     const options = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: true, generateMipmaps: false };
     this.a = new THREE.WebGLRenderTarget(RES, RES, options);
@@ -107,6 +109,8 @@ export class ContactShadows {
     this.signature = '';
   }
 
+  private floor = 0;
+
   private casters(): { ids: string[]; box: THREE.Box3 } {
     const ids: string[] = [];
     const box = new THREE.Box3();
@@ -121,7 +125,7 @@ export class ContactShadows {
       if (!b || b.isEmpty()) continue;
       one.copy(b);
       one.getSize(size);
-      if (size.x > MAX_CASTER || size.z > MAX_CASTER || one.min.y > RANGE || one.max.y < 0) continue;
+      if (size.x > MAX_CASTER || size.z > MAX_CASTER || one.min.y > this.floor + RANGE || one.max.y < this.floor) continue;
       ids.push(obj.id);
       box.union(one);
     }
@@ -138,16 +142,29 @@ export class ContactShadows {
         bones += e[12] * 1.1 + e[13] * 1.3 + e[14] * 1.7 + e[0] * 0.3 + e[5] * 0.5 + e[10] * 0.7 + e[1] * 0.2 + e[4] * 0.4 + e[8] * 0.6 + e[2] * 0.9;
       }
     }
-    return [this.sync.version, ids.length, box.min.toArray().map((n) => n.toFixed(3)).join(), box.max.toArray().map((n) => n.toFixed(3)).join(), bones.toFixed(4)].join('|');
+    return [this.sync.version, this.floor.toFixed(3), ids.length, box.min.toArray().map((n) => n.toFixed(3)).join(), box.max.toArray().map((n) => n.toFixed(3)).join(), bones.toFixed(4)].join('|');
   }
 
   update(force = false): void {
-    if (!this.enabled || this.suppressed?.()) {
+    if (!this.enabled) {
       this.plane.visible = false;
       return;
     }
     this.scene.updateMatrixWorld();
-    const { ids, box } = this.casters();
+    const onSplats = this.overSplats?.() === true;
+    this.plane.renderOrder = onSplats ? OVER_SPLATS : -10;
+    let found = this.casters();
+    if (onSplats && this.floorAt && found.ids.length > 0) {
+      const level = this.floorAt((found.box.min.x + found.box.max.x) / 2, found.box.min.y + 0.5, (found.box.min.z + found.box.max.z) / 2) ?? 0;
+      if (Math.abs(level - this.floor) > 0.005) {
+        this.floor = level;
+        found = this.casters();
+      }
+    } else if (!onSplats && this.floor !== 0) {
+      this.floor = 0;
+      found = this.casters();
+    }
+    const { ids, box } = found;
     if (ids.length === 0) {
       this.plane.visible = false;
       this.signature = '';
@@ -175,8 +192,8 @@ export class ContactShadows {
     this.eye.right = half;
     this.eye.top = half;
     this.eye.bottom = -half;
-    this.eye.position.set(cx, 0, cz);
-    this.eye.lookAt(cx, 1, cz);
+    this.eye.position.set(cx, this.floor, cz);
+    this.eye.lookAt(cx, this.floor + 1, cz);
     this.eye.updateProjectionMatrix();
     this.eye.updateMatrixWorld(true);
     this.eye.layers.set(SHADOW_LAYER);
@@ -226,7 +243,7 @@ export class ContactShadows {
       renderer.setClearColor(prevClear, prevAlpha);
       renderer.setRenderTarget(prevTarget);
     }
-    this.plane.position.set(cx, 0.003, cz);
+    this.plane.position.set(cx, this.floor + 0.003, cz);
     this.plane.scale.set(side, 1, side);
     this.plane.visible = true;
   }
