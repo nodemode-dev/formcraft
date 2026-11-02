@@ -1,4 +1,5 @@
 import { blankBoard } from '../../engine/board/doc';
+import { blankEdit } from '../../engine/edit/doc';
 import { blankScene } from '../../engine/scene/doc';
 import type { ProjectDoc, ProjectKind } from '../../io/api-projects';
 
@@ -16,7 +17,7 @@ export const KINDS: readonly ProjectKindDef[] = [
   { kind: 'canvas', label: 'Canvas', icon: 'canvas', studio: 'canvas', blurb: 'Layers, brushes and retouching on a 2D page.', ready: true },
   { kind: 'scene', label: 'Scene', icon: 'scene', studio: 'scene', blurb: 'Models, lights and cameras staged in 3D.', ready: true },
   { kind: 'board', label: 'Board', icon: 'board', studio: 'board', blurb: 'References and ideas on a free-form board.', ready: true },
-  { kind: 'edit', label: 'Edit', icon: 'edit', studio: 'edit', blurb: 'Clips and sound cut together on a timeline.', ready: false },
+  { kind: 'edit', label: 'Edit', icon: 'edit', studio: 'edit', blurb: 'Clips and sound cut together on a timeline.', ready: true },
 ];
 
 export function kindDef(kind: string): ProjectKindDef {
@@ -29,5 +30,6 @@ export function kindDef(kind: string): ProjectKindDef {
 export function blankDoc(kind: ProjectKind): ProjectDoc {
   if (kind === 'scene') return blankScene() as unknown as ProjectDoc;
   if (kind === 'board') return blankBoard() as unknown as ProjectDoc;
+  if (kind === 'edit') return blankEdit() as unknown as ProjectDoc;
   return kind === 'storyboard' ? { version: 1, selected: null, shots: [] } : {};
 }

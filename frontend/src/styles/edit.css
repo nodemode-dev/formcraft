@@ -1,0 +1,56 @@
+.fc-edshell { --ed-a: 25; --ed-c: 25; --ed-main: 50; --ed-sep: 6px; position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--canvas-bg); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-edshell [hidden] { display: none; }
+.fc-edshell.is-sizing { user-select: none; }
+
+.fc-ed-head { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-3); height: var(--ctl-xl); padding: 0 var(--space-3); border-bottom: 1px solid var(--line-1); background: var(--surface-1); }
+.fc-ed-name { flex: 0 1 280px; min-width: 120px; height: var(--ctl-md); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-13); font-weight: 600; text-overflow: ellipsis; }
+.fc-ed-name:hover:not(:disabled) { border-color: var(--line-2); }
+.fc-ed-name:focus { outline: none; border-color: var(--accent-color); background: var(--surface-field); }
+.fc-ed-name:disabled { opacity: 0.6; }
+.fc-ed-status { flex: 1 1 auto; min-width: 0; margin-left: auto; overflow: hidden; color: var(--text-muted); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.fc-ed-export { flex: 0 0 auto; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-3); border: 1px solid var(--cta-bg); border-radius: var(--radius-md); background: var(--cta-bg); color: var(--cta-text); font: inherit; font-weight: 600; cursor: pointer; }
+.fc-ed-export:hover:not(:disabled) { background: var(--cta-bg-hover); }
+.fc-ed-export:disabled { opacity: 0.45; cursor: default; }
+.fc-ed-menu-wrap { position: relative; flex: 0 0 auto; }
+.fc-ed-menu { position: absolute; top: calc(100% + var(--space-1)); right: 0; z-index: var(--z-menu); display: flex; flex-direction: column; min-width: 220px; padding: var(--space-1); border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-2); box-shadow: var(--shadow-lg); }
+.fc-ed-menu-item { display: flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.fc-ed-menu-item:hover:not(:disabled), .fc-ed-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
+.fc-ed-menu-item:disabled { color: var(--text-muted); cursor: default; }
+
+.fc-ed-body { flex: 1 1 auto; display: grid; grid-template-rows: calc(var(--ed-main) * 1%) var(--ed-sep) minmax(0, 1fr); min-height: 0; }
+.fc-ed-main { display: grid; grid-template-columns: calc(var(--ed-a) * 1%) var(--ed-sep) minmax(0, 1fr) var(--ed-sep) calc(var(--ed-c) * 1%); min-height: 0; min-width: 0; }
+.fc-ed-col { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface-0); }
+.fc-ed-slot { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.fc-ed-slot > * { flex: 1 1 auto; min-width: 0; min-height: 0; }
+.fc-ed-fail { position: absolute; inset: 0; z-index: var(--z-raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4); background: var(--surface-0); color: var(--text-secondary); text-align: center; }
+.fc-ed-fail-note { margin: 0; }
+
+.fc-ed-sep { position: relative; z-index: var(--z-raised); background: var(--line-1); touch-action: none; outline: none; }
+.fc-ed-sep[aria-orientation="vertical"] { cursor: col-resize; }
+.fc-ed-sep[aria-orientation="horizontal"] { cursor: row-resize; }
+.fc-ed-sep::after { content: ""; position: absolute; }
+.fc-ed-sep[aria-orientation="vertical"]::after { inset: 0 calc(var(--space-1) * -1); }
+.fc-ed-sep[aria-orientation="horizontal"]::after { inset: calc(var(--space-1) * -1) 0; }
+.fc-ed-sep:hover, .fc-ed-sep:focus-visible, .fc-ed-sep.is-drag { background: var(--accent-color); }
+
+.fc-ed-lock, .fc-ed-cover, .fc-ed-boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+.fc-ed-lock { z-index: var(--z-temp); background: var(--bg-scrim); }
+.fc-ed-cover { z-index: var(--z-chrome); background: var(--bg-scrim); }
+.fc-ed-boot { z-index: var(--z-chrome); flex-direction: column; gap: var(--space-3); background: var(--canvas-bg); color: var(--text-secondary); transition: opacity var(--transition-fast); }
+.fc-ed-boot.is-opening { background: var(--bg-scrim); }
+.fc-ed-boot-icon { display: inline-flex; }
+.fc-ed-boot-note { margin: 0; }
+.fc-ed-card, .fc-ed-lock-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: min(420px, 100%); padding: var(--space-6); border: 1px solid var(--line-2); border-radius: var(--radius-xl); background: var(--surface-2); box-shadow: var(--shadow-window); text-align: center; color: var(--text-secondary); }
+.fc-ed-card p, .fc-ed-lock-card p { margin: 0; }
+.fc-ed-card-title { margin: 0; color: var(--text-primary); font-size: var(--fs-16); font-weight: 600; }
+.fc-ed-lock-title { color: var(--text-primary); font-weight: 600; }
+.fc-ed-lock-note { min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.fc-ed-bar { align-self: stretch; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: var(--line-1); }
+.fc-ed-bar-fill { display: block; width: 100%; height: 100%; background: var(--accent-color); transform: scaleX(0); transform-origin: left center; }
+.fc-ed-dots { display: flex; gap: var(--space-2); }
+.fc-ed-dots span { width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--line-3); }
+.fc-ed-dots span.is-on { background: var(--accent-color); }
+.fc-ed-card-title + p { min-height: 4.5em; }
+.fc-ed-ob-actions { display: flex; justify-content: flex-end; gap: var(--space-2); align-self: stretch; }
+.fc-ed-ob-actions [data-act="ob-skip"] { margin-right: auto; }
+@media (prefers-reduced-motion: reduce) { .fc-ed-boot { transition: none; } }

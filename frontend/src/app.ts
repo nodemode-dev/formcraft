@@ -32,6 +32,8 @@ import { mountLibraryStudio } from './ui/library/library-studio';
 import { mountScene } from './ui/scene';
 import { mountCanvas } from './ui/canvas';
 import { boardReadyToClose, dropFilesInBoard, mountBoard } from './ui/board';
+import { dropFilesInEdit, editReadyToClose } from './ui/edit/bridge';
+import { mountEdit } from './ui/edit';
 import { canvasReadyToClose } from './ui/canvas/base/bridge';
 import { dropFilesInScene, sceneReadyToClose } from './ui/scene/bridge';
 import { openUploadDialog } from './ui/upload/upload-dialog';
@@ -351,7 +353,7 @@ async function guardClose(): Promise<void> {
     await win.getCurrentWindow().onCloseRequested(async (e) => {
       let ready = true;
       try {
-        ready = (await sceneReadyToClose()) && (await canvasReadyToClose()) && (await boardReadyToClose());
+        ready = (await sceneReadyToClose()) && (await canvasReadyToClose()) && (await boardReadyToClose()) && (await editReadyToClose());
       } catch {
         ready = true;
       }
@@ -413,6 +415,7 @@ export function startApp(): void {
   mountTool(m, 'scene', mountScene);
   mountTool(m, 'canvas', mountCanvas);
   mountTool(m, 'board', mountBoard);
+  mountTool(m, 'edit', mountEdit);
   hooks.newProject = newProject;
   hooks.openProject = openProject;
   onFilesDropped((files, x, y) => {
@@ -420,6 +423,7 @@ export function startApp(): void {
     if (!rest.length) return;
     if (studios.activeRoot === 'scene') void dropFilesInScene(rest, x, y);
     else if (studios.activeRoot === 'board') void dropFilesInBoard(rest, x, y);
+    else if (studios.activeRoot === 'edit') void dropFilesInEdit(rest, x, y);
     else importDropped(rest);
   });
   mountCheatsheet();

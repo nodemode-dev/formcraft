@@ -1,5 +1,7 @@
 import { jobs as jobStore } from '../../../engine/jobs';
+import { queueForEdit } from '../../../engine/edit-handoff';
 import { makeVideo, recreate } from '../../../engine/handoff';
+import { studios } from '../../../engine/studios';
 import { getJob, mediaThumbUrl, type GenerateRequest, type Media } from '../../../io/api';
 import { confirmAndDelete } from '../../delete-media';
 import { el, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from '../../dom';
@@ -22,6 +24,7 @@ const CARD =
   `<button class="cv-icon-btn" type="button" data-act="open" data-en-title="Open" title="${t('Open')}" aria-label="${t('Open')}">${icon('external', 14)}</button>` +
   `<button class="cv-icon-btn" type="button" data-act="ref" data-en-title="Use as reference" title="${t('Use as reference')}" aria-label="${t('Use as reference')}">${icon('layers', 14)}</button>` +
   `<button class="cv-icon-btn" type="button" data-act="animate" data-en-title="Animate" title="${t('Animate')}" aria-label="${t('Animate')}" aria-haspopup="dialog" aria-expanded="false">${icon('video', 14)}</button>` +
+  `<button class="cv-icon-btn" type="button" data-act="edit" data-en-title="Add to edit" title="${t('Add to edit')}" aria-label="${t('Add to edit')}">${icon('edit', 14)}</button>` +
   `<button class="cv-icon-btn" type="button" data-act="dismiss" data-en-title="Dismiss" title="${t('Dismiss')}" aria-label="${t('Dismiss')}">${icon('close', 14)}</button></div>` +
   `<span class="fc-shot-cap"></span></article>`;
 
@@ -147,6 +150,7 @@ export class ShotFloat {
     act('open').style.visibility = done ? 'visible' : 'hidden';
     act('ref').style.visibility = done && s.kind === 'image' ? 'visible' : 'hidden';
     act('animate').style.visibility = done && s.kind === 'image' ? 'visible' : 'hidden';
+    act('edit').style.visibility = done ? 'visible' : 'hidden';
     const cap = q(card, '.fc-shot-cap');
     const model = s.modelId;
     let text = '';
@@ -170,6 +174,10 @@ export class ShotFloat {
     else if (act === 'open' && shot.media && shot.state === 'done') this.open(shot.media);
     else if (act === 'ref' && shot.media && shot.state === 'done') this.hooks.useReference(shot.media);
     else if (act === 'animate' && shot.media && shot.state === 'done') this.animate(shot, btn);
+    else if (act === 'edit' && shot.media && shot.state === 'done') {
+      queueForEdit([shot.media.id]);
+      studios.activate('edit');
+    }
   }
 
   private animate(shot: Shot, anchor: HTMLElement): void {
