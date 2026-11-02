@@ -91,6 +91,24 @@ formcraft/
 └── assets/                           repository art (icon source)
 ```
 
+## Agents (MCP)
+
+`./formcraft mcp` runs a stdio MCP server so Claude Code, Claude Desktop, Codex & Cursor can generate, search the library, manage projects &, w/ the window open, drive the Scene, Canvas, Board & Edit studios. It attaches to the running app's engine, or starts a headless one & stops it when the client leaves. Agents are off by default: turn them on in Preferences, Agents, where you also rotate the token, set allow, ask or deny per client & see the last 200 calls. Risky actions ask in the window, & `generate` refuses w/o an `acceptCostUsd` at or above the estimate. FormPortal can write the client entries; by hand:
+
+```shell
+claude mcp add --transport stdio formcraft -- ./formcraft mcp
+```
+
+Setup for each client, the tool list & the consent rules are in the [wiki](https://github.com/nodemode-dev/formcraft/wiki/Agents-and-MCP). Two Claude skills live in `.claude/skills/`.
+
+## Packaging & release
+
+Installers (dmg, NSIS, AppImage, deb) are built & published by formcompiler & installed through FormPortal; this repo supplies `ci.yml` (build & type-check only), `./formcraft desktop build` & `./formcraft version`. A release is a `compile_v<version>` branch whose version files agree; signing keys & the updater key stay w/ the owner. See `.docs/BRANCHING.md` & the [wiki](https://github.com/nodemode-dev/formcraft/wiki/Packaging-and-Release). No release has been built yet on macOS or Windows.
+
+## Docs
+
+The wiki source is `.docs/wiki/`: [Home](https://github.com/nodemode-dev/formcraft/wiki) covers install, the studios, the Edit studio, projects & `.fcrft` files, provider keys, agents, release & troubleshooting.
+
 ## Status
 
 In build: v0.7.0 adds the Edit studio, a multi-track video editor: overlay, main & audio tracks, trim, split, ripple, snapping, bookmarks, keyframes w/ a graph editor, nine mask kinds, blur, text, stickers, an original sound set, backgrounds & guides, export to MP4 or WebM to disk & the library. Shots, library items & lightbox items go to it w/ Add to edit; a shared media panel now feeds Canvas, Board & Scene too. Which export format works depends on the encoders on your machine; the export panel says what is missing & why. v0.6.0 reworked the Scene studio around making real shots. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Generation was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. Not yet run on a real Mac or Windows PC.

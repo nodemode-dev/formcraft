@@ -1,0 +1,51 @@
+# Studios
+
+The window is a set of studios you switch between from the studio switcher, the Go menu or the keyboard. The first five studios take Ctrl+1 to Ctrl+5 (Command on a Mac) and the Library takes Ctrl+6. Every studio saves itself as a project where it has one, and every shortcut can be rebound in Preferences, Keyboard.
+
+| Studio | Shortcut | What it is for |
+| --- | --- | --- |
+| Create | Mod+1 | Image, Video, Audio, 3D object and World pages |
+| Canvas | Mod+2 | A layered 2D canvas for painting, masks and composites |
+| Scene | Mod+3 | A 3D stage for blocking out shots |
+| Board | Mod+4 | A moodboard of pictures, videos, notes, colours and links |
+| Edit | Mod+5 | A multi-track video editor, see [[Edit-studio]] |
+| Library | Mod+6 | Everything you made or imported |
+
+## Create
+
+Each page has a prompt box, a model picker, the options that the chosen model really has, references from your files or library, and a feed where runs appear at once and land as results. A dollar estimate shows before every run, and Preferences, Generation can ask before runs of one dollar or more. Characters saved from an image can be mentioned with `@` on the Image and Video pages. Recreate and Make video start a new run from a result. The model catalogue holds 122 models as data in `backend/app/catalogue/data`.
+
+## Canvas
+
+Start from files, the library or a blank canvas in nine sizes. Paint, erase, draw shapes, place pictures and 3D models in layers, and paint an inpainting mask. Generate sends inpainting models the picture and the mask, and edit models the whole composition with your references. Results stay in a strip beside the canvas.
+
+## Scene
+
+Stand inside a World Labs world at true scale or on a set. Place rigged characters and props (generated from a prompt or picture in the scene, or from the CC0 starter pack), pose them, and add up to six cameras. Describe the shot in the prompt bar and Generate from the camera. Capture saves a PNG, Record renders an MP4 at 30 fps, and a still can become a clip. Recording on Linux needs an H.264 encoder in the webview or a system ffmpeg.
+
+## Board
+
+Boards of pictures, videos, notes, colours and links in a fast grid with sections, ratings, tags, search and a palette. Present shows a board full screen, Use as reference sends items to a prompt. A free canvas view adds groups, snapping, Fit to grid, Pack collage and Auto-group. Boards save themselves.
+
+## Tools
+
+Tools are single-purpose pages in the studio switcher: Angles (an orbit sphere for camera angles), Remove background, Remove region (paint a mask on an image or a video frame), Frame extractor, Background change (swap a video's background from a reference picture), Storyboard and Mesh tools (split, segment, clean and remesh a model). FBX files convert to GLB on upload.
+
+## Library
+
+Folders (nested, coloured, starred), tags, favourites, hidden items, characters, search, sort, marquee selection, a context menu and bulk actions over a grid that stays smooth at ten thousand items. Imports and results are stored by content with thumbnails and posters. Saved copies never overwrite a file.
+
+## Source map
+
+| Path | What lives there |
+| --- | --- |
+| `frontend/src/app.ts` | the shell, the studio list and the base commands |
+| `frontend/src/engine/` | DOM-free stores and registries: `studios.ts`, `commands.ts`, `shortcuts.ts`, `scene/`, `canvas/`, `board/`, `edit/` |
+| `frontend/src/ui/create`, `canvas`, `scene`, `board`, `edit`, `tools`, `library` | the studios' interfaces |
+| `backend/app/routers/` | one router per area, for example `generate.py`, `media.py`, `projects.py` |
+
+## Contract for a new studio
+
+- Register it in `app.ts` with `studios.register`, mount it lazily, and keep its state in a DOM-free store under `frontend/src/engine/`.
+- Register every user action as a command with a label and group, and every key through the shortcut registry, so Preferences and the agent catalogue see it.
+- Build the interface once and patch it in place. Colours, spacing and every `z-index` come from the tokens file; icons are inline `currentColor` SVG.
