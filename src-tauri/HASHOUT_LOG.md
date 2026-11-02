@@ -527,3 +527,35 @@ Map rows: `src/launch.rs` (new: `find_family_app`, `launch_app_with_path`); `src
 - logged: v0.7.0 · 2026-11-02
 
 The Edit studio's "Open in formcut" and "Send to formvfx" are file level (sidecar DEV_PLAN_edit decision D10): native project interchange with those apps is unspecified and waits for an analyst. Only `formcut` and `formvfx` are accepted; any other name is refused. The path is canonicalised and must be an existing file before anything starts. Search: macOS `/Applications` and `~/Applications` `<app>.app`, started with `open -a`; Windows `%LOCALAPPDATA%\Programs\<app>\<app>.exe` with `CREATE_NO_WINDOW`; Linux PATH, `~/.local/bin`, `/opt/<app>`, `/opt/<app>/bin`, `/usr/local/bin`, `/usr/bin`. The child is spawned and reaped on a thread so the command returns at once. The handler list lives in `main.rs`, not `lib.rs`. `cargo check` could not run offline in this turn; `launch.rs` was compiled and run standalone with rustc only.
+
+## v0.8.0 shell, updater and icon {#shell-updater-v080}
+
+Map rows: `src/main.rs` (`mod updater;`, early `mcp` dispatch, updater plugin, two commands); `src/packaged.rs` (`run_mcp`); `src/engine.rs` (`start_packaged` attaches; `attachable`, `announced`, `pid_alive`, `read_json`, `PORT_FILE`, `LOCK_FILE`); `src/updater.rs` (new: `app_restart`, `updater_ready`); `build.rs`; `capabilities/default.json`; `tauri.conf.json`; `Cargo.toml`, `Cargo.lock`; `icons/*` (regenerated).
+
+### src/main.rs, src/packaged.rs · formcraft mcp hand-off
+- refers-to: src-tauri/src/main.rs :: main; src-tauri/src/packaged.rs :: run_mcp
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+When argv[1] is `mcp`, `main` calls `packaged::run_mcp` before `reveal::mark_launch`, the builder and `opens::push`, and exits with its code. It runs the sibling engine (`engine_program()`) with `mcp` and the rest of the arguments, stdio inherited, returning the child's code (128 plus the signal when killed). In a dev build with no engine program it runs `setup/mcp_stdio.py` with `FORMCRAFT_PYTHON`, `backend/venv`, `backend/.venv` or `python3`; with neither it prints one stderr line and returns 2. The shell writes nothing to stdout. Unchecked: a Windows release build is a windows-subsystem executable, so redirected pipes need a real client.
+
+### src/engine.rs · attach to a healthy engine
+- refers-to: src-tauri/src/engine.rs :: start_packaged, attachable
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+Packaged start reads `<data folder>/engine.port` (a port, or JSON with `port` and optionally `pid`), takes the pid from it or `engine.lock`, and attaches when the pid is alive and `/api/health` answers. An attached engine is not owned, so quitting the app leaves it to whoever started it (decision D2).
+
+### Updater, licence resources, file association
+- refers-to: src-tauri/Cargo.toml; src-tauri/tauri.conf.json :: plugins.updater, bundle.createUpdaterArtifacts, bundle.resources, bundle.fileAssociations; src-tauri/src/updater.rs
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+`tauri-plugin-updater` =2.14.0 (2026-10-14; 2.14.1 is under two weeks old) under a desktop-only target table. `Cargo.lock` grew from 450 to 497 packages and cargo 1.97 rewrote it to lock format 4. `plugins.updater` carries an empty `pubkey` and the placeholder endpoint `https://github.com/nodemode-ai/formcompiler/releases/download/formcraft-updates/latest.json`; formcompiler merges the real key and endpoint. `updater_ready` reads the pubkey so the window can say a build without a key cannot install updates. `app_restart` flushes the window, stops the engine and calls `AppHandle::restart`, avoiding `tauri-plugin-process`. The window is a remote origin, so the capability lists the two updater permissions and the two commands. `LICENSE`, `NOTICE` and `LICENSES.md` ship under `licenses/` via the map form of `resources` (the macOS override still merges); the LGPL text and the written offer are not files yet and are a release gap. `fcrft` gained `rank: Owner` and a macOS `exportedType` (`ai.nodemode.formcraft.project`). Checked: `cargo check` clean (one existing warning, `named_entry` unused on Linux), so `launch.rs` compiles under cargo for the first time; tauri-build needed an empty placeholder sidecar for the check, removed afterwards; a debug build passed arguments, stdin and an exit code through `formcraft mcp`.
+
+### icons · the owner's new icon
+- refers-to: src-tauri/icons/*; assets/formcraft_icon.png
+- kind: change
+- logged: v0.8.0 · 2026-11-02
+
+The owner supplied a new 1024 by 1024 icon (with its own transparent margin). `assets/formcraft_icon.png` is now that master; the six bundle files (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.icns`, `icon.ico`) were generated from it with the Tauri CLI's `icon` command, keeping only the files `bundle.icon` lists. The vector master `assets/formcraft_icon.svg` is removed, so the design notes in the `assets/formcraft_icon.svg` section above describe the retired icon.

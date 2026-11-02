@@ -7051,3 +7051,35 @@ Animated `volumeDb` plays as a `setValueCurveAtTime` curve at 200 points a secon
 - logged: v0.7.0 · 2026-11-02
 
 The private picked-points set is gone; every pick, toggle, clear and delete goes through `store.selectMaskPoints`, picks clear when mask mode ends, and the store clears them when the clip selection changes. Measured: Delete with focus on the body removed only the point.
+
+## v0.8.0 window agents, updates and the icon {#agents-v080}
+
+Map rows: `engine/command-meta.ts` (new: descriptions, read-only and risky sets by id); `engine/commands.ts` (optional `description`, `studio`, `params`, `mutates`, `risky`; `run(params?)`); `automation/` (new: `index.ts` startAutomation, `catalogue.ts`, `bridge.ts`, `approvals.ts`, `tool.ts` types and schema check, `access.ts` live studio stores, `tools-core.ts`, `tools-edit.ts`, `tools-scene.ts`, `tools-canvas.ts`, `tools-board.ts`); `io/api-agents.ts`, `ui/prefs-agents.ts`, `styles/agents.css` (new); `io/updater.ts`, `ui/prefs-updates.ts` (new, M3); `ui/prefs-dialog.ts` (Agents and Updates regions); `ui/edit/timeline/keys.ts` (`liveEditActions`); `ui/edit/commands.ts` (live `edit.*`); `ui/edit/export/index.ts` (`ExportApi.runWith`, outcome); `ui/board/index.ts` (`boardApi`, `boardLoaded`); `app.ts` (start the automation after reveal); `styles/prefs.css` (`.fc-upd-*`); `public/favicon.png`, `public/splash.html` (new icon); `index.html` (favicon link).
+
+### Command metadata and live edit commands
+- refers-to: frontend/src/engine/commands.ts :: Command, Commands.run; frontend/src/engine/command-meta.ts; frontend/src/ui/edit/commands.ts; frontend/src/ui/edit/timeline/keys.ts :: liveEditActions
+- kind: feature
+- logged: v0.8.0 · 2026-11-02
+
+Metadata is optional, so no registrar changed: `command-meta.ts` is a word table by id with fallbacks from label and group, and the studio comes from the id prefix. Risky: quit, new, open, import, upload, revert, export, reset. The 33 `edit.*` registrations were inert in v0.7.0; they now call the table `attachKeys` builds (`liveEditActions()`, cleared on unmount), enabled only while the Edit studio is mounted, not exporting, and the action exists (`edit.toggleKey` has no key action and stays disabled). `keys.ts` loads by dynamic import, so the main chunk does not grow. The app-level key handler now runs non-repeating edit keys; `attachKeys` keeps the repeatable seek and step keys; `defaultPrevented` keeps each press to one run.
+
+### Bridge, catalogue, approvals, tools
+- refers-to: frontend/src/automation/
+- kind: feature
+- logged: v0.8.0 · 2026-11-02
+
+Started after `revealApp`: tools register, the catalogue posts (600 ms debounce, deduped by signature, retries, re-posted on the event stream's hello), and the bridge long-polls with backoff 1 to 15 s, stopping on `pagehide`. Calls run one at a time; arguments are checked against the tool's own schema first. Approvals never block the poll: one dialog built once, a queue, Escape, close and 115 s count as Deny and never remember. A studio that is not mounted is activated and awaited (20 s); a mounted one is not switched. Thirty tools with the frozen names, a title and the four hints: edit tools call the `EditStore` methods the UI calls, one undo step each, times as seconds (`at`) or ticks (`atTicks`); `edit_set_param` clamps to range and takes hex colours; `edit_export` runs the panel's own export with its lock through `runWith` (overrides restored in `finally`, nothing persisted); `scene_capture` uses `captureFrame` and can return a 1024 px JPEG; `canvas_add_image` sets the base picture when there is none; `board_add_items` takes media, notes, links, colours, a section by name and tags.
+
+### Agents and Updates panels
+- refers-to: frontend/src/ui/prefs-agents.ts :: AgentsPanel; frontend/src/ui/prefs-updates.ts; frontend/src/io/updater.ts
+- kind: feature
+- logged: v0.8.0 · 2026-11-02
+
+Agents: master switch, status, token path with Copy and Rotate (confirmed), client policies, the last 30 calls with Stop, and Claude Code, Codex and Cursor snippets with an editable program path; built once, lists patched by key, polling (1.5 s) only while visible; the policy PUT sends the whole map. Updates: version, status, a progress bar with reserved space, Check, Download and install, Restart; disabled with a plain reason outside the desktop shell or when the build has no updater key; the plugin bindings load lazily on first Check. Disclosed: the five `.fc-upd-*` rules at the end of `styles/prefs.css` were appended with a shell append, not the editing tool.
+
+### The new icon
+- refers-to: frontend/public/splash.html; frontend/public/favicon.png; frontend/index.html
+- kind: change
+- logged: v0.8.0 · 2026-11-02
+
+The owner supplied a new app icon. The splash shows a 144 px WebP of it inlined as a data URI in the same 72 px box the vector art used, with `decoding="sync"`, so the splash still paints whole on its first frame with no request and no layout change. The favicon is a 64 px PNG; the old `favicon.svg` is removed.

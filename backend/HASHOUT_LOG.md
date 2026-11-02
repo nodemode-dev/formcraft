@@ -2128,3 +2128,63 @@ Frames and audio PUTs are async and hand `request.stream()` to the service, like
 - logged: v0.7.0 · 2026-11-02
 
 Edit sessions no longer share the ten minute idle limit of scene recording: the sweep uses `min(60, encode_sessions.idle_seconds())` (the environment override can only shorten it) every 5 s, so an abandoned session and its ffmpeg die 60 to 65 s after the last chunk; every PUT touches the session, so a live export is unaffected. `POST /api/edit/encode/{id}/cancel` joins the DELETE route because `sendBeacon` and keepalive posts cannot send DELETE; both call the same idempotent cancel. Measured: an idle session was present at 50 s and answered 404 at 70 s; the beacon route answered 200 and the session's ffmpeg exited.
+
+## v0.8.0 engine MCP {#engine-mcp-v080}
+
+Map rows: `app/services/mcp_protocol.py` (new: dual-era JSON-RPC, errors, results, dispatch); `app/services/mcp_tools.py` (new: 44 engine-direct tools, validator, resources, prompts); `app/services/agents.py` (new: token, policies, approvals, bridge queue, catalogue store, activity); `app/routers/mcp.py`, `app/routers/agents.py` (new); `app/main.py` (routers, `agents.ensure_token()` in the lifespan); `app/services/settings.py` (`agentsAllowed`, `agents_allowed()`); `app/core/runtime.py` (`PORT_NAME`, `announce_port`, `listening_port`; `release` and `claim` handle `engine.port`); `formcraft_engine.py` (`run_mcp`, the `announce_port` call); `setup/mcp_stdio.py`, `setup/mcp`, `setup/mcp.bat` (new); `app/services/projects.py` (export writes a preview, P1).
+
+### app/services/mcp_protocol.py · eras
+- refers-to: app/services/mcp_protocol.py :: handle, _call, discover_result, initialize_result
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+The protocol is hand-written (sidecar DEV_PLAN_release decision D3): the SDK would add about 28 packages, a second HTTP client and `cryptography` to the frozen engine. Transport is stateless HTTP, so the era is decided per message: `initialize` is the handshake era (no `resultType` in replies); a request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` `2026-07-28` is the stateless era (results gain `resultType: "complete"`, lists gain `ttlMs` 5000 and `cacheScope` private, discover is public for an hour). An unknown version answers -32022 with `data.supported` and `requested`; a stateless request without `clientCapabilities` answers -32602; a request with no `_meta` after `initialize` is served in the handshake shape. `ping` answers `{}` in both eras (the stateless revision dropped it; answering costs nothing). No batches. Errors: -32700, -32600, -32601, -32602 (bad params, unknown tool or resource), -32603, -32001 (resources/read with agents off). Tool failures are `isError` results with text `code: message` and `structuredContent {error: {code, message}}`. The module top level is stdlib only so the launcher can import the discover and initialize results and the tool definitions without FastAPI.
+
+### app/services/mcp_tools.py · tools
+- refers-to: app/services/mcp_tools.py :: tool, TOOLS, validate, precheck, run, is_risky, approval_cost
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+Every frozen engine-direct name is registered once with `title`, `description`, `inputSchema` (`additionalProperties: false`) and the four hints. Handlers call the services in process. Arguments go through a small hand validator; a failure is an `invalid_arguments` result. `generate`: `precheck` plans, refuses `plan_invalid`, then `cost_not_accepted` unless `acceptCostUsd` is at or above the estimate (an unpriced model needs only a number), then `provider_not_configured`; only then does the owner see an approval, so a refusal never costs a click; a `clientRequestId` replay skips the check. `job_wait` polls every 0.5 s, emits progress on change, returns `{done, timedOut, job}` (a timeout is not an error) and ends early on cancel or Stop. `library_frame` returns a PNG block, long edge at most 1024 and under 700 KB. `library_import`, `library_save_copy` and `projects_import` honour `--root` and `--read-root` (header `X-Formcraft-Roots`): reads confined to the union when given; writes to `--root`, else the download folder. Risky (ask in the window): `generate`, `library_delete`, `projects_delete`, `library_import`, `starter_pack_install`, overwriting `projects_export` and `library_save_copy`, and a `command_run` of a command marked risky. Keys, settings, encode sessions, covers and the agent routes have no tool; the catalogue refuses window tools named like them or like an engine tool.
+
+### app/services/agents.py · consent and bridge
+- refers-to: app/services/agents.py :: ensure_token, check_bearer, Bridge, Catalogue, policy_for, put_state
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+Token: `<data>/agent.token`, 32 random bytes urlsafe, written to a hidden 0600 temp file and replaced atomically, created at engine start, rotated by `POST /api/agents/token/rotate`, compared in constant time; it is never returned over HTTP. Master switch `agentsAllowed` in settings, default false: every `tools/call` answers `agents_off` (pointing at Preferences, Agents) while discovery and listing still answer. Policies and remembered approvals in `settings/agents.json`; a client with no policy is `allow` (the master switch is the consent; only risky calls ask), `ask` asks for every non-read-only call, `deny` refuses all; the default is an owner decision recorded in BUILD_NOTES. Client name: stateless `_meta` clientInfo, else the launcher's `X-Formcraft-Client`, else `unknown`. Approvals go to the window, wait 120 s, and answer `approval_denied`, `approval_timeout` or, with no window, `window_required` (nothing risky runs unattended). Bridge: the window long-polls (at most 30 s, 204 on timeout) and counts as connected while a poll is open or for 40 s after; a bridged call fails `window_required` when the window goes, `window_timeout` after 90 s (`edit_export` 900 s, `scene_capture` 180 s). Stop fails every pending call with `stopped`, denies pending approvals and ends a running `job_wait`. The catalogue keeps valid window entries and queues `notifications/tools/list_changed` to open `GET /mcp` streams. Activity: a 200-entry ring, newest first, served as `{calls, max}`.
+
+### app/routers/mcp.py · transport
+- refers-to: app/routers/mcp.py :: post_mcp, get_mcp
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+`POST /mcp` (no `/api` prefix) needs the bearer (401 with `WWW-Authenticate`); LocalGuard applies first. A notification answers 202. In-flight requests are keyed by (`X-Formcraft-Session`, id) for `notifications/cancelled`. A client that accepts `text/event-stream` and sends a `progressToken` on a tool call gets an SSE stream (progress, then the result); otherwise plain JSON. `GET /mcp` streams list_changed with a 15 s heartbeat.
+
+### engine.port and the mcp mode
+- refers-to: app/core/runtime.py :: announce_port, release, claim; formcraft_engine.py :: run_mcp, main
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+uvicorn binds after the lifespan starts, so a daemon thread waits for `server.started`, reads the bound socket and writes `engine.port` as `{"port", "pid"}` (hidden temp then replace); `release` removes it with the lock, `claim` removes a stale one. The shell and the launcher find the engine through it. `formcraft_engine.py mcp [args]` loads `mcp_stdio.py` by path from `resource_dir()`, `resource_dir()/setup` or `../setup` and runs its `main(argv)`, so a frozen engine needs the launcher bundled (see the root log, freeze_backend).
+
+### setup/mcp_stdio.py · launcher
+- refers-to: setup/mcp_stdio.py :: main, acquire, handle_line, forward, start_headless
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+Stdlib only. stdout is rebound to stderr at start and the real stdout buffer is written only by `emit` (one ASCII JSON line plus flush, under a lock), so nothing else can reach the protocol stream. Each stdin line runs on its own thread (a long `job_wait` never blocks `ping`). Discovery on a background thread: `FORMCRAFT_MCP_URL` (token from `FORMCRAFT_MCP_TOKEN` or the data folder); else `engine.port` with a live pid and a healthy `/api/health`; else, without `--attach`, a headless engine (`--port 0`, `FORMCRAFT_PARENT_PID`, stdout to null) read back from `engine.port`. `server/discover`, `initialize`, `ping` and, until the engine is up, `tools/list` answer locally in about 0.1 s. Other calls wait up to 100 s and are posted with the bearer, client name, a session id and the roots; a 401 re-reads the token once. No proxies. At EOF it waits up to 3 s for answers in flight, then stops an engine it started (terminate, 6 s, kill); SIGINT, SIGTERM and SIGBREAK do the same; a killed launcher's engine ends through the parent watch. `--where` prints one JSON line.
+
+### app/services/projects.py · export writes a preview (D6)
+- refers-to: app/services/projects.py :: PREVIEW_*, _preview_bytes, _write_preview, export
+- kind: rationale
+- logged: v0.8.0 · 2026-11-02
+
+After a successful export, `<file>.preview.webp` is written beside the `.fcrft` for FormPortal's Files page (F20 4.7), from the project's cover (an image, or a video through its poster), EXIF orientation applied, alpha kept: 1024 px longest side at WebP quality 80, shrunk by 0.8 while over 256 KiB, down to 32 px, after which none is written. Atomic through a hidden `.part`. No cover means no preview and a stale one is removed. Any failure logs a warning and the export still succeeds. It is not written on a plain save: projects live in the engine database and a `.fcrft` exists only after Export (save-to-folder with file versions is a carry-over). Measured: an 1800 by 1200 noise cover gave 202,146 bytes at 819 by 546; no cover gave none; no `.part` left.
+
+### Open points
+- refers-to: app/services/agents.py; setup/mcp.bat
+- kind: todo
+- logged: v0.8.0 · 2026-11-02
+
+The default policy `allow` awaits the owner. The `.bat` launcher needs a check with a repository path containing spaces. Nothing was run on macOS or Windows. Measured on Linux: 84 of 84 protocol and tool checks through the launcher on an attached scratch engine, and 22 of 22 headless checks.
