@@ -87,7 +87,7 @@ function normAnim(raw: unknown, ids: Ids): AnimMap {
     for (const k of c.keys) {
       if (!isObj(k) || !isNum(k.t)) continue;
       const v = keyValue(k.v);
-      if (!v) continue;
+      if (v === null) continue;
       const key: Keyframe = {
         id: ids.take(k.id),
         t: Math.round(k.t),
@@ -207,6 +207,8 @@ function normElement(raw: unknown, ids: Ids): EditElement | null {
         ...size,
       };
       if (kind === 'audio') {
+        fields.width = intOr(raw.width, 0);
+        fields.height = intOr(raw.height, 0);
         const extractedFrom = typeof raw.extractedFrom === 'string' && raw.extractedFrom ? raw.extractedFrom : undefined;
         return { ...base, kind, ...fields, ...(extractedFrom ? { extractedFrom } : {}) };
       }

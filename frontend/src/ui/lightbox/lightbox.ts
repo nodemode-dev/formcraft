@@ -1,5 +1,7 @@
 import '../../styles/lightbox.css';
+import { queueForEdit } from '../../engine/edit-handoff';
 import { makeObject, makeWorld, toRemoveBackground } from '../../engine/handoff';
+import { studios } from '../../engine/studios';
 import { jobs } from '../../engine/jobs';
 import { getJob, mediaFileUrl, mediaThumbUrl, type Job, type Media } from '../../io/api';
 import { onLibrary } from '../../io/events';
@@ -14,7 +16,7 @@ import { FavouriteToggle, TagsEditor } from './tags-editor';
 import { previewable } from '../viewers/kinds';
 import { ThreeView } from '../viewers/lightbox-views';
 
-export type LightboxAction = 'recreate' | 'make-video' | 'remove-background' | 'edit-image' | 'make-object' | 'make-world' | 'open-scene' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
+export type LightboxAction = 'recreate' | 'make-video' | 'remove-background' | 'edit-image' | 'make-object' | 'make-world' | 'open-scene' | 'add-to-edit' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
 export interface LightboxOptions { actions: LightboxAction[]; onAction(action: string, media: Media): void }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -551,12 +553,13 @@ const ACTIONS: ReadonlyArray<{ id: LightboxAction; text: string; icon: string; k
   { id: 'make-object', text: 'Make 3D object', icon: 'cube', kind: '' },
   { id: 'make-world', text: 'Make 3D world', icon: 'globe', kind: '' },
   { id: 'open-scene', text: 'Open in Scene', icon: 'scene', kind: '' },
+  { id: 'add-to-edit', text: 'Add to edit', icon: 'edit', kind: '' },
   { id: 'download', text: 'Download', icon: 'download', kind: '' },
   { id: 'reveal', text: 'Show in folder', icon: 'folderOpen', kind: '' },
   { id: 'delete', text: 'Delete', icon: 'trash', kind: ' cv-btn-danger' },
 ];
 
-const HAND_OFFS: ReadonlyArray<LightboxAction> = ['remove-background', 'edit-image', 'make-object', 'make-world', 'open-scene'];
+const HAND_OFFS: ReadonlyArray<LightboxAction> = ['remove-background', 'edit-image', 'make-object', 'make-world', 'open-scene', 'add-to-edit'];
 
 const TAKE: Partial<Record<LightboxAction, (m: Media) => boolean>> = {
   'remove-background': (m) => toRemoveBackground(m),
@@ -576,11 +579,17 @@ const TAKE: Partial<Record<LightboxAction, (m: Media) => boolean>> = {
     void openInScene(m);
     return true;
   },
+  'add-to-edit': (m) => {
+    queueForEdit([m.id]);
+    studios.activate('edit');
+    return true;
+  },
 };
 
 function applicable(id: LightboxAction, m: Media): boolean {
   if (id === 'recreate') return m.source === 'generated' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'model' || m.kind === 'splat');
   if (id === 'make-video' || id === 'remove-background' || id === 'edit-image' || id === 'make-object' || id === 'make-world') return m.kind === 'image';
+  if (id === 'add-to-edit') return m.kind === 'image' || m.kind === 'video' || m.kind === 'audio';
   if (id === 'open-scene') return m.kind === 'model' || m.kind === 'splat' || m.kind === 'image' || m.kind === 'video';
   return true;
 }

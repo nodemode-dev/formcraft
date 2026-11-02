@@ -1,4 +1,4 @@
-import { cancelEditEncode, finishEditEncode, framesPerRequest, openEditEncode, putEditAudio, putEditFrames } from '../../../io/api-edit';
+import { beaconCancelEditEncode, cancelEditEncode, finishEditEncode, framesPerRequest, openEditEncode, putEditAudio, putEditFrames } from '../../../io/api-edit';
 import type { ExportPlan, ExportSink } from './types';
 
 export async function openEngineSink(plan: ExportPlan, signal: AbortSignal): Promise<ExportSink> {
@@ -19,6 +19,12 @@ export async function openEngineSink(plan: ExportPlan, signal: AbortSignal): Pro
   let held = 0;
   let flight: Promise<unknown> | null = null;
   let live = true;
+  const onHide = (): void => {
+    if (!live) return;
+    live = false;
+    beaconCancelEditEncode(id);
+  };
+  window.addEventListener('pagehide', onHide);
   const read = new OffscreenCanvas(plan.width, plan.height);
   const readCtx = read.getContext('2d', { willReadFrequently: true });
 
@@ -63,9 +69,11 @@ export async function openEngineSink(plan: ExportPlan, signal: AbortSignal): Pro
       await flush();
       if (flight) await flight;
       live = false;
+      window.removeEventListener('pagehide', onHide);
       return { blob: null, media: await finishEditEncode(id) };
     },
     async abort() {
+      window.removeEventListener('pagehide', onHide);
       if (!live) return;
       live = false;
       try {

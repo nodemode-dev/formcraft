@@ -68,19 +68,20 @@ async function probeEngine(): Promise<EditCapability | null> {
   }
 }
 
-function unavailable(format: EditFormat, windowSide: WindowSide, audio: boolean, engine: EditCapability | null): string {
+function unavailable(format: EditFormat, windowSide: WindowSide, audio: boolean, engine: EditCapability | null, otherWorks: boolean): string {
   const name = FORMAT_NAME[format];
   const engineReason = engine?.formats[format]?.reason ?? '';
   if (windowSide.video && audio && !windowSide.aac && !windowSide.opus) {
     return t('{format} with sound is not available on this computer, because it cannot encode audio. Turn off the sound to export without it.').replace('{format}', name);
   }
   const lead = t('{format} is not available on this computer. This window cannot encode it here, and the export tool built into the engine cannot either.').replace('{format}', name);
-  const other = format === 'mp4' ? t('Export as WebM instead.') : t('Export as MP4 instead.');
+  const neither = (format === 'mp4' ? t('WebM cannot be made here either') : t('MP4 cannot be made here either')) + ', ' + t('so neither format can be exported on this computer.');
+  const other = !otherWorks ? neither : format === 'mp4' ? t('Export as WebM instead.') : t('Export as MP4 instead.');
   const linux = format === 'mp4' && /linux/i.test(navigator.userAgent) ? ` ${t('On Linux, H.264 export depends on the GStreamer plugins installed on your system.')}` : '';
   return `${lead} ${engineReason ? `${engineReason} ` : ''}${other}${linux}`.replace(/\s+/g, ' ').trim();
 }
 
-function choose(format: EditFormat, windowSide: WindowSide, audio: boolean, engine: EditCapability | null): Choice {
+function choose(format: EditFormat, windowSide: WindowSide, audio: boolean, engine: EditCapability | null, otherWorks: boolean): Choice {
   const videoCodec = WINDOW_VIDEO[format];
   const wantAudio = audio;
   if (windowSide.video && (!wantAudio || windowSide.aac || windowSide.opus)) {
@@ -99,15 +100,19 @@ function choose(format: EditFormat, windowSide: WindowSide, audio: boolean, engi
       note: t('This will be encoded by the engine, which is slower than the window.'),
     };
   }
-  return { available: false, path: null, videoCodec, audioCodec: null, reason: unavailable(format, windowSide, audio, engine), note: '' };
+  return { available: false, path: null, videoCodec, audioCodec: null, reason: unavailable(format, windowSide, audio, engine, otherWorks), note: '' };
 }
 
 async function run({ width, height }: Key): Promise<Support> {
   const [win, engine] = await Promise.all([probeWindow(width, height), probeEngine()]);
-  const build = (format: EditFormat): FormatSupport => ({
-    withAudio: choose(format, win[format], true, engine),
-    videoOnly: choose(format, win[format], false, engine),
-  });
+  const works = (format: EditFormat): boolean => win[format].video || !!engine?.formats[format]?.available;
+  const build = (format: EditFormat): FormatSupport => {
+    const other = works(format === 'mp4' ? 'webm' : 'mp4');
+    return {
+      withAudio: choose(format, win[format], true, engine, other),
+      videoOnly: choose(format, win[format], false, engine, other),
+    };
+  };
   return { mp4: build('mp4'), webm: build('webm') };
 }
 

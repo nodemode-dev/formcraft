@@ -136,7 +136,10 @@ class VideoEntry {
   lookup(t: number): CanvasImageSource | null {
     this.want = t;
     this.wantSet = true;
-    if (this.state !== 'ready') return null;
+    if (this.state !== 'ready') {
+      this.pending = this.state === 'loading';
+      return null;
+    }
     const hit = this.find(t);
     if (hit) {
       this.pending = false;

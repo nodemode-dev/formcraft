@@ -1,3 +1,4 @@
+import { queueForEdit } from '../../engine/edit-handoff';
 import { studios } from '../../engine/studios';
 import { getMedia, mediaThumbUrl, type Media, type MediaKind, type MediaSort } from '../../io/api';
 import { tidyMedia, type Folder } from '../../io/api-library';
@@ -597,6 +598,18 @@ class LibraryStudio {
       { id: 'fav', label: all ? 'Remove from favourites' : 'Add to favourites', icon: all ? 'starFilled' : 'star', keys: 'F', run: () => void this.actions.favorite(ids, !all) },
     );
     if (one && one.kind === 'image') rows.push({ id: 'edit', label: 'Edit image', icon: 'canvas', run: () => this.actions.edit(one) });
+    const editable = sel.filter((m) => m.kind === 'image' || m.kind === 'video' || m.kind === 'audio');
+    if (editable.length) {
+      rows.push({
+        id: 'addedit',
+        label: 'Add to edit',
+        icon: 'edit',
+        run: () => {
+          queueForEdit(editable.map((m) => m.id));
+          studios.activate('edit');
+        },
+      });
+    }
     if (one) rows.push({ id: 'rename', label: 'Rename', icon: 'pencil', run: () => void this.actions.rename(one) });
     rows.push({ id: 'download', label: 'Download', icon: 'download', run: () => void this.actions.download(ids) });
     if (one && inDesktop()) rows.push({ id: 'reveal', label: 'Show in folder', icon: 'folderOpen', run: () => void this.actions.reveal(one) });

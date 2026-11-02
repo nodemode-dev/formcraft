@@ -80,7 +80,22 @@ export const finishEditEncode = (id: string): Promise<Media> => request('POST', 
 
 export const cancelEditEncode = (id: string): Promise<{ cancelled: boolean }> => request('DELETE', `/edit/encode/${encodeURIComponent(id)}`);
 
-export const frameBytes = (width: number, height: number): number => width * height * 4;
+export function beaconCancelEditEncode(id: string): boolean {
+  const path = `${BASE}/edit/encode/${encodeURIComponent(id)}/cancel`;
+  try {
+    if (navigator.sendBeacon(path)) return true;
+  } catch {
+    void 0;
+  }
+  try {
+    void fetch(path, { method: 'POST', keepalive: true }).catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const frameBytes =(width: number, height: number): number => width * height * 4;
 
 export const framesPerRequest = (width: number, height: number): number => Math.max(1, Math.floor(REQUEST_BYTES / frameBytes(width, height)));
 

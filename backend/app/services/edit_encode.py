@@ -24,7 +24,8 @@ MAX_FRAMES = 108000
 FRAME_BUDGET = 256 << 30
 FLUSH_BYTES = 1 << 20
 FINISH_SECONDS = 600
-SWEEP_SECONDS = 15.0
+SWEEP_SECONDS = 5.0
+IDLE_SECONDS = 60.0
 AUDIO_SLACK = 5.0
 TAIL_LINES = 12
 TAIL_CHARS = 300
@@ -39,7 +40,7 @@ MIN_RATE = 500_000
 CRF_H264 = {"low": "28", "medium": "23", "high": "18", "veryhigh": "14"}
 CRF_VP9 = {"low": "42", "medium": "35", "high": "30", "veryhigh": "24"}
 AUDIO_RATE = {"aac": {"low": "96k", "medium": "128k", "high": "192k", "veryhigh": "256k"}, "opus": {"low": "64k", "medium": "96k", "high": "128k", "veryhigh": "192k"}}
-GONE = "That export session is not open. It was cancelled, it expired after ten minutes without data, or the encoder failed."
+GONE = "That export session is not open. It was cancelled, it expired after a minute without data, or the encoder failed."
 
 
 class EncoderStopped(Exception):
@@ -212,7 +213,7 @@ def _lookup(session_id: str) -> Session:
 def _sweep() -> None:
     global _sweeper
     while True:
-        limit = encode_sessions.idle_seconds()
+        limit = min(IDLE_SECONDS, encode_sessions.idle_seconds())
         time.sleep(min(SWEEP_SECONDS, max(0.5, limit / 4)))
         now = time.monotonic()
         with _lock:

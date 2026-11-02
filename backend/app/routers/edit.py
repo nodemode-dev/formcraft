@@ -60,6 +60,7 @@ async def finish_edit_encode(session_id: str):
     return await run_in_threadpool(edit_encode.finish, session_id)
 
 
+@router.post("/edit/encode/{session_id}/cancel")
 @router.delete("/edit/encode/{session_id}")
 def cancel_edit_encode(session_id: str):
     edit_encode.cancel(session_id)

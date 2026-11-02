@@ -21,12 +21,18 @@ function snapAngle(r: number): number {
 }
 
 export class MaskEditor {
-  private picked = new Set<number>();
-
   constructor(private readonly api: OverlayApi) {}
 
+  private has(i: number): boolean {
+    return this.api.store.selection.maskPoints.includes(i);
+  }
+
+  private pick(points: number[], mode: 'replace' | 'toggle' = 'replace'): void {
+    this.api.store.selectMaskPoints(points, mode);
+  }
+
   reset(): void {
-    this.picked.clear();
+    this.pick([]);
   }
 
   target(): { geo: Geo; mask: Mask } | null {
@@ -206,17 +212,16 @@ export class MaskEditor {
     if (near >= 0) {
       if (!mask.closed && near === 0 && pts.length >= 3) {
         this.commit(tg, 'Close mask', { ...mask, closed: true });
-        this.picked.clear();
+        this.pick([]);
         return true;
       }
       if (e.shiftKey) {
-        if (this.picked.has(near)) this.picked.delete(near);
-        else this.picked.add(near);
+        this.pick([near], 'toggle');
         this.api.draw();
         return true;
       }
-      if (!this.picked.has(near)) this.picked = new Set([near]);
-      const chosen = Array.from(this.picked);
+      if (!this.has(near)) this.pick([near]);
+      const chosen = this.api.store.selection.maskPoints.slice();
       const starts = chosen.map((i) => ({ i, x: pts[i].x, y: pts[i].y }));
       const n0 = norm(p);
       const thr = SNAP / (this.api.stage.scale() * unitScale(geo.place.m) * Math.max(bw, bh));
@@ -251,20 +256,20 @@ export class MaskEditor {
         const list = pts.slice();
         list.splice(at, 0, fresh);
         this.commit(tg, 'Add mask point', { ...mask, points: list });
-        this.picked = new Set([at]);
+        this.pick([at]);
         return true;
       }
     }
     if (!mask.closed) {
       const n = norm(p);
       this.commit(tg, 'Add mask point', { ...mask, points: [...pts, n] });
-      this.picked = new Set([pts.length]);
+      this.pick([pts.length]);
       return true;
     }
     const l = applyMat(inverse(geo.place.m), p);
     const inBox = Math.abs(l.x) <= bw / 2 && Math.abs(l.y) <= bh / 2;
     if (inBox) {
-      this.picked.clear();
+      this.pick([]);
       this.api.draw();
     }
     return inBox;
@@ -272,9 +277,10 @@ export class MaskEditor {
 
   remove(): boolean {
     const tg = this.target();
-    if (!tg || tg.mask.kind !== 'pen' || !this.picked.size) return false;
-    const pts = (tg.mask.points ?? []).filter((_, i) => !this.picked.has(i));
-    this.picked.clear();
+    const picked = this.api.store.selection.maskPoints.slice();
+    if (!tg || tg.mask.kind !== 'pen' || !picked.length) return false;
+    const pts = (tg.mask.points ?? []).filter((_, i) => !picked.includes(i));
+    this.pick([]);
     this.commit(tg, 'Delete mask point', { ...tg.mask, points: pts, closed: !!tg.mask.closed && pts.length >= 3 });
     return true;
   }
@@ -297,7 +303,7 @@ export class MaskEditor {
       pts.forEach((q, i) => {
         ctx.beginPath();
         ctx.arc(q.x, q.y, i === 0 && !mask.closed ? SIZE + 2 : SIZE, 0, Math.PI * 2);
-        ctx.fillStyle = this.picked.has(i) ? c.accent : c.handle;
+        ctx.fillStyle = this.has(i) ? c.accent : c.handle;
         ctx.fill();
         ctx.stroke();
       });
