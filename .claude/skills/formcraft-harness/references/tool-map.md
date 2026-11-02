@@ -1,0 +1,129 @@
+# Tool map
+
+## Contents
+
+- Rules
+- Engine-direct tools
+- Window tools
+- Never exposed
+- Bridge routes
+- Adding a tool
+
+## Rules
+
+The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+
+Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
+
+`agentsAllowed` (engine setting, off by default) is checked before any tool runs. The server is stateless JSON at `POST /mcp`, dual era: `2026-07-28` (`server/discover`, version in `_meta`) and `2025-11-25` (`initialize`, `notifications/initialized`, `ping`). Tools only, plus a few resources (`formcraft://models/{page}`, `library/{id}`, `project/{id}`, `jobs`) and prompts (`shot_workflow`, `edit_workflow`, `generate_safely`).
+
+Tool failures answer `isError` with the engine `error.code`. A window tool with no window answers `window_required` and never hangs (bridge timeout 120 s, 600 s for renders). Secrets never appear in results, resources, logs or errors.
+
+## Engine-direct tools
+
+These run in the engine and work with the window closed. Code: `backend/app/services/mcp_tools.py`.
+
+| Tool | Hints | Engine route or service | Note |
+| --- | --- | --- | --- |
+| `app_status` | R | `GET /api/health`, `GET /api/capabilities` | key presence only, never `last4` |
+| `models_list` | R | `GET /api/models?page=` | 122 models in 6 data files |
+| `plan_generation` | R | `POST /api/plan` | same body as generate |
+| `estimate_cost` | R | `POST /api/costs/estimate` | same body as generate |
+| `generate` | W $ N | `POST /api/generate` | needs `acceptCostUsd` at or above the estimate; idempotent by `clientRequestId` (replay 600 s); 400 `plan_invalid`, 409 `provider_not_configured`; asks in the window |
+| `jobs_list` | R | `GET /api/jobs` | |
+| `job_get` | R | `GET /api/jobs/{id}` | |
+| `job_wait` | R | polls `job_get` or the SSE stream | ends on a terminal status or its own timeout; progress notifications |
+| `job_cancel` | W | `POST /api/jobs/{id}/cancel` | world jobs may still be charged after cancel |
+| `library_search` | R | `GET /api/media` | filters kind, q, source, jobId, folder, tag, favorite, hidden, sort, role |
+| `library_item` | R | `GET /api/media/{id}`, `/probe` | |
+| `library_frame` | R | `GET /api/media/{id}/frame?t=` | PNG image block, size capped |
+| `library_update` | W | `PATCH /api/media/{id}`, `PUT .../tags` | |
+| `library_import` | W | `POST /api/media/import` | absolute paths, confined by `--root`; asks |
+| `library_save_copy` | W | `POST /api/media/{id}/download`, `/api/media/download-batch` | confined by `--root` |
+| `library_delete` | D | `DELETE /api/media/{id}` | asks |
+| `folders_list` | R | `GET /api/folders` | |
+| `folders_create` | W | `POST /api/folders` | |
+| `folders_update` | W | `PATCH /api/folders/{id}` | |
+| `folders_delete` | D | `DELETE /api/folders/{id}` | |
+| `folders_add_items` | W | `POST /api/folders/{id}/items` | |
+| `tags_list` | R | `GET /api/tags` | |
+| `tags_apply` | W | `POST /api/tags/apply` | |
+| `tags_rename` | W | `PATCH /api/tags/{name}` | |
+| `tags_delete` | D | `DELETE /api/tags/{name}` | |
+| `characters_list`, `characters_get` | R | `GET /api/characters`, `/{id}` | |
+| `characters_create`, `characters_update` | W | `POST`, `PATCH /api/characters` | |
+| `characters_delete` | D | `DELETE /api/characters/{id}` | |
+| `prompt_history` | R | `GET /api/prompts` | |
+| `projects_list`, `projects_get` | R | `GET /api/projects`, `/{id}` | kinds storyboard, scene, canvas, board, edit |
+| `projects_create`, `projects_update` | W | `POST`, `PUT`, `PATCH /api/projects` | a project open in the window reloads through its changed-under-it path |
+| `projects_export` | W | `POST /api/projects/{id}/export` | overwriting a file asks |
+| `projects_import` | W | `POST /api/projects/import` | |
+| `projects_delete` | D | `DELETE /api/projects/{id}` | asks |
+| `mask_video` | W $ N | `POST /api/media/mask-video` | |
+| `sounds_list` | R | `GET /api/sounds` | |
+| `sounds_import` | W | `POST /api/sounds/{id}/import` | |
+| `starter_pack_status` | R | `GET /api/pack` | |
+| `starter_pack_install` | W N | `POST /api/pack/install` | asks |
+| `edit_capability` | R | `GET /api/edit/capability` | encoder and export capability |
+
+## Window tools
+
+These go through the bridge to the open window and are listed only when the window has mirrored them (`POST /api/agents/catalogue`). Code: `frontend/src/automation/`.
+
+| Tool | Hints | Runs | Note |
+| --- | --- | --- | --- |
+| `commands_list`, `command_describe` | R | the mirrored catalogue | work once mirrored, even with the window closed |
+| `command_run` | W | `commands.run(id, params)` | closed gates are reported; `risky` commands ask |
+| `studio_state` | R | active studio, documents, selection, playhead | |
+| `studio_open` | W | `studios.activate`, open a project | |
+| `edit_state` | R | `EditStore` summary | a summary, not the document |
+| `edit_add_media` | W | `EditStore.addMediaClip` | |
+| `edit_add_text` | W | text element through `addElement` | |
+| `edit_move` | W | `moveElements` | |
+| `edit_trim` | W | `trim` | |
+| `edit_split` | W | `split` | |
+| `edit_remove` | D | `remove` | |
+| `edit_set_param` | W | `setParam` | |
+| `edit_toggle_key` | W | `toggleKey` | |
+| `edit_set_speed` | W | `setSpeed` | |
+| `edit_add_effect` | W | `addEffect` | |
+| `edit_set_mask` | W | `setMask` | |
+| `edit_bookmark` | W | bookmark operations | |
+| `edit_settings` | W | `setFps`, `setCanvas`, `setBackground` | |
+| `edit_undo`, `edit_redo` | W | `undo`, `redo` | |
+| `edit_export` | W | export through `ui/edit/export` | renders; 600 s timeout; overwriting asks |
+| `scene_state` | R | `SceneStore` summary | |
+| `scene_add` | W | `SceneStore.add` | |
+| `scene_update` | W | `update`, `setTransform`, `setPose`, `setSkybox`, `setSun`, `setEnvironment`, `setActiveCamera`, `setPrompt` | |
+| `scene_capture` | R | shot capture through `ui/scene/shot` | image block |
+| `canvas_state` | R | `CanvasStore` summary | |
+| `canvas_add_image` | W | `CanvasStore` node add | no raw strokes |
+| `board_state` | R | `BoardStore` summary | |
+| `board_add_items` | W | `BoardStore.addItems` | |
+
+Time in edit tools is ticks (120000 per second) or seconds with the rule stated in each tool description.
+
+## Never exposed
+
+`PUT` and `DELETE /api/keys/*`, `POST /api/keys/*/check`, `PUT /api/settings`, the encode-session routes, cover uploads, and every agent route (`/api/agents/*`). No tool returns a key, a token or the token file contents.
+
+## Bridge routes
+
+| Route | Caller | Purpose |
+| --- | --- | --- |
+| `POST /api/agents/catalogue` | window | mirror tools and commands; engine emits `notifications/tools/list_changed` |
+| `GET /api/agents/bridge/next?wait=25` | window loop | next call or approval; 204 on timeout; no poll for 40 s means the window is gone |
+| `POST /api/agents/bridge/{id}/result` | window | result text, structured data, images, or an error |
+| `POST /api/agents/approvals/{id}` | window | allow or deny, optionally remember |
+| `GET` and `PUT /api/agents/state` | Preferences | master switch, per-client policy `allow`, `ask`, `deny`, token path |
+| `POST /api/agents/token/rotate` | Preferences | rotate; the token is never returned |
+| `GET /api/agents/activity`, `POST /api/agents/stop` | Preferences | last 200 calls; stop cancels pending bridged calls |
+| `POST /mcp` | launcher or loopback client | bearer token, one JSON-RPC message in and out; notifications answer 202 |
+
+## Adding a tool
+
+1. Decide engine-direct (the engine already has the service) or window (only a DOM-free store in the window can do it).
+2. Reuse the service or the store method the UI uses. No second code path.
+3. Give it a name that fits the families above, the four hints, a `title`, an input schema, and say what costs money or deletes.
+4. Add one row here, one row in `formcraft-driving` references if agents should use it, then run `python3 .claude/skills/check_skills.py`.
+5. Never rename it afterwards.

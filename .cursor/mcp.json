@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "formcraft": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/formcraft",
+      "args": ["mcp"]
+    }
+  }
+}

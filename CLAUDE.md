@@ -15,6 +15,13 @@ In build. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands 
 - `assets/` is repository art (the icon source), not runtime files; runtime files live in `frontend/public/` and `src-tauri/icons/`.
 - Each side keeps its own `HASHOUT_LOG.md` beside its code; read it before editing that side.
 
+## Skills
+
+- `.claude/skills/formcraft-harness/`: changing this repository. Routing table in its `SKILL.md`; sub-skills `command-author`, `studio-builder`, `engine-builder`, `catalogue-keeper`, `ui-builder`, `agent-bridge`, `release-keeper`, `licence-keeper`; references for architecture, commands, MCP tools, engine routes, packaging and verification.
+- `.claude/skills/formcraft-driving/`: using the running app through `formcraft mcp` (`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` launch it).
+- `python3 .claude/skills/check_skills.py` checks the skill format gates and tool-name drift; read-only, exit 1 on a failure.
+- Routing: a task that edits this repo starts at the harness `SKILL.md`; a task that operates the app starts at `formcraft-driving`.
+
 ## Clean room
 
 - This repository is written only from the code-free study documents in the planning sidecar: the encyclopedia, `FORMCRAFT_SPEC.md` and `FEATURE_LEDGER.md`. They describe outcomes, never code.
