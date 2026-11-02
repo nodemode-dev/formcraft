@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.8.1 · 2026-11-02
+
+### Changed
+
+- The README follows the form family layout:
+  - the app icon at the top
+  - version, Node.js, Python and licence badges
+  - a stack and scale line
+  - highlights that include the Edit studio, agents, and desktop apps and updates
+  - separate desktop and agent commands in Quick Start
+  - the MCP variables
+  - an up-to-date architecture tree
+  - a Development section, a phase-by-phase Status and Contributors
+
 ## 0.8.0 · 2026-11-02
 
 ### Added
