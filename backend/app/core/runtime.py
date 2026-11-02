@@ -9,6 +9,7 @@ from pathlib import Path
 
 LOG_NAME = "formcraft-engine.log"
 LOCK_NAME = "engine.lock"
+PORT_NAME = "engine.port"
 LOG_BYTES = 1_048_576
 LOG_KEEP = 3
 STARTED = time.time()
@@ -169,6 +170,8 @@ def claim(data: Path) -> Path:
         if not (info.get("token") and _orphaned(info) and _retire(held)):
             raise AlreadyRunning(f"formcraft is already running on {data} (engine process {held}).")
     parent = parent_pid()
+    if held != os.getpid():
+        (data / PORT_NAME).unlink(missing_ok=True)
     lock.write_text(json.dumps({"pid": os.getpid(), "started": int(STARTED), "token": identity(os.getpid()), "parent": parent, "parent_token": identity(parent) if parent else ""}))
     return lock
 
@@ -177,6 +180,36 @@ def release(data: Path) -> None:
     lock = data / LOCK_NAME
     try:
         if int(json.loads(lock.read_text()).get("pid", 0)) == os.getpid():
+            (data / PORT_NAME).unlink(missing_ok=True)
             lock.unlink()
     except (OSError, ValueError, AttributeError):
         pass
+
+
+def listening_port(server) -> int:
+    try:
+        return int(server.servers[0].sockets[0].getsockname()[1])
+    except (AttributeError, IndexError, OSError, TypeError):
+        return 0
+
+
+def announce_port(data: Path, server) -> None:
+    import threading
+
+    def run() -> None:
+        while not server.started:
+            if server.should_exit:
+                return
+            time.sleep(0.05)
+        port = listening_port(server)
+        if port <= 0:
+            return
+        final = data / PORT_NAME
+        part = data / f".{PORT_NAME}.{os.getpid()}.tmp"
+        try:
+            part.write_text(json.dumps({"port": port, "pid": os.getpid()}))
+            os.replace(part, final)
+        except OSError:
+            part.unlink(missing_ok=True)
+
+    threading.Thread(target=run, name="formcraft-port-file", daemon=True).start()

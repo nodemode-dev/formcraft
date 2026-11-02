@@ -11,7 +11,7 @@ from app.core.errors import ApiError
 from app.services import naming
 
 FILE_VERSION = 1
-KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation", "strategy")
+KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation", "strategy", "agentsAllowed")
 STRATEGIES = ("upgrade", "downgrade", "strict")
 DEFAULT_STRATEGY = "upgrade"
 _lock = threading.RLock()
@@ -49,7 +49,7 @@ def default_download_dir() -> Path:
 
 def _stored() -> dict:
     data = durable.read_json(_file(), {})
-    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False, "askLocation": False, "strategy": DEFAULT_STRATEGY}
+    stored = {"downloadDir": "", "namingScheme": naming.DEFAULT_SCHEME, "autoDownload": False, "askLocation": False, "strategy": DEFAULT_STRATEGY, "agentsAllowed": False}
     if not isinstance(data, dict):
         return stored
     if isinstance(data.get("downloadDir"), str):
@@ -65,13 +65,15 @@ def _stored() -> dict:
         stored["askLocation"] = data["askLocation"]
     if data.get("strategy") in STRATEGIES:
         stored["strategy"] = data["strategy"]
+    if isinstance(data.get("agentsAllowed"), bool):
+        stored["agentsAllowed"] = data["agentsAllowed"]
     return stored
 
 
 def get() -> dict:
     with _lock:
         stored = _stored()
-    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"], "askLocation": stored["askLocation"], "strategy": stored["strategy"]}
+    return {"downloadDir": stored["downloadDir"] or str(default_download_dir()), "namingScheme": stored["namingScheme"], "autoDownload": stored["autoDownload"], "askLocation": stored["askLocation"], "strategy": stored["strategy"], "agentsAllowed": stored["agentsAllowed"]}
 
 
 def _check_dir(raw: str) -> str:
@@ -119,6 +121,10 @@ def update(partial: dict) -> dict:
             if partial["strategy"] not in STRATEGIES:
                 raise ApiError(400, "invalid_setting", "strategy must be upgrade, downgrade or strict.")
             stored["strategy"] = partial["strategy"]
+        if "agentsAllowed" in partial:
+            if not isinstance(partial["agentsAllowed"], bool):
+                raise ApiError(400, "invalid_setting", "agentsAllowed must be true or false.")
+            stored["agentsAllowed"] = partial["agentsAllowed"]
         durable.write_json(_file(), {"version": FILE_VERSION, **stored})
     return get()
 
@@ -142,3 +148,8 @@ def auto_download() -> bool:
 def strategy() -> str:
     with _lock:
         return _stored()["strategy"]
+
+
+def agents_allowed() -> bool:
+    with _lock:
+        return _stored()["agentsAllowed"]

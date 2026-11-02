@@ -104,9 +104,27 @@ def watch_parent() -> None:
     threading.Thread(target=run, name="formcraft-parent-watch", daemon=True).start()
 
 
+def run_mcp(argv: list[str]) -> int:
+    import importlib.util
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [os.path.join(resource_dir(), "mcp_stdio.py"), os.path.join(resource_dir(), "setup", "mcp_stdio.py"), os.path.join(here, "..", "setup", "mcp_stdio.py")]
+    path = next((p for p in candidates if os.path.isfile(p)), None)
+    if path is None:
+        print("formcraft: the MCP launcher (mcp_stdio.py) is not bundled with this engine.", file=sys.stderr)
+        return 2
+    spec = importlib.util.spec_from_file_location("formcraft_mcp_stdio", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["formcraft_mcp_stdio"] = module
+    spec.loader.exec_module(module)
+    return int(module.main(argv) or 0)
+
+
 def main() -> int:
     if "--selfcheck" in sys.argv:
         return selfcheck()
+    if len(sys.argv) > 1 and sys.argv[1] == "mcp":
+        return run_mcp(sys.argv[2:])
     from app.core import runtime
 
     runtime.apply_switches(sys.argv[1:])
@@ -137,6 +155,7 @@ def main() -> int:
     from app.main import app as fastapi_app
 
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3))
+    runtime.announce_port(data, server)
     try:
         server.run()
     finally:

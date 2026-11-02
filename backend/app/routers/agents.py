@@ -1,0 +1,64 @@
+from fastapi import APIRouter, Body, Query, Response
+from pydantic import BaseModel, StrictBool
+
+from app.core.errors import ApiError
+from app.services import agents, mcp_tools
+
+router = APIRouter()
+
+
+class Decision(BaseModel):
+    allow: StrictBool
+    remember: StrictBool = False
+
+
+@router.post("/agents/catalogue")
+def post_catalogue(body: dict = Body(...)):
+    return agents.catalogue.set(body, mcp_tools.names())
+
+
+@router.get("/agents/bridge/next")
+async def bridge_next(wait: float = Query(25, ge=0, le=30)):
+    item = await agents.bridge.next_item(wait)
+    if item is None:
+        return Response(status_code=204)
+    return item
+
+
+@router.post("/agents/bridge/{item_id}/result")
+def bridge_result(item_id: str, body: dict = Body(...)):
+    if not agents.bridge.result(item_id, body):
+        raise ApiError(404, "call_not_found", "No pending call with that id.")
+    return {"ok": True}
+
+
+@router.post("/agents/approvals/{item_id}")
+def approval(item_id: str, body: Decision):
+    if not agents.bridge.decide(item_id, body.allow, body.remember):
+        raise ApiError(404, "approval_not_found", "No pending approval with that id.")
+    return {"ok": True}
+
+
+@router.get("/agents/state")
+def read_state():
+    return agents.public_state()
+
+
+@router.put("/agents/state")
+def write_state(body: dict = Body(...)):
+    return agents.put_state(body)
+
+
+@router.post("/agents/token/rotate")
+def rotate_token():
+    return {"tokenPath": str(agents.rotate_token())}
+
+
+@router.get("/agents/activity")
+def read_activity():
+    return {"calls": agents.activity.list(), "max": agents.ACTIVITY_MAX}
+
+
+@router.post("/agents/stop")
+def stop():
+    return {"stopped": agents.bridge.stop()}
