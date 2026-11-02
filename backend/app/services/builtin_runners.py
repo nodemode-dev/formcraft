@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 
 from app.core.errors import ApiError
-from app.services import events, jobs, media, settings
+from app.services import events, jobs, media, pack, settings, worlds
 
 MAX_WAIT_SEC = 3600
 MIN_WAIT_SEC = 0.1
@@ -140,4 +140,6 @@ def register_all() -> None:
     jobs.register(WaitRunner())
     jobs.register(ImportRunner())
     jobs.register(DownloadRunner())
+    worlds.register()
+    pack.register()
     jobs.add_finalizer(auto_download)

@@ -20,7 +20,7 @@ set "EXTRA="
 if exist app\data set EXTRA=--add-data "%ROOT%\backend\app\data;data"
 if defined FORMCRAFT_PYI_ARCH set EXTRA=%EXTRA% --target-arch %FORMCRAFT_PYI_ARCH%
 for %%p in (build\pyinstaller dist-engine) do if exist %%p rmdir /s /q %%p
-pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring %EXTRA% "%ROOT%\backend\formcraft_engine.py"
+pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack"--collect-submodules app --collect-submodules uvicorn --collect-submodules keyring %EXTRA% "%ROOT%\backend\formcraft_engine.py"
 if errorlevel 1 exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
 copy /y dist-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" >nul

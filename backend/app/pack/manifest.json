@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "name": "formcraft starter pack",
+  "version": "0",
+  "note": "No items are listed yet. Each item needs id, kind (character, set or sky), file, files (path, url, sha256, bytes) and licence (CC0-1.0 or CC-BY-4.0); see W6_PACK_CONTRACT.md.",
+  "items": []
+}

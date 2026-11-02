@@ -14,7 +14,7 @@ from app import providers
 from app.core import db
 from app.core.errors import ApiError
 from app.providers.base import ProviderError, Submission
-from app.services import events, jobs, media
+from app.services import events, jobs, media, worlds
 
 log = logging.getLogger("formcraft.generation")
 
@@ -466,6 +466,8 @@ class Pass:
                 raise _error(Problem("provider", f"{self.name} finished but sent back no file. Try again."), self.pid)
             self.remote["outputs"] = urls
             self.remote["extra"] = extract(raw, outputs.get("extra"))
+            if self.pid == "worldlabs" and self.kind == "splat":
+                self.remote["world"] = worlds.describe(raw)
             self.save()
             flags = raw.get("has_nsfw_concepts") if isinstance(raw, dict) else None
             if isinstance(flags, list) and any(flag is True for flag in flags):
@@ -479,6 +481,26 @@ class Pass:
             if not self.detached:
                 self.ctx.add_result(item["id"])
             self.save()
+        await self.keep_world(saved.get("0"))
+
+    async def keep_world(self, main_id: str | None) -> None:
+        info = self.remote.get("world")
+        if not isinstance(info, dict) or not info.get("urls") or not main_id:
+            return
+        linked = self.remote.setdefault("worldLinked", {})
+        prompt = str(self.ctx.payload.get("request", {}).get("prompt") or "") or None
+        saved, failed = await worlds.keep(
+            self.provider, info, main_id, cancel=self.flag, job_id=self.ctx.job_id, prompt=prompt, linked=linked, checkpoint=self.save,
+        )
+        try:
+            await asyncio.to_thread(worlds.seal, main_id, info, linked)
+        except ApiError:
+            return
+        if failed:
+            events.warn(
+                f"The world was saved, but {len(failed)} of its other files could not be downloaded. {failed[0][2]} "
+                "Open the world and choose Complete to fetch them again."
+            )
 
     async def fetch(self, url: str, index: int) -> dict:
         dest = incoming_dir() / f"{self.ctx.job_id}-{index}.part"

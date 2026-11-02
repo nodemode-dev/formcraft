@@ -165,6 +165,19 @@ def _unwrap(body):
     return body
 
 
+def _with_primary(world: dict) -> dict:
+    assets = world.get("assets") if isinstance(world.get("assets"), dict) else None
+    splats = assets.get("splats") if assets is not None and isinstance(assets.get("splats"), dict) else None
+    urls = splats.get("spz_urls") if splats is not None and isinstance(splats.get("spz_urls"), dict) else None
+    if urls is None or (isinstance(urls.get("full_res"), str) and urls["full_res"]):
+        return world
+    for size in ("500k", "100k"):
+        if isinstance(urls.get(size), str) and urls[size]:
+            filled = {**urls, "full_res": urls[size]}
+            return {**world, "_primaryFrom": size, "assets": {**assets, "splats": {**splats, "spz_urls": filled}}}
+    return world
+
+
 def _credits(value) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value < 0:
         return ""
@@ -482,7 +495,24 @@ class WorldLabsProvider(Provider):
             raise ProviderError("provider", f"{self.name} finished but sent back no files. Try again.")
         if "world_id" not in world and isinstance(wid, str):
             world = {**world, "world_id": wid}
+        world = _with_primary(world)
         world["_operation"] = {"operation_id": operation, "cost": cost}
+        return world
+
+    async def fetch_world(self, world_id: str) -> dict:
+        key = await self.key()
+        reply = await self.call("GET", self.url(f"/worlds/{ident(world_id)}"), key)
+        if reply.status == 404:
+            raise ProviderError(
+                "not_found",
+                f"{self.name} has no world with that id on this account. It may have been deleted, or it was made with a different {self.name} key.",
+                status=404,
+            )
+        if not reply.ok():
+            raise self.fail(reply, "world", key=key)
+        world = _unwrap(reply.json())
+        if not isinstance(world, dict):
+            raise ProviderError("provider", f"{self.name} sent a world formcraft could not read.", status=reply.status)
         return world
 
     async def cancel(self, sub: Submission) -> bool:

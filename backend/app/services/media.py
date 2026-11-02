@@ -518,11 +518,11 @@ def import_upload(stream: BinaryIO, filename: str | None, cancel: threading.Even
     return ingest(stream, filename, cancel=cancel, hidden=hidden)
 
 
-def add_generated(source: bytes | Path, name: str, *, job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None) -> tuple[dict, bool]:
+def add_generated(source: bytes | Path, name: str, *, job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None, hidden: bool = False) -> tuple[dict, bool]:
     if isinstance(source, (bytes, bytearray)):
-        return ingest(io.BytesIO(source), name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel)
+        return ingest(io.BytesIO(source), name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden)
     with open(source, "rb") as stream:
-        return ingest(stream, name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel)
+        return ingest(stream, name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden)
 
 
 def warn_failed(name: str, err: Exception) -> None:
@@ -540,7 +540,21 @@ def delete(media_id: str) -> bool:
     events.publish("library", {"op": "removed", "id": media_id})
     if before is not None and before["cover_media_id"]:
         _drop_orphan_cover(before["cover_media_id"])
+    _drop_world_parts(media_id)
     return True
+
+
+def _drop_world_parts(media_id: str) -> None:
+    try:
+        parts = db.many(
+            "SELECT id FROM media WHERE deleted_at IS NULL AND hidden = 1 AND json_extract(meta, '$.worldOf') = ?",
+            (media_id,),
+        )
+    except sqlite3.Error:
+        return
+    for part in parts:
+        if db.run("UPDATE media SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL AND hidden = 1", (db.now_iso(), part["id"])):
+            drop_thumbs(part["id"])
 
 
 def _drop_orphan_cover(cover_id: str) -> None:

@@ -3,7 +3,7 @@
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
 Current build version: v0.5.0
-Last updated: 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Last updated: 2026-11-02 · W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -47,14 +47,17 @@ backend/
     │   ├── base.py                ProviderError, Submission, Status, Provider base (key read at call time, shared download)
     │   ├── http.py                one shared httpx client, TLS, bounded replies, URL rules, redirect-safe key-less downloads
     │   ├── fal.py                 fal: queue submit, status, result, cancel, CDN upload, key check, error classes
-    │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check
+    │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check; 0.6.0: fetch_world, a fallback when full_res is missing
+    ├── pack/
+    │   └── manifest.json          the pinned starter pack list (schema 1, items with files, url, sha256, bytes); 0.6.0: ships with an empty items list until the sources agent's list lands
     ├── routers/
     │   ├── system.py              /api/health, /api/capabilities (0.4.0: videoEncode)
     │   ├── settings.py            /api/settings
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
     │   ├── events.py              /api/events (SSE)
-    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH; 0.5.0: POST mask-video, GET frame)
+    │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH; 0.5.0: POST mask-video, GET frame; 0.6.0: POST {id}/world/complete)
+    │   ├── pack.py                /api/pack: GET state, DELETE, POST install, GET file by manifest path or item id (0.6.0)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
     │   ├── models.py              GET /api/models
     │   ├── plan.py                POST /api/plan
@@ -70,8 +73,10 @@ backend/
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
         ├── jobs.py                SQLite job store, states, runner registry, finalizers, dispatcher with local and remote lanes
-        ├── builtin_runners.py     the import, wait and download kinds, and the auto-download finalizer
-        ├── generation.py          gen.image, gen.video, gen.audio, gen.mesh, gen.splat runners: upload cache, submit, poll, download, resume, cancel
+        ├── builtin_runners.py     the import, wait and download kinds, and the auto-download finalizer; 0.6.0: registers world.complete and pack-install
+        ├── generation.py          gen.image, gen.video, gen.audio, gen.mesh, gen.splat runners: upload cache, submit, poll, download, resume, cancel; 0.6.0: a finished world keeps every asset (keep_world)
+        ├── worlds.py              0.6.0: world assets (describe, keep, seal), meta.world, the world.complete runner and its start
+        ├── pack.py                0.6.0: the starter pack (manifest, per-file state, resumable hash-checked download job, serving)
         ├── media.py               content-addressed library, thumbnails, downloads, ffprobe fill-in and backfill, source and job_id list filters; 0.3.0: folder, tag, favourite, hidden and sort filters, decorate with folders and tags, update, covers, detach on delete, thumbnail cache policy
         ├── mediatypes.py          kind detection by content, MIME table, durations
         ├── thumbs.py              WebP thumbnails, video poster frames, neutral placeholders
@@ -139,6 +144,7 @@ backend/
 - [F5 v0.4.0 fixes: ASCII FBX is a 3D model, FBX original for the part-split model, a visible import shows a hidden twin](#f5-v040)
 - [E1 v0.5.0 engine: canvas and board kinds, mask video, frame route](#e1-v050)
 - [V1 v0.5.0 catalogue: video background change and video region removal models](#v1-v050)
+- [W1 v0.6.0 engine: world assets, world completion, starter pack](#w1-v060)
 
 ---
 
@@ -1930,3 +1936,60 @@ All nine planned requests (six background, two Bria routes, one LTX) were posted
 - logged: v0.5.0 · 2026-11-02
 
 The planner quotes per-second prices for one second, ceiled to the cent, which the page cannot scale without error, and per-video prices that depend on clip length had no data at all. `price.lengthTiers: [{overSec, factor}]` is the machine-readable form (PixVerse Swap `[{5, 2}]`, Kling 4.0 `[{0, 2}]`; sources are the entries' existing fal price pages). `inputs.sourceVideo.minSec` and `minSidePx` carry the minimums that were only in notes (Wan 2 s; Happy Horse 3 s and 320 px; Kling 4.0 3 s and 700 px; Kling O3 3 s and 720 px). The planner ignores all three; the page reads them. `validate.py` checks the shapes. Bria Video Eraser `maxSec` is 4.9 (fal: "less than 5 s"). Engine selfcheck: 120 models, 0 rejected.
+
+---
+
+## W1 v0.6.0 engine: world assets, world completion, starter pack {#w1-v060}
+
+### app/services/worlds.py, generation.py · a finished world keeps every asset
+- refers-to: app/services/worlds.py :: describe, keep, seal; app/services/generation.py :: Pass.collect, Pass.keep_world
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+R-AM1-05. Until 0.5.0 the runner saved only `assets.splats.spz_urls.full_res`; the catalogue's `extra` URLs (500k, 100k, collider, panorama) were read into the job payload and then dropped. Now `collect` stores `describe(raw)` in `remote.world` at the first collect (world id, `metric_scale_factor`, `ground_plane_offset`, caption, the URL of each part, the real credits of the operation) so a resumed job needs no second result call. After the visible item is saved, `keep_world` downloads every other part as a hidden library item (`media.add_generated(..., hidden=True)`, through `provider.download`, so the same public-address, redirect and no-key rules apply), then `seal` writes `meta.world = { worldId, scale, groundOffset, caption, collider, pano, splats: { full, 500k, 100k } }` on the visible item. `splats` includes the visible item's own size. The thumbnail is stored as a hidden image and made the world's cover (the library card shows it). Each hidden part carries `meta = { worldOf: <visible id>, worldPart: "500k"|"100k"|"collider"|"pano"|"thumb" }`.
+
+Null-safe: `scale` and `groundOffset` are `null` when the provider sends none (worlds before late 2025) or sends a non-finite or non-positive scale; the window treats null as 1 and 0. A missing part is `null` (collider, pano) or absent (a size). The window must read `meta.world` defensively and must merge, not replace, `meta` when it PATCHes (the PATCH replaces the whole object).
+
+A part that cannot be downloaded never fails the job: the world was paid for and the visible item is saved. The job still succeeds; one warning event says how many parts are missing and why, and that Complete fetches them. Progress of this stage is not reported by bytes (the parts are 3 to 50 MB).
+
+If `full_res` is missing but `500k` or `100k` exists, `WorldLabsProvider.result` copies the best available size into `full_res` (and sets `_primaryFrom`) so the catalogue path finds a file; `describe` then does not list a `full` size and `meta.world.splats` names the real size under its real key.
+
+### app/services/media.py · hidden parts follow their world
+- refers-to: app/services/media.py :: add_generated, delete, _drop_world_parts
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+`add_generated` gained `hidden`. Deleting a world moves every hidden item whose `meta.worldOf` is that world to the trash too (same 30 day purge). Without this the hidden parts (tens of MB each) would sit in the library forever, because nothing else points at them. Only hidden items are touched, so a visible item the user imported themselves is never removed.
+
+### app/services/worlds.py · POST /api/media/{id}/world/complete
+- refers-to: app/services/worlds.py :: start_complete, CompleteRunner, parts_of; app/routers/media.py :: complete_world; app/providers/worldlabs.py :: fetch_world
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The brief says the route "returns the updated Media" and also asks for a real job. Both are kept: the response is the library item (with `meta`) plus `jobId`. `jobId` is `null` and no job runs when `meta.world` already holds a world id, scale, ground offset, caption, collider, panorama and all three sizes; otherwise a `world.complete` job (remote lane, resumable, no auto-download) is created, or the running one for that item is returned. The window follows the job and re-reads the item (a `library changed` event is published when `meta` is written).
+
+The world id comes from `meta.world.worldId`, else from the body `{ "worldId" }`, else from the job that made the item (`remote.handles.world_id`, which `remember` has written since 0.2.0), so worlds made by 0.5.0 are completed without any link. The job calls `GET /marble/v1/worlds/{id}` with the user's key (`fetch_world`, bare or `{world}`-wrapped, `world_id` or `id`), builds the part list, and downloads only what the library lacks. What it already has is found from `meta.world` and from the hidden items' `worldOf` (so a PATCH that wiped `meta` costs no download: the test restored the full `meta.world` with zero new files). Existing non-null values are never overwritten; only gaps are filled. The visible item is assumed to be the full-resolution splat when no size is recorded (the engine has only ever saved `full_res` as the visible item), which avoids downloading it again just to compare hashes.
+
+Errors, as the user reads them: no key is a 409 `provider_not_configured` from the route ("Add your World Labs key ..."), or an `auth` job error if the key is removed while it runs; 404 from World Labs is `not_found` "has no world with that id on this account ... deleted, or made with a different key"; a world with no file addresses is `not_found` "still lists this world but no longer offers its files ... the world already in your library is unchanged"; every missing part failing (expired addresses) fails the job with the first reason; some failing succeeds with a warning; 400 `world_unknown` when no world id can be found; 400 `not_a_world` for a non-splat item; 400 `invalid_world_id`.
+
+### app/services/pack.py · starter pack
+- refers-to: app/services/pack.py; app/routers/pack.py; app/pack/manifest.json
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+R-AM1-12. The routes follow `W6_PACK_CONTRACT.md` (the consumer wrote it): `GET /api/pack` returns `{ name, version, state: missing|partial|installed, bytes, installedBytes, installing, job, items[] }`, each item the manifest fields (without `files`, urls or hashes) plus `installed`, `bytes` and per-file `files: [{ path, state, bytes, total, error }]`; `ok`, `error` and `problems` report a manifest that cannot be read or entries that were rejected. File states: `installed`, `unverified` (on disk but the engine cannot vouch for it), `partial` (a `.part` file), `failed` (last install error, with code and message), `missing`. `POST /api/pack/install` returns `{ job, jobId, existing }`, body optionally `{ ids: [item ids] }`; a running install is joined, not duplicated; free disk space is checked first (409 `disk_full`). `DELETE /api/pack` removes the installed files (409 while installing). `GET /api/pack/file/{path}` serves an installed file by its manifest path, or an item id's main file; it sends `Cache-Control: public, max-age=31536000, immutable` and an `ETag` of the SHA-256 as the contract says. The immutable header means the window should add `?v=<version>` to these URLs so a new pack version never reads a stale cache entry. The job kind is `pack-install`.
+
+The manifest (`app/pack/manifest.json`, schema 1) is W6's item format. It is validated on every read: item id, `kind` (character, set, sky), `licence` (CC0-1.0 or CC-BY-4.0 only; anything else rejects the item, so a non-commercial asset cannot be listed by mistake), safe relative paths (no `..`, no backslash, no leading slash, no `.part`), 64-hex SHA-256, byte size up to 2 GB, and a download address on `raw.githubusercontent.com` or `github.com/.../releases/download/` over https with no credentials or odd port. Redirects (release downloads go to `*.githubusercontent.com`) are followed by hand up to 5 hops and each hop must be https on `github.com` or `*.githubusercontent.com` and a public address. A rejected item is left out and named in `problems`; the rest stay usable. Two items may share a file only with identical path, hash and size (it is downloaded once). The data is shipped as a file, not Python, so `setup/freeze_backend` and its .bat need `--add-data backend/app/pack;app/pack` like the catalogue folder (not done here: `setup/` is not this side).
+
+Install is a resumable remote-lane job (`pack-install`, 6 hour budget). Files go to `<data>/pack/v-<version>/<manifest path>.part` first. A partial file is continued with `Range: bytes=N-` (`Accept-Encoding: identity` so lengths are honest); the answer must be 206 with a matching `Content-Range` and total, otherwise the file restarts from zero (200, or 416, or a wrong range). A cut connection is retried up to four times with 1, 3, 8 s waits, each time resuming from what reached the disk. The whole `.part` is hashed with SHA-256 after the last byte (not trusted incrementally), and size and hash must both match the manifest; a mismatch deletes the file, records `bad_hash` for it, and never installs it. A file declared larger or smaller than the manifest says is refused (`bad_size`). Nothing is trusted afterwards either: a record in `.state.json` (hash, size, mtime) vouches for an installed file; if the file's size or mtime changed the file is `unverified`, and serving it, or the next install, re-hashes it and deletes it if it differs. A failed file does not stop the others: verified files stay, the job ends `failed` with `pack_failed`, the count and the first reason, and the next install repeats only what is missing. Progress is `bytesDone / bytesTotal` of the files being installed (already installed bytes count as done; a thrown-away file is taken back out), and the job payload carries `pack = { bytesDone, bytesTotal, file, fileIndex, fileCount, stage: downloading|verifying|done }`, updated at most every 0.4 s. A new version installs into its own folder; older `v-*` folders are removed after a fully successful install. Job cancel keeps the `.part` for the next try; an engine restart requeues the job and it resumes (tested: killed at 4.0 MB of 12 MB, resumed with `Range: bytes=4390912-`).
+
+`FORMCRAFT_PACK_MANIFEST` (only with `FORMCRAFT_DEV=1`) points at a different manifest and then allows `http://` addresses on the origins that manifest lists, for the scratch download server in tests. With the variable unset or `FORMCRAFT_DEV` off, the bundled list and the GitHub rule apply.
+
+The shipped list is empty (`items: []`): the sources agent's list had not landed when this was written. With it empty, `GET /api/pack` answers `state: missing` and `POST /api/pack/install` answers 409 `pack_empty`.
+
+### Checks run (engine on 8762, mock on 8962 to 8966, download server on 8972; scratch copies, nothing of it in the repo)
+- refers-to: the scratch mock `W1/mock.py` (World Labs generate, operations, worlds, assets), `W1/packsrv.py`
+- kind: explainer
+- logged: v0.6.0 · 2026-11-02
+
+World job: a full world (500k, 100k, collider GLB, panorama PNG, thumbnail, scale 2.5, ground offset -0.4, caption) kept 1 visible and 5 hidden items with the exact `meta.world`; a legacy world (full_res only, no semantics) kept null-safe `meta`; a world with no `full_res` made the 500k its visible item. Complete: filled the legacy world after the mock was upgraded (7 new parts, cover set), did nothing when the provider had nothing new, restored a wiped `meta` with no download, reported no key, removed world, gone world, expired parts (one part: success plus warning; all parts: failure), unknown id, non-world. Delete cascade removed all hidden parts. Pack, with a good file (6 MB), a connection cut twice (8 MB, resumed twice by Range), a bad-hash file (thrown away), a missing file (404), a redirect, a shared file, an NC licence and a `../` path (both rejected at load), a tampered installed file (removed on read), a lost state record (re-hashed and kept), cancel then resume (Range), engine kill then resume. No request in the mock log carried a key to an asset host. `--selfcheck`: routes 47 to 51, runners gain `world.complete` and `pack-install`.

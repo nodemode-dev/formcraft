@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import jobs, library, maskvideo, mediatypes, media, thumbs
+from app.services import jobs, library, maskvideo, mediatypes, media, thumbs, worlds
 
 router = APIRouter()
 
@@ -34,6 +34,10 @@ class MediaPatch(BaseModel):
     hidden: StrictBool | None = None
     role: str | None = None
     meta: dict | None = None
+
+
+class WorldCompleteBody(BaseModel):
+    worldId: str | None = Field(default=None, max_length=128)
 
 
 class MaskVideoBody(BaseModel):
@@ -229,6 +233,11 @@ def read_file(media_id: str):
         raise ApiError(404, "file_missing", "The file for this item is missing from the library.")
     disposition = "inline" if row["kind"] in mediatypes.INLINE_KINDS else "attachment"
     return FileResponse(path, media_type=row["mime"], filename=row["name"], content_disposition_type=disposition, headers=FILE_HEADERS)
+
+
+@router.post("/media/{media_id}/world/complete")
+def complete_world(media_id: str, body: WorldCompleteBody = WorldCompleteBody()):
+    return worlds.start_complete(media_id, body.worldId)
 
 
 @router.post("/media/mask-video")
