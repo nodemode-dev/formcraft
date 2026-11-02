@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.6.0 · 2026-11-02
+Version v0.7.0 · 2026-11-02
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -644,4 +644,5 @@ Obligation: none (CC0); the credit lines are kept in the manifest.
 - Licence evidence for seven of the eight skies: the house rule asks for the licence text in the source repository, and the three.js repository states it only for Venice Sunset. The other seven rest on Poly Haven's own site-wide statement, checked by asset id against the Poly Haven API on 2026-11-02; the files are Poly Haven's content at 1K. This reading is a decision the owner can overrule: removing the seven items from the manifest leaves the pack working with one sky.
 - The five scenes assembled from KayKit Restaurant, Furniture, City Builder, Space Base and Dungeon Remastered pieces (same author, CC0) are in the manifest as bundled items and recorded as shipped in section 16.3.
 - Not in the manifest, so not recorded as shipped: the 100Avatars R1 VRM characters (Polygonal Mind, CC0) and seven 2K sky originals, which need hosts the engine does not allow. Each needs a row in this section before it is added to the manifest.
+- No new package entered v0.7.0 either: the Edit studio uses only packages already listed (mediabunny 1.61.6 for decoding and window-side export, unmodified and lazy; the bundled Inter and JetBrains Mono for the font picker). Its colour and gradient presets, shape stickers and the 24 sounds of the sounds library are formcraft's own, made in code (the sounds are synthesised by the engine on first use), so they carry no third-party licence. Engine-side export runs through the same ffmpeg already recorded; MP4 there uses whichever H.264 encoder that ffmpeg offers, and the family LGPL build has no libx264.
 - No new package entered v0.6.0 (section 3). The catalogue gained two Meshy entries (rigging and character); section 14 applies unchanged: facts only, no weights, no logo.

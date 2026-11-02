@@ -3,7 +3,7 @@
 <p align="center"><b>Generate, stage & cut: AI images, video, audio, 3D & worlds in one form-family studio.</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.6.0-f97316" alt="version v0.6.0" />
+  <img src="https://img.shields.io/badge/version-v0.7.0-f97316" alt="version v0.7.0" />
   <img src="https://img.shields.io/badge/status-in%20build-555555" alt="status in build" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="license Apache-2.0" />
 </p>
@@ -93,7 +93,7 @@ formcraft/
 
 ## Status
 
-In build: v0.6.0 reworks the Scene studio around making real shots: worlds as environments at true scale, generate objects, characters & worlds from inside the scene, a prompt bar on the stage w/ Animate, real materials & light, & a CC0 starter pack. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Everything was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. The Edit studio (the video editor) comes next. Not yet run on a real Mac or Windows PC.
+In build: v0.7.0 adds the Edit studio, a multi-track video editor: overlay, main & audio tracks, trim, split, ripple, snapping, bookmarks, keyframes w/ a graph editor, nine mask kinds, blur, text, stickers, an original sound set, backgrounds & guides, export to MP4 or WebM to disk & the library. Shots, library items & lightbox items go to it w/ Add to edit; a shared media panel now feeds Canvas, Board & Scene too. Which export format works depends on the encoders on your machine; the export panel says what is missing & why. v0.6.0 reworked the Scene studio around making real shots. Add a fal key (& a World Labs key for worlds) in Preferences, Connections. Generation was checked against the providers' published schemas & a mock of their APIs; no run has been made against the real services from this build environment. Recording on Linux needs a webview or system ffmpeg w/ an H.264 encoder; the bundled LGPL ffmpeg has none. Not yet run on a real Mac or Windows PC.
 
 ## Family
 

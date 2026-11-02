@@ -2,6 +2,41 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.7.0 · 2026-11-02
+
+### Added
+
+- The Edit studio, a multi-track video editor. Overlay, main and audio tracks hold video, images, audio, text, stickers, shapes and effect clips. Edits are projects: they autosave, reopen from Home and travel as `.fcrft` files with their media.
+- The timeline. You can move, trim, split (both sides, or keep the left or right), ripple, duplicate, extract and recover audio, mute, hide and change speed with or without keeping pitch. It also has snapping, a marquee, bookmarks with notes and colours, zoom, keyframe lanes and a curve editor with presets and saved curves. Every change undoes in one step, and the keys can be rebound in Preferences.
+- The preview shows the exact frame. You can move, scale and rotate on the canvas, edit text in place, edit masks, show grid and safe-zone guides, type a timecode and save a snapshot.
+- Effects and finishing:
+  - blur
+  - nine mask kinds with feather, invert and stroke
+  - keyframes on any value that can move
+  - text styling with a font picker
+  - shape stickers
+  - backgrounds in colour, gradient or blur, with formcraft's own presets
+  - an original library of 24 sounds
+- Export to MP4 or WebM, to disk and to the library. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, and Cancel always cleans up.
+- Add to edit from the Scene studio's shots, the lightbox and the library.
+- A shared media panel that drags library items into Canvas, Board and Scene.
+- Open in formcut and Send to formvfx for files, when those apps are installed.
+
+### Fixed
+
+- Shortcuts follow the edit that is open after switching projects.
+- Keyframes at zero survive reopening.
+- The first frame shows right after opening a project.
+- Delete removes a selected mask point before the clip.
+- An export left running when the window closes is stopped.
+
+### Not yet
+
+- Captions are a placeholder tab.
+- formcut and formvfx receive files only. Their own project formats and sending results back come later.
+- The two preview preferences (WebGPU, preview quality) are not used yet.
+- Only checked in Chromium and against the engine here. Not yet checked on WebKitGTK, WKWebView or WebView2, or with real H.264 sources.
+
 ## 0.6.0 · 2026-11-02
 
 ### Added
