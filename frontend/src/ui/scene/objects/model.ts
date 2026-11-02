@@ -9,9 +9,7 @@ import { disposeTree } from '../../viewers/stage';
 import { describeSkinned } from './bones';
 import { boundsOf, checkAbort, loadError, localBox, MESSAGES, type ObjectBuilt, once, releaseTexture } from './common';
 import { advance, createEntrance } from './entrance';
-import { CENTIMETRE_MAX, FIT_SIZE, MATTE_METALNESS, MATTE_ROUGHNESS, SANE_MAX, SANE_MIN } from './palette';
-
-type MapKey = 'metalnessMap' | 'roughnessMap';
+import { CENTIMETRE_MAX, FIT_SIZE, SANE_MAX, SANE_MIN, TEXTURE_ANISOTROPY } from './palette';
 
 interface Loaded {
   model: THREE.Object3D;
@@ -51,28 +49,34 @@ function ownTree(source: THREE.Object3D): THREE.Object3D {
   return copy;
 }
 
-function dropMap(mat: THREE.MeshStandardMaterial, key: MapKey, dropped: THREE.Texture[]): void {
-  const tex = mat[key];
-  if (!tex) return;
-  mat[key] = null;
-  mat.needsUpdate = true;
-  if (Object.values(mat).some((value) => value === tex)) return;
-  tex.dispose();
-  dropped.push(tex);
+interface Own {
+  mat: THREE.MeshStandardMaterial;
+  metalness: number;
+  roughness: number;
+  metalnessMap: THREE.Texture | null;
+  roughnessMap: THREE.Texture | null;
 }
 
-function matte(mat: THREE.Material, spec: { metalness: number; roughness: number }, dropped: THREE.Texture[]): void {
+function own(mat: THREE.Material): Own | null {
   const std = mat as THREE.MeshStandardMaterial;
-  if (!std.isMeshStandardMaterial) return;
-  std.metalness = spec.metalness;
-  std.roughness = spec.roughness;
-  dropMap(std, 'metalnessMap', dropped);
-  dropMap(std, 'roughnessMap', dropped);
-  const phys = mat as THREE.MeshPhysicalMaterial;
-  if (phys.isMeshPhysicalMaterial) {
-    phys.clearcoat = 0;
-    phys.iridescence = 0;
+  if (!std.isMeshStandardMaterial) return null;
+  return { mat: std, metalness: std.metalness, roughness: std.roughness, metalnessMap: std.metalnessMap, roughnessMap: std.roughnessMap };
+}
+
+function apply(item: Own, spec: { metalness: number; roughness: number } | null): void {
+  const { mat } = item;
+  if (spec) {
+    mat.metalness = spec.metalness;
+    mat.roughness = spec.roughness;
+    mat.metalnessMap = null;
+    mat.roughnessMap = null;
+  } else {
+    mat.metalness = item.metalness;
+    mat.roughness = item.roughness;
+    mat.metalnessMap = item.metalnessMap;
+    mat.roughnessMap = item.roughnessMap;
   }
+  mat.needsUpdate = true;
 }
 
 function fitFactor(size: number[]): number {
@@ -83,11 +87,8 @@ function fitFactor(size: number[]): number {
   return FIT_SIZE / largest;
 }
 
-function specOf(obj: Readonly<SceneObject>): { metalness: number; roughness: number } {
-  return {
-    metalness: obj.material?.metalness ?? MATTE_METALNESS,
-    roughness: obj.material?.roughness ?? MATTE_ROUGHNESS,
-  };
+function specOf(obj: Readonly<SceneObject>): { metalness: number; roughness: number } | null {
+  return obj.material ? { metalness: obj.material.metalness, roughness: obj.material.roughness } : null;
 }
 
 async function fetchGlb(env: BuildEnv, id: string): Promise<Loaded> {
@@ -122,7 +123,7 @@ export const modelBuilder: Builder = {
       disposeTree(model);
       checkAbort(env.signal);
     }
-    const dropped: THREE.Texture[] = [];
+    const owns = new Map<THREE.Material, Own>();
     const materials = new Set<THREE.Material>();
     const meshes: THREE.Mesh[] = [];
     const strip: THREE.Object3D[] = [];
@@ -141,7 +142,11 @@ export const modelBuilder: Builder = {
       for (const mat of materialsOf(mesh)) {
         if (materials.has(mat)) continue;
         materials.add(mat);
-        matte(mat, spec, dropped);
+        const item = own(mat);
+        if (!item) continue;
+        owns.set(mat, item);
+        for (const tex of [item.mat.map, item.mat.normalMap, item.mat.emissiveMap, item.mat.aoMap, item.metalnessMap, item.roughnessMap]) if (tex) tex.anisotropy = TEXTURE_ANISOTROPY;
+        if (spec) apply(item, spec);
       }
     });
     for (const node of strip) node.removeFromParent();
@@ -167,12 +172,7 @@ export const modelBuilder: Builder = {
       update(next, keys) {
         if (keys.has('material')) {
           const now = specOf(next);
-          for (const mat of materials) {
-            const std = mat as THREE.MeshStandardMaterial;
-            if (!std.isMeshStandardMaterial) continue;
-            std.metalness = now.metalness;
-            std.roughness = now.roughness;
-          }
+          for (const item of owns.values()) apply(item, now);
         }
         env.requestRender();
       },
@@ -182,7 +182,10 @@ export const modelBuilder: Builder = {
         node.removeFromParent();
         model.removeFromParent();
         disposeTree(model);
-        for (const tex of dropped) releaseTexture(tex);
+        for (const item of owns.values()) {
+          for (const tex of [item.metalnessMap, item.roughnessMap]) if (tex && item.mat.metalnessMap !== tex && item.mat.roughnessMap !== tex) releaseTexture(tex);
+        }
+        owns.clear();
         meshes.length = 0;
         materials.clear();
       }),

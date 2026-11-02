@@ -20,6 +20,7 @@ export interface OutputHost {
   enter(): () => void;
   around(draw: () => void): void;
   bare(draw: () => void): void;
+  prepare?(): void;
   hasSplats(): boolean;
   settleSplats(draw: () => void, limitMs: number): Promise<void>;
 }
@@ -98,6 +99,8 @@ export class OutputSession {
       samples: SAMPLES,
       generateMipmaps: false,
     });
+    Object.assign(this.target, { isXRRenderTarget: true });
+    this.target.texture.internalFormat = 'RGBA8';
     this.raw = new Uint8Array(width * height * 4);
     this.rgba = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
     this.camera.layers.set(CONTENT_LAYER);
@@ -132,6 +135,7 @@ export class OutputSession {
 
   private draw = (): void => {
     const { renderer, scene } = this.host;
+    this.host.prepare?.();
     const prev = renderer.getRenderTarget();
     scene.updateMatrixWorld(true);
     this.pose();

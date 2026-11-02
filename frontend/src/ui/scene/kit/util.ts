@@ -26,11 +26,11 @@ export function surfaceMaterial(kind: Surface): THREE.Material {
     case 'soft':
       return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     case 'gloss':
-      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.05 });
+      return new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.25 });
     case 'metal':
-      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45 });
+      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.75 });
     case 'glass':
-      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.38, depthWrite: false });
+      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     case 'glow':
       return new THREE.MeshBasicMaterial({ vertexColors: true });
     case 'leaf':

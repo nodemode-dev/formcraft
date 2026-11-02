@@ -39,4 +39,5 @@ export const POP_SECONDS = 0.75;
 export const SETTLE_SECONDS = 4;
 
 export const MAX_TEXTURE_EDGE = 4096;
+export const TEXTURE_ANISOTROPY = 8;
 export const LOAD_GUARD_MS = 60000;
