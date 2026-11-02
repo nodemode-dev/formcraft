@@ -5,6 +5,7 @@ import { studios } from '../../engine/studios';
 import { delayedIndicator, el, q, setClass, setHidden, setText } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
+import { mountMediaDrawer } from '../panels/media-drawer';
 import { registerProjectOpener } from '../projects/session';
 import { toast } from '../toasts';
 import { announceScene, bindScene, sceneApi, sceneUnsaved } from './bridge';
@@ -45,6 +46,7 @@ export function mountScene(host: HTMLElement): void {
   defineSceneShortcuts(shortcuts);
   const root = el<HTMLElement>(skeleton());
   host.replaceChildren(root);
+  mountMediaDrawer(root, 'scene');
   const shell = collect(host, root);
 
   const boot = q(root, '.fc-sc-boot');

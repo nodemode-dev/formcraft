@@ -6,6 +6,7 @@ import { studios } from '../../engine/studios';
 import { delayedIndicator, el, q, setHidden, setText } from '../dom';
 import { icon } from '../icons';
 import { t } from '../i18n';
+import { mountMediaDrawer } from '../panels/media-drawer';
 import { registerProjectOpener } from '../projects/session';
 import { toast } from '../toasts';
 import { announceCanvas, bindCanvas, canvasApi } from './base/bridge';
@@ -47,6 +48,7 @@ export function mountCanvas(host: HTMLElement): void {
   defineCanvasShortcuts(shortcuts);
   const root = el<HTMLElement>(skeleton());
   host.replaceChildren(root);
+  mountMediaDrawer(root, 'canvas');
   const shell = { host, root, slots: collect(root) };
 
   const boot = q(root, '.fc-cv-boot');

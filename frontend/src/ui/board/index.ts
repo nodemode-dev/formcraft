@@ -6,6 +6,7 @@ import { studios } from '../../engine/studios';
 import type { Media } from '../../io/api';
 import { delayedIndicator, el, q, setHidden, setText } from '../dom';
 import { t } from '../i18n';
+import { mountMediaDrawer } from '../panels/media-drawer';
 import { registerProjectOpener } from '../projects/session';
 import { toast } from '../toasts';
 import './icons';
@@ -23,6 +24,7 @@ export function mountBoard(host: HTMLElement): void {
   defineBoardShortcuts(shortcuts);
   const root = el<HTMLElement>(boardSkeleton());
   host.replaceChildren(root);
+  mountMediaDrawer(root, 'board');
   const boot = q(root, '.fc-bd-boot');
   const note = q(root, '.fc-bd-boot-note');
   const wait = q(root, '.fc-bd-boot-icon[data-k="wait"]');
