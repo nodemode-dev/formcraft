@@ -22,8 +22,7 @@ from app.services import events, media
 
 log = logging.getLogger("formcraft.projects")
 
-KINDS = ("storyboard", "scene", "canvas", "board")
-LATER_KINDS = {"edit": "an Edit"}
+KINDS = ("storyboard", "scene", "canvas", "board", "edit")
 FORMAT = "fcrft"
 FORMAT_VERSION = 1
 EXTENSION = ".fcrft"
@@ -538,8 +537,6 @@ def _check_manifest(data) -> dict:
     if not isinstance(kind, str):
         raise ApiError(400, "not_a_project_file", "This is not a formcraft project file: its manifest has no project kind.")
     if kind not in KINDS:
-        if kind in LATER_KINDS:
-            raise ApiError(400, "unsupported_project_kind", f"This is {LATER_KINDS[kind]} project, which this version of formcraft cannot open yet.")
         raise ApiError(400, "unsupported_project_kind", "This file holds an unknown project kind, which this version of formcraft cannot open.")
     return data
 

@@ -9,8 +9,8 @@ from app.core import config, db, errors, runtime
 from app.core.local_guard import LocalGuard
 from app.core.window import WindowFiles
 from app import catalogue, providers
-from app.routers import characters as characters_router, costs, events as events_router, folders, generate, jobs as jobs_router, keys, media as media_router, models as models_router, pack as pack_router, plan, projects, prompts, scene, settings as settings_router, system, tags
-from app.services import builtin_runners, characters, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
+from app.routers import characters as characters_router, costs, edit as edit_router, events as events_router, folders, generate, jobs as jobs_router, keys, media as media_router, models as models_router, pack as pack_router, plan, projects, prompts, scene, settings as settings_router, system, tags
+from app.services import builtin_runners, characters, edit_encode, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -45,6 +45,7 @@ async def lifespan(_: FastAPI):
     finally:
         events.bus.close()
         encode_sessions.shutdown()
+        edit_encode.shutdown()
         await jobs.manager.stop()
         await providers.close()
         db.close()
@@ -65,7 +66,7 @@ if config.is_dev():
     app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(LocalGuard, origins=config.window_origins())
 
-for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router, models_router.router, plan.router, generate.router, folders.router, tags.router, characters_router.router, prompts.router, projects.router, scene.router, pack_router.router):
+for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router, models_router.router, plan.router, generate.router, folders.router, tags.router, characters_router.router, prompts.router, projects.router, scene.router, pack_router.router, edit_router.router):
     app.include_router(_router, prefix="/api")
 
 _dist = config.dist_dir()

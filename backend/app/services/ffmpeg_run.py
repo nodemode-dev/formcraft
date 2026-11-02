@@ -51,6 +51,32 @@ def _rotation(stream: dict) -> float:
     return _positive(abs(float((stream.get("tags") or {}).get("rotate") or 0))) or 0.0
 
 
+def _rate(stream: dict) -> dict | None:
+    for key in ("avg_frame_rate", "r_frame_rate"):
+        text = stream.get(key)
+        if not isinstance(text, str):
+            continue
+        top, _, bottom = text.partition("/")
+        try:
+            num, den = int(top), int(bottom or 1)
+        except ValueError:
+            continue
+        if num > 0 and den > 0 and num / den <= 1000:
+            common = math.gcd(num, den)
+            return {"num": num // common, "den": den // common}
+    return None
+
+
+def _clockwise(stream: dict) -> int:
+    try:
+        for side in stream.get("side_data_list") or []:
+            if isinstance(side, dict) and "rotation" in side:
+                return round(-float(side["rotation"])) % 360
+        return round(float((stream.get("tags") or {}).get("rotate") or 0)) % 360
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def summarise(data: dict) -> dict:
     streams = [s for s in data.get("streams") or [] if isinstance(s, dict)]
     video = next((s for s in streams if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")), None)
@@ -75,6 +101,9 @@ def summarise(data: dict) -> dict:
         "videoCodec": video.get("codec_name") if video else None,
         "audioCodec": audio.get("codec_name") if audio else None,
         "container": container.get("format_name"),
+        "fps": _rate(video) if video else None,
+        "hasAudio": audio is not None,
+        "rotation": _clockwise(video) if video else 0,
     }
 
 
