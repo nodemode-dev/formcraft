@@ -1,6 +1,7 @@
 import '../../../styles/scene-presets.css';
 import { closeAnimationLibrary, openAnimationLibrary } from '../anims';
 import type { SceneContext } from '../context';
+import { openMake } from '../make';
 import { registerOnce, sceneCommand } from '../view/commands';
 import type { TabId } from './catalogue';
 import { AddMenu, type MenuHandlers } from './menu';
@@ -47,6 +48,7 @@ export function mountPresets(ctx: SceneContext): void {
     },
     library: () => settle(fromLibrary(ctx)),
     upload: (kind) => settle(fromUpload(ctx, kind)),
+    make: (kind) => openMake(ctx, kind),
     camera: () => void addExtra(ctx, 'camera'),
     light: () => void addExtra(ctx, 'light'),
     water: () => void addExtra(ctx, 'water'),

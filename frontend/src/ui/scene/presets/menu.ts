@@ -12,6 +12,7 @@ export interface MenuHandlers {
   animations(): void;
   library(): void;
   upload(kind: UploadKind): void;
+  make(kind: 'object' | 'character' | 'world'): void;
   camera(): void;
   light(): void;
   water(): void;
@@ -38,6 +39,10 @@ function rowsOf(h: MenuHandlers): Array<Row | null> {
     { id: 'model', glyph: 'cube', label: 'Upload a 3D model', run: () => h.upload('model') },
     { id: 'image', glyph: 'image', label: 'Upload an image', run: () => h.upload('image') },
     { id: 'world', glyph: 'globe', label: 'Upload a world', run: () => h.upload('splat') },
+    null,
+    { id: 'makeObject', glyph: 'cube', label: 'Generate object', run: () => h.make('object') },
+    { id: 'makeCharacter', glyph: 'spFigure', label: 'Generate character', run: () => h.make('character') },
+    { id: 'makeWorld', glyph: 'globe', label: 'Generate world', run: () => h.make('world') },
     null,
     { id: 'camera', glyph: 'spCamera', label: 'Camera', run: h.camera },
     { id: 'light', glyph: 'spBulb', label: 'Point light', run: h.light },

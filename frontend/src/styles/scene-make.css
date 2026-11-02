@@ -1,0 +1,54 @@
+.fc-sc-slot > .fc-mk-panel { position: absolute; top: calc(var(--space-3) + var(--ctl-lg) + var(--space-3)); left: 50%; translate: -50% 0; z-index: var(--z-raised); box-sizing: border-box; display: grid; gap: var(--space-2); width: min(26rem, calc(100% - 2 * var(--space-3))); padding: var(--space-3); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-mk-panel[hidden] { display: none; }
+.fc-mk-panel button, .fc-mk-panel input, .fc-mk-panel select, .fc-mk-panel textarea { font: inherit; color: inherit; }
+.fc-mk-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.fc-mk-title { margin: 0; font-family: var(--font-mono); font-size: var(--fs-10); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+.fc-mk-close { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-sm); height: var(--ctl-sm); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); cursor: pointer; }
+.fc-mk-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fc-mk-prompt { box-sizing: border-box; width: 100%; min-height: 4.5em; resize: none; padding: var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); font-size: var(--fs-13); line-height: 1.4; }
+.fc-mk-prompt:focus { outline: 0; border-color: var(--accent-color); }
+.fc-mk-prompt::placeholder { color: var(--text-muted); }
+.fc-mk-src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border: 1px solid var(--line-1); border-radius: var(--radius); }
+.fc-mk-seg { height: var(--ctl-md); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.fc-mk-seg:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fc-mk-seg.is-on { background: var(--accent-soft); color: var(--text-primary); }
+.fc-mk-pic { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.fc-mk-pic[hidden] { display: none; }
+.fc-mk-pic img { width: 40px; height: 40px; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-field); }
+.fc-mk-picname { overflow: hidden; color: var(--text-secondary); white-space: nowrap; text-overflow: ellipsis; }
+.fc-mk-choose, .fc-mk-btn { height: var(--ctl); padding: 0 var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; cursor: pointer; }
+.fc-mk-choose:hover, .fc-mk-btn:hover { background: var(--bg-hover); }
+.fc-mk-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.fc-mk-row[hidden] { display: none; }
+.fc-mk-lab { color: var(--text-muted); }
+.fc-mk-select, .fc-mk-num { box-sizing: border-box; width: 100%; min-width: 0; height: var(--ctl); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); }
+.fc-mk-select:focus, .fc-mk-num:focus { outline: 0; border-color: var(--accent-color); }
+.fc-mk-note { margin: 0; min-height: 2.8em; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.4; }
+.fc-mk-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.fc-mk-btn.is-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-mk-btn.is-primary:hover { background: var(--accent-color-hover); }
+.fc-mk-btn:disabled { opacity: 0.45; cursor: default; }
+.fc-mk-panel :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+.fc-sc-slot > .fc-mk-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fc-mk-layer > * { pointer-events: auto; }
+.fc-mk-tray { position: absolute; left: var(--space-3); top: calc(var(--space-3) + var(--ctl-lg) + var(--space-3)); display: flex; flex-direction: column; gap: var(--space-2); pointer-events: none; }
+.fc-mk-tray > * { pointer-events: auto; }
+.fc-mk-chip { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); box-sizing: border-box; width: 15rem; max-width: 100%; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-mk-chip[hidden] { display: none; }
+.fc-mk-chip.is-anchored { position: absolute; top: 0; left: 0; transform: translate(-50%, -100%); }
+.fc-mk-chip.is-failed { border-color: var(--danger); }
+.fc-mk-ico { display: inline-flex; color: var(--text-muted); }
+.fc-mk-txt { display: flex; flex-direction: column; min-width: 0; }
+.fc-mk-name, .fc-mk-state { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fc-mk-state { color: var(--text-muted); font-size: var(--fs-11); }
+.fc-mk-x { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-sm); height: var(--ctl-sm); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); cursor: pointer; }
+.fc-mk-x:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fc-mk-x:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.fc-mk-bar { grid-column: 1 / -1; height: 3px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-pill); background: var(--line-1); }
+.fc-mk-bar[hidden] { display: none; }
+.fc-mk-bar > i { display: block; width: 100%; height: 100%; background: var(--accent-color); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform var(--transition-normal); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-mk-bar > i { transition: none; }
+}

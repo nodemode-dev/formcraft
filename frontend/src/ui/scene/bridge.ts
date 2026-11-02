@@ -68,6 +68,18 @@ export async function openInScene(media: Media): Promise<string | null> {
   }
 }
 
+export async function makeInScene(kind: 'object' | 'character' | 'world', preset: { prompt?: string; picture?: Media } = {}): Promise<void> {
+  studios.activate('scene');
+  try {
+    const ctx = await sceneApi();
+    const { openMake } = await import('./make');
+    openMake(ctx, kind, preset);
+  } catch (err) {
+    console.error('[scene] make', err);
+    toast(t('The Scene studio could not be opened.'), 'error', { key: 'scene-open' });
+  }
+}
+
 export async function dropFilesInScene(files: File[], clientX: number, clientY: number): Promise<string[]> {
   try {
     const ctx = await sceneApi();
