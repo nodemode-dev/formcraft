@@ -1,0 +1,359 @@
+import { frameTicks, snapToFrame } from '../../../engine/edit/time';
+import { currentScene, trackAccepts } from '../../../engine/edit/tracks';
+import type { EditElement, Tick } from '../../../engine/edit/types';
+import { el as html, setStyleVar } from '../../dom';
+import { trackPointer, type Core } from './core';
+import { CLICK_MS, DRAG_PX, clamp, isMedia, nearestRow, rowAtY } from './model';
+import { placeAbsolute, placeKeys, type Place } from './ops';
+import { candidates, snapPoints } from './snapping';
+
+const additive = (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean => e.ctrlKey || e.metaKey || e.shiftKey;
+
+type KeyRef = { element: string; prop: string; key: string };
+
+export function attachGestures(core: Core, ruler: HTMLElement): void {
+  const { store } = core;
+  const fps = (): ReturnType<typeof frameTicks> => frameTicks(store.doc.fps);
+  const duration = (): Tick => Math.max(0, store.duration());
+  const snapOn = (e: { shiftKey: boolean }): boolean => store.doc.view.snapping && !e.shiftKey;
+
+  const scrub = (e: PointerEvent): void => {
+    const cands = candidates(currentScene(store.doc), -1, new Set());
+    const at = (ev: PointerEvent): Tick => {
+      let t = snapToFrame(clamp(core.geo.t(core.point(ev).x), 0, duration()), store.doc.fps);
+      const hit = snapOn(ev) ? snapPoints([t], cands, core.geo.ppt) : null;
+      if (hit) t = clamp(hit.at, 0, duration());
+      core.showSnap(hit ? hit.at : null);
+      return t;
+    };
+    core.seek(at(e));
+    trackPointer(core, e, {
+      move: (ev) => core.seek(at(ev)),
+      end: () => core.showSnap(null),
+      cancel: () => core.showSnap(null),
+    });
+  };
+  ruler.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('.fc-etl-bm-row')) return;
+    e.preventDefault();
+    scrub(e);
+  });
+
+  const infoOf = (ids: readonly string[]): { el: EditElement; index: number }[] => {
+    const out: { el: EditElement; index: number }[] = [];
+    for (const id of ids) {
+      const f = store.elementById(id);
+      if (f) out.push({ el: f.el, index: f.trackIndex });
+    }
+    return out;
+  };
+
+  const move = (e: PointerEvent, primaryId: string): void => {
+    const ids = store.selection.clips.slice();
+    const items = infoOf(ids);
+    const primary = items.find((i) => i.el.id === primaryId);
+    if (!primary) return;
+    const exclude = new Set(ids);
+    const rows0 = core.rows.slice();
+    const cands = candidates(currentScene(store.doc), core.playhead(), exclude);
+    const x0 = e.clientX;
+    const origin = core.scrollX();
+    const minStart = Math.min(...items.map((i) => i.el.start));
+    const minIdx = Math.min(...items.map((i) => i.index));
+    const maxIdx = Math.max(...items.map((i) => i.index));
+    let g: ReturnType<typeof store.begin> | null = null;
+    let dt = 0;
+    let dTrack = 0;
+    const apply = (ev: PointerEvent): void => {
+      const raw = (ev.clientX - x0 + (core.scrollX() - origin)) / core.geo.ppt;
+      dt = snapToFrame(primary.el.start + raw, store.doc.fps) - primary.el.start;
+      let at: Tick | null = null;
+      if (snapOn(ev)) {
+        const pts: Tick[] = [];
+        for (const i of items) pts.push(i.el.start + dt, i.el.start + i.el.duration + dt);
+        const hit = snapPoints(pts, cands, core.geo.ppt);
+        if (hit) {
+          dt += hit.delta;
+          at = hit.at;
+        }
+      }
+      dt = Math.max(dt, -minStart);
+      core.showSnap(at);
+      const row = nearestRow(rows0, core.point(ev).y);
+      dTrack = row ? clamp(row.index - primary.index, -minIdx, rows0.length - 1 - maxIdx) : 0;
+      const map = new Map<string, Place>();
+      for (const i of items) {
+        const target = rows0[i.index + dTrack]?.track;
+        map.set(i.el.id, { start: Math.max(0, i.el.start + dt), trackId: target && trackAccepts(target, i.el) ? target.id : undefined });
+      }
+      g?.preview((d) => placeAbsolute(d, map));
+    };
+    const finish = (): void => {
+      core.showSnap(null);
+      for (const id of ids) core.keep.delete(id);
+    };
+    for (const id of ids) core.keep.add(id);
+    trackPointer(core, e, {
+      move(ev) {
+        if (!g) g = store.begin('Move clips');
+        apply(ev);
+      },
+      end() {
+        finish();
+        if (!g) return;
+        g.abort();
+        if (dt !== 0 || dTrack !== 0) store.moveElements(ids, dt, dTrack);
+        core.sync();
+      },
+      cancel() {
+        finish();
+        g?.abort();
+        core.sync();
+      },
+    });
+  };
+
+  const trim = (e: PointerEvent, id: string, edge: 'start' | 'end'): void => {
+    if (!store.selection.clips.includes(id)) store.select([id], 'replace');
+    const ids = store.selection.clips.slice();
+    const items = infoOf(ids);
+    const primary = items.find((i) => i.el.id === id);
+    if (!primary) return;
+    const frame = Math.max(1, Math.round(fps()));
+    const cands = candidates(currentScene(store.doc), core.playhead(), new Set(ids));
+    const x0 = e.clientX;
+    const origin = core.scrollX();
+    const pos = (el: EditElement): Tick => (edge === 'start' ? el.start : el.start + el.duration);
+    let lo = -Infinity;
+    let hi = Infinity;
+    for (const { el } of items) {
+      const sp = isMedia(el) ? el.speed : 1;
+      if (edge === 'start') {
+        hi = Math.min(hi, el.duration - frame);
+        lo = Math.max(lo, -el.start, isMedia(el) ? -Math.floor(el.trimStart / sp) : -Infinity);
+      } else {
+        lo = Math.max(lo, -(el.duration - frame));
+        hi = Math.min(hi, isMedia(el) ? Math.floor(el.trimEnd / sp) : Infinity);
+      }
+    }
+    const g = store.begin('Trim clips');
+    for (const i of items) core.keep.add(i.el.id);
+    let dt = 0;
+    const finish = (): void => {
+      core.showSnap(null);
+      for (const i of items) core.keep.delete(i.el.id);
+    };
+    trackPointer(core, e, {
+      move(ev) {
+        const raw = (ev.clientX - x0 + (core.scrollX() - origin)) / core.geo.ppt;
+        dt = snapToFrame(pos(primary.el) + raw, store.doc.fps) - pos(primary.el);
+        let at: Tick | null = null;
+        if (snapOn(ev)) {
+          const hit = snapPoints(items.map((i) => pos(i.el) + dt), cands, core.geo.ppt);
+          if (hit) {
+            dt += hit.delta;
+            at = hit.at;
+          }
+        }
+        dt = clamp(dt, lo, hi);
+        core.showSnap(at);
+        const map = new Map<string, Place>();
+        for (const { el } of items) {
+          const sp = isMedia(el) ? el.speed : 1;
+          const src = Math.round(dt * sp);
+          if (edge === 'start') map.set(el.id, { start: el.start + dt, duration: el.duration - dt, trimStart: isMedia(el) ? el.trimStart + src : undefined });
+          else map.set(el.id, { duration: el.duration + dt, trimEnd: isMedia(el) ? el.trimEnd - src : undefined });
+        }
+        g.preview((d) => placeAbsolute(d, map));
+      },
+      end() {
+        finish();
+        g.abort();
+        if (dt !== 0) store.trim(ids, edge, dt);
+        core.sync();
+      },
+      cancel() {
+        finish();
+        g.abort();
+        core.sync();
+      },
+    });
+  };
+
+  const keysAt = (clipId: string, t: Tick): KeyRef[] => {
+    const f = store.elementById(clipId);
+    if (!f) return [];
+    const out: KeyRef[] = [];
+    for (const [prop, curve] of Object.entries(f.el.anim)) for (const k of curve.keys) if (k.t === t) out.push({ element: clipId, prop, key: k.id });
+    return out;
+  };
+
+  const dragKeys = (e: PointerEvent, pressed: KeyRef[]): void => {
+    const was = new Set(store.selection.keyframes.map((k) => `${k.element}:${k.prop}:${k.key}`));
+    const add = additive(e);
+    if (add) store.selectKeys(pressed, 'toggle');
+    else if (!pressed.every((k) => was.has(`${k.element}:${k.prop}:${k.key}`))) store.selectKeys(pressed, 'replace');
+    const keys = store.selection.keyframes.slice();
+    if (!keys.length) return;
+    const orig = new Map<string, Map<string, Tick>>();
+    let lo = -Infinity;
+    let hi = Infinity;
+    for (const k of keys) {
+      const f = store.elementById(k.element);
+      const t = f?.el.anim[k.prop]?.keys.find((x) => x.id === k.key)?.t;
+      if (!f || t === undefined) continue;
+      let m = orig.get(k.element);
+      if (!m) orig.set(k.element, (m = new Map()));
+      m.set(k.key, t);
+      lo = Math.max(lo, -t);
+      hi = Math.min(hi, f.el.duration - t);
+    }
+    const x0 = e.clientX;
+    const origin = core.scrollX();
+    let g: ReturnType<typeof store.begin> | null = null;
+    let dt = 0;
+    trackPointer(core, e, {
+      move(ev) {
+        if (!g) {
+          if (Math.abs(ev.clientX - x0) < DRAG_PX) return;
+          g = store.begin('Move keyframes');
+        }
+        const raw = (ev.clientX - x0 + (core.scrollX() - origin)) / core.geo.ppt;
+        dt = clamp(snapToFrame(Math.abs(raw), store.doc.fps) * Math.sign(raw), lo, hi);
+        g.preview((d) => {
+          let out = d;
+          for (const [elementId, m] of orig) out = placeKeys(out, elementId, new Map(Array.from(m, ([id, t]) => [id, t + dt])));
+          return out;
+        });
+      },
+      end() {
+        if (!g) {
+          const first = keys[0];
+          const f = store.elementById(first.element);
+          const t = f?.el.anim[first.prop]?.keys.find((x) => x.id === first.key)?.t;
+          if (f && t !== undefined) core.seek(clamp(f.el.start + t, 0, duration()));
+          return;
+        }
+        g.abort();
+        if (dt !== 0) store.moveKeys(keys, dt);
+        core.sync();
+      },
+      cancel() {
+        g?.abort();
+        core.sync();
+      },
+    });
+  };
+
+  const background = (e: PointerEvent): void => {
+    const add = additive(e);
+    const start = core.point(e);
+    const t0 = performance.now();
+    const base = new Set(add ? store.selection.clips : []);
+    const box = html<HTMLElement>('<div class="fc-etl-marq" hidden></div>');
+    core.canvas.appendChild(box);
+    let marquee = false;
+    let last = '';
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const update = (ev: PointerEvent): void => {
+      const p = core.point(ev);
+      const l = Math.min(start.x, p.x);
+      const r = Math.max(start.x, p.x);
+      const tp = Math.min(start.y, p.y);
+      const b = Math.max(start.y, p.y);
+      box.hidden = false;
+      setStyleVar(box, 'left', `${l}px`);
+      setStyleVar(box, 'top', `${tp}px`);
+      setStyleVar(box, 'width', `${r - l}px`);
+      setStyleVar(box, 'height', `${b - tp}px`);
+      const t1 = core.geo.t(l);
+      const t2 = core.geo.t(r);
+      const hit = new Set(base);
+      for (const row of core.rows) {
+        if (row.top > b || row.top + row.base < tp) continue;
+        for (const el of row.track.elements) if (el.start <= t2 && el.start + el.duration >= t1) hit.add(el.id);
+      }
+      const sig = Array.from(hit).sort().join(',');
+      if (sig === last) return;
+      last = sig;
+      store.select(Array.from(hit), 'replace');
+    };
+    const done = (): void => box.remove();
+    trackPointer(core, e, {
+      move(ev) {
+        if (!marquee) {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_PX) return;
+          marquee = true;
+        }
+        update(ev);
+      },
+      end(ev) {
+        done();
+        if (marquee) return;
+        if (performance.now() - t0 > CLICK_MS) return;
+        if (!add) {
+          store.select([], 'replace');
+          if (store.selection.keyframes.length) store.selectKeys([], 'replace');
+        }
+        core.seek(snapToFrame(clamp(core.geo.t(core.point(ev).x), 0, duration()), store.doc.fps));
+      },
+      cancel() {
+        done();
+        if (marquee) store.select(Array.from(base), 'replace');
+      },
+    });
+  };
+
+  core.scroll.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    core.scroll.focus({ preventScroll: true });
+    const clip = target.closest<HTMLElement>('.fc-etl-clip');
+    const handle = target.closest<HTMLElement>('.fc-etl-handle');
+    const dia = target.closest<HTMLElement>('.fc-etl-dia');
+    if (dia) {
+      e.preventDefault();
+      if (clip && dia.parentElement?.classList.contains('fc-etl-keys')) dragKeys(e, keysAt(clip.dataset.id as string, Number(dia.dataset.t)));
+      else if (dia.dataset.element) dragKeys(e, [{ element: dia.dataset.element, prop: dia.dataset.prop as string, key: dia.dataset.kid as string }]);
+      return;
+    }
+    if (clip && handle) {
+      e.preventDefault();
+      trim(e, clip.dataset.id as string, handle.dataset.edge === 'start' ? 'start' : 'end');
+      return;
+    }
+    if (clip) {
+      e.preventDefault();
+      const id = clip.dataset.id as string;
+      const was = store.selection.clips.includes(id);
+      if (additive(e)) {
+        store.select([id], 'toggle');
+        if (!store.selection.clips.includes(id)) return;
+      } else if (!was) store.select([id], 'replace');
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      let moved = false;
+      const onMove = (ev: PointerEvent): void => {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) >= DRAG_PX) {
+          moved = true;
+          window.removeEventListener('pointermove', onMove, true);
+          window.removeEventListener('pointerup', onUp, true);
+          move(e, id);
+        }
+      };
+      const onUp = (): void => {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        if (!moved && !additive(e) && was && store.selection.clips.length > 1) store.select([id], 'replace');
+      };
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onUp, true);
+      return;
+    }
+    if (rowAtY(core.rows, core.point(e).y) || target === core.scroll || target === core.canvas || target.classList.contains('fc-etl-lane') || target.classList.contains('fc-etl-krow') || target.classList.contains('fc-etl-krows')) {
+      e.preventDefault();
+      background(e);
+    }
+  });
+}
