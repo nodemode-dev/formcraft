@@ -189,6 +189,7 @@ export class ObjectSync {
     const obj = this.source.object(id);
     if (!entry?.built || !obj) return;
     const root = entry.built.root;
+    if (root.userData.handBone) return;
     const t = obj.transform;
     root.position.set(t.position[0], t.position[1], t.position[2]);
     root.rotation.set(t.rotation[0], t.rotation[1], t.rotation[2]);

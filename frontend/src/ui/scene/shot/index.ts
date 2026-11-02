@@ -3,6 +3,8 @@ import '../../../styles/scene-shot.css';
 import type { Media } from '../../../io/api';
 import { el, setHidden } from '../../dom';
 import type { SceneContext } from '../context';
+import { watchHands } from '../hand';
+import { watchPortraits } from '../make/portrait';
 import { ShotBar } from './bar';
 import { mountLayout } from './layout';
 import { ShotStore } from './store';
@@ -28,6 +30,8 @@ export function mountShot(ctx: SceneContext): void {
   ctx.editor.on('mode', sync);
   sync();
   mountLayout(ctx, root, bar.el);
+  watchPortraits(ctx);
+  watchHands(ctx);
 }
 
 export function addShotResult(ctx: SceneContext, media: Media): void {

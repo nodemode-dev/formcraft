@@ -4,6 +4,7 @@ import { getMedia } from '../../../io/api';
 import { metaOf, type MetaMedia } from '../../../io/api-media-meta';
 import type { SceneObject } from '../../../engine/scene/types';
 import type { SceneContext } from '../context';
+import { portraitFor } from '../make/portrait';
 import { aspectValue, fovFromFocal } from '../view/framing';
 
 export interface CharacterRef {
@@ -64,14 +65,14 @@ export function charactersInFrame(ctx: SceneContext): SceneObject[] {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-async function imageFor(o: SceneObject): Promise<string> {
+async function imageFor(ctx: SceneContext, o: SceneObject): Promise<string> {
   const d = o.data ?? {};
   const direct = text(d.referenceImageId) || text(d.referenceId);
   if (direct) return direct;
   const saved = text(d.characterId);
   if (saved) return characters.get(saved)?.imageId ?? '';
   const asset = o.asset && '$media' in o.asset ? o.asset.$media : '';
-  if (!asset) return '';
+  if (!asset) return o.asset ? await portraitFor(ctx, o.id) : '';
   const media = await metaFor(asset);
   if (!media) return '';
   const meta = metaOf(media);
@@ -86,14 +87,14 @@ async function imageFor(o: SceneObject): Promise<string> {
     const from = await metaFor(source);
     if (from && from.kind === 'image') return source;
   }
-  return '';
+  return await portraitFor(ctx, o.id);
 }
 
 export async function characterRefs(ctx: SceneContext): Promise<CharacterRef[]> {
   const out: CharacterRef[] = [];
   const seen = new Set<string>();
   for (const o of charactersInFrame(ctx)) {
-    const imageId = await imageFor(o);
+    const imageId = await imageFor(ctx, o);
     if (!imageId || seen.has(imageId)) continue;
     seen.add(imageId);
     out.push({ objectId: o.id, name: o.name, imageId });

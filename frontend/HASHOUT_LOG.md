@@ -363,6 +363,9 @@ frontend/
     │   │   ├── make/                      generate into the scene: objects, characters and worlds made from inside the scene (v0.6.0, W5)
     │   │   │   ├── index.ts               openMake(ctx, kind, preset), closeMake, makeRunning, cancelMake; one Tracker and one MakeDialog per scene context
     │   │   │   ├── types.ts               shared types of the make parts (found in the tree; not named in W5's fragment)
+    │   │   │   ├── portrait.ts            portraitFor, setReference, watchPortraits: the reference picture of every character (F1, v0.6.0 fixes)
+    │   │   ├── hand/
+    │   │   │   └── index.ts               holdInHand, watchHands, handTarget, handBone: props attached to a hand bone (F1, v0.6.0 fixes)
     │   │   │   ├── dialog.ts              MakeDialog: prompt, start from (prompt only, picture from the library, current frame), model, size or height, skeleton choice (characters), price note
     │   │   │   ├── request.ts             model lists per page (object, character, world), picture slot per model, option defaults, plan, cost confirm, generate, result lookup, FBX to GLB
     │   │   │   ├── tracker.ts             Tracker: one Task per run, follows the job, placeholder chip, rigging step, fitting step, landing; survives leaving the studio
@@ -497,7 +500,7 @@ frontend/
     │   │       ├── outline.ts             Outline: mask pass and screen-space outline
     │   │       ├── environment.ts         Environment: hemisphere, sun, ambient, procedural sky dome; v0.6.0 (W3): ACES filmic tone mapping and exposure (configureRenderer), per sky image-based light replaces the hemisphere light, setPanorama(background, light) (W2)
     │   │       ├── ibl.ts                 Ibl: PMREM cache per sky id and panorama map, setEnvironmentMap(ctx, texture | null) (v0.6.0, W3)
-    │   │       ├── contact.ts             ContactShadows: soft contact shadow under models and shapes, off while a world splat is shown (v0.6.0, W3)
+    │   │       ├── contact.ts             ContactShadows: soft contact shadow under models and shapes, drawn over a world's splat floor at the collider height (v0.6.0, W3, F2)
     │   │       ├── floor.ts               Floor: shader grid (layer 1) and the invisible ground plane (layer 0)
     │   │       ├── output.ts              OutputSession: render-target stills and frames with readback
     │   │       ├── frame-overlay.ts       the camera frame DOM (matte, border, thirds, focal label)
@@ -656,6 +659,8 @@ frontend/
 - [Scene to shot: ui/scene/shot/*, styles/scene-shot.css (v0.6.0, W4)](#v060-w4)
 - [Generate into the scene: ui/scene/make/*, styles/scene-make.css (v0.6.0, W5)](#v060-w5)
 - [Starter pack in the scene: ui/scene/pack/*, setup/pack_manifest.py (v0.6.0, W6)](#v060-w6)
+- [F1 v0.6.0 fixes: character reference pictures, shot bar settle, chips above the bar, put in hand, dialog defaults, pose framing](#F1-v060fix)
+- [F2 v0.6.0 fixes: rig fallback message, pack Knight after reopen, contact shadow on world floors, pack cards listed once](#F2-v060fix)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
@@ -6494,6 +6499,88 @@ A set is a model with role set at the origin. Once built, the free view (and the
 - logged: v0.6.0 · 2026-11-02
 
 Checks per item (kind, licence in CC0 or CC BY, name, author, source, credit, rig for characters, file names a listed path) and per file (safe relative path, 64-hex sha256, positive bytes, https on an allowed host pinned to a 40 character commit or a release download), then fetches each address and compares size and sha256 (--quick compares Content-Length only). Items marked pending may answer 404.
+
+---
+
+## F1 v0.6.0 fixes {#F1-v060fix}
+
+Agent F1, from D1's verification (D-01, D-04, D-07, D-09, D-10, D-11). The brief's anchor form `{#F1-v040}` is taken by the v0.5.0 section, so this one is `F1-v060fix`.
+
+### ui/scene/make/portrait.ts · portraitFor, setReference, watchPortraits
+- refers-to: frontend/src/ui/scene/make/portrait.ts; shot/refs.ts :: imageFor; make/tracker.ts :: finishCharacter; shot/index.ts :: mountShot
+- kind: new file
+- logged: v0.6.0 · 2026-11-02
+
+D-01: nothing wrote a character's picture, so the shot bar never had one to send. A character made from a library picture now stores that picture as `meta.referenceImageId` on its model (not for "current frame", which shows the whole scene). Every other character (prompt made, imported, kit or pack) gets a portrait rendered once from the finished model: 768 by 1024, front, the top third of the body, flat ambient and hemisphere light, transparent background, imported hidden, stored as `meta.referenceImageId` on the library item (kit and pack characters, which have no item, store the image id in `localStorage` key `formcraft.portraits` by kit id and in the object's `data.referenceImageId`). `watchPortraits` runs it on `added` and `reset` after the model is built; `refs.ts` falls back to the same function so a shot never goes out without it. `PATCH /media` replaces `meta`, so `setReference` reads the fresh item and merges. Proof: the mock received `image_urls` of the saved frame plus the portrait, whose upload sha256 equals the portrait item id.
+
+### ui/scene/shot/layout.ts · mountLayout
+- refers-to: frontend/src/ui/scene/shot/layout.ts :: mountLayout; styles/scene-shot.css :: .fc-shot:not([data-settled])
+- kind: fix
+- logged: v0.6.0 · 2026-11-02
+
+D-09: the strip is above the bar in a zero-height bottom-anchored column, so a result never pushes the bar (the new card itself shifts nothing in a fresh scene, measured). What shifted was the first layout: the bar was measured at full width, then again 53 ms later once the side panels reported their edges (0.079 at 900 px). The root stays `visibility: hidden` until the measured box has not changed for 320 ms (`data-settled`), so the move happens while hidden. Measured at 4x CPU from page load through a first still: 0 at 900 and at 1360 px, no horizontal overflow. A second card still moves the first one right (cards are newest first); not changed.
+
+### ui/scene/make/chips.ts · Chips.ceiling
+- refers-to: frontend/src/ui/scene/make/chips.ts :: place
+- kind: fix
+- logged: v0.6.0 · 2026-11-02
+
+D-04: an anchored chip is clamped so its bottom stays 8 px above the top of the shot bar or the results strip, whichever is higher. Checked at 1100 by 560 where the default spot is behind the bar: the Cancel button is the element at its own centre point.
+
+### ui/scene/hand/index.ts · holdInHand
+- refers-to: frontend/src/ui/scene/hand/index.ts; view/objects.ts :: applyTransform; make/dialog.ts; presets/panel.ts; make/tracker.ts :: finishObject
+- kind: new file
+- logged: v0.6.0 · 2026-11-02
+
+D-07: "Put in hand". The prop root is attached to the hand bone (a bone whose name has hand, no finger word, the wanted side; a slot bone wins), longest side capped at 0.45 of the character's height, centre moved 3 percent of the height along the forearm direction past the wrist, orientation kept. The bone-local position, rotation and scale are stored in `data.hand` with the world values in `transform`, in one undo step; `watchHands` re-attaches on build, rebuild and reopen, and releases (keeping the world pose, clearing the link) when the transform is edited or the step is undone. `ObjectSync.applyTransform` skips attached roots. Offered as a select in the Generate object dialog and as a select in the Presets rail, both disabled with a title unless a character is selected. Also `presets/place.ts :: crowded` now uses each object's footprint, so new items step aside instead of overlapping. Verified: a generated mug lands in the right hand (inspector location equals the hand, screenshot).
+
+### ui/scene/make/dialog.ts · fillModels
+- refers-to: frontend/src/ui/scene/make/dialog.ts :: fillModels
+- kind: fix
+- logged: v0.6.0 · 2026-11-02
+
+D-10: after the remembered pick, the catalogue default for the page (`models.defaultFor`) wins over the first available model.
+
+### ui/scene/view/rig.ts · frameClear; ui/scene/pose/mode.ts · start; ui/scene/timeline/ops.ts · addClip
+- refers-to: frontend/src/ui/scene/view/rig.ts :: frameClear; view/scene-view.ts :: frameClear; pose/mode.ts :: start; timeline/ops.ts :: addClip
+- kind: fix
+- logged: v0.6.0 · 2026-11-02
+
+D-11: entering pose mode tweens the free camera so the character's bounds fit the height left between the top and bottom insets (bar and timeline), aimed so the figure sits in the middle of that clear band. Adding an animation took the timeline into the edit state (Save and Cancel live) because `addClip` leaves the timeline modified; when it was clean before the add, `addClip` now saves the baseline so Save and Cancel stay off. Checked: after adding a walk cycle both buttons are disabled.
+
+---
+
+## F2 v0.6.0 fixes {#F2-v060fix}
+
+Agent F2, from D1's verification (D-02, D-03, D-05, D-06, D-08). The brief's anchor form `{#F2-v040}` is taken by the v0.5.0 section, so this one is `F2-v060fix`. Engine side of D-02, D-05 and D-08 is in `backend/HASHOUT_LOG.md` (section F2 v0.6.0 fixes).
+
+### ui/scene/make/tracker.ts · finishCharacter
+- refers-to: frontend/src/ui/scene/make/tracker.ts :: drive, finishCharacter; backend/app/services/generation.py :: Pass.collect
+- kind: fix
+- logged: v0.6.0 · 2026-11-01
+
+D-02: when the provider's rigged file is missing the engine now keeps the textured model and marks the job `payload.remote.fellBack`. `drive` passes that flag on; `finishCharacter` shows one plain message (the provider's rig was missing, the textured model is kept, a skeleton is fitted here), then skips the second paid rigging call (it would rig the same mesh the provider just failed on) and goes to the existing automatic skeleton fit. Run against the mock with `no_rigged`: the character landed textured with "Humanoid · 22 bones".
+
+### ui/scene/objects/model.ts · freeShared
+- refers-to: frontend/src/ui/scene/objects/model.ts :: freeShared, modelBuilder.build dispose; viewers/stage.ts :: disposeTexture
+- kind: fix
+- logged: v0.6.0 · 2026-11-01
+
+D-03: `ownTree` clones each texture with `Texture.clone()`, which shares the `Source` and so the decoded `ImageBitmap` with the pack template and with every other instance. `disposeTree` closes that bitmap on dispose, so New scene (which disposes the first instance) left the template's texture detached: the next instance logged "texSubImage2D: The source data has been detached" and drew black. Models built from a kit or pack id now release through `freeShared` (geometry, materials, skeleton, `Texture.dispose()` only, no bitmap close); models fetched from a file keep `disposeTree` since they own their decode. The same split applies to the metalness and roughness maps stashed by the material override. Reproduced before the fix (reopened Knight mean luminance 33 against 75 before saving) and fixed (92 against 75, textured).
+
+### ui/scene/view/contact.ts · ContactShadows (floor and splats)
+- refers-to: frontend/src/ui/scene/view/contact.ts :: ContactShadows.update, floorAt, overSplats; view/pick.ts :: Picker.floorBelow; view/scene-view.ts (constructor call)
+- kind: fix
+- logged: v0.6.0 · 2026-11-01
+
+D-06: W3 switched the shadow off while `worldSplats` was true because a splat floor blends over a plane drawn first. Now the plane is drawn after the splats (render order 900, depth test on, so models still hide the part behind them) when a world splat is shown, and the shadow is cast onto the collider: `floorAt` raycasts down from half a metre above the lowest caster through the world's collider surfaces (`Picker.floorBelow`, made public) and the depth camera and plane sit at that height. Floor height joins the redraw signature. Without a world the floor is 0 and the order -10, as before. Checked in a mock open-air world: a soft dark blob under the Knight's boots.
+
+### ui/scene/presets/panel.ts · syncKitPack
+- refers-to: frontend/src/ui/scene/presets/panel.ts :: syncKitPack
+- kind: fix
+- logged: v0.6.0 · 2026-11-01
+
+D-05: when the pack items were already in the kit at the time the panel was built, `kitCards` had made a card for each and `syncKitPack` made a second one, so every installed pack set and character showed twice in its tab. The second is skipped when the section already holds a card for the same kit id. The Sets tab now lists the five bundled sets once each with real thumbnails.
 
 ---
 

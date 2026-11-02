@@ -1,4 +1,4 @@
-import { setStyleVar } from '../../dom';
+import { setAttr, setStyleVar } from '../../dom';
 import { rootZoom } from '../../viewers/stage';
 import { setInset } from '../chrome/insets';
 import type { SceneContext } from '../context';
@@ -9,12 +9,20 @@ const MARGIN = 12;
 const GAP = 8;
 const MIN_WIDTH = 340;
 const MAX_WIDTH = 880;
+const SETTLE_MS = 320;
 
 export function mountLayout(ctx: SceneContext, root: HTMLElement, bar: HTMLElement): void {
   const { view, editor, host } = ctx;
   let key = '';
   let inset = -1;
   let frame = 0;
+  let settling = 0;
+
+  const settle = (): void => {
+    if (root.dataset.settled === '1') return;
+    window.clearTimeout(settling);
+    settling = window.setTimeout(() => setAttr(root, 'data-settled', '1'), SETTLE_MS);
+  };
 
   const measure = (force: boolean): void => {
     const z = rootZoom();
@@ -36,6 +44,7 @@ export function mountLayout(ctx: SceneContext, root: HTMLElement, bar: HTMLEleme
     const lift = tl && tl.height > 0 ? Math.max(MARGIN, (area.bottom - tl.top) / z + GAP) : MARGIN;
     if (force || next !== key) {
       key = next;
+      settle();
       const from = edges.left > SIDE_RESERVE ? edges.left + GAP : MARGIN;
       const to = Math.max(from, area.width / z - (edges.right > SIDE_RESERVE ? edges.right + GAP : MARGIN));
       const width = Math.min(Math.max(to - from, MIN_WIDTH), MAX_WIDTH, area.width / z - 2 * MARGIN);

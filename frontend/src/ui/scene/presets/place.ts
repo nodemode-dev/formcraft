@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { MAX_CAMERAS, type ModelRole, type PackSkyId, type ShapeKey } from '../../../engine/scene/types';
 import { placePackSet } from '../pack/place';
 import { isPackId } from '../pack/types';
@@ -20,6 +21,7 @@ const PLACE_DISTANCE = 4;
 const PLANE_LIFT = 0.5;
 const LIGHT_LIFT = 2.5;
 const CLEAR = 0.5;
+const REACH_MAX = 3;
 const SPREAD = 0.85;
 const TRIES = 14;
 const SHAPE_REST: Record<ShapeKey, number> = { cube: 0.5, sphere: 0.5, cylinder: 1, torus: 0.75, cone: 0.5, capsule: 1 };
@@ -30,7 +32,13 @@ const MODEL_ROLES = new Set<string>(['object', 'character', 'creature', 'set']);
 function crowded(ctx: PlaceParts, spot: Spot): boolean {
   return ctx.store.doc.objects.some((o) => {
     if (o.parent || !CROWDING.has(o.kind)) return false;
-    return Math.hypot(o.transform.position[0] - spot.x, o.transform.position[2] - spot.z) < CLEAR;
+    const box = ctx.view.boundsOf(o.id);
+    const extent = box ? Math.max(box.max.x - box.min.x, box.max.z - box.min.z) : 0;
+    const reach = box && extent <= REACH_MAX * 2 ? extent / 2 + CLEAR / 2 : CLEAR;
+    const centre = box ? box.getCenter(new THREE.Vector3()) : null;
+    const dx = (centre ? centre.x : o.transform.position[0]) - spot.x;
+    const dz = (centre ? centre.z : o.transform.position[2]) - spot.z;
+    return Math.hypot(dx, dz) < Math.max(CLEAR, reach);
   });
 }
 

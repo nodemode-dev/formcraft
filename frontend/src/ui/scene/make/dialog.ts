@@ -1,12 +1,13 @@
 import { models } from '../../../engine/models';
 import { priceSummary } from '../../../engine/labels';
 import { mediaThumbUrl, type Media, type WindowModel } from '../../../io/api';
-import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText } from '../../dom';
+import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from '../../dom';
+import { handTarget, type HandSide } from '../hand';
 import { onLanguage, relabel, t } from '../../i18n';
 import { icon } from '../../icons';
 import { openLibraryPicker } from '../../library/library-modal';
 import type { SceneContext } from '../context';
-import { acceptsPicture, modelsFor } from './request';
+import { PAGE_FOR, acceptsPicture, modelsFor } from './request';
 import { estimateHeight, estimateSize } from './size';
 import type { MakeKind, MakeSpec, RigMode } from './types';
 
@@ -57,6 +58,8 @@ export class MakeDialog {
   private readonly sizeLabel: HTMLElement;
   private readonly size: HTMLInputElement;
   private readonly rigRow: HTMLElement;
+  private readonly handRow: HTMLElement;
+  private readonly hand: HTMLSelectElement;
   private readonly rig: HTMLSelectElement;
   private readonly note: HTMLElement;
   private readonly go: HTMLButtonElement;
@@ -78,6 +81,7 @@ export class MakeDialog {
         `<label class="fc-mk-row"><span class="fc-mk-lab" data-en="Model">${escapeHtml(t('Model'))}</span><select class="fc-mk-select"></select></label>` +
         `<label class="fc-mk-row fc-mk-size"><span class="fc-mk-lab"></span><input class="fc-mk-num" type="number" min="0.02" max="200" step="0.05" inputmode="decimal"></label>` +
         `<label class="fc-mk-row fc-mk-rigrow"><span class="fc-mk-lab" data-en="Skeleton">${escapeHtml(t('Skeleton'))}</span><select class="fc-mk-rigsel"><option value="provider">${escapeHtml(t('Provider rig, else fitted here'))}</option><option value="fit">${escapeHtml(t('Fit a skeleton on this computer'))}</option></select></label>` +
+        `<label class="fc-mk-row fc-mk-handrow"><span class="fc-mk-lab" data-en="Put in hand">${escapeHtml(t('Put in hand'))}</span><select class="fc-mk-handsel"><option value="">${escapeHtml(t('No, place on the floor'))}</option><option value="right">${escapeHtml(t('Right hand'))}</option><option value="left">${escapeHtml(t('Left hand'))}</option></select></label>` +
         `<p class="fc-mk-note"></p>` +
         `<footer class="fc-mk-foot"><button type="button" class="fc-mk-btn" data-act="cancel">${span('Cancel')}</button><button type="button" class="fc-mk-btn is-primary" data-act="go">${span('Generate')}</button></footer></section>`,
     );
@@ -93,11 +97,14 @@ export class MakeDialog {
     this.sizeLabel = q(this.sizeRow, '.fc-mk-lab');
     this.size = q<HTMLInputElement>(this.sizeRow, '.fc-mk-num');
     this.rigRow = q(this.root, '.fc-mk-rigrow');
+    this.handRow = q(this.root, '.fc-mk-handrow');
+    this.hand = q<HTMLSelectElement>(this.handRow, '.fc-mk-handsel');
     this.rig = q<HTMLSelectElement>(this.root, '.fc-mk-rigsel');
     this.note = q(this.root, '.fc-mk-note');
     this.go = q<HTMLButtonElement>(this.root, '[data-act="go"]');
     this.wire();
     models.on('change', () => this.isOpen && this.refresh());
+    ctx.store.on('selection', () => this.isOpen && this.paintHand());
     onLanguage(() => {
       relabel(this.root);
       this.paintStatic();
@@ -144,6 +151,7 @@ export class MakeDialog {
     }
     if (preset.prompt !== undefined) this.prompt.value = preset.prompt;
     this.size.value = '';
+    this.hand.value = '';
     this.paintStatic();
     this.root.hidden = false;
     void models.load().then(() => this.refresh());
@@ -163,7 +171,16 @@ export class MakeDialog {
     setText(this.sizeLabel, t(this.kind === 'character' ? 'Height (m)' : 'Size (m)'));
     setHidden(this.sizeRow, this.kind === 'world');
     setHidden(this.rigRow, this.kind !== 'character');
+    setHidden(this.handRow, this.kind !== 'object');
+    this.paintHand();
     this.paintSource();
+  }
+
+  private paintHand(): void {
+    const who = handTarget(this.ctx);
+    setDisabled(this.hand, !who);
+    if (!who && this.hand.value !== '') this.hand.value = '';
+    setTitle(this.hand, who ? '' : t('Select a character first to put the object in a hand.'));
   }
 
   private paintSource(): void {
@@ -227,7 +244,8 @@ export class MakeDialog {
     }
     const wanted = recall()[this.kind];
     const have = new Set(list.map((m) => m.id));
-    const keep = have.has(this.select.value) ? this.select.value : wanted && have.has(wanted) ? wanted : (list.find((m) => m.available) ?? list[0])?.id;
+    const page = models.defaultFor(PAGE_FOR[this.kind]);
+    const keep = have.has(this.select.value) ? this.select.value : wanted && have.has(wanted) ? wanted : page && have.has(page) ? page : (list.find((m) => m.available) ?? list[0])?.id;
     if (keep && this.select.value !== keep) this.select.value = keep;
   }
 
@@ -272,6 +290,7 @@ export class MakeDialog {
       fromFrame: this.source === 'frame',
       size: this.sizeNumber(),
       rig: this.rig.value as RigMode,
+      hand: this.kind === 'object' && this.hand.value && handTarget(this.ctx) ? { of: handTarget(this.ctx) as string, side: this.hand.value as HandSide } : null,
     };
     const ok = await this.submit(spec).catch(() => false);
     this.busy = false;

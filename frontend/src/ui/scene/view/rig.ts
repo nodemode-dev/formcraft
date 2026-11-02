@@ -12,6 +12,7 @@ export const OUT_NEAR = 0.01;
 export const OUT_FAR = 200;
 export const FOCUS_BACK = 5;
 export const FOCUS_UP = 5;
+const FRAME_SLACK = 1.05;
 const TWEEN_SECONDS = 0.28;
 const PERSIST_MS = 250;
 const QUIET_SECONDS = 0.3;
@@ -254,6 +255,30 @@ export class CameraRig {
       toQ: new THREE.Quaternion().setFromRotationMatrix(look),
       t: 0,
     };
+    return true;
+  }
+
+  frameClear(box: THREE.Box3): boolean {
+    if (this.inCameraView || box.isEmpty()) return false;
+    const { height } = this.deps.size();
+    if (height < 1) return false;
+    const inset = this.insets();
+    const clear = Math.max(0.3, (height - inset.top - inset.bottom) / height);
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const forward = this.camera.getWorldDirection(new THREE.Vector3());
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
+    forward.normalize();
+    const reach = (size.y / 2 / (half * clear)) * FRAME_SLACK + Math.max(size.x, size.z) / 2;
+    const drop = ((inset.bottom - inset.top) / 2 / height) * 2 * half * reach;
+    const aim = centre.clone();
+    aim.y -= drop;
+    const to = centre.clone().addScaledVector(forward, -reach);
+    to.y = aim.y;
+    const look = new THREE.Matrix4().lookAt(to, aim, new THREE.Vector3(0, 1, 0));
+    this.tween = { from: this.fly.position.clone(), to, fromQ: this.fly.quaternion.clone(), toQ: new THREE.Quaternion().setFromRotationMatrix(look), t: 0 };
     return true;
   }
 

@@ -144,6 +144,7 @@ export class PoseMode {
     window.addEventListener('pointercancel', this.onUp, true);
     this.paint();
     this.events.emit('bone', null);
+    view.frameClear(id);
     view.requestRender();
   }
 

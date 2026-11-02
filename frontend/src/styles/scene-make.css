@@ -21,7 +21,7 @@
 .fc-mk-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .fc-mk-row[hidden] { display: none; }
 .fc-mk-lab { color: var(--text-muted); }
-.fc-mk-select, .fc-mk-num { box-sizing: border-box; width: 100%; min-width: 0; height: var(--ctl); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); }
+.fc-mk-select, .fc-mk-handsel, .fc-mk-num { box-sizing: border-box; width: 100%; min-width: 0; height: var(--ctl); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); }
 .fc-mk-select:focus, .fc-mk-num:focus { outline: 0; border-color: var(--accent-color); }
 .fc-mk-note { margin: 0; min-height: 2.8em; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.4; }
 .fc-mk-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }

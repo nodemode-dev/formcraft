@@ -175,7 +175,7 @@ export class SceneView {
       prepare: (obj) => (obj.kind === 'splat' ? this.ensureSpark() : undefined),
     });
     this.scene.add(this.sync.content);
-    this.contact = new ContactShadows(this.scene, this.renderer, this.sync, this.source, () => this.worldSplats);
+    this.contact = new ContactShadows(this.scene, this.renderer, this.sync, this.source, () => this.worldSplats, (x, y, z) => this.picker.floorBelow(x, y, z)?.y ?? null);
 
     this.rig = new CameraRig({
       source: this.source,
@@ -758,6 +758,14 @@ export class SceneView {
     const box = this.sync.boundsOf(target);
     const at = new THREE.Vector3().setFromMatrixPosition(docWorld(this.source, target));
     const ok = this.rig.focus(box, at);
+    if (ok) this.requestRender();
+    return ok;
+  }
+
+  frameClear(id: string): boolean {
+    if (this.editor.mode === 'record') return false;
+    const box = this.sync.boundsOf(id);
+    const ok = !!box && this.rig.frameClear(box);
     if (ok) this.requestRender();
     return ok;
   }

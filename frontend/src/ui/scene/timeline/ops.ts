@@ -73,10 +73,12 @@ export async function addClip(ctx: SceneContext, objectId: string, source: ClipS
   const want = info ? info.length : DEFAULT_STRIP_SEC;
   const gap = largestGap(tl.duration, store.tl.strips(objectId));
   const length = Math.max(frameLength(tl), Math.min(want, tl.duration, gap > EPS ? gap : want));
+  const clean = !store.tl.modified;
   store.begin('Add clip');
   const result = store.tl.addStrip(objectId, source, name, { start: opts.start, length, loop: info?.loop ?? true });
   if (result.ok && result.id && info) store.tl.fitStrip(result.id, info.length);
   store.commit();
+  if (clean && result.ok) store.saveBaseline();
   if (!result.ok) {
     ctx.toast(t(result.reason), 'warning', { key: 'tl-clip' });
     return result;

@@ -17,6 +17,7 @@ export interface MakeSpec {
   fromFrame: boolean;
   size: number | null;
   rig: RigMode;
+  hand?: { of: string; side: 'right' | 'left' } | null;
 }
 
 export type Phase = 'queued' | 'running' | 'rigging' | 'fitting' | 'placing' | 'done' | 'failed' | 'cancelled';

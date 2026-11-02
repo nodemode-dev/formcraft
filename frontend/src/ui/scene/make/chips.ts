@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { icon } from '../../icons';
 import type { SceneContext } from '../context';
 import { EDITOR_LAYER } from '../contract';
+import { rootZoom } from '../../viewers/stage';
 import { readTheme } from '../view/theme';
 import type { MakeKind, Spot } from './types';
 
@@ -21,6 +22,7 @@ export interface Chip {
 
 const GLYPH: Record<MakeKind, string> = { object: 'cube', character: 'spFigure', world: 'globe' };
 const LIFT = 0.15;
+const CHIP_GAP = 8;
 const RING_POINTS = 48;
 
 interface Entry {
@@ -116,12 +118,26 @@ export class Chips {
     };
   }
 
+  private ceiling(h: number): number {
+    const root = this.ctx.slots.modal.querySelector<HTMLElement>('.fc-shot');
+    if (!root || root.hidden) return h;
+    const base = this.layer.getBoundingClientRect();
+    const z = rootZoom();
+    let top = Infinity;
+    for (const part of Array.from(root.querySelectorAll<HTMLElement>('.fc-shot-bar, .fc-shot-float:not([hidden])'))) {
+      const box = part.getBoundingClientRect();
+      if (box.height > 0) top = Math.min(top, (box.top - base.top) / z);
+    }
+    return Number.isFinite(top) ? Math.max(0, Math.round(top - CHIP_GAP)) : h;
+  }
+
   private place(): void {
     const { view, editor } = this.ctx;
     const hide = view.inCameraView || editor.mode !== 'build';
     const w = this.layer.offsetWidth;
     const h = this.layer.offsetHeight;
     view.camera.updateMatrixWorld();
+    const ceiling = this.ceiling(h);
     for (const e of this.entries) {
       if (!e.anchor) continue;
       if (e.marker) e.marker.visible = !hide;
@@ -130,7 +146,7 @@ export class Chips {
       setHidden(e.node, off);
       if (off) continue;
       const x = Math.round((this.point.x * 0.5 + 0.5) * w);
-      const y = Math.round((-this.point.y * 0.5 + 0.5) * h);
+      const y = Math.min(Math.round((-this.point.y * 0.5 + 0.5) * h), ceiling);
       const value = `${x}px ${y}px`;
       if (e.node.style.translate !== value) e.node.style.translate = value;
     }
