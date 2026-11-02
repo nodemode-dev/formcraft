@@ -1,9 +1,11 @@
 {
   "schema": 1,
   "group": "mesh",
-  "checked": "2026-11-01",
+  "checked": "2026-11-02",
   "defaults": {
-    "object": "hunyuan-3d-3-1-pro"
+    "object": "hunyuan-3d-3-1-pro",
+    "rig": "meshy-rigging",
+    "character": "meshy-7-1-character"
   },
   "models": [
     {
@@ -2202,6 +2204,289 @@
       },
       "expectedSec": 45,
       "note": "GLB, OBJ, FBX or STL input up to 150 MB. Face count is 500 to 20,000, or 500 to 10,000 with quads; quads force FBX output and default to 10,000 faces when none is set. Time is a rough estimate."
+    },
+    {
+      "id": "meshy-rigging",
+      "label": "Meshy Rigging",
+      "family": "Meshy",
+      "maker": "Meshy",
+      "blurb": "Fits a humanoid skeleton to a textured GLB, with an optional motion preset.",
+      "kind": "mesh",
+      "pages": [
+        "rig"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-05",
+      "docs": "https://fal.ai/models/fal-ai/meshy/rigging",
+      "prompt": {
+        "field": null,
+        "required": false,
+        "maxChars": null
+      },
+      "inputs": {
+        "sourceMesh": {
+          "min": 1,
+          "max": 1,
+          "maxMB": 400,
+          "types": [
+            "model/gltf-binary"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "fal-ai/meshy/rigging",
+          "when": {},
+          "media": {
+            "sourceMesh": {
+              "field": "model_url",
+              "list": false
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "heightMeters",
+          "custom": true,
+          "label": "Character height (m)",
+          "field": "height_meters",
+          "type": "number",
+          "default": 1.7
+        },
+        {
+          "key": "animate",
+          "custom": true,
+          "label": "Apply a motion preset",
+          "field": "enable_animation",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "animationId",
+          "custom": true,
+          "label": "Motion preset number",
+          "field": "animation_action_id",
+          "type": "int",
+          "min": 0,
+          "max": 696,
+          "default": 92,
+          "requires": {
+            "animate": [
+              true
+            ]
+          },
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "rigged_character_glb.url"
+        ],
+        "extra": [
+          "rigged_character_fbx.url",
+          "basic_animations.walking_glb.url",
+          "basic_animations.running_glb.url",
+          "basic_animations.walking_fbx.url",
+          "basic_animations.running_fbx.url",
+          "animation_glb.url",
+          "animation_fbx.url"
+        ]
+      },
+      "price": {
+        "unit": "request",
+        "usd": 0.2,
+        "add": [
+          {
+            "when": {
+              "animate": true
+            },
+            "usd": 0.12,
+            "per": "request"
+          }
+        ],
+        "note": "$0.20 per request, plus $0.12 when a motion preset is applied.",
+        "source": "https://fal.ai/models/fal-ai/meshy/rigging/llms.txt",
+        "checked": "2026-11-02"
+      },
+      "expectedSec": 55,
+      "note": "Humanoid, textured GLB only (untextured meshes, non-humanoids and unclear limbs are not suitable), at most 380,000 triangles, facing +Z. Meshy gives no bone names on its pages; read them from the returned file. The multi-clip endpoint (fal-ai/meshy/rigging/multi-animation) takes a list of motion ids and is not offered. Time: Meshy's median 40 s for rigging plus 15 s for a motion."
+    },
+    {
+      "id": "meshy-7-1-character",
+      "label": "Meshy 7.1 Character",
+      "family": "Meshy",
+      "maker": "Meshy",
+      "blurb": "A rigged, textured humanoid from text or pictures, with walking and running clips.",
+      "kind": "mesh",
+      "pages": [
+        "character"
+      ],
+      "provider": "fal",
+      "tier": "current",
+      "released": "2026-09",
+      "docs": "https://fal.ai/models/meshy/v7.1/image-to-3d",
+      "prompt": {
+        "field": "prompt",
+        "required": false,
+        "maxChars": 600
+      },
+      "inputs": {
+        "sourceImage": {
+          "min": 0,
+          "max": 1,
+          "types": [
+            "image/jpeg",
+            "image/png"
+          ],
+          "requiredWithout": "prompt"
+        },
+        "views": {
+          "min": 0,
+          "max": 3,
+          "types": [
+            "image/jpeg",
+            "image/png"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "endpoint": "meshy/v7.1/multi-image-to-3d",
+          "prompt": false,
+          "when": {
+            "views": {
+              "min": 1
+            }
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_urls",
+              "list": true
+            },
+            "views": {
+              "field": "image_urls",
+              "list": true
+            }
+          },
+          "fixed": {
+            "should_texture": true
+          }
+        },
+        {
+          "endpoint": "meshy/v7.1/image-to-3d",
+          "prompt": false,
+          "when": {
+            "sourceImage": true
+          },
+          "media": {
+            "sourceImage": {
+              "field": "image_url",
+              "list": false
+            }
+          },
+          "fixed": {
+            "should_texture": true
+          }
+        },
+        {
+          "endpoint": "meshy/v7.1/text-to-3d",
+          "when": {},
+          "media": {},
+          "fixed": {
+            "mode": "full"
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "pbr",
+          "field": "enable_pbr",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "heightMeters",
+          "custom": true,
+          "label": "Character height (m)",
+          "field": "rigging_height_meters",
+          "type": "number",
+          "default": 1.7
+        },
+        {
+          "key": "symmetry",
+          "custom": true,
+          "label": "Symmetry",
+          "field": "symmetry_mode",
+          "type": "enum",
+          "values": [
+            "off",
+            "auto",
+            "on"
+          ],
+          "labels": {
+            "off": "Off",
+            "auto": "Auto",
+            "on": "On"
+          },
+          "default": "auto",
+          "advanced": true
+        },
+        {
+          "key": "pose",
+          "custom": true,
+          "label": "Pose",
+          "field": "pose_mode",
+          "type": "enum",
+          "values": [
+            "a-pose",
+            "t-pose"
+          ],
+          "labels": {
+            "a-pose": "A-pose",
+            "t-pose": "T-pose"
+          },
+          "default": "a-pose"
+        },
+        {
+          "key": "seed",
+          "field": "seed",
+          "type": "int",
+          "routes": [
+            "meshy/v7.1/text-to-3d"
+          ],
+          "advanced": true
+        }
+      ],
+      "outputs": {
+        "kind": "mesh",
+        "paths": [
+          "rigged_character_glb.url"
+        ],
+        "thumbnail": "thumbnail.url",
+        "extra": [
+          "rigged_character_fbx.url",
+          "model_glb.url",
+          "basic_animations.walking_glb.url",
+          "basic_animations.running_glb.url",
+          "basic_animations.walking_fbx.url",
+          "basic_animations.running_fbx.url"
+        ]
+      },
+      "price": {
+        "unit": "mesh",
+        "usd": 1.4,
+        "note": "$1.20 for a textured model plus $0.20 for auto-rigging; always textured and rigged here.",
+        "source": "https://fal.ai/models/meshy/v7.1/image-to-3d/llms.txt",
+        "checked": "2026-11-02"
+      },
+      "expectedSec": 180,
+      "note": "Always textured and rigged as a humanoid; best with a clear standing person, and A-pose or T-pose helps the rig fit. Time: Meshy's medians (about 2 min for a textured mesh plus 40 s for the rig); a rough estimate. Meshy gives no bone names on its pages; read them from the returned file.",
+      "fixed": {
+        "enable_rigging": true
+      }
     }
   ]
 }
