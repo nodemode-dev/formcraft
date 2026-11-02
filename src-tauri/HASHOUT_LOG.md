@@ -516,3 +516,14 @@ Two things stopped a double-click on a `.fcrft` from opening it on Linux. The bu
 Checked here, after `./formcraft desktop build` (frontend, frozen engine, release build; three bundles): the deb unpacked with `dpkg-deb -x` holds `usr/share/mime/packages/formcraft.xml` and `usr/share/applications/formcraft.desktop` with `Exec=formcraft %F` (the v0.2.0 deb unpacked earlier had `Exec=formcraft` and no mime file); the AppImage's AppDir holds the same two files (the XML is byte-identical to the source); the rpm's header lists both paths and its gzip payload holds the same desktop entry. `update-mime-database` on a scratch copy of the XML wrote `application/x-formcraft-project:*.fcrft` into `globs2`, and `gio info` with that database reported `standard::content-type: application/x-formcraft-project` for a real `.fcrft`. `cargo check` was clean.
 
 Not run: installing a package on a desktop and double-clicking (the container has no desktop session or file manager), and the rpm installed on Fedora. An AppImage that is run without a launcher integration (AppImageLauncher, appimaged) does not register the type or the entry by itself; the shell has no integration code yet (see the formvis `integration.rs` item above), so for the AppImage the double-click works only where such a tool installs the AppDir's entry and mime file.
+
+## v0.7.0 launching family apps {#launch-v070}
+
+Map rows: `src/launch.rs` (new: `find_family_app`, `launch_app_with_path`); `src/main.rs` (`mod launch;` and the two commands in the handler list); `build.rs` (`APP_COMMANDS`); `capabilities/default.json` (`allow-find-family-app`, `allow-launch-app-with-path`).
+
+### src/launch.rs · find_family_app, launch_app_with_path
+- refers-to: src-tauri/src/launch.rs :: find_family_app, launch_app_with_path
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+The Edit studio's "Open in formcut" and "Send to formvfx" are file level (sidecar DEV_PLAN_edit decision D10): native project interchange with those apps is unspecified and waits for an analyst. Only `formcut` and `formvfx` are accepted; any other name is refused. The path is canonicalised and must be an existing file before anything starts. Search: macOS `/Applications` and `~/Applications` `<app>.app`, started with `open -a`; Windows `%LOCALAPPDATA%\Programs\<app>\<app>.exe` with `CREATE_NO_WINDOW`; Linux PATH, `~/.local/bin`, `/opt/<app>`, `/opt/<app>/bin`, `/usr/local/bin`, `/usr/bin`. The child is spawned and reaped on a thread so the command returns at once. The handler list lives in `main.rs`, not `lib.rs`. `cargo check` could not run offline in this turn; `launch.rs` was compiled and run standalone with rustc only.

@@ -2071,3 +2071,51 @@ refers-to: D4-01
 kind: fix
 logged: v0.6.0 · 2026-11-02
 Export only packed `$media` nodes, so reference pictures named by plain id (`data.referenceImageId`, `data.referenceId` on objects, the top-level `shots` list, and the `referenceImageId`/`referenceId`/`sourceId` keys in a packed item's library meta) stayed behind. Export now packs them too (missing ones are skipped silently). Import brings the items in first and restores their meta afterwards (`_bring_in(..., later)`), rewriting those links and the plain ids in the document through the same remap used for `$media`. Library ids are content derived, so the remap is usually the identity; it matters when a same-content item already has another id.
+
+## B3 v0.7.0 engine: editor export, probe, sounds {#b3-v070}
+
+Map rows: `routers/edit.py` (/api/edit capability and encode sessions; GET /api/media/{id}/probe; /api/sounds list, file, import), `services/edit_encode.py` (editor export sessions), `services/sounds.py` (original synthesised sound set); `encoders.py` gains VP9, AAC and Opus test encodes and `edit_formats()`, `capability()` gains `formats`; `ffmpeg_run.py` `summarise` gains fps, hasAudio, rotation; `projects.py` kind edit; `main.py` edit router and `edit_encode.shutdown`.
+
+### app/services/projects.py · kind edit
+- refers-to: app/services/projects.py :: KINDS, _read_manifest (LATER_KINDS removed)
+- kind: removed-code
+- logged: v0.7.0 · 2026-11-02
+
+`edit` joined `KINDS`; `LATER_KINDS` and its branch in the .fcrft manifest check were removed. The projects.kind column is plain TEXT, so no migration. The `$media` walk is generic over any dict, so an edit document packs and remaps its media like the other kinds (checked by exporting an edit project with one `$media` node and importing it again).
+
+### app/services/ffmpeg_run.py · summarise
+- refers-to: app/services/ffmpeg_run.py :: _rate, _clockwise, summarise
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+New keys `fps` ({num, den} reduced by gcd from avg_frame_rate, else r_frame_rate; null when unknown or above 1000), `hasAudio` and `rotation` (degrees clockwise to display upright: the display-matrix value is counterclockwise, so it is negated; the legacy `rotate` tag is already clockwise). `width` and `height` stay the display size. For image items the probe route nulls fps and durationSec.
+
+### app/services/encoders.py · edit formats
+- refers-to: app/services/encoders.py :: VP9_CODEC, AUDIO_CODECS, _vp9_works, _audio_works, _measure, edit_formats, capability, warm
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+mp4 is the H.264 profile `selected()` already chose plus `aac`; webm is `libvpx-vp9` plus `libopus`. A codec counts only when `ffmpeg -encoders` lists it and a real quarter-second test encode succeeds. Cached per ffmpeg file `(path, mtime_ns, size)`; `warm()` fills it at start. A format is `available` when its video encoder works; `audio` is null when only the audio encoder fails, with a reason that says to export without audio. There is no silent codec change: mp4 never falls back to Opus on the engine path. On the build sandbox (system ffmpeg 6.1.1 on PATH) both formats pass with libx264; the family LGPL build never has libx264, so mp4 there depends on a hardware or platform H.264 wrapper passing its test encode.
+
+### app/services/edit_encode.py · sessions
+- refers-to: app/services/edit_encode.py :: Session, open_session, feed, feed_audio, finish, cancel, shutdown, max_frames
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+Video goes to ffmpeg's stdin as it arrives (same Content-Length and whole-frame rules as the scene sessions, 1 MiB flushes) and is written video-only. Audio is spooled to a raw PCM temp file (repeated PUTs append; f32le or s16le stereo 44.1 kHz; one format per session; a failed request is truncated back). At finish a second ffmpeg run copies the video and encodes the audio (`aac` or `libopus`, bitrate by quality) with `-af apad -t <frames x den / num>` so audio matches the video length exactly. The result is read back with ffprobe: codec, size, packet count equal to the declared frames, an audio stream when declared.
+
+Limits: even edges 16 to 4096; fps num/den at most 120; frames at most min(108000, 256 GiB / frame bytes) (about 30,900 at 1080p, 7,700 at 4K); audio at most video length plus 5 s; two sessions (429 `encode_busy`) in a pool separate from scene recording. Idle expiry reuses `encode_sessions.idle_seconds()`; a finishing session never expires. Temp files and both processes die in `Session.kill()` from finish, a failed PUT, cancel, expiry and shutdown. Quality: libx264 crf 28/23/18/14; hardware H.264 at 0.08/0.16/0.30/0.50 bits per pixel, 0.5 to 60 Mbit/s; VP9 `-b:v 0 -crf` 42/35/30/24 with `-deadline good -cpu-used 5 -row-mt 1`; Opus resampled to 48 kHz.
+
+### app/services/sounds.py · original sound set
+- refers-to: app/services/sounds.py :: SOUNDS, Noise, file_for, search, import_sound
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+24 sounds in Hits, Whooshes, Risers, Clicks, Tones and Ambience (4 each), 1 to 8 s, 44.1 kHz 16-bit mono WAV, synthesised from sine and noise with a built-in xorshift generator seeded from the sound id, so output is deterministic. Nothing is third-party, so no licence entry. The catalogue is static code; each file renders on first request to `<data>/sounds/v1/<id>.wav` (atomic, all 24 in about 4 s) and is reused; a wrong-size file renders again; bumping `VERSION` renders a new set. Import goes through media.ingest, so the id is content-derived and stable.
+
+### app/routers/edit.py · routes
+- refers-to: app/routers/edit.py
+- kind: rationale
+- logged: v0.7.0 · 2026-11-02
+
+Frames and audio PUTs are async and hand `request.stream()` to the service, like scene.py; ClientDisconnect answers a bare 499. `finish` runs in the thread pool. The probe route answers 404 `media_not_found`, 400 `not_probeable`, 409 `probe_unavailable`, 422 `probe_failed`.
