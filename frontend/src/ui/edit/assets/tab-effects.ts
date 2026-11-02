@@ -101,4 +101,11 @@ export const buildEffects: TabBuild = (page, ctx) => {
   };
   const debounced = debounce(paint, 120);
   find.addEventListener('input', () => debounced.call());
+  return {
+    dispose() {
+      document.removeEventListener('dragover', over);
+      document.removeEventListener('drop', drop);
+      debounced.cancel();
+    },
+  };
 };

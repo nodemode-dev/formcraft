@@ -1,4 +1,5 @@
 import { studios } from '../../../engine/studios';
+import { setMaskOp } from '../../../engine/edit/ops-misc';
 import { allElements, currentScene } from '../../../engine/edit/tracks';
 import type { EditElement, Selection } from '../../../engine/edit/types';
 import { t } from '../../i18n';
@@ -59,6 +60,17 @@ export function createActions(core: Core): Actions {
       store.split(picked, core.playhead(), side);
     },
     remove() {
+      const picked = store.selection.maskPoints;
+      if (picked.length) {
+        const id = store.selection.clips.length === 1 ? store.selection.clips[0] : null;
+        const mask = id ? (store.elementById(id)?.el.mask ?? null) : null;
+        if (id && mask && mask.kind === 'pen') {
+          const points = (mask.points ?? []).filter((_, i) => !picked.includes(i));
+          store.transact('Delete mask point', (d) => setMaskOp(d, id, { ...mask, points, closed: !!mask.closed && points.length >= 3 }));
+        }
+        store.selectMaskPoints([]);
+        return;
+      }
       if (store.selection.clips.length) store.remove(ids());
     },
     duplicate() {

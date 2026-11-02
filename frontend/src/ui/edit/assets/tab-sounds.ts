@@ -226,5 +226,6 @@ export const buildSounds: TabBuild = (page, ctx) => {
       if (!loaded && !loading) void fetchPage(true);
     },
     hide: stop,
+    dispose: stop,
   };
 };

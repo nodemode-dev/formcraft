@@ -83,13 +83,14 @@
 .fc-etl-link.is-danger { color: var(--danger-soft); }
 .fc-etl-check { display: flex; align-items: center; gap: var(--space-2); }
 
-.fc-etl-bme { display: flex; flex-direction: column; gap: var(--space-2); width: 240px; }
+.fc-etl-bme { display: flex; flex-direction: column; gap: var(--space-2); width: 280px; }
 .fc-etl-bme label { display: flex; flex-direction: column; gap: var(--space-1); color: var(--text-secondary); }
 .fc-etl-bme textarea, .fc-etl-bme input { background: var(--bg-input); border: 1px solid var(--line-2); border-radius: var(--radius-sm); color: var(--text-primary); padding: var(--space-1) var(--space-2); font: inherit; resize: none; }
 .fc-etl-bme-row { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
 .fc-etl-bme-row input { width: 72px; margin-left: auto; }
-.fc-etl-bme-sw { display: flex; gap: 4px; flex: 1; }
-.fc-etl-swatch { width: 16px; height: 16px; border-radius: var(--radius-pill); border: 2px solid transparent; background: var(--sw); cursor: default; }
+.fc-etl-bme-sw { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.fc-etl-bme-row .fc-etl-link { flex: 0 0 auto; }
+.fc-etl-swatch { flex: 0 0 auto; width: 16px; height: 16px; border-radius: var(--radius-pill); border: 2px solid transparent; background: var(--sw); cursor: default; }
 .fc-etl-swatch.is-on { border-color: var(--text-primary); }
 .fc-etl-bme-foot { display: flex; justify-content: flex-end; }
 

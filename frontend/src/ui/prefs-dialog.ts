@@ -281,13 +281,13 @@ class PreferencesDialog extends Dialog {
 
     this.add('Performance',
       grp('Graphics and previews',
-        nt('WebGPU and preview quality arrive with the Canvas and Scene studios.')));
+        nt('WebGPU and preview quality are not used by any studio yet, so there is nothing to set here.')));
 
     this.add('Scene',
-      grp('Scene studio', nt('Settings for the 3D scene, such as the grid, the units and the camera, arrive with the Scene studio.')));
+      grp('Scene studio', nt('Settings for the 3D scene, such as the grid, the units and the camera, are not available yet.')));
 
     this.add('Video',
-      grp('Video studio', nt('Settings for video generation and the editor, such as the frame rate and the cache, arrive with the Video studio.')));
+      grp('Video studio', nt('Settings for video generation, such as the default model and length, are not available yet. The editor keeps its own settings in its Settings tab: the frame rate, the canvas size and the guides.')));
 
     this.add('Keyboard',
       grp('Cheatsheet', this.holdRow.el,

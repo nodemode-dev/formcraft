@@ -8,7 +8,7 @@ import { hooks } from '../../app';
 import { q, setHidden, setText } from '../dom';
 import { t } from '../i18n';
 import { mountAssets } from './assets';
-import type { EditContext, SlotMount } from './context';
+import type { Dispose, EditContext, SlotMount } from './context';
 import { mountExport, type ExportApi } from './export';
 import { EditFiles } from './files';
 import { selectedMediaId, sendToApp, type FamilyApp } from './handoff';
@@ -71,11 +71,16 @@ export async function startStudio(shell: EditShell, initial?: Project<unknown>):
     shell.body.inert = bad;
   };
 
+  const parts = new Map<SlotName, Dispose>();
+
   const mountOne = async (name: SlotName, mount: SlotMount, ctx: EditContext): Promise<void> => {
     const fail = fails[name];
     setHidden(fail, true);
+    parts.get(name)?.();
+    parts.delete(name);
     try {
-      await mount(slots[name], ctx);
+      const off = await mount(slots[name], ctx);
+      if (off) parts.set(name, off);
     } catch (err) {
       console.error(`[edit] ${name}`, err);
       slots[name].replaceChildren();
@@ -103,6 +108,8 @@ export async function startStudio(shell: EditShell, initial?: Project<unknown>):
       ctx: built,
       dispose: () => {
         preview.transport.pause();
+        for (const off of Array.from(parts.values())) off();
+        parts.clear();
         preview.dispose();
         for (const name of SLOT_NAMES) slots[name].replaceChildren();
       },

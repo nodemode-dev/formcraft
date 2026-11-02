@@ -138,6 +138,18 @@ export class EditStore {
     return this.cur;
   }
 
+  replace(doc: EditDoc): void {
+    if (this.gesture) this.gesture.abort();
+    const prev = this.cur;
+    this.cur = settleDoc(doc);
+    this.hist.clear();
+    this.sel = emptySelection();
+    this.emitter.emit('change', { reason: 'replace', ids: diffIds(prev, this.cur) });
+    this.emitter.emit('history');
+    this.emitter.emit('selection');
+    this.emitter.emit('view');
+  }
+
   get scene(): EditScene {
     return currentScene(this.cur);
   }

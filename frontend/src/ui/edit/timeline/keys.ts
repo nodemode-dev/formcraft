@@ -17,7 +17,7 @@ function typing(target: EventTarget | null): boolean {
   return false;
 }
 
-export function attachKeys(core: Core, actions: Actions): void {
+export function attachKeys(core: Core, actions: Actions): () => void {
   const { store, ctx } = core;
   const go = (t: number): void => ctx.transport.seek(clamp(snapToFrame(t, store.doc.fps), 0, Math.max(0, store.duration())));
   const by = (ticks: number): void => go(core.playhead() + ticks);
@@ -57,7 +57,7 @@ export function attachKeys(core: Core, actions: Actions): void {
       if (keysValidity(core).ok) core.openGraph(core.root.querySelector('[data-act="graph"]') as HTMLElement);
     },
   };
-  window.addEventListener('keydown', (e) => {
+  const onKey = (e: KeyboardEvent): void => {
     if (e.defaultPrevented || e.isComposing || anyDialogOpen() || studios.activeRoot !== 'edit') return;
     const onButton = e.target instanceof Element && !!e.target.closest('button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]');
     if (onButton && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !e.ctrlKey && !e.metaKey && !e.altKey) return;
@@ -66,5 +66,7 @@ export function attachKeys(core: Core, actions: Actions): void {
     if (e.repeat && !REPEATABLE.has(action)) return;
     e.preventDefault();
     table[action]();
-  });
+  };
+  window.addEventListener('keydown', onKey);
+  return () => window.removeEventListener('keydown', onKey);
 }

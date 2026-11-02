@@ -27,4 +27,6 @@ export interface EditContext {
   setStatus(text: string): void;
 }
 
-export type SlotMount = (slot: HTMLElement, ctx: EditContext) => void | Promise<void>;
+export type Dispose = () => void;
+
+export type SlotMount = (slot: HTMLElement, ctx: EditContext) => void | Dispose | Promise<void | Dispose>;

@@ -205,9 +205,13 @@ export const buildSettings: TabBuild = (page, ctx) => {
     });
   }
 
-  store.on('change', paint);
-  store.on('history', paint);
+  const offs = [store.on('change', paint), store.on('history', paint)];
   paint();
+  return {
+    dispose() {
+      for (const off of offs) off();
+    },
+  };
 };
 
 export { el };

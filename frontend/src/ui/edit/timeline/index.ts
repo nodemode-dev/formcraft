@@ -5,7 +5,7 @@ import type { SlotMount } from '../context';
 import { createActions } from './actions';
 import { createBookmarks } from './bookmarks';
 import { Clips } from './clips';
-import type { Core } from './core';
+import { closePopover, type Core } from './core';
 import { attachDrops, dropTimeAt } from './drops';
 import { attachGestures } from './gestures';
 import { openGraph } from './graph';
@@ -237,7 +237,8 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     rulerKey = '';
     sync();
   };
-  new ResizeObserver(measure).observe(scroll);
+  const resizer = new ResizeObserver(measure);
+  resizer.observe(scroll);
 
   const applyView = (): void => {
     const v = store.doc.view;
@@ -249,15 +250,17 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     sync();
   };
 
-  store.on('change', () => sync());
-  store.on('selection', () => {
-    selStamp++;
-    sync();
-  });
-  store.on('view', applyView);
-  store.on('history', () => toolbar.paint());
+  const offs = [
+    store.on('change', () => sync()),
+    store.on('selection', () => {
+      selStamp++;
+      sync();
+    }),
+    store.on('view', applyView),
+    store.on('history', () => toolbar.paint()),
+  ];
   let lastBar = 0;
-  ctx.transport.onTick(() => {
+  offs.push(ctx.transport.onTick(() => {
     paintPlayhead();
     const now = performance.now();
     if (!ctx.transport.playing || now - lastBar > 200) {
@@ -268,7 +271,7 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
       const x = geo.x(core.playhead());
       if (x > scroll.scrollLeft + vw - 24 || x < scroll.scrollLeft) scroll.scrollLeft = Math.max(0, x - 40);
     }
-  });
+  }));
 
   labels.addEventListener('wheel', (e) => {
     scroll.scrollTop += e.deltaY;
@@ -310,7 +313,7 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
 
   attachGestures(core, rulerCanvas);
   attachDrops(core);
-  attachKeys(core, actions);
+  offs.push(attachKeys(core, actions));
 
   vw = scroll.clientWidth;
   resize();
@@ -319,4 +322,12 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
   scroll.scrollTop = store.doc.view.scrollY;
   if (store.doc.view.playhead > 0 && ctx.transport.playhead === 0) ctx.transport.seek(store.doc.view.playhead);
   sync();
+  return () => {
+    for (const off of offs) off();
+    resizer.disconnect();
+    window.clearTimeout(saveTimer);
+    closePopover();
+    closeMenu();
+    if (live === core) live = null;
+  };
 };

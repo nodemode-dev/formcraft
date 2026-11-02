@@ -271,6 +271,7 @@ export function moveOp(doc: EditDoc, ids: readonly string[], dt: Tick, dTrack: n
   if (delta === 0 && shift === 0) return doc;
   const mixed = all.some((e) => e.kind === 'audio') && all.some((e) => e.kind !== 'audio');
   const origIds = scene.tracks.map((t) => t.id);
+  let stayed = 0;
   let work: EditTrack[] = scene.tracks.map((t) => {
     const stripped = { ...t, elements: t.elements.filter((e) => !set.has(e.id)) };
     return doc.view.ripple && shift !== 0 ? closeGaps(stripped, t.elements.filter((e) => set.has(e.id))) : stripped;
@@ -281,7 +282,15 @@ export function moveOp(doc: EditDoc, ids: readonly string[], dt: Tick, dTrack: n
     const target = raw >= 0 && raw < origIds.length ? work.find((t) => t.id === origIds[raw]) : undefined;
     const ok = target && moved.every((e) => trackAccepts(target, e) && !overlaps(target, e.start, elementEnd(e)));
     if (ok && target) {
-      work = work.map((t) => (t.id === target.id ? insertSorted(t, moved) : t));
+      const lead = moved.reduce((m, e) => Math.min(m, e.start), Infinity);
+      const pinned =
+        target.group === 'main' && lead > 0 && !target.elements.some((o) => o.start < lead)
+          ? moved.map((e) => ({ ...e, start: e.start - lead }))
+          : moved;
+      const fit = pinned === moved || pinned.every((e) => !overlaps(target, e.start, elementEnd(e)));
+      const final = fit ? pinned : moved;
+      if (shift === 0 && final.every((e, i) => e.start === u.els[i].start)) stayed++;
+      work = work.map((t) => (t.id === target.id ? insertSorted(t, final) : t));
       continue;
     }
     if (mixed) return doc;
@@ -290,6 +299,7 @@ export function moveOp(doc: EditDoc, ids: readonly string[], dt: Tick, dTrack: n
     const index = newTrackIndex({ ...scene, tracks: work }, moved[0].kind, anchor);
     work = insertTrack({ ...scene, tracks: work }, track, index).tracks;
   }
+  if (stayed === units.length) return doc;
   return withScene(doc, { ...scene, tracks: work });
 }
 

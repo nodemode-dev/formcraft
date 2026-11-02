@@ -57,7 +57,7 @@ interface KindView {
   active: TabId;
 }
 
-export const mountProperties: SlotMount = (slot: HTMLElement, ctx: EditContext): void => {
+export const mountProperties: SlotMount = (slot: HTMLElement, ctx: EditContext): void | (() => void) => {
   if (slot.querySelector('.fc-ep')) return;
   const root = el<HTMLElement>(
     `<div class="fc-ep"><div class="fc-ep-views"></div>` +
@@ -207,9 +207,11 @@ export const mountProperties: SlotMount = (slot: HTMLElement, ctx: EditContext):
     });
   };
 
-  store.on('selection', pick);
-  store.on('change', soon);
-  store.on('history', soon);
-  ctx.transport.onTick(soon);
+  const offs = [store.on('selection', pick), store.on('change', soon), store.on('history', soon), ctx.transport.onTick(soon)];
   pick();
+  return () => {
+    for (const off of offs) off();
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
 };

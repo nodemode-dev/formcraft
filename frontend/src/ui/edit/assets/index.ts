@@ -33,7 +33,7 @@ const remembered = (): string => {
   }
 };
 
-export const mountAssets: SlotMount = (slot, ctx) => {
+export const mountAssets: SlotMount = (slot, ctx): void | (() => void) => {
   if (slot.querySelector('.fc-ea')) return;
   const root = el<HTMLElement>(
     `<div class="fc-ea"><div class="fc-ea-tabs" role="tablist" aria-label="${t('Assets')}">` +
@@ -81,4 +81,7 @@ export const mountAssets: SlotMount = (slot, ctx) => {
     if (b?.dataset.tab) select(b.dataset.tab);
   });
   select(remembered());
+  return () => {
+    for (const h of handles.values()) h?.dispose?.();
+  };
 };

@@ -16,7 +16,7 @@
 .fc-pv-err[hidden] { display: none; }
 .fc-pv-err-text { margin: 0; max-width: 40ch; color: var(--text-primary); font-size: var(--fs-13); }
 
-.fc-pv-bar { position: relative; z-index: var(--z-rail); flex: 0 0 var(--ctl-xl); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: 1px solid var(--line-1); background: var(--surface-1); }
+.fc-pv-bar { position: relative; z-index: var(--z-rail); flex: 0 0 var(--ctl-xl); display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: 1px solid var(--line-1); background: var(--surface-1); }
 .fc-pv-group { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .fc-pv-left { justify-content: flex-start; }
 .fc-pv-mid { justify-content: center; }
@@ -55,9 +55,9 @@
 .fc-pv-item { display: block; width: 100%; height: var(--ctl-md); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 .fc-pv-item:hover, .fc-pv-item:focus-visible { background: var(--bg-hover); outline: none; }
 
-@media (max-width: 720px) {
+.fc-pv-bar { container-type: inline-size; }
+@container (max-width: 560px) {
   .fc-pv-dur, .fc-pv-vol { display: none; }
-  .fc-pv-bar { grid-template-columns: auto 1fr auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fc-pv-btn, .fc-pv-tc { transition: none; }

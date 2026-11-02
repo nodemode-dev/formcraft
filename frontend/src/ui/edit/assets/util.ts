@@ -3,6 +3,7 @@ import type { EditContext } from '../context';
 export interface TabHandle {
   show?(): void;
   hide?(): void;
+  dispose?(): void;
 }
 
 export type TabBuild = (page: HTMLElement, ctx: EditContext) => TabHandle | void;
