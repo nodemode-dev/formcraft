@@ -105,6 +105,8 @@ export interface Timeline {
 
 export type AspectId = '16:9' | '3:2' | '1:1' | '2:3' | '9:16';
 export type SkyboxId = 'empty' | 'day' | 'night' | 'overcast' | 'black';
+export type PackSkyId = `pack:${string}`;
+export const isPackSky = (id: unknown): id is PackSkyId => typeof id === 'string' && id.startsWith('pack:') && id.length > 5 && id.length <= 80;
 
 export const ASPECTS: readonly AspectId[] = ['16:9', '3:2', '1:1', '2:3', '9:16'];
 export const SKYBOXES: readonly SkyboxId[] = ['empty', 'day', 'night', 'overcast', 'black'];
@@ -128,20 +130,30 @@ export interface ViewPose {
   rotation: Vec3;
 }
 
+export interface SceneEnvironment {
+  asset: { $media: string };
+  collider: { $media: string } | null;
+  pano: { $media: string } | null;
+  scale: number;
+  groundOffset: number;
+  name: string;
+}
+
 export interface SceneDoc {
   format: typeof SCENE_FORMAT;
   objects: SceneObject[];
   activeCamera: string;
   view: ViewPose;
   aspect: AspectId;
-  skybox: SkyboxId;
+  skybox: SkyboxId | PackSkyId;
   sun: Sun;
   timeline: Timeline;
   prompt: string;
+  environment: SceneEnvironment | null;
 }
 
 export type ChangeReason = 'user' | 'undo' | 'redo' | 'load' | 'timeline' | 'paste';
-export type EnvKey = 'aspect' | 'skybox' | 'sun' | 'view' | 'activeCamera' | 'prompt';
+export type EnvKey = 'aspect' | 'skybox' | 'sun' | 'view' | 'activeCamera' | 'prompt' | 'environment';
 
 export type SceneEvents = {
   reset: [];

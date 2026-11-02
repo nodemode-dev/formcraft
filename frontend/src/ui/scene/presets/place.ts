@@ -1,8 +1,11 @@
-import { MAX_CAMERAS, type ModelRole, type ShapeKey } from '../../../engine/scene/types';
+import { MAX_CAMERAS, type ModelRole, type PackSkyId, type ShapeKey } from '../../../engine/scene/types';
+import { placePackSet } from '../pack/place';
+import { isPackId } from '../pack/types';
 import type { Media } from '../../../io/api';
 import { roleOf } from '../../../io/api-media-meta';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
+import { isWorld, setEnvironment } from '../world';
 import type { PresetCard } from './catalogue';
 
 export type PlaceParts = Pick<SceneContext, 'store' | 'editor' | 'view' | 'toast'>;
@@ -49,7 +52,7 @@ export function clearSpot(ctx: PlaceParts, spot: Spot): Spot {
 
 export function spotInFront(ctx: PlaceParts): Spot {
   const p = ctx.view.floorInFront(PLACE_DISTANCE);
-  return clearSpot(ctx, { x: p.x, y: 0, z: p.z });
+  return clearSpot(ctx, { x: p.x, y: p.y, z: p.z });
 }
 
 export function spotUnder(ctx: PlaceParts, clientX: number, clientY: number): Spot {
@@ -99,6 +102,10 @@ export function addPreset(ctx: PlaceParts, card: PresetCard, at: Spot): Placed {
   if (!ready(ctx)) return NOT_PLACED;
   const item = card.kit;
   if (card.kind === 'sky') {
+    if (item && isPackId(item.id)) {
+      ctx.store.setSkybox(item.id as PackSkyId);
+      return { ok: true, id: null };
+    }
     if (!item?.skybox) return NOT_PLACED;
     ctx.store.setSkybox(item.skybox);
     return { ok: true, id: null };
@@ -110,6 +117,7 @@ export function addPreset(ctx: PlaceParts, card: PresetCard, at: Spot): Placed {
     return made(ctx.store.create('shape', { name: card.name, shape: item.shape, transform: { position: position(at.y + SHAPE_REST[item.shape]) } }));
   }
   if (card.kind === 'model' && item) {
+    if (isPackId(item.id) && item.role === 'set') return placePackSet(ctx, item.id, card.name);
     const turns = item.role === 'character' || item.role === 'creature';
     return made(
       ctx.store.create('model', {
@@ -184,6 +192,10 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
     return made.id;
   }
   if (media.kind === 'splat') {
+    if (isWorld(media)) {
+      void setEnvironment(ctx, media);
+      return null;
+    }
     const ext = extension(media.name);
     const data = SPLAT_FORMATS.has(ext) ? { format: ext, fileName: media.name } : { fileName: media.name };
     return ctx.store.create('splat', { name, asset, data, transform: { position: [at.x, at.y, at.z] } })?.id ?? null;

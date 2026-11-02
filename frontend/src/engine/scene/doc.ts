@@ -1,4 +1,4 @@
-import { ASPECTS, MAX_CAMERAS, SCENE_FORMAT, SKYBOXES, type AspectId, type SceneDoc, type SceneObject, type SkyboxId, type Sun, type Vec3, type ViewPose } from './types';
+import { ASPECTS, MAX_CAMERAS, SCENE_FORMAT, SKYBOXES, isPackSky, type PackSkyId, type AspectId, type SceneDoc, type SceneEnvironment, type SceneObject, type SkyboxId, type Sun, type Vec3, type ViewPose } from './types';
 import { newId, validId } from './ids';
 import { lookAtEuler } from './matrix';
 import { blankTimeline } from './tl-core';
@@ -40,6 +40,7 @@ export function blankScene(): SceneDoc {
     sun: defaultSun(),
     timeline: blankTimeline(),
     prompt: '',
+    environment: null,
   };
 }
 
@@ -68,6 +69,19 @@ export function cleanView(v: unknown): ViewPose {
   const base = defaultViewPose();
   if (!isRecord(v)) return base;
   return { position: finiteVec(v.position, base.position, -1e6, 1e6), rotation: finiteVec(v.rotation, base.rotation, -1e4, 1e4) };
+}
+
+const mediaRef = (v: unknown): { $media: string } | null =>
+  isRecord(v) && typeof v.$media === 'string' && v.$media && v.$media.length <= 200 ? { $media: v.$media } : null;
+
+export function cleanEnvironment(v: unknown): SceneEnvironment | null {
+  if (!isRecord(v)) return null;
+  const asset = mediaRef(v.asset);
+  if (!asset) return null;
+  const scale = typeof v.scale === 'number' && Number.isFinite(v.scale) && v.scale > 0 ? Math.min(1000, v.scale) : 1;
+  const offset = typeof v.groundOffset === 'number' && Number.isFinite(v.groundOffset) ? Math.min(1e4, Math.max(-1e4, v.groundOffset)) : 0;
+  const name = typeof v.name === 'string' && v.name.trim() ? v.name.trim().slice(0, 80) : 'World';
+  return { asset, collider: mediaRef(v.collider), pano: mediaRef(v.pano), scale, groundOffset: offset, name };
 }
 
 function repairParents(objects: SceneObject[], issues: string[]): void {
@@ -149,7 +163,7 @@ function readScene(input: unknown): ParseResult {
   const active = objects.find((o) => o.id === raw.activeCamera && o.kind === 'camera');
 
   const aspect: AspectId = ASPECTS.includes(raw.aspect as AspectId) ? (raw.aspect as AspectId) : '16:9';
-  const skybox: SkyboxId = SKYBOXES.includes(raw.skybox as SkyboxId) ? (raw.skybox as SkyboxId) : 'empty';
+  const skybox: SkyboxId | PackSkyId = SKYBOXES.includes(raw.skybox as SkyboxId) ? (raw.skybox as SkyboxId) : isPackSky(raw.skybox) ? raw.skybox : 'empty';
   const timeline = parseTimeline(raw.timeline, new Set(objects.map((o) => o.id)), issues);
   const doc: SceneDoc = {
     format: SCENE_FORMAT,
@@ -161,6 +175,7 @@ function readScene(input: unknown): ParseResult {
     sun: cleanSun(raw.sun),
     timeline,
     prompt: typeof raw.prompt === 'string' ? raw.prompt.slice(0, MAX_PROMPT) : '',
+    environment: cleanEnvironment(raw.environment),
   };
   return { doc, issues };
 }
@@ -179,10 +194,11 @@ export function sceneToPlain(doc: Readonly<SceneDoc>): SceneDoc {
     activeCamera: camera ? camera.id : doc.activeCamera,
     view: cleanView(doc.view),
     aspect: ASPECTS.includes(doc.aspect) ? doc.aspect : '16:9',
-    skybox: SKYBOXES.includes(doc.skybox) ? doc.skybox : 'empty',
+    skybox: SKYBOXES.includes(doc.skybox as SkyboxId) || isPackSky(doc.skybox) ? doc.skybox : 'empty',
     sun: cleanSun(doc.sun),
     timeline: parseTimeline(doc.timeline, ids, []),
     prompt: typeof doc.prompt === 'string' ? doc.prompt.slice(0, MAX_PROMPT) : '',
+    environment: cleanEnvironment(doc.environment),
   };
 }
 
@@ -200,5 +216,6 @@ export function contentSignature(doc: Readonly<SceneDoc>): string {
     doc.sun,
     doc.timeline,
     doc.prompt,
+    doc.environment,
   ]);
 }

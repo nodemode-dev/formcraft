@@ -68,6 +68,26 @@ export class Picker {
     return out;
   }
 
+  readonly surfaces = new Set<THREE.Object3D>();
+
+  private castSurfaces(ray: THREE.Raycaster = this.ray): { point: THREE.Vector3; distance: number } | null {
+    if (!this.surfaces.size) return null;
+    ray.layers.set(CONTENT_LAYER);
+    let best: { point: THREE.Vector3; distance: number } | null = null;
+    for (const surface of this.surfaces) {
+      for (const hit of ray.intersectObject(surface, true)) {
+        if (!best || hit.distance < best.distance) best = { point: hit.point.clone(), distance: hit.distance };
+        break;
+      }
+    }
+    return best;
+  }
+
+  private floorBelow(x: number, y: number, z: number): THREE.Vector3 | null {
+    const down = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 0, 60);
+    return this.castSurfaces(down)?.point ?? null;
+  }
+
   top(id: string): string {
     let at = id;
     for (let guard = 0; guard < 64; guard++) {
@@ -91,7 +111,8 @@ export class Picker {
     for (const hit of this.cast(true)) if (!best || hit.distance < best.distance) best = hit;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.ground.position.y);
     const flat = this.ray.ray.intersectPlane(plane, new THREE.Vector3());
-    const floor = flat && flat.distanceTo(this.ray.ray.origin) <= FAR_GROUND ? flat : null;
+    const solid = this.castSurfaces();
+    const floor = solid ? solid.point : flat && flat.distanceTo(this.ray.ray.origin) <= FAR_GROUND ? flat : null;
     if (best && (!floor || best.distance <= floor.distanceTo(this.ray.ray.origin))) {
       return { id: this.top(best.id), point: best.point, kind: 'object', distance: best.distance };
     }
@@ -102,6 +123,15 @@ export class Picker {
   lookPoint(distance: number): THREE.Vector3 {
     const origin = new THREE.Vector3().setFromMatrixPosition(this.camera.matrixWorld);
     const dir = this.camera.getWorldDirection(new THREE.Vector3());
+    if (this.surfaces.size) {
+      const flatDir = new THREE.Vector3(dir.x, 0, dir.z);
+      if (flatDir.lengthSq() > 1e-6) {
+        flatDir.normalize();
+        const ahead = origin.clone().addScaledVector(flatDir, distance);
+        const floor = this.floorBelow(ahead.x, origin.y, ahead.z) ?? this.floorBelow(origin.x, origin.y, origin.z);
+        if (floor) return floor;
+      }
+    }
     if (dir.y < -0.02) {
       const t = -origin.y / dir.y;
       if (t > 0 && t <= FAR_GROUND) {

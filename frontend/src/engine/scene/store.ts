@@ -1,8 +1,8 @@
 import {
-  ASPECTS, MAX_CAMERAS, MAX_FOCAL_MM, MIN_FOCAL_MM, PASTE_OFFSET, SKYBOXES,
-  type AspectId, type ChangeReason, type ObjectKind, type SceneDoc, type SceneObject, type SkyboxId, type Sun, type Timeline, type Transform, type ViewPose,
+  ASPECTS, MAX_CAMERAS, MAX_FOCAL_MM, MIN_FOCAL_MM, PASTE_OFFSET, SKYBOXES, isPackSky, type PackSkyId,
+  type AspectId, type ChangeReason, type ObjectKind, type SceneDoc, type SceneEnvironment, type SceneObject, type SkyboxId, type Sun, type Timeline, type Transform, type ViewPose,
 } from './types';
-import { cleanSun, cleanView, sceneToPlain, serializeScene } from './doc';
+import { cleanEnvironment, cleanSun, cleanView, sceneToPlain, serializeScene } from './doc';
 import { newId } from './ids';
 import { invertAffine, pointThrough, reframe } from './matrix';
 import {
@@ -280,8 +280,8 @@ export class SceneStore extends StoreBase implements TimelineHost {
     return true;
   }
 
-  setSkybox(skybox: SkyboxId): boolean {
-    if (!SKYBOXES.includes(skybox) || skybox === this.doc_.skybox) return false;
+  setSkybox(skybox: SkyboxId | PackSkyId): boolean {
+    if (!(SKYBOXES.includes(skybox as SkyboxId) || isPackSky(skybox)) || skybox === this.doc_.skybox) return false;
     this.doc_.skybox = skybox;
     this.emit('env', ['skybox']);
     this.checkDirty();
@@ -293,6 +293,15 @@ export class SceneStore extends StoreBase implements TimelineHost {
     if (JSON.stringify(next) === JSON.stringify(this.doc_.sun)) return false;
     this.doc_.sun = next;
     this.emit('env', ['sun']);
+    this.checkDirty();
+    return true;
+  }
+
+  setEnvironment(next: SceneEnvironment | null): boolean {
+    const clean = cleanEnvironment(next);
+    if (JSON.stringify(clean) === JSON.stringify(this.doc_.environment)) return false;
+    this.doc_.environment = clean;
+    this.emit('env', ['environment']);
     this.checkDirty();
     return true;
   }

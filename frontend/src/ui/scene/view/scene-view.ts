@@ -3,7 +3,7 @@ import type { SparkRenderer } from '@sparkjsdev/spark';
 import { Emitter } from '../../../engine/emitter';
 import { studios } from '../../../engine/studios';
 import type { EditorState } from '../../../engine/scene/editor-state';
-import { OUTPUT_SIZES, type SceneObject, type SceneSource } from '../../../engine/scene/types';
+import { OUTPUT_SIZES, isPackSky, type SceneObject, type SceneSource } from '../../../engine/scene/types';
 import { anyDialogOpen } from '../../dialogs';
 import { el } from '../../dom';
 import { t } from '../../i18n';
@@ -11,7 +11,8 @@ import { toast } from '../../toasts';
 import { rootZoom } from '../../viewers/stage';
 import { type Built, type Builder, type KitApi } from '../contract';
 import { MESSAGES, SELECTION_ONLY, isAbort } from '../objects/common';
-import { Environment } from './environment';
+import { ContactShadows } from './contact';
+import { Environment, configureRenderer } from './environment';
 import { Floor } from './floor';
 import { FrameOverlay } from './frame-overlay';
 import { Keys, WHEEL_UNIT, typing } from './fly';
@@ -105,6 +106,7 @@ export class SceneView {
   private pulseTimer = 0;
   private pulsing = false;
   private readonly env: Environment;
+  private readonly contact: ContactShadows;
   private readonly floor: Floor;
   private readonly outline = new Outline();
   private readonly gizmo: Gizmo;
@@ -152,11 +154,12 @@ export class SceneView {
       throw err;
     }
     this.renderer.setClearColor(0x000000, 1);
+    configureRenderer(this.renderer);
     this.canvas.addEventListener('webglcontextlost', this.onLost);
     this.canvas.addEventListener('webglcontextrestored', this.onRestored);
 
     this.theme = readTheme(this.stage);
-    this.env = new Environment(this.scene);
+    this.env = new Environment(this.scene, this.renderer);
     this.floor = new Floor(this.scene);
     this.frameBox = new FrameOverlay(opts.frame);
     this.stats = new Stats(opts.overlay);
@@ -172,6 +175,7 @@ export class SceneView {
       prepare: (obj) => (obj.kind === 'splat' ? this.ensureSpark() : undefined),
     });
     this.scene.add(this.sync.content);
+    this.contact = new ContactShadows(this.scene, this.renderer, this.sync, this.source, () => this.worldSplats);
 
     this.rig = new CameraRig({
       source: this.source,
@@ -420,6 +424,7 @@ export class SceneView {
     rig.project();
     this.frameBox.setRecord(this.editor.mode === 'record');
     this.frameBox.show(rig.inCameraView ? rig.frame : null, rig.focal);
+    this.contact.update();
     this.renderer.render(this.scene, rig.camera);
     if (!this.revealed) {
       this.revealed = true;
@@ -583,6 +588,8 @@ export class SceneView {
 
   private readonly onRestored = (): void => {
     this.paused = Math.max(0, this.paused - 1);
+    this.env.refresh();
+    this.contact.update(true);
     this.requestRender();
   };
 
@@ -645,7 +652,7 @@ export class SceneView {
 
   private applyEnvironment(): void {
     const doc = this.source.doc;
-    this.env.setSky(doc.skybox);
+    this.env.setSky(isPackSky(doc.skybox) ? 'empty' : doc.skybox);
     this.env.setSun(doc.sun);
     this.sync.setActiveCamera(doc.activeCamera);
     this.rig.loadView(doc.view);
@@ -827,6 +834,25 @@ export class SceneView {
     return this.picker.hitAt(clientX, clientY);
   }
 
+  addSurface(node: THREE.Object3D): void {
+    this.picker.surfaces.add(node);
+  }
+
+  removeSurface(node: THREE.Object3D): void {
+    this.picker.surfaces.delete(node);
+  }
+
+  setPanorama(background: THREE.Texture | null, light: THREE.Texture | null): void {
+    this.env.setPanorama(background, light);
+    this.requestRender();
+  }
+
+  prepareSplats(): Promise<void> {
+    return this.ensureSpark();
+  }
+
+  worldSplats = false;
+
   floorInFront(distance = 4): THREE.Vector3 {
     this.rig.camera.updateMatrixWorld();
     return this.picker.lookPoint(distance);
@@ -925,16 +951,21 @@ export class SceneView {
         const dome = this.env.dome;
         const domeShown = dome.visible;
         const background = this.scene.background;
+        const shadow = this.contact.plane;
+        const shadowShown = shadow.visible;
         dome.visible = false;
+        shadow.visible = false;
         this.scene.background = null;
         try {
           draw();
         } finally {
           dome.visible = domeShown;
+          shadow.visible = shadowShown;
           this.scene.background = background;
         }
       },
-      hasSplats: () => this.spark !== null && this.source.doc.objects.some((o) => o.kind === 'splat' && o.visible),
+      prepare: () => this.contact.update(),
+      hasSplats: () => this.spark !== null && (this.worldSplats || this.source.doc.objects.some((o) => o.kind === 'splat' && o.visible)),
       settleSplats: async (draw, limitMs) => {
         const spark = this.spark;
         if (!spark) return;
@@ -1048,6 +1079,7 @@ export class SceneView {
     this.sync.dispose();
     this.outline.dispose();
     this.floor.dispose();
+    this.contact.dispose();
     this.env.dispose();
     this.frameBox.dispose();
     this.stats.dispose();
