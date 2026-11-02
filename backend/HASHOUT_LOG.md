@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.5.0
-Last updated: 2026-11-02 · W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
+Current build version: v0.6.0
+Last updated: 2026-11-02 · A1 v0.6.0 catalogue (Meshy rigging and character models, pages rig and character); W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
 
@@ -21,9 +21,9 @@ backend/
     ├── main.py                    FastAPI app, lifespan (registers the gen.* runners and the character runner, loads the catalogue, closes the provider clients), routers (folders, tags, characters, prompts and projects added in 0.3.0, scene in 0.4.0), encoder probe warm-up and encode sessions closed on shutdown (0.4.0), guard, dev CORS, static window
     ├── catalogue/
     │   ├── __init__.py            load and validate the data files, lookups, defaults, window_models (body of GET /api/models)
-    │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0, background-change in 0.5.0), input names (maskVideo added in 0.5.0), generic option keys
+    │   ├── vocab.py               schema constants: groups, kinds, providers, pages (mesh-tools added in 0.3.0, background-change in 0.5.0, rig and character in 0.6.0), input names (maskVideo added in 0.5.0), generic option keys
     │   ├── validate.py            structural checks of a data file and of each entry; problems reject, notes only inform; 0.5.0: the edit polarity key is accepted on maskVideo as well as mask
-    │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side; in 0.3.0 mesh.json puts its four mesh-input models on the page mesh-tools
+    │   └── data/                  the catalogue JSON, one file per group (image, video, audio, mesh, world, utility), written by the research agents, not by this side; in 0.3.0 mesh.json puts its four mesh-input models on the page mesh-tools; in 0.6.0 it gains meshy-rigging (page rig) and meshy-7-1-character (page character), defaults rig and character set
     ├── core/
     │   ├── config.py              VERSION, data folder, subfolders, ports, origins
     │   ├── db.py                  one SQLite file, WAL, schema table, migrations (2: upload_cache, media_job index; 3: folders, media_folders, tags, media_tags, characters and projects tables, media favorite, hidden and cover_media_id columns; 4: media role and meta columns), backups
@@ -49,7 +49,7 @@ backend/
     │   ├── fal.py                 fal: queue submit, status, result, cancel, CDN upload, key check, error classes
     │   └── worldlabs.py           World Labs Marble: media upload, generate, operations, worlds, start limiter, key check; 0.6.0: fetch_world, a fallback when full_res is missing
     ├── pack/
-    │   └── manifest.json          the pinned starter pack list (schema 1, items with files, url, sha256, bytes); 0.6.0: ships with an empty items list until the sources agent's list lands
+    │   └── manifest.json          the pinned starter pack list (schema 1, items with files, url, sha256, bytes); 0.6.0: lists 13 items (5 KayKit characters, 8 Poly Haven skies from the three.js repository), 30.3 MB, sets not listed until their release files exist (A1 v0.6.0 section)
     ├── routers/
     │   ├── system.py              /api/health, /api/capabilities (0.4.0: videoEncode)
     │   ├── settings.py            /api/settings
@@ -145,6 +145,7 @@ backend/
 - [E1 v0.5.0 engine: canvas and board kinds, mask video, frame route](#e1-v050)
 - [V1 v0.5.0 catalogue: video background change and video region removal models](#v1-v050)
 - [W1 v0.6.0 engine: world assets, world completion, starter pack](#w1-v060)
+- [A1 v0.6.0 catalogue: rigging and character models, starter pack sources](#a1-v060)
 
 ---
 
@@ -1985,7 +1986,7 @@ Install is a resumable remote-lane job (`pack-install`, 6 hour budget). Files go
 
 `FORMCRAFT_PACK_MANIFEST` (only with `FORMCRAFT_DEV=1`) points at a different manifest and then allows `http://` addresses on the origins that manifest lists, for the scratch download server in tests. With the variable unset or `FORMCRAFT_DEV` off, the bundled list and the GitHub rule apply.
 
-The shipped list is empty (`items: []`): the sources agent's list had not landed when this was written. With it empty, `GET /api/pack` answers `state: missing` and `POST /api/pack/install` answers 409 `pack_empty`.
+The shipped list is empty (`items: []`): the sources agent's list had not landed when this was written. With it empty, `GET /api/pack` answers `state: missing` and `POST /api/pack/install` answers 409 `pack_empty`. Superseded the same turn: the list landed from A1 (13 items, see the A1 v0.6.0 section), so these two answers now apply only to an empty or unreadable manifest.
 
 ### Checks run (engine on 8762, mock on 8962 to 8966, download server on 8972; scratch copies, nothing of it in the repo)
 - refers-to: the scratch mock `W1/mock.py` (World Labs generate, operations, worlds, assets), `W1/packsrv.py`
@@ -1993,3 +1994,43 @@ The shipped list is empty (`items: []`): the sources agent's list had not landed
 - logged: v0.6.0 · 2026-11-02
 
 World job: a full world (500k, 100k, collider GLB, panorama PNG, thumbnail, scale 2.5, ground offset -0.4, caption) kept 1 visible and 5 hidden items with the exact `meta.world`; a legacy world (full_res only, no semantics) kept null-safe `meta`; a world with no `full_res` made the 500k its visible item. Complete: filled the legacy world after the mock was upgraded (7 new parts, cover set), did nothing when the provider had nothing new, restored a wiped `meta` with no download, reported no key, removed world, gone world, expired parts (one part: success plus warning; all parts: failure), unknown id, non-world. Delete cascade removed all hidden parts. Pack, with a good file (6 MB), a connection cut twice (8 MB, resumed twice by Range), a bad-hash file (thrown away), a missing file (404), a redirect, a shared file, an NC licence and a `../` path (both rejected at load), a tampered installed file (removed on read), a lost state record (re-hashed and kept), cancel then resume (Range), engine kill then resume. No request in the mock log carried a key to an asset host. `--selfcheck`: routes 47 to 51, runners gain `world.complete` and `pack-install`.
+
+---
+
+## A1 v0.6.0 catalogue: rigging and character models, starter pack sources {#a1-v060}
+
+Agent A1 (research). Two entries added to `app/catalogue/data/mesh.json`; `--selfcheck` reports `catalogue: {models: 122, rejected: 0}`. Sources were fal's model search, each endpoint's OpenAPI schema and `llms.txt`, and Meshy's API pages, read 2026-11-02; the findings and links are in `A1_SOURCES.md` in the planning sidecar. Starter pack sources are recorded in `app/pack/manifest.json` (W1's section above) and in LICENSES.md section 16.
+
+### app/catalogue/data/mesh.json · meshy-rigging, meshy-7-1-character
+- refers-to: app/catalogue/data/mesh.json :: meshy-rigging, meshy-7-1-character; app/catalogue/vocab.py :: PAGES, defaults
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Meshy is the only family on fal that rigs a humanoid. `meshy-rigging` (page `rig`, input `sourceMesh`, GLB only) routes to `fal-ai/meshy/rigging`; `meshy-7-1-character` (page `character`) routes to the Meshy 7.1 multi-image, image or text endpoint by which inputs are given, with `enable_rigging: true` fixed. Rigging works only on textured meshes (Meshy: "not suitable" for untextured), so the character entry always textures. `pose_mode` defaults to `a-pose` because Meshy's own help says bones misplace when the model is far from a T or A pose. The rigged GLB keeps its embedded textures; `texture_image_url` is never sent because it drops the PBR maps. Defaults: `rig = meshy-rigging`, `character = meshy-7-1-character`.
+
+Not offered: `fal-ai/meshy/rigging/multi-animation` (several clips per call) because the option schema cannot carry a list; no other 3D endpoint on fal has a rig, skeleton or animation field (model-search sweeps, schema scans). Meshy's input limits (GLB, 380,000 triangles, character facing +Z, humanoid) are not enforced by the catalogue; a refusal comes back as a job error and W5 falls back to its own skeleton fit.
+
+### app/catalogue/data/mesh.json · bone names are unverified
+- refers-to: app/catalogue/data/mesh.json :: meshy-rigging outputs.paths; frontend ui/scene/make/names.ts
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-02
+
+Neither fal nor Meshy's API pages publish the bone names of the rigged GLB; the only statement found is the web app's export option ("Skeleton template, such as Mixamo, which is the default"). No rigged file was seen: the mock returns a plain triangle GLB and a live call needs the user's key. The window must read node names at runtime and map them; the first live run should log the names.
+
+### Checks run
+- refers-to: the scratch mock `A1/mock.py` (engine on 8761)
+- kind: explainer
+- logged: v0.6.0 · 2026-11-02
+
+Five requests planned and accepted against the saved OpenAPI input schemas with 0 violations and all jobs `succeeded`: rigging default; rigging with height 1.8 and motion 36 (estimate $0.32); character from text; character from one image with T-pose and PBR; character from an image plus one view. Validator: 0 problems; the only notes are the missing min and max on the height number and on seed (fal gives only "greater than 0").
+
+### Starter pack sources (research record)
+- refers-to: app/pack/manifest.json; LICENSES.md section 16
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+No CC0 or CC BY 4.0 source reachable from the sandbox has photoreal rigged humans with a pinned file and a licence in the repository, so the pack is stylised: KayKit Adventurers (Kay Lousberg, CC0, one shared rig `kaykit-medium`) for characters and Poly Haven HDRIs for skies. Rejected: Quaternius Universal Base Characters (CC0, but its download sits behind itch.io and Patreon with no pinnable address), Quaternius RPG Characters (FBX in a zip, white without textures), the byzmod3d character pack (nested zips), Khronos sample assets (per-model licences), Poly Haven models (no humans, several textures each), three-vrm samples (licence unclear), Mixamo (not redistributable).
+
+Held back from the shipped manifest: five assembled sets (kitchen, apartment, street, moonbase, tavern) built offline from KayKit kit pieces, because their release files at `nodemode-dev/formcraft` tag `starter-pack-1` do not exist yet; the 100Avatars VRM characters (Polygonal Mind, CC0, host `arweave.net`) and seven 2K sky originals (`dl.polyhaven.org`), because the engine allows only GitHub hosts. The assembly recipes (`pack-layouts.json`) and the held-back entries live in the sidecar, not in this tree.
+
+The strict rule asks for the licence text in the source repository. Only Venice Sunset meets it (the three.js README at `examples/textures/hdr-native/README.md` states "CC0 / Poly Haven"); the other seven skies rest on Poly Haven's own site-wide statement, checked per asset id against the Poly Haven API. That reading is recorded as a decision in LICENSES.md section 16.

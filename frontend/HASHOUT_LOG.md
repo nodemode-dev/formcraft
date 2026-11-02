@@ -2,8 +2,8 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.5.0
-Last updated: 2026-11-01 · v0.5.0 Canvas studio (engine/canvas, ui/canvas: stage and tools, files, generate, results, 3D model nodes), Board studio (engine/board, ui/board: shell, grid, inspector, Present, board canvas view), Background change and video region removal (ui/tools/background-change, remove-region video mode), the app.ts wiring and `maskVideo` in io/api.ts. Before that, v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
+Current build version: v0.6.0
+Last updated: 2026-11-02 · v0.6.0 Scene studio from scene to shot: worlds as the environment (ui/scene/world), light and materials (view/ibl.ts, view/contact.ts, models keep their materials), the prompt bar and shot results (ui/scene/shot, replacing the Generate panel), generate into the scene (ui/scene/make), the downloadable starter pack (ui/scene/pack). Before that, 2026-11-01 · v0.5.0 Canvas studio (engine/canvas, ui/canvas: stage and tools, files, generate, results, 3D model nodes), Board studio (engine/board, ui/board: shell, grid, inspector, Present, board canvas view), Background change and video region removal (ui/tools/background-change, remove-region video mode), the app.ts wiring and `maskVideo` in io/api.ts. Before that, v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
 
@@ -336,17 +336,17 @@ frontend/
     │   │   │   ├── focal.ts               buildFocal: slider plus number, one undo step per drag
     │   │   │   └── camera.ts              top-right: camera pill (exit mark while looking through), camera picker, aspect menu, focal button
     │   │   ├── generate/                  scene-guided generate box and preview (S13)
-    │   │   │   ├── index.ts               mountGenerate(ctx): toggle in top-right, panel in modal, preview in bottom-right; showPreview(ctx, media)
-    │   │   │   ├── panel.ts               GeneratePanel: camera row, prompt box with model, history and options, reference deck, cost, Update, frame download and save
-    │   │   │   ├── preview.ts             PreviewBox: latest output card (running, media, failed), lightbox on click, lift above the timeline
-    │   │   │   ├── memory.ts              Memory: per scene latest output and last request, follows job events, session only
-    │   │   │   ├── run.ts                 baseRequest, submitFrame (key check, frame import, plan, costly confirm, generate), needKey
+    │   │   │   ├── index.ts               v0.6.0 (W4): only showPreview, a re-export of addShotResult from ../shot (was mountGenerate: toggle in top-right, panel in modal, preview in bottom-right)
+    │   │   │   ├── panel.ts               REMOVED in v0.6.0 (W4): GeneratePanel, replaced by shot/bar.ts
+    │   │   │   ├── preview.ts             REMOVED in v0.6.0 (W4): PreviewBox, replaced by shot/strip.ts
+    │   │   │   ├── memory.ts              REMOVED in v0.6.0 (W4): Memory, replaced by shot/store.ts
+    │   │   │   ├── run.ts                 baseRequest, submitFrame (key check, frame import, plan, costly confirm, generate), needKey; v0.6.0: sendPlanned(model, req), exported Snapshot, Outcome carries the captured frame
     │   │   │   ├── frame.ts               frameName, captureFrame (view.renderStill at stillSize), importFrame (hidden or visible import)
     │   │   │   ├── frame-models.ts        frameSlot, frameModels, chooseModel, deckLimits, fitAspect, frameMedia, frameCounts
     │   │   │   ├── model-pick.ts          ModelPick: compact picker over the models that take a picture
     │   │   │   ├── camera-pick.ts         CameraPick: popover over the scene's cameras, sets the active camera
     │   │   │   ├── history.ts             SceneHistory: image page prompt history that hands the chosen entry back instead of navigating
-    │   │   │   ├── dock.ts                Dock: panel top and max height from the live layout, reports the right inset through setInset
+    │   │   │   ├── dock.ts                REMOVED in v0.6.0 (W4): Dock, replaced by shot/layout.ts
     │   │   │   └── saved.ts               readSaved, writeSaved: open state, model and options in localStorage `formcraft.scene.generate`
     │   │   ├── kit/                       the starter kit: 89 original, code-generated items (S4)
     │   │   │   ├── index.ts               `kit: KitApi` (items, item, model, clip, pose, thumb) plus poseHips, releaseThumbs, applyPose
@@ -360,6 +360,18 @@ frontend/
     │   │   │   ├── props.ts               29 objects; the draw functions are exported for the sets to reuse
     │   │   │   ├── sets.ts                six sets (studio, room, street, forest, stage, corridor) with their walkable surface at y 0
     │   │   │   └── thumbs.ts              createThumbs: serialised offscreen renders on one shared WebGLRenderer, object URLs, idle release
+    │   │   ├── make/                      generate into the scene: objects, characters and worlds made from inside the scene (v0.6.0, W5)
+    │   │   │   ├── index.ts               openMake(ctx, kind, preset), closeMake, makeRunning, cancelMake; one Tracker and one MakeDialog per scene context
+    │   │   │   ├── types.ts               shared types of the make parts (found in the tree; not named in W5's fragment)
+    │   │   │   ├── dialog.ts              MakeDialog: prompt, start from (prompt only, picture from the library, current frame), model, size or height, skeleton choice (characters), price note
+    │   │   │   ├── request.ts             model lists per page (object, character, world), picture slot per model, option defaults, plan, cost confirm, generate, result lookup, FBX to GLB
+    │   │   │   ├── tracker.ts             Tracker: one Task per run, follows the job, placeholder chip, rigging step, fitting step, landing; survives leaving the studio
+    │   │   │   ├── chips.ts               Chips: placeholder chip anchored to the landing point (projected each frame) or in the tray (worlds), ground ring and height line
+    │   │   │   ├── land.ts                landModel (size, rest on the surface under the spot, face the camera), surfaceUnder
+    │   │   │   ├── glb.ts                 loadGlb, measure, exportGlb, readyCharacter (keep, rename or fit), fitFactor, saveCharacter
+    │   │   │   ├── autorig.ts             fitHumanoid: height, facing, crotch, ankles, toes, neck, shoulders, hands from surface samples; formcraft humanoid bones; skin weights by distance to bone segments
+    │   │   │   ├── names.ts               mapBones, planRemap, applyRemap: provider bone names to formcraft names
+    │   │   │   └── size.ts                estimateSize (table of common things, stated sizes, scale words), estimateHeight
     │   │   ├── objects/                   scene object builders (S3)
     │   │   │   ├── index.ts               BUILDERS (one per ObjectKind) and the helpers the view and the posing tools import
     │   │   │   ├── common.ts              shared builder pieces: plain load messages, abort handling, colour parsing, editor-layer hit meshes, texture release
@@ -375,7 +387,7 @@ frontend/
     │   │   │   ├── plane.ts               shared assembly for image and video planes
     │   │   │   ├── image.ts               image plane
     │   │   │   ├── video.ts               video plane, seek driven, muted
-    │   │   │   ├── model.ts               GLB, glTF and kit models, matte materials
+    │   │   │   ├── model.ts               GLB, glTF and kit models; v0.6.0 (W3): models keep their own materials (the forced matte is gone), obj.material is an optional override, anisotropy 8 on maps
     │   │   │   ├── splat.ts               Gaussian splat worlds through Spark
     │   │   │   ├── group.ts               empty group
     │   │   │   └── camera.ts              wireframe camera marker
@@ -418,14 +430,27 @@ frontend/
     │   │   │   ├── saved.ts               user poses in localStorage (formcraft.scene.poses), normalised bone names, hips as a ratio
     │   │   │   ├── library.ts             PoseLibrary: the Poses popover (starter poses, My poses, Save current pose, Reset to rest, rename, delete)
     │   │   │   └── bar.ts                 PoseBar: Pose, Done, bone label, Poses, Animations buttons under the top cluster
+    │   │   ├── pack/                      the downloadable starter pack in the scene: characters, skies (sets when listed) (v0.6.0, W6)
+    │   │   │   ├── types.ts               PackItem, PackInfo, pack:<id> helpers
+    │   │   │   ├── api.ts                 parseStatus for GET /api/pack (items[].files[]), startInstall, fileUrl
+    │   │   │   ├── state.ts               packStore: info, install job progress (job events plus a 1.2 s poll while installing)
+    │   │   │   ├── rigtables.ts           classify(bone name) to formcraft humanoid part; per-source tables (generic, kaykit, kaykit-medium, mixamo-prefixed) with overrides and hide
+    │   │   │   ├── normalise.ts           normaliseCharacter: any humanoid skin to the kit rig (42 bones, T-pose, 0.95 m hips, facing +Z)
+    │   │   │   ├── model.ts               packTemplate, packModel: GLTFLoader plus meshopt, characters normalised, sets centred and grounded, missing-pack placeholder
+    │   │   │   ├── thumbs.ts              thumbnails from installed files, IndexedDB cache formcraft-pack-thumbs plus an in-memory map
+    │   │   │   ├── sky.ts                 mountSky: pack skies as background and image light through setPanorama
+    │   │   │   ├── bridge.ts              packKit: lets kit/index.ts list pack items and build their models and thumbs
+    │   │   │   ├── section.ts             PackSection: install row, size, bar, button
+    │   │   │   ├── place.ts               placePackSet: set at the origin, view and lone camera moved inside
+    │   │   │   └── index.ts               mountPack, packRefs, packNote, rebuildInstalled
     │   │   ├── presets/                   Add menu, presets panel, placement and drops (S9)
     │   │   │   ├── index.ts               mountPresets(ctx) (registers scene.presets), openPresets(ctx, tab?), closePresets, presetsOpen, onPresetsOpen(fn)
     │   │   │   ├── catalogue.ts           TABS, SECTIONS, ALL_LIMIT, PresetCard, kitCards (kit items to cards), uploadedCards (your clips), matches (search)
     │   │   │   ├── cards.ts               cardNode (one card, reserved picture box), ThumbLoader (visible-only thumbnails, decode before reveal)
     │   │   │   ├── panel.ts               PresetsPanel: draggable 640 px non-blocking panel, tabs, search, View all, keep-open, skybox and animation cards
     │   │   │   ├── drag.ts                Ghost, CardDrag: 5 px drag threshold, ghost, viewport-only drop, Escape cancels
-    │   │   │   ├── place.ts               Spot, spotInFront, spotUnder, clearSpot, addPreset, addExtra (camera, light, water), placeMedia, placeAll
-    │   │   │   ├── menu.ts                AddMenu: the top-centre Add button, its nine-row popover and the empty-scene hint
+    │   │   │   ├── place.ts               Spot, spotInFront, spotUnder, clearSpot, addPreset, addExtra (camera, light, water), placeMedia, placeAll; v0.6.0: placeMedia sends a splat with meta.world to the environment (W2), spotInFront uses the floor height under the point (W2), pack sets (W6)
+    │   │   │   ├── menu.ts                AddMenu: the top-centre Add button, its nine-row popover and the empty-scene hint; v0.6.0 (W5): three more rows, Generate object, Generate character, Generate world (MenuHandlers.make)
     │   │   │   ├── sources.ts             fromLibrary, fromUpload, addMedia, placeable: library picker and upload dialog results placed in the scene
     │   │   │   └── drop.ts                dropFiles: files dropped from the desktop onto the Scene, imported to the library and placed under the cursor
     │   │   ├── timeline/                  timeline and playback (S11)
@@ -444,6 +469,21 @@ frontend/
     │   │   │   ├── ops.ts                 keyAtPlayhead, deletePick, addClip
     │   │   │   ├── commands.ts            registerTimelineCommands: scene.togglePlay, timelineToggle, keyframe, timelineDelete, timelineStart, timelineEnd, stepBack, stepForward
     │   │   │   └── format.ts              LANE_PAD, clock, total, timecode, parseSeconds, fraction, timeAt, rulerMarks
+    │   │   ├── shot/                      scene to shot: the prompt bar, results strip, animate (v0.6.0, W4)
+    │   │   │   ├── index.ts               mountShot(ctx), addShotResult(ctx, media)
+    │   │   │   ├── bar.ts                 ShotBar: prompt, model, history, aspect, camera, Save frame, Download frame, Generate
+    │   │   │   ├── strip.ts               ShotFloat: reference note and chips, results strip
+    │   │   │   ├── store.ts               ShotStore: results per scene, one entry per job, capped at 24
+    │   │   │   ├── animate.ts             AnimatePop: video model and length for animating a still
+    │   │   │   ├── refs.ts                characterRefs: reference pictures of characters in the camera frustum
+    │   │   │   └── layout.ts              mountLayout: the bar above the timeline box, insets reported through setInset
+    │   │   ├── world/                     worlds as the scene environment (v0.6.0, W2)
+    │   │   │   ├── index.ts               setEnvironment, clearEnvironment, whenEnvironmentReady, environmentTexture, isWorld, worldMetaOf, mountWorld
+    │   │   │   ├── meta.ts                reads media.meta.world into WorldMeta; lacking() says what is missing
+    │   │   │   ├── api.ts                 POST /api/media/{id}/world/complete
+    │   │   │   ├── load.ts                loads the environment: splat through the splat builder, collider GLB invisible, panorama texture
+    │   │   │   ├── state.ts               per-scene runtime: sync from the document, camera placement, floor lookup
+    │   │   │   └── row.ts                 the environment row pinned in the outliner (remove, complete)
     │   │   └── view/
     │   │       ├── index.ts               the view's public surface
     │   │       ├── scene-view.ts          SceneView: renderer, loop, resize, pointer and key routing, wiring to the store and editor, outputs
@@ -455,7 +495,9 @@ frontend/
     │   │       ├── gizmo.ts               Gizmo over TransformControls, one gesture per drag
     │   │       ├── grab.ts                Grab: Blender-like modal move
     │   │       ├── outline.ts             Outline: mask pass and screen-space outline
-    │   │       ├── environment.ts         Environment: hemisphere, sun, ambient, procedural sky dome
+    │   │       ├── environment.ts         Environment: hemisphere, sun, ambient, procedural sky dome; v0.6.0 (W3): ACES filmic tone mapping and exposure (configureRenderer), per sky image-based light replaces the hemisphere light, setPanorama(background, light) (W2)
+    │   │       ├── ibl.ts                 Ibl: PMREM cache per sky id and panorama map, setEnvironmentMap(ctx, texture | null) (v0.6.0, W3)
+    │   │       ├── contact.ts             ContactShadows: soft contact shadow under models and shapes, off while a world splat is shown (v0.6.0, W3)
     │   │       ├── floor.ts               Floor: shader grid (layer 1) and the invisible ground plane (layer 0)
     │   │       ├── output.ts              OutputSession: render-target stills and frames with readback
     │   │       ├── frame-overlay.ts       the camera frame DOM (matte, border, thirds, focal label)
@@ -501,12 +543,16 @@ frontend/
         ├── projects.css       project cards, New project dialog kind rows, Home tile badge and dimmed tile
         ├── scene.css          Scene studio host skeleton, slots, frame overlay, stats, loading note (v0.4.0, S2)
         ├── scene-chrome.css   chrome look, order values, picker grid, cheat sheet (v0.4.0, S7)
-        ├── scene-generate.css toggle, panel, flattened nested prompt box, camera popover, preview card (v0.4.0, S13)
+        ├── scene-generate.css toggle, panel, flattened nested prompt box, camera popover, preview card (v0.4.0, S13); v0.6.0: only the camera and model pick rules are still used, the retired panel, toggle and preview rules remain (open items v0.6.0)
         ├── scene-output.css   bar buttons, render cover, review preview, meta and status lines (v0.4.0, S8)
         ├── scene-panels.css   outliner and inspector (fc-sp-* classes), tokens only (v0.4.0, S10)
         ├── scene-pose.css     pose bar, popover, animation panel, drag badge (v0.4.0, S12)
         ├── scene-presets.css  add button, popover, hint, presets panel, cards, drag ghost (v0.4.0, S9)
         ├── scene-timeline.css bar, editor, rows, lane items, popovers, picker, narrow layout (v0.4.0, S11)
+        ├── scene-make.css     generate into the scene: dialog and placeholder chips (v0.6.0, W5)
+        ├── scene-pack.css     starter pack install row with size, bar and button (v0.6.0, W6)
+        ├── scene-shot.css     the shot prompt bar, results strip, animate popover (v0.6.0, W4)
+        ├── scene-world.css    the environment row in the outliner (v0.6.0, W2)
         ├── canvas.css         Canvas studio host skeleton, stage, slots (v0.5.0, C2)
         ├── canvas-tools.css   left toolbar, inpaint bar, context menu, transform handles (v0.5.0, C2)
         ├── canvas-generate.css  empty-state card, Edit 3D overlay and dials, file bar, Generate box, results strip, saved-canvas picker (v0.5.0, C3)
@@ -605,11 +651,17 @@ frontend/
 - [src/app.ts (v0.5.0)](#v050-app)
 - [F1 v0.5.0 fixes: lazy Canvas and Board, board tab name, Library Edit image, tool shell wording](#F1-v040)
 - [F2 v0.5.0 fixes: Edit 3D outside click, background change estimates and minimums, results tiles, board sections and canvas adds](#F2-v040)
+- [Worlds as the environment: ui/scene/world/* (v0.6.0, W2)](#v060-w2)
+- [Light and materials: ui/scene/view/{ibl,contact,environment,output}.ts, objects/model.ts (v0.6.0, W3)](#v060-w3)
+- [Scene to shot: ui/scene/shot/*, styles/scene-shot.css (v0.6.0, W4)](#v060-w4)
+- [Generate into the scene: ui/scene/make/*, styles/scene-make.css (v0.6.0, W5)](#v060-w5)
+- [Starter pack in the scene: ui/scene/pack/*, setup/pack_manifest.py (v0.6.0, W6)](#v060-w6)
 - [Verification record](#verification)
 - [Open items](#open)
 - [Open items v0.3.0](#open-v030)
 - [Open items v0.4.0](#open-v040)
 - [Open items v0.5.0](#open-v050)
+- [Open items v0.6.0](#open-v060)
 
 ---
 
@@ -6187,6 +6239,264 @@ F1 had already made the second implementation a re-export; the re-export line ha
 
 ---
 
+## Worlds as the environment: ui/scene/world/* (v0.6.0, W2) {#v060-w2}
+
+Agent W2. Requirements R-AM1-01 to R-AM1-04 of amendment 01. The org map above lists the six files and `styles/scene-world.css`. Public API of `ui/scene/world/index.ts`:
+
+- `setEnvironment(ctx, media): Promise<boolean>`: a splat with `meta.world` becomes the scene's environment. Asks before replacing a different one; offers "Complete from World Labs" when scale, ground offset or the collider is missing and the world has a world id; then writes `doc.environment`, waits for the load and places the free camera (and the render camera when the scene holds nothing but its camera) 1.6 m above the floor, facing the world's centre.
+- `clearEnvironment(ctx): boolean`; `whenEnvironmentReady(ctx): Promise<boolean>` (W4 can await it before capturing a frame); `environmentTexture(ctx)` (the prefiltered panorama light, null without a panorama); `isWorld(media)`, `worldMetaOf(media)`.
+- `mountWorld(ctx)`: called from `studio.ts` after `mountPresets` (the outliner section must exist).
+
+### engine/scene/types.ts, doc.ts, store.ts · SceneDoc.environment
+- refers-to: frontend/src/engine/scene/types.ts :: SceneEnvironment, SceneDoc.environment, EnvKey; doc.ts :: cleanEnvironment, blank, parse, plain, signature; store.ts :: SceneStore.setEnvironment
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The environment is a document field, `SceneDoc.environment: { asset, collider, pano, scale, groundOffset, name } | null`, not an object. Every `$media` reference sits inside it, so the engine's project save, `.fcrft` export and import (which already walk the whole document for `{ "$media": id }` nodes and remap them) carry the world, its collider and its panorama with no backend change. Parsed with a default of null, part of `contentSignature`. Setter `SceneStore.setEnvironment` (one method, emits `env: ['environment']`). It is not an undo step: the undo record (`Tx`) is a delta of objects and widening it was out of W2's reach. Removal is one click on the row and does not delete library items.
+
+### ui/scene/world/load.ts · the environment build
+- refers-to: frontend/src/ui/scene/world/load.ts; ui/scene/view/scene-view.ts :: addSurface, removeSurface, prepareSplats, worldSplats
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Built with the existing splat builder on a synthetic object that is never added to the store, so it is not in the outliner list, cannot be picked, and shares the loader, the upright flip and the Spark path. Scale is a uniform scale on the builder's root and the ground offset a +Y position (positions times scale, Y minus offset in the raw frame, then the builder's 180 degree flip gives +offset). The group is added to the view's scene root; `view.worldSplats` makes the output host wait for Spark settling. Spark under software GL on a loaded machine needs about two minutes for its first sort, so the scratch room had 5,500 splats.
+
+### ui/scene/world/load.ts · collider
+- refers-to: frontend/src/ui/scene/world/load.ts :: collider load
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-02
+
+Loaded with GLTFLoader, every mesh given one shared invisible double-sided material, on the content layer so the ray casts used for drops see it and the render does not draw it. It takes the splat's transform. The provider does not document which orientation the collider uses, so both (flipped as the splat, or as is) are tried and the one whose lowest point is nearest y 0 is kept. Unverified against a real World Labs collider.
+
+### ui/scene/view/pick.ts, presets/place.ts · placement follows the floor
+- refers-to: frontend/src/ui/scene/view/pick.ts :: Picker.surfaces, hitAt, lookPoint; presets/place.ts :: spotInFront
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+`Picker.surfaces` is a set of nodes. `hitAt` takes the nearest object hit or the collider hit, else the y 0 plane (the plane is ignored when a collider hit exists). `lookPoint` (the spot in front of the camera used by Add) casts straight down at the point ahead from eye height, so placement follows the floor, and `spotInFront` now uses that y instead of 0. Models rest on the floor through the existing `restOnFloor` (bounds minimum lifted to the hit y), so a character dropped on the collider floor stands on it.
+
+### ui/scene/view/scene-view.ts · setPanorama
+- refers-to: frontend/src/ui/scene/view/scene-view.ts :: setPanorama; view/environment.ts :: setPanorama (W3)
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The panorama is decoded to an ImageBitmap (4096 px wide at most) and made an equirectangular texture handed to W3's `Environment.setPanorama(background, light)` through `view.setPanorama(background, light)`, with the PMREM result as `light`. Outside the splat the panorama is the background; the five plain skies are unchanged for scenes without a world. No rotation is applied; whether World Labs' panorama is yaw-aligned with its splat is unverified.
+
+### ui/scene/world/state.ts · camera placement
+- refers-to: frontend/src/ui/scene/world/state.ts
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Eye at the world origin (the generation's camera position) if the collider has a floor there, else under the bounds centre; 1.6 m above the floor; facing the bounds centre (or the origin's -Z when closer than 0.5 m). It sets `view` through `store.setView` and the lone camera object through `store.update(..., { history: false })`.
+
+### ui/scene/presets/place.ts · placeMedia routing
+- refers-to: frontend/src/ui/scene/presets/place.ts :: placeMedia
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+`placeMedia` sends a splat with `meta.world` to `setEnvironment` and returns null; every entry (lightbox Open in Scene, World page, Add menu library picker, library drag, drop) already goes through it. A splat without `meta.world` stays an object, and a file dropped from disk has no meta, so it stays an object too.
+
+### ui/scene/world/row.ts · the outliner row
+- refers-to: frontend/src/ui/scene/world/row.ts; styles/scene-world.css
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The row is always present (empty state "No environment" with a Choose a world button that opens the library picker for splats), so setting or removing the environment shifts nothing: layout shift 0 at 4x CPU. It is inserted by DOM into the outliner section after its header; `panels/**` is untouched. Rows are not clickable as scene objects and the environment is never in `pickAt` results.
+
+### Shared edits (single regions)
+- refers-to: engine/scene/{types,doc,store}.ts; ui/scene/view/{pick,scene-view}.ts; ui/scene/presets/place.ts; ui/scene/studio.ts; styles/scene-world.css
+- kind: explainer
+- logged: v0.6.0 · 2026-11-02
+
+`types.ts` (SceneEnvironment, SceneDoc.environment, EnvKey), `doc.ts` (cleanEnvironment, blank, parse, plain, signature), `store.ts` (setEnvironment), `view/pick.ts` (surfaces), `view/scene-view.ts` (addSurface, removeSurface, setPanorama, prepareSplats, worldSplats and the hasSplats clause), `presets/place.ts` (world routing, spotInFront y), `studio.ts` (mount line).
+
+---
+
+## Light and materials: ui/scene/view/{ibl,contact,environment,output}.ts, objects/model.ts (v0.6.0, W3) {#v060-w3}
+
+Agent W3. Requirement R-AM1-06. Files: `view/ibl.ts` and `view/contact.ts` (new); single-region edits in `view/environment.ts`, `view/output.ts`, `view/scene-view.ts`, `objects/model.ts`, `objects/palette.ts` (TEXTURE_ANISOTROPY), `kit/util.ts` (surfaceMaterial gloss as clearcoat, metal and glass tuned for image-based light). Public API for W2: `setEnvironmentMap(ctx, texture | null)` from `view/ibl.ts` (equirectangular panorama texture, mapping and colour space set if left default; becomes background and lighting through PMREM; null restores the sky). W2's `ctx.view.setPanorama(background, light)` works unchanged: pass `light = null` to let the view build the PMREM from `background`, or a ready PMREM texture (W2 then owns its disposal). A world scene scales the sun to 0.5.
+
+### ui/scene/view/output.ts · tone mapping reaches render targets through the XR path
+- refers-to: frontend/src/ui/scene/view/output.ts :: colour target, OutputHost.prepare; view/environment.ts :: TONE_MAPPING, EXPOSURE, configureRenderer
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+three applies tone mapping and output encoding only when drawing to the screen, or to a target flagged `isXRRenderTarget`. The output target is flagged and its texture given `internalFormat = 'RGBA8'` (the XR path makes the multisampled renderbuffer linear, so the texture format must agree or the resolve blit fails). Result: the same per-material shader path as the live canvas, so live, still and recorded frames are pixel identical (measured mean difference 0, max 0). Materials with `toneMapped: false` (editor helpers) and shader materials without the chunk (sky dome, splats, image planes) stay untouched in both. Revisit when three changes that path (pinned 0.186.1).
+
+### ui/scene/objects/model.ts · models keep their materials
+- refers-to: frontend/src/ui/scene/objects/model.ts; objects/palette.ts :: TEXTURE_ANISOTROPY
+- kind: removed-code
+- logged: v0.6.0 · 2026-11-02
+
+The forced matte (roughness 1, metalness 0, maps dropped) is gone for every model, kit and file. Kit procedural items already carry plain vertex-colour surfaces from `surfaceMaterial`. `obj.material`, when present, overrides the scalars and hides the maps (stashed and restored); removing it restores the model's own values. Models keep PBR maps, metalness, roughness, emissive, transparency and vertex colours; anisotropy 8 on maps.
+
+### ui/scene/view/environment.ts · light
+- refers-to: frontend/src/ui/scene/view/environment.ts; view/ibl.ts :: Ibl
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+No hemisphere light: each sky id gets a PMREM from its own gradient shader (glow, stars and clouds off), cached per id; `black` keeps a small ambient. Sun intensity is the document value times 1.5 and a per sky factor (night 0.18, overcast 0.25). ACES filmic tone mapping, exposure 1.
+
+### ui/scene/view/contact.ts · ContactShadows
+- refers-to: frontend/src/ui/scene/view/contact.ts :: ContactShadows; view/scene-view.ts (update before each paint, hidden in depth and mask passes, `prepare` for outputs, refresh after a context restore)
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Casters (models except sets, and shapes, under 14 m, visible) are drawn from y 0 looking up into a 512 px target with a depth material whose alpha is (1 - height / 1.4 m)^1.5 times 0.6, blurred four times, shown on a transparent plane at y 0.003. The signature of caster bounds, bone matrices and the sync version skips redraws while nothing moves. The plane is hidden for depth and mask passes. Splat worlds: suppressed while `view.worldSplats` is true (W2's flag), because the splat floor blends over the plane and no splat world could be loaded in the scratch run to judge it, so it is off rather than guessed.
+
+---
+
+## Scene to shot: ui/scene/shot/*, styles/scene-shot.css (v0.6.0, W4) {#v060-w4}
+
+Agent W4. Requirements R-AM1-07 and 08. The org map above lists the shot files and the four deleted generate files. `shot/index.ts` exports `mountShot(ctx)` and `addShotResult(ctx, media)`; `ui/scene/generate/index.ts` is now only `showPreview`, a re-export of `addShotResult`. Kept and reused from `generate/`: camera-pick, model-pick, frame-models, frame, history, saved, run (run.ts gained `sendPlanned(model, req)`: plan, costly confirm, send; an exported `Snapshot`; `Outcome` carries the captured `frame`). `ui/scene/studio.ts`: `mountShot(ctx)` replaces `mountGenerate(ctx)`, called after `mountTimeline` so the timeline box exists.
+
+### ui/scene/shot/layout.ts · mountLayout
+- refers-to: frontend/src/ui/scene/shot/layout.ts :: mountLayout
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The bar lives in the `modal` slot, absolutely placed, centred in the same horizontal range as the timeline (left and right insets from `view.rig.insets()`, 340 to 880 px). Its bottom edge is the top of the timeline box (`timelineBox()`, the open panel or the closed bar) plus 8 px, so the two stack and never overlap; it follows `onTimelineBox`. The inset it reports to `setInset` is its own height plus gap, minus what the open timeline already reports (the helper sums reports), so the closed timeline bar is covered by the bar's report and the open one is not counted twice. Record mode reports nothing and hides the bar. The results strip and note are absolutely placed above the bar and add no inset.
+
+### ui/scene/shot/bar.ts · ShotBar.run
+- refers-to: frontend/src/ui/scene/shot/bar.ts :: ShotBar; shot/refs.ts :: characterRefs
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Manual and Prompted are folded into the bar: the prompt is always there and Generate always captures a new frame of the chosen camera (`importFrame` hidden, the same `renderStill` colour pass as outputs), then `submitFrame` sends it as `sourceImage` (or first `referenceImages`). Aspect is the scene aspect and the model's `aspectRatio` follows it by `fitAspect`; `count` is 1; other options come from the saved ones reconciled to the model, and a required option with no value stops with the old "Choose ..." toast. Enter generates when Preferences, Press Enter to generate, is on (not on touch, not with Shift); Ctrl or Cmd Enter always does. Characters in the camera frustum (model objects with role character, visible, bounds in the frustum) add reference pictures from `data.referenceImageId`, `data.characterId` (saved character image), or the model media's `meta.referenceImageId`, `meta.characterId`, `meta.sourceId`. Within the model's `referenceImages` limit (one less when the frame takes that slot), characters first, then pictures chosen with Use as reference; the one-line note names what was added and what was left out.
+
+### ui/scene/shot/store.ts · ShotStore
+- refers-to: frontend/src/ui/scene/shot/store.ts :: ShotStore
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+One list per scene, newest first, kept in memory for the session (not in the scene file); the scene key logic is the old Memory's (`onProjectShown` plus `reset`). One entry per job, driven by real `jobs` events: queued or running, done (media loaded with `getMedia`), failed (the job's failure label and message; a success with no result is a failure). Dismiss removes the entry only; the library item stays. Capped at 24, oldest finished first.
+
+### ui/scene/shot/animate.ts · AnimatePop
+- refers-to: frontend/src/ui/scene/shot/animate.ts :: AnimatePop, videoModels, durations
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Animate opens a popover on the card: a picker over `models.list('video')` that accept `startFrame`, the prompt prefilled with the run's prompt, and a length from the model's `durationSec` option (enum values or the int range). The request is `{ page: 'video', media: { startFrame: still }, options: reconcile(durationSec, aspectRatio fitted) }` through `sendPlanned`, so the cost check applies; the clip joins the strip as a video card.
+
+### ui/scene/shot · measured results
+- refers-to: frontend/src/ui/scene/shot/
+- kind: explainer
+- logged: v0.6.0 · 2026-11-02
+
+Against the provider mock on engine port 8765 (Playwright Chromium): the uploaded source image is byte-equal (SHA-256) to `renderStill` of the active camera; a character in frame attached its reference picture, one outside the frustum did not; the mock validated every body with no violations; Animate sent the generated still as `image_url` of the image-to-video body (SHA-256 equal to the still); a scripted failure showed a failed card and Dismiss removed it; Use as reference showed a chip. Layout at 4x CPU: at 1360x860 and 900x860 the bar sits above the timeline in both states (closed bar 78 px high at 1360, 114 px at 900 where the controls wrap to a second row; open timeline panel 224 px) with no overlap, controls reachable by hit test; layout shift 0 through a generate run and a real click on the timeline expand. The first build shifted (root grew when the strip appeared), so `.fc-shot` is a zero-height bottom-anchored root whose children overflow upward. Not covered: the Record mode hide and Enter-to-generate were not exercised in a browser run. Seen during runs, not W4's: `[scene] build char0002 ReferenceError: matte is not defined` from the kit character builder (another worker's in-progress edit); the in-frame character was still found.
+
+---
+
+## Generate into the scene: ui/scene/make/*, styles/scene-make.css (v0.6.0, W5) {#v060-w5}
+
+Agent W5. Requirements R-AM1-09 and 10. Public API: `openMake(ctx, 'object' | 'character' | 'world', { prompt?, picture? })` from `ui/scene/make`; `makeInScene(kind, preset)` from `ui/scene/bridge`. Edits outside `make/`: `presets/menu.ts` (three rows, `MenuHandlers.make`), `presets/index.ts` (`make` handler and import), `bridge.ts` (`makeInScene`).
+
+### ui/scene/make/tracker.ts · Tracker
+- refers-to: frontend/src/ui/scene/make/tracker.ts :: Tracker; make/chips.ts :: Chips
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+A run is a job followed through the shared job store (plus a 5 second getJob poll as a safety net), so it lives at module level and keeps going while another studio is shown; finished results are placed at once, the view builds them when the studio shows again. A scene reset (new or opened file) detaches every run: the chip goes, the result still lands in the library with a toast. Progress is shown only when the job reports a number; otherwise the chip says the real state (waiting, generating, rigging, fitting a skeleton, placing). Cancel on the chip cancels the job.
+
+### ui/scene/make/tracker.ts · finishCharacter
+- refers-to: frontend/src/ui/scene/make/tracker.ts :: finishCharacter; make/glb.ts :: readyCharacter
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Order: a rigged character model (page character, A1's `meshy-7-1-character`) when the catalogue has one; otherwise an object model with a standing T-pose prompt, then a rigging model (page rig, input sourceMesh, A1's `meshy-rigging`) when one is configured; otherwise, or when the provider refuses the mesh or sends back an unskinned file, a skeleton fitted here. A skinned result is kept; if its bones map to formcraft's names (Hips, Spine, Head, both arms and legs) and any name differs after the scene's own normalisation, the GLB is renamed and exported again (animation tracks renamed with it) so pose libraries and clips address it. If the names do not map it is kept as a custom rig. The provider's bone names are unverified (backend log, A1 section), so nothing is hard-coded.
+
+### ui/scene/make/autorig.ts · fitHumanoid
+- refers-to: frontend/src/ui/scene/make/autorig.ts :: fitHumanoid; ui/scene/kit/rig.ts :: BONES
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Works on 60,000 area-weighted surface samples so low-poly and dense meshes behave the same. The mesh is scaled to the requested height with feet on y 0, turned to face +Z (toe reach against calf), then: crotch = first empty central slab scanning down from 0.62 of the height; neck = slab with least surface between 0.80 and 0.93; ankles and toes from the lowest slabs; arms from the points outside the torso half width, by principal axis (works for T and A poses, falls back to hanging arms). Bones keep identity rotations like the kit rig, so kit poses apply. Skin weights are 1/(distance to segment + eps)^3 over the nearest four segments, with the opposite side's limb segments excluded beyond 3 percent of the height from the centre line. Fingers and face bones are not made. Limits: Y-up uprights only (width over height 2.2 or more is refused), arms pressed against the body are placed hanging, skirts and robes that hide the crotch fall back to 0.47 of the height.
+
+### ui/scene/make/land.ts · landModel
+- refers-to: frontend/src/ui/scene/make/land.ts :: landModel; make/size.ts :: estimateSize
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The GLB is measured before the object exists (same sanity factor as the model builder), the scale is set so the longest side (objects) or the height (characters) is the target, and the object is created once with its final scale and lift, so there is one undo step and no jump. The surface under the spot is the highest hit of a downward ray from 2.2 m above the spot against placed models and shapes; the floor or world collider already set the spot's own height.
+
+### ui/scene/make/size.ts · estimateSize
+- refers-to: frontend/src/ui/scene/make/size.ts :: estimateSize; make/dialog.ts :: MakeDialog
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+A stated size in the prompt (40 cm, 2 m, 6 ft) wins; then the longest matching word from the table (plural allowed) with scale words (tiny, small, huge, giant, large, tall); else 1 m on the longest side. The dialog shows the estimate as the size field's placeholder, and typing a number overrides it.
+
+---
+
+## Starter pack in the scene: ui/scene/pack/*, setup/pack_manifest.py (v0.6.0, W6) {#v060-w6}
+
+Agent W6. Requirement R-AM1-11. The org map above lists the twelve files and `styles/scene-pack.css`. `setup/pack_manifest.py` lives outside `frontend/` (the repository `setup/` folder): a build tool, never shipped. Public API: `packStore` (snapshot, on, item, whenLoaded, install, refresh), `placePackSet(ctx, kitId, name)`, `mountPack(ctx)`, `packRefs(ctx)`, `packNote(ctx)`, `isPackSky` and `PackSkyId` (engine/scene/types.ts). Edits to existing files (single regions): `kit/index.ts`, `presets/catalogue.ts`, `presets/panel.ts`, `presets/place.ts`, `engine/scene/types.ts`, `engine/scene/doc.ts`, `engine/scene/store.ts`, `ui/scene/view/scene-view.ts`, `ui/scene/studio.ts` (mountPack after mountWorld), `ui/scene/chrome/files.ts` (packNote toast after export). The pack's licences and sources are in LICENSES.md section 16.
+
+### ui/scene/pack/normalise.ts · normaliseCharacter
+- refers-to: frontend/src/ui/scene/pack/normalise.ts :: normaliseCharacter; pack/rigtables.ts :: classify
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+GLTFLoader binds with an identity matrix, so a skinned vertex lands at boneMatrix * v. To make every source rig accept kit clips and poses (tracks are quaternions per formcraft bone name, rest rotation identity) each mapped bone gets identity local rotation in a kit-unit T-pose, and its inverse bind matrix is rebuilt as compose(-s*Q*P, Q, s). P is the bind-world position read back from the old inverse, Q is the shortest-arc rotation from the original bone-to-child direction (after the facing yaw) to the kit direction, s scales hips height to 0.95 m. Positions P' come from forward kinematics through the parents' Q, so the mesh does not move at bind time. The group is shifted so the soles sit at y 0 and scaled by 1/s, so the object is true size in the scene. Bones the kit has and the source lacks (neck, shoulders, fingers on the KayKit rig) are synthesised: interpolated between parent and child when a mapped child shares that parent, otherwise placed at the kit offset, and appended to each mesh skeleton. Non-bone children of bones (held items) are re-placed with inverse * oldWorld. Facing is snapped to the stated axis, then a left/right check swaps sides if the source is mirrored.
+
+### ui/scene/pack/rigtables.ts · classify
+- refers-to: frontend/src/ui/scene/pack/rigtables.ts :: classify
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Names are split into tokens, with the side word taken from l/r/left/right, a glued suffix (GLTFLoader turns upperarm.l into upperarml, so a trailing l or r after a limb word is split again), or a dotted suffix. Helper words (ik, twist, control, slot, end, tip) drop the bone. Spine chains map by depth order: one bone is Spine, two are Spine and Spine2, three or more are Spine, Spine1, Spine2. wrist maps only weakly so a hand bone wins. Per-source tables hold overrides and a hide list for always-visible accessory nodes (the weapons and shields of the KayKit files); the manifest `hideNodes` list is merged in at load. A1 reports `kaykit-medium` as one rig for all five characters, and `mixamo-prefixed` for the optional VRM set, both listed.
+
+### ui/scene/pack/state.ts · packStore
+- refers-to: frontend/src/ui/scene/pack/state.ts :: packStore
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+On job end the store keeps installing true until the following GET /api/pack answers, then flips with the fresh info. Setting installing false first showed the Install button with a stale "partly installed" line for one frame. Failures flip at once and show the job error.
+
+### ui/scene/pack/section.ts · PackSection
+- refers-to: frontend/src/ui/scene/pack/section.ts :: PackSection; styles/scene-pack.css
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The install row has a fixed height. The progress bar is always laid out and toggled with visibility, the copy block has a minimum height and the button aligns to the centre, so the idle, busy and done states do not move anything (layout shift 0 from this row at 4x CPU).
+
+### ui/scene/pack/sky.ts · mountSky
+- refers-to: frontend/src/ui/scene/pack/sky.ts :: mountSky; engine/scene/types.ts :: PackSkyId, isPackSky; doc.ts, store.ts :: setSkybox
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+The scene document skybox is widened to SkyboxId or pack:<id>. The scene view draws the built-in dome as 'empty' for a pack sky and sky.ts loads the HDR, EXR or image, runs PMREM and calls view.setPanorama only when the scene has no world environment, so a world from W2 always wins. With the pack missing it shows one warning toast per scene open and leaves the dome empty.
+
+### ui/scene/pack/bridge.ts · packKit
+- refers-to: frontend/src/ui/scene/pack/bridge.ts :: packKit; ui/scene/kit/index.ts
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Scene references to a pack item are {kit:'pack:<id>'}. When the pack is not installed, kit.model returns a labelled "Install the starter pack" placeholder group (userData.packMissing). After install, rebuildInstalled toggles asset to null and back with history off for each object showing the placeholder, so the real model appears without a reload and no undo step is added.
+
+### ui/scene/pack/thumbs.ts · packThumb
+- refers-to: frontend/src/ui/scene/pack/thumbs.ts :: packThumb
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Thumbnails come from the installed files, not from stored images: characters and sets through the kit thumb renderer with loaded templates, skies on a 2D canvas (HDR and EXR tone-mapped on the CPU). The result data URL is cached in memory and in IndexedDB (try/catch; absent storage just means a re-render), keyed by item id and pack version, so a card never repaints.
+
+### ui/scene/pack/place.ts · placePackSet
+- refers-to: frontend/src/ui/scene/pack/place.ts :: placePackSet
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+A set is a model with role set at the origin. Once built, the free view (and the default camera when it is the only camera and the set the only object) moves inside: the item walk point when the manifest gives one, otherwise 1.6 m back from the centre for large sets and outside for sets under 4 m.
+
+### setup/pack_manifest.py · checks
+- refers-to: setup/pack_manifest.py (repository root, not shipped); backend/app/pack/manifest.json
+- kind: rationale
+- logged: v0.6.0 · 2026-11-02
+
+Checks per item (kind, licence in CC0 or CC BY, name, author, source, credit, rig for characters, file names a listed path) and per file (safe relative path, 64-hex sha256, positive bytes, https on an allowed host pinned to a 40 character commit or a release download), then fetches each address and compares size and sha256 (--quick compares Content-Length only). Items marked pending may answer 404.
+
+---
+
 ## Verification record {#verification}
 
 2026-11-01, Linux, Node 22.23.4, in `frontend/`:
@@ -6361,3 +6671,29 @@ Process deviations, disclosed and kept:
 - F1 rewrote `ui/board/index.ts` whole with a shell heredoc; the orchestrator updated README.md with a short Python edit. Both disclosed.
 
 Left after the D4 regression (all minor, for the next turn): a file dropped on a Board or Canvas that is still loading is lost or goes to the library only (D4-01, D4-06); the Board's cold load shifts layout by 0.012 at 1360 px (D4-02); LTX video inpaint shows no estimate because fal gives no countable rule (D4-04); the palette shows six swatches where the spec defaults to five (D4-05); a Board has no Export entry in its menu (D4-08); one "Add an image" tooltip remains on the video page; Kling's frame-rate minimum is not checked (Media has no fps); a blank canvas bakes with its chosen background colour rather than white (D2-04, kept as a choice); gallery drag onto the canvas and boards moves to P16.
+
+---
+
+## Open items v0.6.0 {#open-v060}
+
+Built in v0.6.0 and no longer open: worlds as the scene environment (W2), light and materials (W3), the shot prompt bar and results strip (W4), generate into the scene (W5), the downloadable starter pack (W6, with W1's routes and A1's sources).
+
+Process deviations, disclosed and kept (all three were against the agent's own new file, after its first write):
+
+- W1 overwrote its own `backend/app/routers/pack.py` once with the Write tool instead of a single-region Edit.
+- W2 rewrote its own `ui/scene/world/row.ts` with the Write tool.
+- W6 rewrote its own `ui/scene/pack/normalise.ts` with a Python script.
+
+Open items listed by the fragments:
+
+- Leftover rules: `styles/scene-generate.css` still holds the retired panel, toggle and preview rules (`.fc-gen`, `.fc-gen-prev*`, `.fc-gen-toggle`); only the camera and model pick rules are used now. Remove them by hand Edit (W4).
+- Shot bar not exercised in a browser: the Record mode hide and Enter-to-generate; a model with a required option and no default only gets a toast (W4). W4 also saw `[scene] build char0002 ReferenceError: matte is not defined` from the kit character builder during its runs (another worker's in-progress edit); recheck it is gone.
+- Undo: setting or removing the world environment is not an undo step, because the undo record is a delta of objects (W2).
+- Unverified against a real World Labs world: which orientation the collider GLB uses (W2 tries both and keeps the one whose lowest point is nearest y 0), whether the panorama is yaw-aligned with the splat (no rotation applied), and the scale and ground offset on a real file (W2, W1).
+- Contact shadows are off while a world splat is shown; the splat floor was not judged in a real world (W3).
+- Provider bone names: neither fal nor Meshy publishes them; no rigged file was seen and a live rig call needs the user's key. W5 maps names at runtime and falls back to its own skeleton fit; the first live run should log the names and lock the table in `make/names.ts` (A1, W5).
+- Own skeleton fit limits: Y-up uprights only, arms pressed against the body are placed hanging, skirts and robes that hide the crotch fall back to 0.47 of the height, no fingers or face bones (W5). The multi-clip rig endpoint is not in the catalogue because the option schema cannot carry a list (A1).
+- Starter pack contents: the manifest lists five KayKit characters and eight skies (13 items). The five assembled sets (kitchen, apartment, street, moonbase, tavern) wait for their files at the `starter-pack-1` release of `nodemode-dev/formcraft`; the 100Avatars VRM characters (rig `mixamo-prefixed`) and the seven 2K skies need hosts the engine does not allow. Until the sets are listed the kit sets stay the Scene studio's only sets (A1, W6).
+- Pack realism: the characters are stylised low-poly (chibi proportions, weapons as separate meshes hidden by `hideNodes`); no CC0 or CC BY 4.0 source with photoreal rigged people and a pinned file was found. The skies are 1K and soft as a visible background (A1).
+- Licence evidence: the three.js repository states CC0 only for Venice Sunset; the other seven skies rest on Poly Haven's site-wide statement. The owner confirms or drops them (LICENSES.md, section 16).
+- Licences: v0.6.0 added no package (LICENSES.md, section 3); the starter pack is downloadable content recorded in section 16 and in `NOTICE`.

@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.5.0 · 2026-11-02
+Version v0.6.0 · 2026-11-02
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -25,6 +25,7 @@ How to read the tables: the columns are item, version, licence, where it ships a
 13. [Licence text: MIT (Vite preload helper, three, Spark, fflate, Meshopt decoder)](#mit)
 14. [Model catalogue data](#catalogue)
 15. [Licence text: BSD 3-Clause (httpx and httpcore)](#bsd)
+16. [Downloadable content: the starter pack](#downloadable)
 
 The Apache-2.0 text for third-party Apache-2.0 items is the repository's `LICENSE`; it is the same text.
 
@@ -127,6 +128,8 @@ Licences were read from each package's installed `package.json` and licence file
 The window's family code, icons and sounds are in sections 8 and 9. The Scene studio's starter kit (`frontend/src/ui/scene/kit/*`) is formcraft's own procedural code with no third-party asset; it is listed in section 9.
 
 v0.5.0 (Canvas, Board, Background change, video region removal) added no dependency of any kind: `frontend/package.json` and `package-lock.json` hold the same packages as v0.4.0 (six dependencies, four dev dependencies), the engine's `requirements.txt`, `requirements_macos.txt` and `requirements_desktop.txt` are unchanged, and so are `Cargo.toml` and `Cargo.lock`. The Canvas and the Board draw with the browser's Canvas 2D API in formcraft's own code, the Canvas 3D model node uses the three already listed above, and the only new shipped files are the Examples media in section 9.
+
+v0.6.0 (worlds as the scene environment, light and materials, scene to shot, generate into the scene, starter pack) added no package either: `frontend/package.json` still holds the same six dependencies and four development dependencies, and the engine's three requirements files and `Cargo.toml` and `Cargo.lock` are unchanged. The two three add-ons it newly imports, `EXRLoader` and `HDRLoader` (for pack skies), are files of the same three 0.186.1 package under its MIT licence, imported as published and not edited; `GLTFLoader`, the Meshopt decoder and `GLTFExporter` are the ones listed above. The starter pack files are not part of the app; they are downloaded on request and are recorded in section 16.
 
 mediabunny and the MPL-2.0 (added in v0.4.0). mediabunny is installed from npm as published and the build bundles it without any change to its files. The build output is a minified chunk, which does not keep the source files' header comments, so the copyright line and the licence notice travel in `NOTICE` instead. Recipients can get the Source Code Form from the npm package and the public repository named in the row; no file of it is edited, forked or patched, and the rest of formcraft stays under Apache-2.0 (MPL-2.0 is file-level). Its only dependencies are the two type packages in section 4, which hold declarations and no code.
 
@@ -592,3 +595,38 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+---
+
+## 16. Downloadable content: the starter pack {#downloadable}
+
+New in v0.6.0. The Scene studio's starter pack (five characters and eight skies) is not bundled in any installer and is not in the repository tree as files. The engine downloads it into the data folder only when the person presses Install in the Scene studio, from the pinned addresses listed in `backend/app/pack/manifest.json` (schema 1, version 1, 13 items, 30,304,895 bytes). formcraft does not host or redistribute the files; each one comes from its upstream repository. The engine accepts only https addresses on `raw.githubusercontent.com` at a 40-character commit or on `github.com/.../releases/download`, checks the size and the SHA-256 of every file against the manifest, deletes a file that does not match, and rejects at load any item whose licence is not CC0-1.0 or CC-BY-4.0 (a non-commercial or no-derivatives item cannot be listed). The window reads the files at run time and, for characters, re-skins them in memory to the kit rig; no file on disk is edited.
+
+Every item below is CC0 1.0 (public domain dedication): no obligation attaches. The credit lines are courtesy credits and are kept in the `credit` field of each manifest item.
+
+### 16.1 Characters: KayKit Adventurers by Kay Lousberg
+
+| Item | Pinned source | Licence evidence | Credit line |
+| --- | --- | --- | --- |
+| Barbarian, Knight, Mage, Rogue and Rogue Hooded (`Characters/gltf/{Barbarian,Knight,Mage,Rogue,Rogue_Hooded}.glb`, about 3.6 MB each; download addresses on `raw.githubusercontent.com`) | Repository https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 at commit `672074b73ba276876a19e8816ecdc5241817ab47` (tree: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47) | `LICENSE.txt` at the repository root at that commit: "License: (Creative Commons Zero, CC0)"; the README says "Licensed under CC0 1.0 Universal" (https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt) | "Barbarian by Kay Lousberg (KayKit Adventurers), CC0 1.0", and the same line with Knight, Mage, Rogue and Rogue Hooded |
+
+### 16.2 Skies: eight Poly Haven HDRIs as pinned in the three.js repository
+
+The files are the 1024 x 512 Radiance `.hdr` copies in the three.js repository, https://github.com/mrdoob/three.js at commit `8086b3fda07a70bffad7ee39265c9617994ec482`, path `examples/textures/equirectangular/<id>_1k.hdr`. The repository's code licence is MIT; that licence covers the repository's code and is not what makes these files usable, and none of the repository's code is downloaded. The licence of each file is Poly Haven's: "Our assets are all licensed as CC0" (https://polyhaven.com/license).
+
+| Sky (file id) | Author | Poly Haven page | Licence evidence | Credit line |
+| --- | --- | --- | --- | --- |
+| Venice Sunset (`venice_sunset`) | Greg Zaal | https://polyhaven.com/a/venice_sunset | Stated in the pinned repository: `examples/textures/hdr-native/README.md` at the commit above reads "Venice Sunset by Greg Zaal, CC0 / Poly Haven". Also the Poly Haven licence page | Venice Sunset by Greg Zaal, Poly Haven, CC0 1.0 |
+| Blouberg Sunrise (`blouberg_sunrise_2`) | Greg Zaal and Rico Cilliers | https://polyhaven.com/a/blouberg_sunrise_2 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on `api.polyhaven.com/info/blouberg_sunrise_2` | Blouberg Sunrise by Greg Zaal and Rico Cilliers, Poly Haven, CC0 1.0 |
+| Spruit Sunrise (`spruit_sunrise`) | Greg Zaal | https://polyhaven.com/a/spruit_sunrise | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Spruit Sunrise by Greg Zaal, Poly Haven, CC0 1.0 |
+| Quarry (`quarry_01`) | Sergej Majboroda | https://polyhaven.com/a/quarry_01 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Quarry by Sergej Majboroda, Poly Haven, CC0 1.0 |
+| Pedestrian Overpass (`pedestrian_overpass`) | Greg Zaal | https://polyhaven.com/a/pedestrian_overpass | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Pedestrian Overpass by Greg Zaal, Poly Haven, CC0 1.0 |
+| Moonless Golf (`moonless_golf`) | Greg Zaal | https://polyhaven.com/a/moonless_golf | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Moonless Golf by Greg Zaal, Poly Haven, CC0 1.0 |
+| Ferndale Studio (`ferndale_studio_04`) | Dimitrios Savva and Jarod Guest | https://polyhaven.com/a/ferndale_studio_04 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Ferndale Studio by Dimitrios Savva and Jarod Guest, Poly Haven, CC0 1.0 |
+| Monochrome Studio (`monochrome_studio_02`) | Grzegorz Wronkowski | https://polyhaven.com/a/monochrome_studio_02 | Not stated in the repository. Poly Haven licence page; asset confirmed by id on the Poly Haven API | Monochrome Studio by Grzegorz Wronkowski, Poly Haven, CC0 1.0 |
+
+### 16.3 Decisions and gaps
+
+- Licence evidence for seven of the eight skies: the house rule asks for the licence text in the source repository, and the three.js repository states it only for Venice Sunset. The other seven rest on Poly Haven's own site-wide statement, checked by asset id against the Poly Haven API on 2026-11-02; the files are Poly Haven's content at 1K. This reading is a decision the owner can overrule: removing the seven items from the manifest leaves the pack working with one sky.
+- Not in the manifest, so not recorded as shipped: five scenes assembled from KayKit Restaurant, Furniture, City Builder, Space Base and Dungeon Remastered pieces (same author, CC0, listed in the sidecar with their commits), which wait for their release files; the 100Avatars R1 VRM characters (Polygonal Mind, CC0) and seven 2K sky originals, which need hosts the engine does not allow. Each needs a row in this section before it is added to the manifest.
+- No new package entered v0.6.0 (section 3). The catalogue gained two Meshy entries (rigging and character); section 14 applies unchanged: facts only, no weights, no logo.

@@ -163,5 +163,25 @@ tools on the developer's machine and not shipped. No third-party footage, still 
 used. LICENSES.md, section 9, lists the files. Version 0.5.0 added no package to the window,
 the engine or the desktop shell.
 
+Downloadable content (starter pack). The Scene studio's starter pack is not bundled with the
+app. When the person asks for it, the engine downloads it from pinned GitHub addresses
+(raw.githubusercontent.com at a fixed commit), checks each file's size and SHA-256, and keeps
+it in the data folder; formcraft does not redistribute it. Every item is CC0 1.0, which asks
+for nothing; the credits below are courtesy credits.
+  Characters: Barbarian, Knight, Mage, Rogue and Rogue Hooded by Kay Lousberg (KayKit
+  Adventurers), CC0 1.0. Source: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+  at commit 672074b73ba276876a19e8816ecdc5241817ab47; its LICENSE.txt reads "License:
+  (Creative Commons Zero, CC0)".
+  Skies: Venice Sunset (Greg Zaal), Blouberg Sunrise (Greg Zaal and Rico Cilliers), Spruit
+  Sunrise (Greg Zaal), Quarry (Sergej Majboroda), Pedestrian Overpass (Greg Zaal), Moonless
+  Golf (Greg Zaal), Ferndale Studio (Dimitrios Savva and Jarod Guest) and Monochrome Studio
+  (Grzegorz Wronkowski), HDRIs from Poly Haven, CC0 1.0 (https://polyhaven.com/license), as
+  pinned in the three.js repository, https://github.com/mrdoob/three.js at commit
+  8086b3fda07a70bffad7ee39265c9617994ec482. That repository states the licence only for Venice
+  Sunset (examples/textures/hdr-native/README.md: "CC0 / Poly Haven"); for the other seven the
+  licence is Poly Haven's site-wide statement. LICENSES.md, section 16, has the source
+  address, evidence and credit line of each item. Version 0.6.0 added no package to the
+  window, the engine or the desktop shell.
+
 Everything else (MIT, BSD, ISC, Apache-2.0, Zlib, PSF and similar licences) asks that its
 copyright notice and licence text be kept, and they ship with the installer; see LICENSES.md.
