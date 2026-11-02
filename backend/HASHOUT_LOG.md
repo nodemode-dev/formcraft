@@ -2119,3 +2119,12 @@ Limits: even edges 16 to 4096; fps num/den at most 120; frames at most min(10800
 - logged: v0.7.0 · 2026-11-02
 
 Frames and audio PUTs are async and hand `request.stream()` to the service, like scene.py; ClientDisconnect answers a bare 499. `finish` runs in the thread pool. The probe route answers 404 `media_not_found`, 400 `not_probeable`, 409 `probe_unavailable`, 422 `probe_failed`.
+
+## F2 v0.7.0 fixes {#f2-v070}
+
+### D1-11 · edit export sessions die within a minute of the last chunk, and a POST cancel alias
+- refers-to: app/services/edit_encode.py :: IDLE_SECONDS, SWEEP_SECONDS, _sweep, GONE; app/routers/edit.py :: cancel_edit_encode
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+Edit sessions no longer share the ten minute idle limit of scene recording: the sweep uses `min(60, encode_sessions.idle_seconds())` (the environment override can only shorten it) every 5 s, so an abandoned session and its ffmpeg die 60 to 65 s after the last chunk; every PUT touches the session, so a live export is unaffected. `POST /api/edit/encode/{id}/cancel` joins the DELETE route because `sendBeacon` and keepalive posts cannot send DELETE; both call the same idempotent cancel. Measured: an idle session was present at 50 s and answered 404 at 70 s; the beacon route answered 200 and the session's ffmpeg exited.

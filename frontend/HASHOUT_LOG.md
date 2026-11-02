@@ -6949,3 +6949,105 @@ The shared media panel loads the library once on first activation (all pages, ca
 - logged: v0.7.0 · 2026-11-02
 
 Decoding uses mediabunny `CanvasSink` (pool of 8) over a `UrlSource`, with one `BlobSource` retry when the URL yields no track. One iterator per video runs ahead and parks with two future frames held; a backward jump past the cache or a forward jump over 2 s starts a new generation and drops old results (latest wins). Queries use the frame midpoint because mediabunny compares at 1e-10 s. Images above 2048 px are downscaled unless `fullImages`; export owns its own instance with `frameAsync` and `imageAsync`. The stage canvas changes only by CSS transform; rendering is requested by frame-boundary ticks, store changes and arriving frames, coalesced on requestAnimationFrame; `renderFrame` clears itself, so there is never a blank frame between clear and draw; `scratch()` comes from a per-frame pool in call order. The pan clamp is floored at zero because a negative bound before the viewport was measured pushed the canvas off centre. The transport is wall-clock and frame aligned; the playhead is written to the document only on pause and seek. Preview audio goes through a compressor with the export limiter's settings and a 0.98 gain; edits during play reschedule on a microtask. Known limits: preview audio changes pitch with speed even when keepPitch is set (export keeps it), and animated volume is not followed live. Overlay hit boxes reuse `placeElement` so they match drawn pixels; gestures arm after 3 px and preview through `setParamOp`. Mask mode replaces the handles (90 degree snap within 5 degrees, pen add, close, drag, Shift multi-select, Delete, segment insert). Text edits open a transparent textarea over the text. The timecode is patched in place with tabular numerals and a fixed width. `snapshotPng` waits for the frame's decoders and returns null when empty without a toast.
+
+## F1 v0.7.0 fixes {#f1-v070}
+
+### D1-01 · keyboard and drop listeners stayed bound to the first project
+- refers-to: frontend/src/engine/edit/store.ts :: replace; frontend/src/ui/edit/context.ts :: Dispose, SlotMount; frontend/src/ui/edit/studio.ts; ui/edit/timeline/keys.ts :: attachKeys; ui/edit/assets/tab-effects.ts, tab-settings.ts, tab-sounds.ts
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+`EditStore.replace(doc)` aborts a gesture, swaps the settled document, clears history, empties the selection and emits change (ids from a diff of the two documents), history, selection and view; the studio already feature-detected it, so a second project now reuses one store and the panels keep their context. As a second guard every mount may return a disposer: the timeline's window `keydown`, its store and transport subscriptions, resize observer, save timer and open popovers; the properties panel's subscriptions and pending frame; the assets tabs (`TabHandle.dispose`: the Effects tab's document `dragover` and `drop`, the Settings tab's listeners, the Sounds tab's audio). `studio.ts` runs them on rebuild and before a retry mount. The leak came from window and document listeners added on every mount and never removed, so the first handler kept calling `preventDefault` and starved the new one. Measured: listener counts 9, 4, 4, 3 on the same store before and after a switch; Ctrl+Z, Ctrl+A, Backspace and Space acted on the visible project; with `replace` masked, the old store had 0 listeners.
+
+### D1-04 · Delete took the clip while a mask point was selected
+- refers-to: frontend/src/ui/edit/timeline/actions.ts :: Actions.remove
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+The shared `edit.delete` path checks `store.selection.maskPoints` first: with points selected on one pen-masked clip it removes them in one step labelled "Delete mask point" (closed only while three points remain) and clears the point selection; the clip is removed only when no point is selected. The preview publishes its picks to the store (F2 below), so focus no longer matters.
+
+### D1-12 · main-track group moves lost their offsets
+- refers-to: frontend/src/engine/edit/ops-clip.ts :: moveOp
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+A moved set landing on the main track is pinned as a unit: when its earliest clip would start after 0 with no unmoved clip before it, the whole set shifts back by that start, so offsets inside the set survive (before, settling pinned only the first clip). If that would overlap an unmoved clip, the plain move is used. A move that leaves every clip where it started returns the same document and makes no step. Measured: A 0 to 6 s, B 7 to 11 s; A and B by +1 s is a no-op; B alone +2 s lands at 9 s; with C at 12 s, B and C by +1 s give 8 and 13.
+
+### D1-09 · transport bar collided under 1024 px
+- refers-to: frontend/src/styles/edit-preview.css
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+Columns are `minmax(max-content, 1fr) auto minmax(max-content, 1fr)` so the side groups cannot shrink under the centre; the bar is an inline-size container and below 560 px of bar width the duration and the volume slider hide (replacing a viewport rule at 720 px, the wrong unit because the preview column is a share of the window). Measured: no overlap at 900, 1024, 1100 and 1280 px after Continue.
+
+### D1-10 · bookmark editor Reset ran out of the popover
+- refers-to: frontend/src/styles/edit-timeline.css
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+Popover 280 px (was 240), the swatch group wraps and shrinks, swatches and the link do not. Measured: the link's right edge equals the content edge.
+
+### D1-14 · Preferences said the studios did not exist
+- refers-to: frontend/src/ui/prefs-dialog.ts
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+No studio reads `preferWebGpu` or `previewQuality`, so showing them would offer controls that do nothing; the Performance note says nothing uses them yet, the Video note points at the editor's own Settings tab, and the Scene note says "not available yet". Wiring them to the preview is open.
+
+## F2 v0.7.0 fixes {#f2-v070}
+
+### D1-02 · keyframes valued 0 survive load
+- refers-to: frontend/src/engine/edit/doc.ts :: normAnim
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+`normAnim` skipped a key when `keyValue` returned a falsy value, and 0 is falsy, so every key at 0 (opacity fade-in, move from x 0, rotation 0, volumeDb 0) vanished on reopen or `.fcrft` import. The test is now `v === null`. The rest of `normaliseEdit` was audited: numeric reads go through `isNum`, so no other falsy-zero test exists. Measured: before, a reopened document lost four keys (3623 to 3258 characters); after, it is identical; export of the reopened project against the preview taken before the reopen at 0.5, 2 and 3.5 s: PSNR 43.3, 36.6, 33.4 dB (codec loss only).
+
+### D1-07 · audio clips keep width and height 0 on load
+- refers-to: frontend/src/engine/edit/doc.ts :: normElement
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+The shared size clamp made 0 by 0 audio load as 1 by 1; audio now reads 0 defaults, visual kinds keep the minimum of 1. The reopened document is byte-identical.
+
+### D1-03 · first frame renders as soon as it decodes
+- refers-to: frontend/src/ui/edit/preview/media.ts :: VideoEntry.lookup
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+`lookup` returned early while loading without raising `pending`, so the first pushed frame never called `onFrame` and nothing re-rendered until a seek. It now sets `pending` while loading. Measured: preview mean level 0.0 for 3 s before; 125.8 at 500 ms after.
+
+### D1-11 · closing the window releases engine export sessions (window side)
+- refers-to: frontend/src/io/api-edit.ts :: beaconCancelEditEncode; frontend/src/ui/edit/export/engine-sink.ts :: openEngineSink
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+An engine-path sink posts to the cancel route on `pagehide` with `sendBeacon` (fallback `fetch` keepalive), once, and removes the listener on finish or abort. Not `beforeunload`, which also fires when the unsaved-changes prompt is dismissed and the user stays. Measured: ffmpeg gone within 1.5 s of navigating away.
+
+### D1-13 · the export panel says when neither format can be made
+- refers-to: frontend/src/ui/edit/export/probe.ts :: unavailable, choose, run
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+When the other format also has no window encoder and no engine format, the note says neither format can be exported on this computer instead of advising the other one.
+
+### D1-06 · Add to edit in the lightbox and the library menu
+- refers-to: frontend/src/ui/lightbox/lightbox.ts :: ACTIONS, HAND_OFFS, TAKE, applicable; frontend/src/ui/library/library-studio.ts :: openMenu
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+A lightbox hand-off action and a library context-menu row for image, video and audio, both calling `queueForEdit` then `studios.activate('edit')`, as the Scene strip does. Measured: each opened the Edit studio with one clip.
+
+### D1-05 · preview audio follows animated volume and keeps pitch
+- refers-to: frontend/src/ui/edit/preview/playback-audio.ts :: schedule, stretchedFor, gainCurve
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+Animated `volumeDb` plays as a `setValueCurveAtTime` curve at 200 points a second sampled with `evalProp` (the mix's sampling). Clips with `keepPitch` and a speed other than 1 play a `timeStretch` buffer over the trimmed source range, cached per media, trim, duration and speed (12 entries); the stretch runs once on first need and the clip is silent until it is ready. Not judged by ear.
+
+### D1-04 (second half) · mask picks live in the store selection
+- refers-to: frontend/src/ui/edit/preview/mask-edit.ts :: MaskEditor
+- kind: fix
+- logged: v0.7.0 · 2026-11-02
+
+The private picked-points set is gone; every pick, toggle, clear and delete goes through `store.selectMaskPoints`, picks clear when mask mode ends, and the store clears them when the clip selection changes. Measured: Delete with focus on the body removed only the point.
