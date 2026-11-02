@@ -52,7 +52,12 @@ export interface BridgeApproval {
   costUsd?: number;
 }
 
-export type BridgeItem = BridgeCall | BridgeApproval;
+export interface BridgeWithdraw {
+  kind: 'withdraw';
+  id: string;
+}
+
+export type BridgeItem = BridgeCall | BridgeApproval | BridgeWithdraw;
 
 export interface ToolImage {
   mime: string;

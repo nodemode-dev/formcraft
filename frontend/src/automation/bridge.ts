@@ -1,6 +1,6 @@
 import { ApiError } from '../io/api';
 import { answerBridge, nextBridge, type BridgeAnswer, type BridgeCall, type BridgeItem } from '../io/api-agents';
-import { handleApproval } from './approvals';
+import { handleApproval, withdrawApproval } from './approvals';
 import { ToolError, asArgs, getTool, validate } from './tool';
 
 const WAIT_SECONDS = 25;
@@ -24,8 +24,20 @@ async function execute(call: BridgeCall): Promise<BridgeAnswer> {
   }
 }
 
+const BYE_URL = '/api/agents/bridge/bye';
+
+function sayBye(): void {
+  try {
+    if (navigator.sendBeacon?.(BYE_URL)) return;
+  } catch {
+    void 0;
+  }
+  void fetch(BYE_URL, { method: 'POST', keepalive: true }).catch(() => undefined);
+}
+
 export function startBridge(): () => void {
   let stopped = false;
+  let generation = 0;
   let ctrl: AbortController | null = null;
   let chain: Promise<void> = Promise.resolve();
 
@@ -46,6 +58,10 @@ export function startBridge(): () => void {
       void handleApproval(item);
       return;
     }
+    if (item.kind === 'withdraw') {
+      withdrawApproval(item.id);
+      return;
+    }
     if (item.kind === 'call') {
       chain = chain.then(async () => {
         if (!stopped) await post(item.id, await execute(item));
@@ -55,30 +71,47 @@ export function startBridge(): () => void {
 
   const sleep = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-  const loop = async (): Promise<void> => {
+  const loop = async (gen: number): Promise<void> => {
     let failures = 0;
-    while (!stopped) {
+    while (!stopped && gen === generation) {
       ctrl = new AbortController();
       try {
         const item = await nextBridge(WAIT_SECONDS, { signal: ctrl.signal });
         failures = 0;
-        if (item) dispatch(item);
+        if (item && !stopped && gen === generation) dispatch(item);
       } catch (err) {
-        if (stopped) break;
+        if (stopped || gen !== generation) break;
         if (err instanceof DOMException && err.name === 'AbortError') continue;
         await sleep(BACKOFF_MS[Math.min(failures++, BACKOFF_MS.length - 1)]);
       }
     }
   };
 
+  const start = (): void => {
+    stopped = false;
+    generation += 1;
+    void loop(generation);
+  };
+
   const stop = (): void => {
     stopped = true;
     ctrl?.abort();
   };
-  window.addEventListener('pagehide', stop, { once: true });
-  void loop();
+
+  const leave = (): void => {
+    if (stopped) return;
+    stop();
+    sayBye();
+  };
+  const back = (e: PageTransitionEvent): void => {
+    if (e.persisted && stopped) start();
+  };
+  window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', back);
+  start();
   return () => {
-    window.removeEventListener('pagehide', stop);
+    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('pageshow', back);
     stop();
   };
 }

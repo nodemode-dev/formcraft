@@ -11,6 +11,7 @@ const LINES_MAX = 8;
 interface Decision {
   allow: boolean;
   remember: boolean;
+  withdrawn?: boolean;
 }
 
 interface Waiting {
@@ -70,6 +71,22 @@ class ApprovalDialog extends Dialog {
     });
   }
 
+  withdraw(id: string): void {
+    const at = this.queue.findIndex((w) => w.item.id === id);
+    if (at >= 0) {
+      const [w] = this.queue.splice(at, 1);
+      w.settle({ allow: false, remember: false, withdrawn: true });
+      return;
+    }
+    const w = this.current;
+    if (!w || w.item.id !== id) return;
+    this.current = null;
+    window.clearTimeout(this.timer);
+    if (this.isOpen) this.close();
+    w.settle({ allow: false, remember: false, withdrawn: true });
+    if (this.queue.length) this.next();
+  }
+
   private next(): void {
     const w = this.queue.shift();
     if (!w) return;
@@ -103,9 +120,14 @@ class ApprovalDialog extends Dialog {
 
 let dialog: ApprovalDialog | null = null;
 
+export function withdrawApproval(id: string): void {
+  dialog?.withdraw(id);
+}
+
 export async function handleApproval(item: BridgeApproval): Promise<void> {
   dialog ??= new ApprovalDialog();
   const decision = await dialog.ask(item);
+  if (decision.withdrawn) return;
   try {
     await answerApproval(item.id, decision.allow, decision.remember);
   } catch (err) {
