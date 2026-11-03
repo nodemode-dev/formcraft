@@ -34,7 +34,7 @@ fn fail(handle: &tauri::AppHandle, message: String) {
     handle
         .dialog()
         .message(message)
-        .title("formcraft")
+        .title("FormCraft")
         .kind(MessageDialogKind::Error)
         .blocking_show();
     close_splash(handle);
@@ -64,7 +64,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16) {
     let place = window_state::load(handle);
     let (width, height) = window_size(handle, &place);
     let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
-        .title("formcraft")
+        .title("FormCraft")
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
         .inner_size(width, height)
