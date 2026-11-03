@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.8.1 · 2026-11-02
+Version v0.8.2 · 2026-11-03
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 

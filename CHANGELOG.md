@@ -2,6 +2,14 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.8.2 · 2026-11-03
+
+### Changed
+
+- The unified v3 app icon replaces the old one in the desktop app, the web favicon and the README.
+- The compiled app is named FormCraft: the bundle product name, the window titles and the page titles.
+- The repo is now co-owned by gbarnai in CODEOWNERS.
+
 ## 0.8.1 · 2026-11-02
 
 ### Changed
