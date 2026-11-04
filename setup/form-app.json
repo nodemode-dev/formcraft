@@ -4,7 +4,7 @@
   "id": "formcraft",
   "app": "formcraft",
   "name": "FormCraft",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "agents": {
     "mcp": {
       "available": true,

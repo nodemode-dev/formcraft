@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FormCraft",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "identifier": "ai.nodemode.formcraft",
   "build": {
     "frontendDist": "../frontend/dist"

@@ -1073,7 +1073,7 @@ dependencies = [
 
 [[package]]
 name = "formcraft"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "objc2",
  "objc2-app-kit",

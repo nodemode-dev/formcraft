@@ -2,6 +2,12 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.8.3 · 2026-11-04
+
+### Changed
+
+- The README follows the Form family layout, with screenshots of the Scene, Edit, Canvas and Board studios under `docs/images/`.
+
 ## 0.8.2 · 2026-11-03
 
 ### Changed
