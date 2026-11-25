@@ -77,9 +77,9 @@ export function saveChoice(choice: ThemeChoice): void {
 
 function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
+  if (!/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(h)) return `rgba(122,100,242,${alpha})`;
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
-  const n = parseInt(full.slice(0, 6), 16);
-  if (Number.isNaN(n)) return `rgba(122,100,242,${alpha})`;
+  const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 

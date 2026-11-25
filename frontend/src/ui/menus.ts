@@ -76,7 +76,7 @@ export function buildMenus(native = false): MenuDef[] {
   return [
     { label: 'File', items: file },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all'] },
-    { label: 'View', items: ['theme-toggle', '-', 'custom-title-bar', 'menus-in-window'] },
+    { label: 'View', items: ['theme-toggle', '-', 'view-terminal', 'new-terminal', 'claude-code', '-', 'custom-title-bar', 'menus-in-window'] },
     { label: 'Studio', items: () => [...studioIds(), '-', 'library'] },
     { label: 'Create', items: pageIds },
     { label: 'Tools', items: toolIds },

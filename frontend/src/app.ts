@@ -1,3 +1,5 @@
+import { Dock } from './dock/dock';
+import { formcraftDock, reserveDock } from './dock-adapter';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -376,6 +378,7 @@ export function startApp(): void {
   const host = document.getElementById('app');
   if (!host) throw new Error('missing #app');
   studios.register(STUDIO_LIST);
+  reserveDock(false);
   mountOnce(host, shellHtml());
   const m = collect(q(host, '.cv-app'));
   shell = m;
@@ -403,6 +406,20 @@ export function startApp(): void {
   const prefs = mountPreferences();
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
+  const homeOpen = (): boolean => { const h = m.home.querySelector<HTMLElement>('.cv-home'); return !!h && !h.hidden; };
+  const dock: Dock<'antigravity'> = new Dock(formcraftDock({
+    context: () => `formcraft window: studio ${studios.active}`,
+    openSettings: () => prefs.show('agents'),
+    layerOpen: () => anyDialogOpen(),
+    firstRun: () => !homeOpen() && !anyDialogOpen(),
+  }));
+  dock.onChange = () => commands.refresh();
+  dock.mount(m.root, m.status);
+  commands.register([
+    { id: 'view-terminal', label: 'Terminal', group: 'View', keys: ['Mod+Backquote'], checked: () => dock.isOpen(), run: () => dock.toggle() },
+    { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
+    { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
+  ]);
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);
   mountTool(m, 'remove-background', mountRemoveBackground);
