@@ -559,3 +559,9 @@ Packaged start reads `<data folder>/engine.port` (a port, or JSON with `port` an
 - logged: v0.8.0 · 2026-11-02
 
 The owner supplied a new 1024 by 1024 icon (with its own transparent margin). `assets/formcraft_icon.png` is now that master; the six bundle files (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.icns`, `icon.ico`) were generated from it with the Tauri CLI's `icon` command, keeping only the files `bundle.icon` lists. The vector master `assets/formcraft_icon.svg` is removed, so the design notes in the `assets/formcraft_icon.svg` section above describe the retired icon.
+
+### setup/freeze_backend · the macOS engine ships flat {#flatten-engine}
+- kind: change
+- logged: v0.8.3 · 2026-11-25
+
+formcompiler's first build of 0.8.3 (2026-11-23) was refused by Apple's notary on both Macs: `Resources/engine/_internal/Python` and `_internal/Python.framework/Python`, "The signature of the binary is invalid". Tauri copies `bundle.resources` one file at a time, so a linked file arrives as a plain copy and a linked folder is left out; PyInstaller links both paths to the framework's library, and a copy of a framework library keeps a signature bound to that framework. `flatten_engine` now runs on the one-folder engine before `sign_engine`: it copies the library to `_internal/Python`, removes the framework, replaces every remaining link with a copy, and refuses an engine that still holds a link, a `.framework` or a Mach-O linking `Python.framework`. It is formvis's `flatten_engine` with `fc_die`; formvis notarizes with it.
