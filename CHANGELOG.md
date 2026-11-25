@@ -2,6 +2,30 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.9.0 · 2026-11-25
+
+### Added
+
+- The Form family terminal dock (2.2.1): terminals and Claude Code, Codex, Cursor and Antigravity tabs under View, with its place reserved so nothing jumps. The engine gains the terminal routes, a window key the page claims once, and one-use tickets for the terminal stream. Agent tabs follow the Agents switch in Preferences and say so when it is off.
+- Antigravity support: `./formcraft agents install` writes the MCP entries for Claude Code, Codex, Cursor and Antigravity and installs the skills; `agents sync` keeps the mirror and manifest in step; an Antigravity tab in Preferences.
+- A test suite: 1,184 interface tests (vitest) and 477 engine tests (pytest), run by `./formcraft test` and in a `tests` CI job. `docs/TESTING.md` says how.
+- Community files: a code of conduct, a contributing guide, a security policy, an editor config and the wiki workflow.
+
+### Changed
+
+- Home follows the family layout: brand, open projects, an Agents entry, the local library note, a side panel you can resize and hide, an Examples row.
+- New requirements: `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 in the interface; `websockets`, `ptyprocess` and, on Windows, `pywinpty` in the engine. All are recorded in `LICENSES.md` and `NOTICE`.
+
+### Fixed
+
+- Curves: the value before the first key of a curve with a linear lead-in.
+- Edit timeline: a clip placed on a track that does not exist stays on its own track instead of vanishing.
+- Feed: the last viewed item is remembered when the stored value was malformed.
+- Planner: a rising seed wraps inside the option's range.
+- Themes: an accent that is not a 3 or 6 digit hex colour falls back to the default tint.
+- Scene pack: bones named `CC_Base_Hip` map to the hips.
+- Vite dev: the `/api` proxy carries web sockets.
+
 ## 0.8.3 · 2026-11-04
 
 ### Changed
