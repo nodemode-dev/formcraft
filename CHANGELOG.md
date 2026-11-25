@@ -2,6 +2,17 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.9.1 · 2026-11-25
+
+### Fixed
+
+- The terminal draws in its own font and colours: the engine page's content security policy blocked the terminal's style elements. Styles now allow `'self' 'unsafe-inline'`, as the family does; scripts still need their hash.
+- A second window's dock says that another window holds the key and what to do, instead of "Only the formcraft window can do this."
+
+### Checked
+
+- The dock and Home were run in Chrome against the live engine, also with the CPU and network throttled: the terminal connects, the policy does not block its socket, and nothing shifts when the dock opens.
+
 ## 0.9.0 · 2026-11-25
 
 ### Added
