@@ -29,7 +29,9 @@ if /i "%CMD%"=="build" goto do_build
 if /i "%CMD%"=="freeze" goto do_freeze
 if /i "%CMD%"=="desktop" goto do_desktop
 if /i "%CMD%"=="selfcheck" goto do_selfcheck
+if /i "%CMD%"=="test" goto do_test
 if /i "%CMD%"=="mcp" goto do_mcp
+if /i "%CMD%"=="agents" goto do_agents
 if /i "%CMD%"=="version" goto do_version
 if /i "%CMD%"=="--version" goto do_version
 if /i "%CMD%"=="-V" goto do_version
@@ -84,8 +86,16 @@ exit /b %errorlevel%
 call setup\selfcheck.bat%REST%
 exit /b %errorlevel%
 
+:do_test
+call setup\test.bat%REST%
+exit /b %errorlevel%
+
 :do_mcp
 call setup\mcp.bat%REST%
+exit /b %errorlevel%
+
+:do_agents
+call setup\agents.bat%REST%
 exit /b %errorlevel%
 
 :do_version
@@ -108,7 +118,9 @@ echo   build               production build of the frontend into frontend\dist
 echo   freeze              freeze the engine into src-tauri\binaries
 echo   desktop build [--config FILE] [--target TRIPLE]   build the frontend, freeze the engine, then tauri build
 echo   selfcheck           engine --selfcheck and the frontend typecheck
+echo   test [interface^|engine]   run the tests: interface (vitest), engine (pytest), or both when no layer is given
 echo   mcp [--attach] [--root DIR] [--read-root DIR] [--where]   MCP server on stdio for agents
+echo   agents install^|sync   set up Claude Code, Codex, Cursor and Antigravity for formcraft (install, --dry-run shows what), or mirror the skills and write agents\manifest.json (sync, --check changes nothing)
 echo   version             every version site and whether they agree
 echo   help                this text
 exit /b 0
