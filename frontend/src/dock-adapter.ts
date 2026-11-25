@@ -8,6 +8,7 @@ export const DOCK_KEY = 'formcraft.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 460, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 440 };
 const RIGHT_FROM = 900;
 export const AGENTS_OFF = 'Agents are off. Turn them on in Preferences, Agents, then try again.';
+export const KEY_HELD = 'Another window holds the formcraft engine\'s key, so this one cannot use the terminal. Use that window, or restart formcraft.';
 export type OwnKind = 'antigravity';
 const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'agent'];
 
@@ -101,7 +102,11 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
     keyHeaders: (): Record<string, string> => (windowKey() ? { [HEADER]: windowKey() } : {}),
     errors: {
-      message: (err) => (err instanceof ApiError ? (err.code === 'agents_off' ? t(AGENTS_OFF) : err.message) : null),
+      message: (err) => {
+        if (!(err instanceof ApiError)) return null;
+        if (err.code === 'agents_off') return t(AGENTS_OFF);
+        return err.code === 'window_key_required' && !windowKey() ? t(KEY_HELD) : err.message;
+      },
       kind: (err) => {
         if (err instanceof TypeError) return 'unreachable';
         if (!(err instanceof ApiError)) return null;

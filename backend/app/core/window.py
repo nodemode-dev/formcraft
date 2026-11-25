@@ -8,7 +8,6 @@ from starlette.responses import FileResponse
 from starlette.staticfiles import StaticFiles
 
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.I | re.S)
-STYLE = re.compile(r"<style\b[^>]*>(.*?)</style\s*>", re.I | re.S)
 SRC_ATTRIBUTE = re.compile(r"(?:^|[\s\"'/])src\s*=", re.I)
 
 _cache: dict[str, tuple[int, int, str]] = {}
@@ -25,11 +24,10 @@ def policy(html: str) -> str:
     for attributes, body in SCRIPT.findall(html):
         if body.strip() and not SRC_ATTRIBUTE.search(attributes):
             scripts.append(_hash(body))
-    styles = [_hash(body) for body in STYLE.findall(html) if body.strip()]
     parts = [
         "default-src 'self'",
         " ".join(["script-src 'self' 'wasm-unsafe-eval'", *dict.fromkeys(scripts)]),
-        " ".join(["style-src 'self'", *dict.fromkeys(styles)]),
+        "style-src 'self' 'unsafe-inline'",
         "style-src-attr 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",

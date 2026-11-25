@@ -100,6 +100,23 @@ describe('dock adapter and the window key', () => {
     expect(dock.errors.kind?.(err)).toBe('refused');
     expect(dock.keyHeaders?.()).toEqual({});
   });
+
+  it('tells a second window that another window holds the key instead of the bare refusal', async () => {
+    engine(null);
+    const { dock } = await adapter();
+    const { KEY_HELD } = await import('@src/dock-adapter');
+    const err = await dock.terminal.open('shell', { cols: 80, rows: 24 }).then(() => null, (e: unknown) => e);
+    expect(dock.errors.message(err)).toBe(KEY_HELD);
+  });
+
+  it('keeps the engine refusal words for a window that holds a key the engine no longer takes', async () => {
+    engine('secret');
+    const { keys, dock } = await adapter();
+    await keys.loadWindowKey();
+    engine('other');
+    const err = await dock.terminal.list().then(() => null, (e: unknown) => e);
+    expect(dock.errors.message(err)).toBe('Only the formcraft window can do this.');
+  });
 });
 
 describe('dock adapter and the agents switch', () => {

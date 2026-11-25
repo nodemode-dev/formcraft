@@ -34,7 +34,7 @@ def test_an_attribute_merely_ending_in_src_does_not_count_as_a_source():
 def test_empty_scripts_and_styles_add_no_hash():
     policy = window.policy("<script>  </script><style>\n</style>")
     assert directive(policy, "script-src") == "script-src 'self' 'wasm-unsafe-eval'"
-    assert directive(policy, "style-src") == "style-src 'self'"
+    assert directive(policy, "style-src") == "style-src 'self' 'unsafe-inline'"
 
 
 def test_the_same_inline_script_twice_is_listed_once():
@@ -42,13 +42,22 @@ def test_the_same_inline_script_twice_is_listed_once():
     assert directive(policy, "script-src").count(sha("a()")) == 1
 
 
+def test_the_terminal_style_elements_are_allowed_while_inline_scripts_still_need_their_hash():
+    policy = window.policy("<style>a{}</style><script>boot()</script>")
+    assert "'unsafe-inline'" in directive(policy, "style-src")
+    assert "'unsafe-inline'" not in directive(policy, "script-src")
+    assert sha("boot()") in directive(policy, "script-src")
+    assert "'unsafe-eval'" not in policy
+
+
 def test_windows_line_endings_hash_like_unix_ones():
     assert window.policy("<script>a()\r\nb()</script>") == window.policy("<script>a()\nb()</script>")
 
 
-def test_inline_styles_are_allowed_by_hash_and_nothing_is_framed_or_posted():
+def test_style_elements_added_at_run_time_are_allowed_and_nothing_is_framed_or_posted():
     policy = window.policy("<style>body{color:red}</style>")
-    assert sha("body{color:red}") in directive(policy, "style-src")
+    assert directive(policy, "style-src") == "style-src 'self' 'unsafe-inline'"
+    assert sha("body{color:red}") not in policy
     assert "frame-ancestors 'none'" in policy
     assert "object-src 'none'" in policy
     assert "form-action 'none'" in policy
