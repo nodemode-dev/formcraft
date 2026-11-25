@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.8.3 · 2026-11-04
+Version v0.9.0 · 2026-11-25
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -105,6 +105,9 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | cffi | 2.1.1 | MIT-0 | Engine on Linux only | None |
 | pycparser | 3.12 | BSD-3-Clause | Engine on Linux only | Keep notice |
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause | Engine on Windows only (keyring Windows backend) | Keep notice |
+| websockets (Copyright (c) Aymeric Augustin and contributors) | 17.4 | BSD-3-Clause | Engine (`requirements.txt`, `requirements_macos.txt`), bundled in the frozen build; the WebSocket protocol under uvicorn for the dock's terminal stream | Reproduce the copyright notice, the three conditions and the disclaimer (`NOTICE`); the licence file is `licenses/LICENSE` inside the installed `websockets-17.4.dist-info` |
+| ptyprocess | 0.7.0 | ISC (its `LICENSE` reads "Ptyprocess is under the ISC license, as code derived from Pexpect") | Engine on macOS and Linux only; runs the dock's shells and agent programs in a pseudo-terminal | Keep notice and licence text |
+| pywinpty | 3.0.5 | MIT (from the package's published metadata; the Windows-only wheel is not installed on the machine that wrote this row) | Engine on Windows only; the dock's pseudo-terminal through the Windows console API, a native extension inside the wheel | Keep notice and licence text |
 
 Engine files adapted from the owner's formvis backend are listed in section 8.
 
@@ -129,6 +132,8 @@ Licences were read from each package's installed `package.json` and licence file
 | Meshopt decoder inside three (`examples/jsm/libs/meshopt_decoder.module.js`, a WebAssembly build of meshoptimizer 1.1; its header reads "Copyright (C) 2016-2026, by Arseny Kapoulkine") | Part of three 0.186.1 | MIT | App bundle, lazy chunk `model-core`; reads Meshopt-compressed GLB files | Carry the copyright line and the MIT text (section 13 and `NOTICE`) |
 | mediabunny (media toolkit for reading and writing video files in the browser; Copyright (c) 2026-present, Vanilagy and contributors, as written in the header of each of its source files; its `LICENSE` file is the plain MPL-2.0 text) | 1.61.6 | MPL-2.0 (file-level) | App bundle, one lazy chunk (`src`, built from 69 files of the package's `dist/modules/src`), referenced only by the Scene studio chunk and loaded by `import('mediabunny')` in `ui/scene/output/window-sink.ts` when a scene recording uses the window's encoder. Used unmodified | Do not edit its source files; keep the licence text (the package's `LICENSE` goes with the bundled licences) and the notice in `NOTICE`; the Source Code Form is the npm package `mediabunny` 1.61.6 (its `src` folder holds the TypeScript) and https://github.com/Vanilagy/mediabunny. See the note below the table |
 | fflate copy inside three (`examples/jsm/libs/fflate.module.js`; its header reads "version 0.8.2" and "Licensed under MIT" and names no copyright line; the holder is the fflate author, Arjun Barrett) | Part of three 0.186.1 (fflate 0.8.2 by its header) | MIT | App bundle, lazy chunk `FBXLoader`: `FBXLoader` imports `unzlibSync` from it to inflate compressed FBX data. A separate copy from the fflate 0.8.3 that Spark uses | Carry the copyright line and the MIT text (section 13 and `NOTICE`) |
+| @xterm/xterm (terminal emulator; Copyright (c) 2017-2019, The xterm.js authors; Copyright (c) 2014-2016, SourceLair Private Company; Copyright (c) 2012-2013, Christopher Jeffrey) | 6.0.0 | MIT | App bundle, lazy chunk `terminal` (script and its stylesheet `xterm.css`), loaded by dynamic import only when the dock shows a terminal. Used unmodified | Carry the copyright lines and the MIT text (`NOTICE`) |
+| @xterm/addon-fit (Copyright (c) 2019, The xterm.js authors) | 0.11.0 | MIT | App bundle, same lazy chunk `terminal`; sizes the terminal to the dock. Used unmodified | Same as @xterm/xterm |
 
 The window's family code, icons and sounds are in sections 8 and 9. The Scene studio's starter kit (`frontend/src/ui/scene/kit/*`) is formcraft's own procedural code with no third-party asset; it is listed in section 9.
 
@@ -181,6 +186,8 @@ None of these is shipped, with one exception: PyInstaller's bootloader is part o
 | meshoptimizer (Copyright (c) 2016-2026 Arseny Kapoulkine) | 1.1.1 (installed) | MIT | Dev and build time only: a dependency of `@types/three`, used here only to make a Meshopt test file in a scratch folder | None for the distribution |
 | @types/dom-webcodecs (WebCodecs type declarations; Copyright (c) Microsoft Corporation) | 0.1.13 | MIT | Build time only: a dependency of `mediabunny` (added in v0.4.0), read by the type check through mediabunny's `.d.ts` files. npm lists it in the production tree; it holds declarations, not code, and no built `.js` or `.map` file in `frontend/dist` names it | None for the distribution |
 | @types/dom-mediacapture-transform (Copyright (c) Microsoft Corporation) | 0.1.12 | MIT | Same as `@types/dom-webcodecs`: a dependency of `mediabunny`, type declarations only, not in `frontend/dist` | None for the distribution |
+| vitest (Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors) | 5.0.5 | MIT | Development only (a devDependency in `frontend/package.json`): runs the interface tests in `frontend/tests/unit`, never in `frontend/dist` | None for the distribution |
+| happy-dom (Copyright (c) 2019 David Ortner (capricorn86)) | 21.0.4 | MIT | Development only (a devDependency in `frontend/package.json`): the document the interface tests run in, never in `frontend/dist` | None for the distribution |
 
 The six rows from `@types/three` to `meshoptimizer` (added in v0.3.0) are the type package and the packages it brings. `package-lock.json` marks all six as `dev`, and none of them is in `frontend/dist`. One of them, `@dimforge/rapier3d-compat`, is Apache-2.0; it never ships, so nothing is owed for it. It is listed so the record is complete.
 

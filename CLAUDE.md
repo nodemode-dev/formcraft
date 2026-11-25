@@ -37,7 +37,7 @@ In build. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands 
 - Icons are inline SVG using `currentColor`. No icon libraries. No three-star sparkle icon.
 - No emoji anywhere. No em dash in Markdown; use the interpunct, a comma, a colon or parentheses.
 - Near-zero comments: rationale, context and removed code live in the `HASHOUT_LOG.md` beside the code, updated in the same turn.
-- No tests of any kind until the owner says the app is stable: a test written against a broken feature passes for the broken feature. CI builds and type-checks only. Testing needs go to `TEST_PLAN.md` in the sidecar.
+- Tests exist, asked for by the owner, and are run by `./formcraft test` (vitest in `frontend/tests/unit`, pytest in `backend/tests`; CI runs them in its `tests` job). A test asserts the intended behaviour, never a broken one: `docs/TESTING.md` says what a test must do.
 - Generation runs on two cloud services only, through their official APIs and the user's own keys: fal, and World Labs for worlds. ComfyUI may appear as an optional local connection. No captured web sessions, browser emulation or impersonated headers, ever.
 - Vite: `server.host` is `false` and every port is explicit. A local build never listens beyond this machine.
 - Every dependency, model weight, font and asset is licence-cleared before it is added and recorded in `NOTICE` and `LICENSES.md`. GPL stays out of the distributed app, AGPL nowhere, LGPL as a separate replaceable binary, MPL files unedited, CC BY credited, CC NC and ND never.

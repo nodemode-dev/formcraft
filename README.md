@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.8.3" src="https://img.shields.io/badge/version-v0.8.3-eef0f4?style=flat-square">
+  <img alt="version v0.9.0" src="https://img.shields.io/badge/version-v0.9.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
@@ -48,7 +48,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 74 tools for Claude Code, Codex and Cursor.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 74 tools for Claude Code, Codex, Cursor and Antigravity.</td>
   </tr>
 </table>
 
@@ -88,7 +88,8 @@
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
 claude mcp add --transport stdio formcraft -- ./formcraft mcp   # register with Claude Code
-./formcraft mcp          # MCP server on stdio for Claude Code, Codex and Cursor
+./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./formcraft agents install   # writes .mcp.json, .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 
 Agents are off until you allow them in Preferences, Agents. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
@@ -138,7 +139,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 > [!IMPORTANT]
 > **Status:** all 24 planned phases have landed and the Linux build is checked. Generation was checked against the providers' published schemas and a mock, not against the live services, and the macOS and Windows builds are untested.
 
-**Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md).
+**Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Repository
 

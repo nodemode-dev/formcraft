@@ -101,6 +101,21 @@ each of them; the full licence text of each is repeated per package in LICENSES.
   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+Terminal dock. The window's lazily loaded terminal chunk (fetched only when the dock shows a
+terminal) contains @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0, licensed under the MIT
+licence, installed from npm as published and bundled without changes. Their copyright lines
+follow; the MIT permission notice printed above for three applies to each of them.
+
+  @xterm/xterm: Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+                Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
+                Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
+  @xterm/addon-fit: Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+
+The engine runs the dock's terminals with websockets 17.4 (BSD 3-Clause, Copyright (c) Aymeric
+Augustin and contributors; the conditions and disclaimer printed above for httpx apply to it
+with this copyright line), ptyprocess 0.7.0 on macOS and Linux (ISC) and pywinpty 3.0.5 on
+Windows (MIT), all bundled unmodified in the frozen engine; LICENSES.md, section 2, lists them.
+
 The WebAssembly module inside Spark is built from Rust crates whose licences are all permissive
 (MIT, Apache-2.0, Zlib, BSD, ISC, CC0-1.0, Unicode-3.0 or a choice among them); LICENSES.md,
 section 11, lists the audit.
@@ -109,7 +124,8 @@ Build time only, not part of the app: @types/three and the five packages it brin
 them, @dimforge/rapier3d-compat, is Apache-2.0), and @types/dom-webcodecs and
 @types/dom-mediacapture-transform, the two type-declaration packages that mediabunny depends on
 (MIT, Copyright (c) Microsoft Corporation). None of them is in the window bundle, so no notice
-for them travels with the app; LICENSES.md, section 4, lists them.
+for them travels with the app; LICENSES.md, section 4, lists them. The same holds for the test
+tools vitest 5.0.5 and happy-dom 21.0.4 (both MIT), which run the interface tests only.
 
 Scene starter kit. The mannequins, creatures, objects, sets, shapes, skies, motions and poses
 of the Scene studio are formcraft's own procedural code under the Apache License 2.0. No model,
