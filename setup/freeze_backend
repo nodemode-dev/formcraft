@@ -52,6 +52,7 @@ extra=()
 if [ -d "$FORMCRAFT_ROOT/backend/app/data" ]; then extra+=(--add-data "$src/backend/app/data${sep}data"); fi
 if [ -f "$FORMCRAFT_ROOT/setup/mcp_stdio.py" ]; then extra+=(--add-data "$src/setup/mcp_stdio.py${sep}."); fi
 if [ -n "${FORMCRAFT_PYI_ARCH:-}" ]; then extra+=(--target-arch "$FORMCRAFT_PYI_ARCH"); fi
+if [ "$os" = windows ]; then extra+=(--collect-all winpty); fi
 mode=--onefile
 if [ "$os" = macos ]; then
   mode=--onedir

@@ -8,6 +8,7 @@ const proxy = {
   '/api': {
     target: `http://127.0.0.1:${BACKEND_PORT}`,
     changeOrigin: true,
+    ws: true,
     configure: (server: { on: (event: 'proxyRes', fn: (upstream: IncomingMessage, req: IncomingMessage, res: ServerResponse) => void) => unknown }) => {
       server.on('proxyRes', (upstream, _req, res) => {
         upstream.on('close', () => {
