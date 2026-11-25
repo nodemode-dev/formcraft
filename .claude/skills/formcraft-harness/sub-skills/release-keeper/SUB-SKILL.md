@@ -17,7 +17,7 @@ Read `references/packaging.md`. Read the `src-tauri/HASHOUT_LOG.md` entries for 
 
 1. Bump every site together (list in `references/packaging.md`); run `./formcraft version` until it exits 0. The version is `v*.*.*` with one-digit patch, and the ref name must equal `tauri.conf.json`.
 2. Edit `setup/` scripts by hand, one region each; both `formcraft` (LF) and `formcraft.bat` (CRLF) stay pinned by `.gitattributes`.
-3. CI builds and type-checks only. Never add a test runner step.
+3. Tests exist and are run by `./formcraft test`; CI builds, type-checks and runs them in its `tests` job. Keep that job when editing the workflow.
 4. Updater and licence resources are `tauri.conf.json` and `capabilities/default.json` regions; remember the window is a remote origin, so commands are allow-listed in `build.rs`.
 5. Keep the three extension lists equal (`fcrft`).
 6. A new top-level `.claude/skills` folder must pass `check_skills.py` before a release.

@@ -13,7 +13,7 @@ formcraft exposes one MCP server, started with `formcraft mcp` (stdio). Engine-d
 
 ## Connect
 
-1. The repo ships `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor), each launching `./formcraft mcp`. Elsewhere, register the installed `formcraft` executable with the argument `mcp`.
+1. The repo ships `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor), each launching `./formcraft mcp`; Antigravity reads `~/.gemini/config/mcp_config.json`, and `./formcraft agents install` writes all four. Elsewhere, register the installed `formcraft` executable with the argument `mcp`.
 2. Call `app_status` first. It reports the engine, which provider keys are present (never the key), and whether a window is connected.
 3. Consent is off by default. If a call answers that agents are not allowed, ask the person to open Preferences, Agents, switch agents on and choose allow or ask for this client. Never try to work around it; no tool changes consent, keys or settings.
 4. Window tools answer `window_required` when the app is closed. Ask the person to open formcraft, then retry; do not loop.

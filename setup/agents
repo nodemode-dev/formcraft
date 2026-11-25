@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -e
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+py="$ROOT/backend/venv/bin/python"
+[ -x "$py" ] || py="$ROOT/backend/venv/Scripts/python.exe"
+if [ ! -x "$py" ]; then
+  for c in python3.14 python3.13 python3.12 python3.11 python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then py="$(command -v "$c")"; break; fi
+  done
+fi
+[ -x "$py" ] || { printf '[formcraft] error: no Python 3.11+ found, run ./formcraft install\n' >&2; exit 1; }
+exec "$py" "$ROOT/setup/agents.py" "$@"

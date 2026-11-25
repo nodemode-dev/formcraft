@@ -15,7 +15,7 @@ The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit 
 | Scene studio | Built, in testing | Software rendering only. Recording to MP4 on Linux needs an H.264 encoder |
 | Edit studio | Built, in testing | Checked in Chromium. Not yet on WebKitGTK, WKWebView or WebView2, or with real H.264 sources |
 | Library, projects (`.fcrft`) | Stable on Linux | Import is hardened and exports are atomic. Not yet run on a real Mac or Windows PC |
-| Agents (MCP) | Arrives in v0.8.0, in testing | Checked with a protocol-level client. No run with a real Claude Code, Claude Desktop, Codex or Cursor session yet |
+| Agents (MCP) | Arrives in v0.8.0, in testing | Checked with a protocol-level client. No run with a real Claude Code, Claude Desktop, Codex, Cursor or Antigravity session yet |
 | In-app updater | Arrives in v0.8.0, not live | Needs the owner's signing key and a published update feed |
 | Installers and release | Contract written, not run | A release build has not been made on macOS or Windows. See [[Packaging-and-Release]] |
 
@@ -26,7 +26,7 @@ The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit 
 | Install and start formcraft | [[Install]] |
 | Know what each studio does | [[Studios]] |
 | Cut a video | [[Edit-studio]] |
-| Let Claude Code, Claude Desktop, Codex or Cursor drive formcraft | [[Agents-and-MCP]] |
+| Let Claude Code, Claude Desktop, Codex, Cursor or Antigravity drive formcraft | [[Agents-and-MCP]] |
 | Save, move and open `.fcrft` project files | [[Projects-and-files]] |
 | Add fal and World Labs keys | [[Providers-and-keys]] |
 | Cut a release | [[Packaging-and-Release]] and `.docs/BRANCHING.md` |
@@ -34,7 +34,7 @@ The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit 
 
 ## Publishing this wiki
 
-Run these from a clone of the code repository, once the change is merged.
+The workflow `.github/workflows/wiki.yml` publishes `.docs/wiki/` to the GitHub wiki on every push to `main` that changes it, and can be started by hand from the Actions tab. The wiki must have one first page created in the GitHub web interface once, or the workflow stops and says so. To publish by hand instead, run these from a clone of the code repository, once the change is merged.
 
 ```shell
 git clone https://github.com/nodemode-dev/formcraft.wiki.git ../formcraft.wiki

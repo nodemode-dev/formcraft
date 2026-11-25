@@ -24,7 +24,7 @@
 | Skills | `python3 .claude/skills/check_skills.py` |
 | Text rules | search changed Markdown for U+2014 and every changed file for emoji |
 
-No test runner exists in the repo and none may be added until the owner says the app is stable.
+Tests exist and are run by `./formcraft test` (`./formcraft test interface` for vitest, `./formcraft test engine` for pytest); `docs/TESTING.md` says what a test must do.
 
 ## Throttled UI procedure
 
