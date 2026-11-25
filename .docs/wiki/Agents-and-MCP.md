@@ -95,6 +95,22 @@ This goes in `~/.codex/config.toml`, or `.codex/config.toml` in a trusted projec
 
 This goes in `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project.
 
+### Antigravity
+
+```json
+{
+  "mcpServers": {
+    "formcraft": { "command": "/path/to/formcraft", "args": ["mcp"] }
+  }
+}
+```
+
+This goes in `~/.gemini/config/mcp_config.json`. Restart Antigravity, or refresh its MCP list, after you change it.
+
+### All at once
+
+`./formcraft agents install` writes the Claude Code, Codex and Cursor entries (`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json`) in the formcraft folder and in the folder you ran it from, adds formcraft to Antigravity's `~/.gemini/config/mcp_config.json`, and copies the two skills to `~/.claude/skills`, `~/.agents/skills` and `.agents/skills`. It merges into existing files, keeps every other server, and saves the old file as `.bak-<time>` before changing it. `--dry-run` lists what it would do and writes nothing. `./formcraft agents sync` refreshes the skill copies and `agents/manifest.json`; `sync --check` changes nothing and exits 1 when they are stale.
+
 ## Launcher options
 
 `formcraft mcp [--attach] [--root DIR] [--read-root DIR] [--user-data-dir DIR] [--where]`. `--attach` never starts an engine. `--root` and `--read-root` confine where agents may import from and save to. `--user-data-dir` picks the data folder. `--where` prints the data folder, the engine it found and the token file, and starts nothing. The environment variable `FORMCRAFT_MCP_URL` points at a specific engine and `FORMCRAFT_MCP_TOKEN` supplies the token. On stdout the launcher writes only protocol messages, one per line; logs go to standard error and the engine log.

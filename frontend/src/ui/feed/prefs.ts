@@ -58,7 +58,7 @@ export function rememberViewed(page: string, id: string): void {
   let all: Record<string, unknown> = {};
   try {
     const parsed = JSON.parse(read(VIEWED_KEY) ?? '{}') as unknown;
-    if (parsed && typeof parsed === 'object') all = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed as Record<string, unknown>;
   } catch {
     all = {};
   }

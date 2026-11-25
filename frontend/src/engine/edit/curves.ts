@@ -14,7 +14,8 @@ function mix(a: KeyValue, b: KeyValue, k: number): KeyValue {
 
 function slopeEnd(a: Keyframe, b: Keyframe, t: Tick): KeyValue {
   if (typeof a.v === 'number' && typeof b.v === 'number') {
-    const rate = (b.v - a.v) / Math.max(1, b.t - a.t);
+    const dt = b.t - a.t;
+    const rate = (b.v - a.v) / (dt < 0 ? Math.min(-1, dt) : Math.max(1, dt));
     return b.v + rate * (t - b.t);
   }
   return b.v;

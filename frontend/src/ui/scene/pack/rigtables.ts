@@ -53,7 +53,7 @@ export function classify(name: string): Part | null {
     if (seg < 1 || seg > 2) return null;
     return { part: `Hand${FINGERS[finger]}${seg}`, side };
   }
-  if (has('hips') || has('pelvis') || /^hip$/.test(joined) || joined === 'cchip') return { part: 'Hips', side: null };
+  if (has('hips') || has('pelvis') || /^hip$/.test(joined) || tok.join('') === 'hip') return { part: 'Hips', side: null };
   if (has('upperchest')) return { part: 'spine:chest:9', side: null };
   if (has('chest') || has('torso') || has('abdomen') || has('spine')) {
     const level = nth ?? 0;

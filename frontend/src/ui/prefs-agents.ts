@@ -24,13 +24,14 @@ const POLICIES: ReadonlyArray<readonly [AgentPolicy, string]> = [
   ['ask', 'Ask each time'],
   ['deny', 'Deny'],
 ];
-const FLAVOURS = ['claude', 'codex', 'cursor'] as const;
+const FLAVOURS = ['claude', 'codex', 'cursor', 'antigravity'] as const;
 type Flavour = (typeof FLAVOURS)[number];
-const FLAVOUR_LABEL: Record<Flavour, string> = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor' };
+const FLAVOUR_LABEL: Record<Flavour, string> = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' };
 const FLAVOUR_NOTE: Record<Flavour, string> = {
   claude: 'Run the first line once in a terminal. To share it with a project, put the JSON in a file named .mcp.json at the project root.',
   codex: 'Add this to ~/.codex/config.toml, or to .codex/config.toml in a trusted project. The longer start time covers the first launch.',
   cursor: 'Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project.',
+  antigravity: 'Add this to ~/.gemini/config/mcp_config.json, then restart Antigravity.',
 };
 
 const DEFAULT_COMMAND = isMac ? '/Applications/formcraft.app/Contents/MacOS/formcraft' : 'formcraft';
@@ -56,6 +57,7 @@ export function snippet(flavour: Flavour, command: string): string {
   const json = JSON.stringify({ mcpServers: { formcraft: { type: 'stdio', command: cmd, args: ['mcp'] } } }, null, 2);
   if (flavour === 'claude') return `claude mcp add --transport stdio formcraft -- ${quoted} mcp\n\n${json}`;
   if (flavour === 'codex') return `[mcp_servers.formcraft]\ncommand = ${JSON.stringify(cmd)}\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 120`;
+  if (flavour === 'antigravity') return JSON.stringify({ mcpServers: { formcraft: { command: cmd, args: ['mcp'] } } }, null, 2);
   return json;
 }
 

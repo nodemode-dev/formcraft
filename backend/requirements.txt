@@ -2,6 +2,9 @@ fastapi==0.141.1
 starlette==1.10.0
 uvicorn==0.53.0
 h11==0.16.0
+websockets==17.4
+ptyprocess==0.7.0; sys_platform != "win32"
+pywinpty==3.0.5; sys_platform == "win32"
 click==8.5.0
 colorama==0.4.6; sys_platform == "win32"
 pydantic==2.14.2

@@ -18,7 +18,10 @@ usage: ./formcraft [command] [options]
   freeze                     freeze the engine: a folder in src-tauri/engine on macOS, a sidecar in src-tauri/binaries elsewhere
   desktop build [--config FILE] [--target TRIPLE]  build the frontend, freeze the engine, then tauri build; extra arguments go to tauri build
   selfcheck                  engine --selfcheck and the frontend typecheck
+  test [interface|engine]    run the tests: interface (vitest), engine (pytest), or both when no layer is given
   mcp [--attach] [--root DIR] [--read-root DIR] [--where]  MCP server on stdio for agents: attaches to the running engine or starts a headless one, stops it at EOF; stdout carries only protocol lines
+  agents install [--dry-run] set up Claude Code, Codex, Cursor and Antigravity for formcraft, here and in the folder you ran it from (--dry-run shows what it would write)
+  agents sync [--check]      mirror the skills to .agents/skills and write agents/manifest.json (--check changes nothing and exits 1 when stale)
   version                   every version site and whether they agree (exit 1 if not)
   help                       this text
 
@@ -43,7 +46,9 @@ case "$cmd" in
       *) printf '[formcraft] unknown desktop command: %s (use: desktop build)\n\n' "${sub:-none}" >&2; usage; exit 2 ;;
     esac ;;
   selfcheck) exec setup/selfcheck "$@" ;;
+  test) exec setup/test "$@" ;;
   mcp) exec setup/mcp "$@" ;;
+  agents) exec setup/agents "$@" ;;
   version|--version|-V) exec setup/version "$@" ;;
   help|-h|--help) usage ;;
   *) printf '[formcraft] unknown command: %s\n\n' "$cmd" >&2; usage; exit 2 ;;

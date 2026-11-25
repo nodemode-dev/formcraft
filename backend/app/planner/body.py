@@ -61,7 +61,8 @@ def build(model: dict, route: dict, prompt: str, ids: dict[str, list[str]], fina
         elif key == "seed" and seed_given and isinstance(value, int):
             value = value + job_index
             if "max" in opt and value > opt["max"]:
-                value = value % (int(opt["max"]) + 1)
+                low = int(opt.get("min", 0))
+                value = low + (value - low) % max(1, int(opt["max"]) - low + 1)
         put(body, opt["field"], opts_mod.wire(opt, value))
     size.apply(model, route, final, body, put)
     return body, placed

@@ -11,6 +11,8 @@ from app.core.window import WindowFiles
 from app import catalogue, providers
 from app.routers import agents as agents_router, mcp as mcp_router, characters as characters_router, costs, edit as edit_router, events as events_router, folders, generate, jobs as jobs_router, keys, media as media_router, models as models_router, pack as pack_router, plan, projects, prompts, scene, settings as settings_router, system, tags
 from app.services import agents, builtin_runners, characters, edit_encode, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
+from app.routers import terminal as terminal_router
+from app.services import claude_code, terminal as terminals
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -29,6 +31,8 @@ async def lifespan(_: FastAPI):
     db.open_db()
     loop = asyncio.get_running_loop()
     events.bus.bind(loop)
+    terminals.bind(loop)
+    claude_code.sweep()
     events.close_on_signals()
     builtin_runners.register_all()
     generation.register_all()
@@ -44,6 +48,8 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
+        terminals.close_all()
+        claude_code.revoke_all()
         events.bus.close()
         encode_sessions.shutdown()
         edit_encode.shutdown()
@@ -71,6 +77,8 @@ for _router in (system.router, settings_router.router, keys.router, jobs_router.
     app.include_router(_router, prefix="/api")
 app.include_router(agents_router.router, prefix="/api")
 app.include_router(mcp_router.router)
+app.include_router(terminal_router.router, prefix="/api")
+app.add_middleware(claude_code.TabBearer)
 
 _dist = config.dist_dir()
 if _dist is not None:

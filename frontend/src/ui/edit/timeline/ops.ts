@@ -22,13 +22,18 @@ export function placeAbsolute(doc: EditDoc, items: ReadonlyMap<string, Place>): 
   const scene = currentScene(doc);
   const found = new Map<string, { el: EditElement; home: string }>();
   for (const t of scene.tracks) for (const e of t.elements) if (items.has(e.id)) found.set(e.id, { el: e, home: t.id });
+  const known = new Set(scene.tracks.map((t) => t.id));
+  const dest = (f: { el: EditElement; home: string }): string => {
+    const want = items.get(f.el.id)?.trackId;
+    return want !== undefined && known.has(want) ? want : f.home;
+  };
   const tracks = scene.tracks.map((tr): EditTrack => {
     const keep = tr.elements.filter((e) => !items.has(e.id));
-    if (keep.length === tr.elements.length && ![...found.values()].some((f) => (items.get(f.el.id)?.trackId ?? f.home) === tr.id)) return tr;
+    if (keep.length === tr.elements.length && ![...found.values()].some((f) => dest(f) === tr.id)) return tr;
     const add: EditElement[] = [];
     for (const [id, f] of found) {
       const p = items.get(id) as Place;
-      if ((p.trackId ?? f.home) === tr.id) add.push(patched(f.el, p));
+      if (dest(f) === tr.id) add.push(patched(f.el, p));
     }
     return { ...tr, elements: sortedElements([...keep, ...add]) };
   });

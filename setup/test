@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+layer="${1:-all}"
+[ $# -gt 0 ] && shift
+run_interface() {
+  fc_need_node
+  [ -d "$FORMCRAFT_ROOT/frontend/node_modules" ] || fc_die "frontend dependencies missing, run ./formcraft install"
+  fc_say "interface tests (vitest)"
+  (cd "$FORMCRAFT_ROOT/frontend" && npx --no-install vitest run "$@")
+}
+run_engine() {
+  fc_venv_activate
+  python -c 'import pytest, httpx' 2>/dev/null || python -m pip install -q -r "$FORMCRAFT_ROOT/backend/requirements-test.txt"
+  fc_say "engine tests (pytest)"
+  (cd "$FORMCRAFT_ROOT/backend" && python -m pytest "$@")
+}
+case "$layer" in
+  interface) run_interface "$@" ;;
+  engine) run_engine "$@" ;;
+  all) run_interface; run_engine ;;
+  *) fc_die "unknown layer: $layer (interface, engine, or nothing for both)" ;;
+esac

@@ -20,7 +20,7 @@ Read `references/tool-map.md` fully. Read the agent sections of `backend/HASHOUT
 3. Give the name (snake_case, family prefix), `title`, input schema, and the four annotation hints. A new name never reuses an old one.
 4. Consent order: `agentsAllowed` first, then per-client policy (`allow`, `ask`, `deny`), then risky tools ask in the window; with no window a risky tool is refused. `generate` needs `acceptCostUsd` at or above the estimate.
 5. Secrets: never in a result, resource, log or error. Never expose key, settings or agent routes.
-6. Client configs launch `./formcraft mcp` and stay small: `.mcp.json` (Claude Code, `type` stdio), `.codex/config.toml` (raise `startup_timeout_sec`), `.cursor/mcp.json` (`type` stdio). Use no absolute user paths in committed files.
+6. Client configs launch `./formcraft mcp` and stay small: `.mcp.json` (Claude Code, `type` stdio), `.codex/config.toml` (raise `startup_timeout_sec`), `.cursor/mcp.json` (`type` stdio). Use no absolute user paths in committed files. Antigravity has no file in the repo: `setup/agents.py` (`./formcraft agents install`) merges an absolute-path entry into `~/.gemini/config/mcp_config.json`, and `agents sync` keeps `.agents/skills` and `agents/manifest.json` in step with the tool table.
 7. Add the row to `references/tool-map.md`, update `formcraft-driving` if agents should use it, then run `python3 .claude/skills/check_skills.py`.
 8. Log the change in the matching `HASHOUT_LOG.md`.
 
