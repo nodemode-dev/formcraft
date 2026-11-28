@@ -24,7 +24,8 @@ GRACE_SEC = 2.0
 APPROVAL_SEC = 120
 CALL_SEC = 90
 POLICIES = ("allow", "ask", "deny")
-DEFAULT_POLICY = "allow"
+DEFAULT_POLICY = "ask"
+PRICED_KEY = "generate<="
 ACTIVITY_MAX = 200
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 BLOCKED_PREFIXES = ("keys_", "key_", "settings_", "encode_", "cover_", "agents_", "agent_")
@@ -116,9 +117,28 @@ def policy_for(client: str) -> str:
         return _load()["policies"].get(client, DEFAULT_POLICY)
 
 
+def _bound(item: str) -> float | None:
+    if not item.startswith(PRICED_KEY):
+        return None
+    try:
+        return float(item[len(PRICED_KEY):])
+    except ValueError:
+        return None
+
+
+def priced_key(key: str, cost) -> str:
+    if key != "generate" or isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        return key
+    return f"{PRICED_KEY}{float(cost)!r}"
+
+
 def remembered(client: str, tool: str) -> bool:
     with _lock:
-        return tool in _load()["remembered"].get(client, [])
+        items = _load()["remembered"].get(client, [])
+    bound = _bound(tool)
+    if bound is not None:
+        return any(b is not None and bound <= b + 1e-9 for b in map(_bound, items))
+    return tool != "generate" and tool in items
 
 
 def approval_key(tool: str, args: dict) -> str:
@@ -132,6 +152,8 @@ def approval_key(tool: str, args: dict) -> str:
 
 
 def remember(client: str, tool: str) -> None:
+    if tool == "generate":
+        return
     with _lock:
         state = _load()
         items = state["remembered"].setdefault(client, [])
@@ -325,7 +347,7 @@ class Bridge:
             raise ToolError("window_required", f"{tool} needs your approval in the FormCraft window and the window is not open. Open FormCraft, then call again.")
         item_id = uuid.uuid4().hex
         future = asyncio.get_running_loop().create_future()
-        self.approvals[item_id] = (future, client, approval_key(tool, args))
+        self.approvals[item_id] = (future, client, priced_key(approval_key(tool, args), cost))
         item = {"kind": "approval", "id": item_id, "tool": tool, "args": args, "client": client}
         if cost is not None:
             item["costUsd"] = cost
@@ -444,6 +466,14 @@ catalogue = Catalogue()
 
 def window_tools() -> list[dict]:
     return [catalogue.tools[name] for name in sorted(catalogue.tools)]
+
+
+WINDOW_TOOL_NAMES = frozenset((
+    "board_state", "board_add_items", "canvas_state", "canvas_add_image", "commands_list", "command_describe", "command_run",
+    "studio_state", "studio_open", "edit_state", "edit_add_media", "edit_add_text", "edit_move", "edit_trim", "edit_split",
+    "edit_remove", "edit_set_param", "edit_toggle_key", "edit_set_speed", "edit_add_effect", "edit_set_mask", "edit_bookmark",
+    "edit_settings", "edit_undo", "edit_redo", "edit_export", "scene_state", "scene_add", "scene_update", "scene_capture",
+))
 
 
 def window_tool(name: str) -> dict | None:

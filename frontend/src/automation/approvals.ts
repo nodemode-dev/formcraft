@@ -98,9 +98,10 @@ class ApprovalDialog extends Dialog {
     setText(this.args, summarise(item.args));
     const priced = typeof item.costUsd === 'number';
     setHidden(this.costRow, !priced);
-    if (priced) setText(q(this.costRow, '.fc-ag-val'), `$${(item.costUsd as number).toFixed(2)}`);
+    const price = priced ? `$${(item.costUsd as number).toFixed(2)}` : '';
+    if (priced) setText(q(this.costRow, '.fc-ag-val'), price);
     this.remember.checked = false;
-    setText(this.rememberText, t('Remember this choice for {client}').replace('{client}', item.client));
+    setText(this.rememberText, t(priced ? 'Remember this choice for {client} up to {cost}' : 'Remember this choice for {client}').replace('{client}', item.client).replace('{cost}', price));
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.finish(false, false), WAIT_MS);
     if (!this.isOpen) this.open(this.foot.querySelector<HTMLElement>('.cv-btn-ghost'));
