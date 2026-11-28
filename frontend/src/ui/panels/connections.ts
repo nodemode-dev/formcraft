@@ -1,10 +1,10 @@
 import { models } from '../../engine/models';
 import { ApiError, checkKey, deleteKey, getKeys, putKey, type KeyStore, type KeysState, type Provider } from '../../io/api';
-import { passwordRow, textRow } from '../controls';
+import { passwordRow } from '../controls';
 import { el, pendingClass, q, setClass, setDisabled, setHidden, setText } from '../dom';
 import { onLanguage, t } from '../i18n';
 import { icon } from '../icons';
-import { cleanAddress, inDesktop, invokeHost, type Prefs } from '../prefs';
+import { inDesktop, invokeHost } from '../prefs';
 
 interface KeyDef {
   provider: Provider;
@@ -18,11 +18,9 @@ const KEYS: readonly KeyDef[] = [
 ];
 
 const STORE_NOTE: Record<KeyStore, string> = {
-  system: "Keys are kept in this computer's password store. formcraft only shows the last four characters.",
-  file: 'Keys are kept in a file on this computer that only you can read. formcraft only shows the last four characters.',
+  system: 'Keys are kept in the system password store. formcraft only shows the last four characters.',
+  file: 'Keys are kept in a private file on this computer. formcraft only shows the last four characters.',
 };
-
-const COMFY_PLACEHOLDER = 'http://127.0.0.1:8188';
 
 class KeyRow {
   readonly el: HTMLElement;
@@ -177,17 +175,14 @@ class KeyRow {
 
 export class ConnectionsPanel {
   readonly keys: HTMLElement;
-  readonly comfy: HTMLElement;
 
   private readonly rows: KeyRow[];
   private readonly note: HTMLElement;
-  private readonly comfyField: ReturnType<typeof textRow>;
-  private readonly comfyNote: HTMLElement;
   private store: KeyStore | null = null;
   private message = '';
   private seq = 0;
 
-  constructor(private readonly change: (patch: Partial<Prefs>) => void) {
+  constructor() {
     this.note = el('<p class="cv-note fc-keys-note" role="status"></p>');
     this.rows = KEYS.map((def) => new KeyRow(def, (english) => this.report(english), (state) => this.apply(state)));
     this.keys = el('<div class="cv-panel-section fc-keys"></div>');
@@ -196,25 +191,8 @@ export class ConnectionsPanel {
     lead.dataset.en = leadText;
     setText(lead, t(leadText));
     this.keys.append(lead, ...this.rows.map((r) => r.el), this.note);
-
-    this.comfyField = textRow('ComfyUI address', (v) => this.commitComfy(v), { placeholder: COMFY_PLACEHOLDER, maxLength: 200 });
-    this.comfyField.input.type = 'url';
-    this.comfyNote = el('<p class="cv-note fc-comfy-note" id="fc-comfy-note" role="status"></p>');
-    this.comfyField.input.setAttribute('aria-describedby', 'fc-comfy-note');
-    this.comfy = el('<div class="cv-panel-section fc-comfy"></div>');
-    this.comfy.append(this.comfyField.el, this.comfyNote);
-    this.paintComfy(false);
     this.paintNote();
-    onLanguage(() => {
-      this.paintNote();
-      this.paintComfy(this.comfyField.input.getAttribute('aria-invalid') === 'true');
-    });
-  }
-
-  set(p: Prefs): void {
-    this.comfyField.set(p.comfyuiUrl);
-    this.comfyField.input.removeAttribute('aria-invalid');
-    this.paintComfy(false);
+    onLanguage(() => this.paintNote());
   }
 
   clearInputs(): void {
@@ -252,28 +230,5 @@ export class ConnectionsPanel {
   private paintNote(): void {
     const english = this.message || (this.store ? STORE_NOTE[this.store] : '');
     setText(this.note, english ? t(english) : '');
-  }
-
-  private commitComfy(raw: string): void {
-    const address = cleanAddress(raw);
-    if (address === null) {
-      this.comfyField.input.setAttribute('aria-invalid', 'true');
-      this.paintComfy(true);
-      return;
-    }
-    this.comfyField.input.removeAttribute('aria-invalid');
-    this.paintComfy(false);
-    if (address !== raw) this.comfyField.input.value = address;
-    this.change({ comfyuiUrl: address });
-  }
-
-  private paintComfy(invalid: boolean): void {
-    setClass(this.comfyNote, 'is-error', invalid);
-    setText(
-      this.comfyNote,
-      invalid
-        ? t('Use a full address that starts with http:// or https://.')
-        : t('Generation runs on fal and World Labs. ComfyUI is an optional local connection: add the address of a ComfyUI server on this computer, or leave this empty.'),
-    );
   }
 }
