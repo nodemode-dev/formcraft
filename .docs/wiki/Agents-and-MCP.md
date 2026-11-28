@@ -42,7 +42,7 @@ Never exposed: provider keys (reading, writing or testing them), engine settings
 
 ## The cost rule
 
-`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. The calls are idempotent by `clientRequestId`. A cancelled World Labs job may still be charged by the provider.
+`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. A remembered generate approval covers later generates up to the approved cost. New agent programs start at Ask. The calls are idempotent by `clientRequestId`. A cancelled World Labs job may still be charged by the provider.
 
 ## Connect a client
 

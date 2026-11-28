@@ -29,7 +29,7 @@ Boards of pictures, videos, notes, colours and links in a fast grid with section
 
 ## Tools
 
-Tools are single-purpose pages in the studio switcher: Angles (an orbit sphere for camera angles), Remove background, Remove region (paint a mask on an image or a video frame), Frame extractor, Background change (swap a video's background from a reference picture), Storyboard and Mesh tools (split, segment, clean and remesh a model). FBX files convert to GLB on upload.
+Tools are single-purpose pages in the studio switcher: Angles (an orbit sphere for camera angles), Remove background, Remove region (paint a mask on an image or a video frame), Frame extractor, Background change (swap a video's background from a reference picture), Storyboard and Mesh tools (split, segment, clean and remesh a model). FBX files convert to GLB on upload. GLB, glTF and FBX open and can be placed in a scene. OBJ, STL, USDZ and DAE are stored in the library but cannot be previewed or placed yet.
 
 ## Library
 

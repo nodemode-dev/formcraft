@@ -34,7 +34,7 @@ Blur, nine mask kinds (with feather, invert and stroke), keyframes on any movabl
 
 ## Export
 
-Export writes MP4 or WebM to disk and to the library. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
+Export writes MP4 or WebM to disk and to the library. Exports today are MP4, WebM, PNG and the `.fcrft` project file; there is no GIF, image sequence or mesh export yet. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
 
 ## Bringing media in
 
