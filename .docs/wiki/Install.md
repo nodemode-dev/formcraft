@@ -4,13 +4,13 @@ There are two ways to get formcraft: install the desktop app that formcompiler b
 
 ## Install the desktop app
 
-Installers are produced for macOS (dmg, macOS 14 or newer), Windows (NSIS, Windows 10 or newer) and Linux (AppImage and deb, glibc 2.35 or newer). FormPortal lists formcraft once a release exists, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). No release has been published yet, so until then build it yourself.
+Installers are produced for macOS (dmg, macOS 14 or newer), Windows (NSIS, Windows 10 or newer) and Linux (AppImage and deb, glibc 2.35 or newer). FormPortal lists formcraft once a release exists, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). No release has been published yet, so until then build it yourself. So far only the Linux build has been built and opened. The release pipeline produces the macOS and Windows builds, and they are newly tested.
 
 On first start formcraft downloads the LGPL build of ffmpeg once and checks it file by file, unless another form app already installed one.
 
 ## Run from the repository
 
-Requirements: git, Python 3.11 or newer, Node 20.19 or newer. For the desktop window also Rust stable, and on Linux the WebKitGTK 4.1 packages (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libssl-dev build-essential pkg-config`).
+Requirements: git, Python 3.11 or newer (the installer uses Python 3.12 when it is present, since that is the tested version), Node 20.19 or newer. For the desktop window also Rust stable, and on Linux the WebKitGTK 4.1 packages (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libssl-dev build-essential pkg-config`).
 
 ```shell
 chmod +x formcraft formcraft_oc_install

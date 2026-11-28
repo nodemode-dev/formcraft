@@ -25,14 +25,19 @@ fc_os() {
 fc_exe() { if [ "$(fc_os)" = windows ]; then echo ".exe"; else echo ""; fi; }
 
 fc_python() {
-  local c
-  for c in python3.14 python3.13 python3.12 python3.11 python3 python; do
-    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
-      echo "$c"
-      return 0
-    fi
+  local c v fallback="" fallback_v=""
+  for c in python3.12 python3.14 python3.13 python3.11 python3 python; do
+    command -v "$c" >/dev/null 2>&1 || continue
+    v="$("$c" -c 'import sys; print(sys.version_info[0], sys.version_info[1])' 2>/dev/null)" || continue
+    case "$v" in
+      "3 12") echo "$c"; return 0 ;;
+      "3 1"[1-9]|"3 "[2-9][0-9])
+        if [ -z "$fallback" ]; then fallback="$c"; fallback_v="$("$c" -V 2>&1)"; fi ;;
+    esac
   done
-  return 1
+  [ -n "$fallback" ] || return 1
+  printf '[formcraft] Python 3.12 was not found, using %s. 3.12 is the tested version.\n' "$fallback_v" >&2
+  echo "$fallback"
 }
 
 fc_venv_activate() {

@@ -3,6 +3,7 @@ import { el, isMac, patchList, q, setAttr, setClass, setHidden, setHtml, setText
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { coverKey, ensureCover, onCover } from '../viewers/cover';
+import { modelFormat } from '../viewers/kinds';
 import { DRAG_PX, EDGE_PX, FADE_MS, GLIDE_MS, KIND_ICON, SCROLL_MAX, badgeText, ease, groupFor, groupKey, stillMotion, thumbKind, thumbWidth } from './grid-shared';
 import { batchGroups, type Batch } from './library-store';
 
@@ -682,7 +683,9 @@ export class VirtualGrid {
       tile.img.removeAttribute('src');
       node.classList.remove('is-loaded');
     }
-    const thumbs = thumbKind(m.kind);
+    const viewless = m.kind === 'model' && modelFormat(m) === null;
+    const thumbs = thumbKind(m.kind) && !viewless;
+    setAttr(node, 'title', viewless ? t('Stored in the library and can be downloaded, but cannot be previewed or placed in a scene yet.') : null);
     setClass(node, 'has-thumb', thumbs);
     setClass(node, 'is-fav', m.favorite);
     setClass(node, 'is-hid', m.hidden);
@@ -716,7 +719,7 @@ export class VirtualGrid {
     tile.layout = this.layoutId;
     this.place(tile, i);
     if (changed && thumbs) this.reuseSeen(tile, m);
-    if (changed && (m.kind === 'model' || m.kind === 'splat')) {
+    if (changed && !viewless && (m.kind === 'model' || m.kind === 'splat')) {
       void ensureCover(m, { still: () => this.mounted.has(m.id), shown: () => this.onScreen(m.id) });
     }
   }
@@ -776,7 +779,7 @@ export class VirtualGrid {
     let again = false;
     for (const tile of this.mounted.values()) {
       const m = this.at(tile.i);
-      if (!m || !thumbKind(m.kind)) continue;
+      if (!m || !thumbKind(m.kind) || (m.kind === 'model' && modelFormat(m) === null)) continue;
       if (tile.thumb === 'fail') {
         const f = this.failed.get(m.id);
         if (!f || f.tries >= RETRY_MAX) continue;

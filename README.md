@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.9.2" src="https://img.shields.io/badge/version-v0.9.2-eef0f4?style=flat-square">
+  <img alt="version v0.9.3" src="https://img.shields.io/badge/version-v0.9.3-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
@@ -77,7 +77,7 @@
   <tr>
     <td width="33%" valign="top"><h4>122 catalogued models</h4>32 image · 43 video · 12 audio · 17 mesh · 5 world · 13 utility · each field, limit and price read from the provider</td>
     <td width="33%" valign="top"><h4>Studios and tools</h4>Create · Canvas · Scene · Board · Edit · Angles · Remove background · Remove region · Frame extractor · Background change · Storyboard · Mesh tools</td>
-    <td width="33%" valign="top"><h4>Formats</h4>Opens: PNG · JPEG · WEBP · GIF · MP4 · MOV · WEBM · MP3 · WAV · GLB · FBX · OBJ · SPLAT · Native: <code>.fcrft</code></td>
+    <td width="33%" valign="top"><h4>Formats</h4>Opens: PNG · JPEG · WEBP · GIF · MP4 · MOV · WEBM · MP3 · WAV · GLB · glTF · FBX · SPLAT · Native: <code>.fcrft</code>. OBJ, STL, USDZ and DAE are stored in the library but cannot be previewed or placed yet. Exports: MP4 · WebM · PNG · <code>.fcrft</code>; no GIF, image sequence or mesh export yet.</td>
   </tr>
 </table>
 
@@ -117,7 +117,7 @@ All FormCraft builds are compiled and released from [FormCompiler](https://githu
 
 For anyone who wants the web UI in a browser or wants to contribute.
 
-**Requires:** git, Node 20.19+ or 22.12+, Python 3.11+. Desktop builds also need Rust.
+**Requires:** git, Node 20.19+ or 22.12+, Python 3.11+. The installer uses Python 3.12 when it is present, since that is the tested version. Desktop builds also need Rust.
 
 ```sh
 git clone git@github.com:nodemode-dev/formcraft.git
@@ -137,7 +137,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `FORMCRAFT_MCP_URL` | `formcraft mcp` attaches to the engine at this URL |
 
 > [!IMPORTANT]
-> **Status:** released. All 24 planned phases have landed and the Linux build is checked. Generation was checked against the providers' published schemas and a mock, not against the live services, and the macOS and Windows builds are untested.
+> **Status:** released. All 24 planned phases have landed and only the Linux build has been built and opened so far. The release pipeline also produces macOS and Windows builds, which are newly tested. Generation was checked against the providers' published schemas and a mock, not against the live services.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

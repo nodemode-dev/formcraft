@@ -2,6 +2,28 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.9.3 · 2026-11-28
+
+### Changed
+
+- Every package carries the LGPL 2.1 text as `licenses/LGPL-2.1.txt`, for the WebKitGTK, GTK and libsoup libraries the AppImage includes. NOTICE and LICENSES.md say so.
+- The desktop engine no longer ships source maps: its interface files drop from 26 MB to 8.5 MB.
+- The installer uses Python 3.12 when it is present, since that is the tested version, and says which Python it chose when it has to use another.
+- The README and wiki say which 3D formats open (GLB, glTF, FBX), which are only stored (OBJ, STL, USDZ, DAE), what can be exported, and that only the Linux build has been opened so far.
+
+### Fixed
+
+- Keys: with no system password store, the key file and its folder are readable by you alone from the first write. Before, each save made the file with default permissions for a moment.
+- Preferences, Connections: the key note names the store the last save really used.
+- Upload and library: a 3D file the viewer cannot show says it is stored and can be downloaded, but cannot be previewed or placed in a scene yet.
+- Agents: a generate request with no cost estimate no longer offers "Remember this choice", which did nothing there.
+- `./formcraft agents sync --check` fails when the engine's list of window tools and the manifest's list differ, and names the tools.
+
+### Checked
+
+- Type check, production build with no source maps, 1186 frontend tests, 478 engine tests, the engine self-check, the version check, the skills check and the agents check pass on Linux.
+- Not run: the installer and the new CI install job, the engine freeze, the desktop build, and the window in a browser.
+
 ## 0.9.2 · 2026-11-28
 
 ### Changed

@@ -1,7 +1,7 @@
 import '../styles/agents.css';
 import { answerApproval, type BridgeApproval } from '../io/api-agents';
 import { Dialog } from '../ui/dialogs';
-import { el, q, setHidden, setText } from '../ui/dom';
+import { el, q, setDisabled, setHidden, setText } from '../ui/dom';
 import { t } from '../ui/i18n';
 
 const WAIT_MS = 115000;
@@ -39,6 +39,7 @@ class ApprovalDialog extends Dialog {
   private readonly costRow = el('<div class="fc-ag-row"><span class="fc-ag-key"></span><span class="fc-ag-val"></span></div>');
   private readonly remember = el<HTMLInputElement>('<input type="checkbox">');
   private readonly rememberText = el('<span></span>');
+  private readonly keep = el('<label class="fc-ag-remember"></label>');
   private readonly queue: Waiting[] = [];
   private current: Waiting | null = null;
   private timer = 0;
@@ -53,7 +54,7 @@ class ApprovalDialog extends Dialog {
       r.append(value);
       return r;
     };
-    const keep = el('<label class="fc-ag-remember"></label>');
+    const keep = this.keep;
     keep.append(this.remember, this.rememberText);
     const costKey = q(this.costRow, '.fc-ag-key');
     costKey.dataset.en = 'Estimated cost';
@@ -101,6 +102,9 @@ class ApprovalDialog extends Dialog {
     const price = priced ? `$${(item.costUsd as number).toFixed(2)}` : '';
     if (priced) setText(q(this.costRow, '.fc-ag-val'), price);
     this.remember.checked = false;
+    const offered = priced || item.tool !== 'generate';
+    this.keep.style.visibility = offered ? '' : 'hidden';
+    setDisabled(this.remember, !offered);
     setText(this.rememberText, t(priced ? 'Remember this choice for {client} up to {cost}' : 'Remember this choice for {client}').replace('{client}', item.client).replace('{cost}', price));
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.finish(false, false), WAIT_MS);
@@ -112,7 +116,7 @@ class ApprovalDialog extends Dialog {
     if (!w) return;
     this.current = null;
     window.clearTimeout(this.timer);
-    const remember = chosen && this.remember.checked;
+    const remember = chosen && this.remember.checked && !this.remember.disabled;
     if (this.isOpen) this.close();
     w.settle({ allow, remember });
     if (this.queue.length) this.next();

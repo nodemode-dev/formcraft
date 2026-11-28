@@ -26,6 +26,7 @@ GATED_WINDOW = ("command_run",)
 DOCK = {"present": True, "positions": ["right", "bottom"], "tabs": ["chat", "terminal", "claude", "codex", "cursor", "antigravity"]}
 DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
+ENGINE_AGENTS = ROOT / "backend" / "app" / "services" / "agents.py"
 LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51"}
 PORT = int(os.environ.get("FORMCRAFT_PORT") or 8290)
 LAUNCHER = ROOT / ("formcraft.bat" if os.name == "nt" else "formcraft")
@@ -258,6 +259,23 @@ def lookup_problems() -> list:
     return []
 
 
+def engine_window_problems() -> list:
+    rel = ENGINE_AGENTS.relative_to(ROOT).as_posix()
+    found = None
+    for node in ast.parse(ENGINE_AGENTS.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "WINDOW_TOOL_NAMES" for t in node.targets):
+            found = {e.value for e in ast.walk(node.value) if isinstance(e, ast.Constant) and isinstance(e.value, str)}
+    if found is None:
+        return [f"{rel}: WINDOW_TOOL_NAMES was not found"]
+    window = set(manifest_data()["mcp"]["window_tools"])
+    bad = []
+    if window - found:
+        bad.append(f"{rel}: WINDOW_TOOL_NAMES is missing {', '.join(sorted(window - found))} (in the manifest's window_tools)")
+    if found - window:
+        bad.append(f"{rel}: WINDOW_TOOL_NAMES has extra {', '.join(sorted(found - window))} (not in the manifest's window_tools)")
+    return bad
+
+
 def install(dry: bool) -> int:
     said: list = []
     configure(ROOT, True, dry, said)
@@ -291,6 +309,10 @@ def sync(check: bool) -> int:
     finder = lookup_problems()
     said.extend(f"  {line}" for line in finder or [f"{LOOKUP.relative_to(ROOT).as_posix()} " + ("matches the hash recorded for its version" if LOOKUP.is_file() else "is not in this copy yet; nothing to check")])
     d += len(finder)
+    said.append("Engine window tools:")
+    engine = engine_window_problems()
+    said.extend(f"  {line}" for line in engine or [f"{ENGINE_AGENTS.relative_to(ROOT).as_posix()} WINDOW_TOOL_NAMES matches the manifest's window_tools"])
+    d += len(engine)
     print("\n".join(said))
     if check:
         print("agents: in step" if n == 0 and m == 0 and d == 0 else "agents: skills, agents/manifest.json or frontend/src/dock drifted (run ./formcraft agents sync; the dock folder is copied from the family, never edited here)")

@@ -15,6 +15,13 @@ for /f "tokens=2" %%t in ('rustc -vV ^| findstr /b "host:"') do set "TRIPLE=%%t"
 if not defined TRIPLE goto norustc
 if not exist frontend\dist\index.html call setup\build_frontend.bat
 if errorlevel 1 exit /b 1
+dir /s /b frontend\dist\*.map >nul 2>nul
+if errorlevel 1 goto nomaps
+call setup\build_frontend.bat
+if errorlevel 1 exit /b 1
+dir /s /b frontend\dist\*.map >nul 2>nul
+if not errorlevel 1 goto havemaps
+:nomaps
 cd /d "%ROOT%\backend"
 set "EXTRA="
 if exist app\data set EXTRA=--add-data "%ROOT%\backend\app\data;data"
@@ -50,4 +57,7 @@ echo [formcraft] error: backend\formcraft_engine.py not found
 exit /b 1
 :norustc
 echo [formcraft] error: rustc not found, install Rust or set FORMCRAFT_TARGET
+exit /b 1
+:havemaps
+echo [formcraft] error: frontend\dist still holds source maps, which the engine must not ship
 exit /b 1
