@@ -8,6 +8,7 @@ import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
 import { coverKey, ensureCover, onCover } from '../viewers/cover';
+import { modelFormat } from '../viewers/kinds';
 import { batchGroups, library, type Batch } from './library-store';
 import {
   COL_MAX, COL_MIN, DRAG_PX, EDGE_PX, FADE_MS, FLUSH_MAX, FLUSH_MS, GLIDE_MS, KIND_ICON, MORE_MARGIN, NARROW_PX, PAGE, Pager, SCROLL_MAX, SEARCH_MS, WIDE_PX,
@@ -690,7 +691,7 @@ class LibraryModal extends Dialog {
     const badge = q(n, '.fc-lib-badge');
     const text = badgeText(m);
     setText(q(n, '.fc-lib-name'), m.name);
-    setTitle(n, m.name);
+    setTitle(n, m.kind === 'model' && modelFormat(m) === null ? t('Stored in the library and can be downloaded, but cannot be previewed or placed in a scene yet.') : m.name);
     setAttr(n, 'aria-label', m.name);
     setText(badge, text);
     setHidden(badge, !text);
@@ -741,6 +742,7 @@ class LibraryModal extends Dialog {
     const id = node.dataset.key;
     if (!id || node.dataset.thumb) return;
     const m = this.byId.get(id)?.m;
+    if (m && m.kind === 'model' && modelFormat(m) === null) return;
     const solid = m !== undefined && (m.kind === 'model' || m.kind === 'splat');
     const cover = m && solid ? coverKey(m) : '';
     if (m && solid && !cover) {

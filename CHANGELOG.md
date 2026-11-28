@@ -2,6 +2,23 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.9.4 · 2026-11-28
+
+### Changed
+
+- OBJ and STL files open in the 3D viewer, show a preview and a cover, and can be placed in a scene. They are converted to GLB in the window, as FBX files are, and show in neutral grey, because the library keeps no material file beside them. Mesh tools preview them too. USDZ and DAE are still stored only.
+
+### Fixed
+
+- A private file restored from its backup copy is readable by you alone from the moment it is opened, as a newly written one already was.
+- The library picker shows the "stored, cannot be previewed yet" note for 3D formats the viewer cannot show, as the library and the upload dialog do.
+
+### Checked
+
+- Type check, production build, 1186 frontend tests, 478 engine tests, the engine self-check, the version check, the skills check and the agents check pass on Linux. A small OBJ and a small STL were converted through the built app in a headless browser.
+- Two assertions in the viewer's format test that said OBJ is unknown and cannot be previewed now expect the opposite. No test was added.
+- Not run: the installer, the engine freeze, the desktop build, and a generation against a provider.
+
 ## 0.9.3 · 2026-11-28
 
 ### Changed

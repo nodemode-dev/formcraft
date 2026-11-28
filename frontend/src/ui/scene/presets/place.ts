@@ -5,6 +5,7 @@ import { isPackId } from '../pack/types';
 import type { Media } from '../../../io/api';
 import { roleOf } from '../../../io/api-media-meta';
 import { t } from '../../i18n';
+import { modelFormat } from '../../viewers/kinds';
 import type { SceneContext } from '../context';
 import { isWorld, setEnvironment } from '../world';
 import type { PresetCard } from './catalogue';
@@ -188,6 +189,18 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
   const asset = { $media: media.id };
   const name = nameOf(media);
   if (media.kind === 'model') {
+    const format = modelFormat(media);
+    if (format === 'obj' || format === 'stl') {
+      const dismiss = ctx.toast(t('Loading the 3D model'), 'info', { key: 'scene-place', ms: 60000 });
+      void import('../../viewers/library-glb')
+        .then(({ libraryGlb }) => libraryGlb(media, format))
+        .then((glb) => {
+          dismiss();
+          placeMedia(ctx, glb, at);
+        })
+        .catch((err: unknown) => ctx.toast(err instanceof Error ? t(err.message) : t('Could not load this 3D model.'), 'error', { key: 'scene-place' }));
+      return null;
+    }
     const role = roleOf(media);
     if (role === 'animation') {
       ctx.toast(t('This file holds animations. Add it from the Animations library.'), 'warning', { key: 'scene-place' });

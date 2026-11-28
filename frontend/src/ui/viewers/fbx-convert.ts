@@ -264,3 +264,113 @@ export async function fbxToGlb(input: Blob | ArrayBuffer | Uint8Array): Promise<
     release(group, blobs);
   }
 }
+
+const NEUTRAL = 0xb4b4b4;
+const NEUTRAL_ROUGHNESS = 0.8;
+
+function neutral(three: Three, root: Object3D): void {
+  const made = new Map<boolean, Material>();
+  const pick = (painted: boolean): Material => {
+    let m = made.get(painted);
+    if (!m) {
+      m = new three.MeshStandardMaterial({ color: painted ? 0xffffff : NEUTRAL, vertexColors: painted, roughness: NEUTRAL_ROUGHNESS, metalness: 0 });
+      made.set(painted, m);
+    }
+    return m;
+  };
+  root.traverse((node) => {
+    const mesh = node as Mesh;
+    if (mesh.isMesh) mesh.material = pick(mesh.geometry.hasAttribute('color'));
+  });
+}
+
+async function exportGlb(root: Object3D, fail: string): Promise<Blob> {
+  const exporters = await import('three/addons/exporters/GLTFExporter.js');
+  await wait(0);
+  let out: ArrayBuffer;
+  try {
+    out = (await new exporters.GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: MAX_TEXTURE })) as ArrayBuffer;
+  } catch {
+    throw new Error(fail);
+  }
+  return new Blob([out], { type: 'model/gltf-binary' });
+}
+
+const still = (meshes: number): ModelProbe => ({ clips: [], skinned: false, meshes, humanoid: false, rig: 'none', bones: 0 });
+
+export async function objToGlb(input: Blob | ArrayBuffer | Uint8Array, mtl: string | null = null): Promise<Converted> {
+  const text = new TextDecoder().decode(await toBuffer(input));
+  await wait(0);
+  const [three, loaders, materials] = await Promise.all([import('three'), import('three/addons/loaders/OBJLoader.js'), mtl === null ? null : import('three/addons/loaders/MTLLoader.js')]);
+  const blobs = new Set<string>();
+  let started = 0;
+  const manager = new three.LoadingManager();
+  manager.setURLModifier((url) => {
+    started++;
+    if (url.startsWith('blob:')) blobs.add(url);
+    return url.startsWith('blob:') || url.startsWith('data:') ? url : DOT;
+  });
+  const loader = new loaders.OBJLoader(manager);
+  let group: Group | null = null;
+  try {
+    let loaded: Promise<void>;
+    try {
+      if (materials && mtl !== null) {
+        const creator = new materials.MTLLoader(manager).parse(mtl, '');
+        creator.preload();
+        loader.setMaterials(creator);
+      }
+      group = loader.parse(text);
+      loaded = textureWait(manager, () => started);
+    } catch {
+      throw new Error('This OBJ file could not be read.');
+    }
+    const root = group;
+    let meshes = 0;
+    root.traverse((node) => {
+      if ((node as Mesh).isMesh) meshes++;
+    });
+    if (meshes === 0) throw new Error('This OBJ file has no model in it.');
+    await loaded;
+    keepLoaded(root);
+    if (mtl === null) neutral(three, root);
+    else standardise(three, root);
+    root.updateMatrixWorld(true);
+    for (const tex of texturesOf(root)) {
+      const src = sourceOf(tex);
+      if (src.startsWith('blob:')) blobs.add(src);
+    }
+    return { glb: await exportGlb(root, 'This OBJ file could not be converted to GLB.'), ...still(meshes) };
+  } finally {
+    release(group, blobs);
+  }
+}
+
+export async function stlToGlb(input: Blob | ArrayBuffer | Uint8Array): Promise<Converted> {
+  const buffer = await toBuffer(input);
+  await wait(0);
+  const [three, loaders] = await Promise.all([import('three'), import('three/addons/loaders/STLLoader.js')]);
+  let group: Group | null = null;
+  try {
+    let geometry;
+    try {
+      geometry = new loaders.STLLoader().parse(buffer);
+    } catch {
+      throw new Error('This STL file could not be read.');
+    }
+    group = new three.Group();
+    group.add(new three.Mesh(geometry));
+    if (!geometry.getAttribute('position')?.count) throw new Error('This STL file has no model in it.');
+    neutral(three, group);
+    group.updateMatrixWorld(true);
+    return { glb: await exportGlb(group, 'This STL file could not be converted to GLB.'), ...still(1) };
+  } finally {
+    release(group, new Set());
+  }
+}
+
+export type Convertible = 'fbx' | 'obj' | 'stl';
+
+export function convertToGlb(input: Blob | ArrayBuffer | Uint8Array, format: Convertible): Promise<Converted> {
+  return format === 'obj' ? objToGlb(input) : format === 'stl' ? stlToGlb(input) : fbxToGlb(input);
+}

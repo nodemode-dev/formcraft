@@ -1,10 +1,12 @@
 import { download } from './download';
-import { fbxToGlb } from './fbx-convert';
+import { convertToGlb, type Convertible } from './fbx-convert';
 import type { ModelCore } from './model-core';
 import { COVER_BACKGROUND, COVER_SIZE, ViewerShell, themeColors } from './viewer-shell';
 
 export interface ViewerOptions { grid?: boolean; pace?: () => Promise<void> }
-export type ModelKind = 'glb' | 'gltf' | 'fbx';
+export type ModelKind = 'glb' | 'gltf' | Convertible;
+
+const CONVERTING: Record<Convertible, string> = { fbx: 'Converting the FBX file', obj: 'Converting the OBJ file', stl: 'Converting the STL file' };
 
 const NO_WEBGL = 'The 3D view is not available on this device.';
 
@@ -82,9 +84,9 @@ export class ModelViewer {
     return this.opening;
   }
 
-  private async convert(url: string): Promise<string> {
+  private async convert(url: string, kind: Convertible): Promise<string> {
     const bytes = await download(url, (r) => this.shell.progress(r), new AbortController().signal);
-    const made = await fbxToGlb(bytes);
+    const made = await convertToGlb(bytes, kind);
     return URL.createObjectURL(made.glb);
   }
 
@@ -92,19 +94,20 @@ export class ModelViewer {
     if (this.dead) return;
     const ticket = ++this.ticket;
     this.loaded = false;
-    if (kind !== 'glb' && kind !== 'gltf' && kind !== 'fbx') {
+    const convert = kind === 'glb' || kind === 'gltf' ? null : kind;
+    if (convert !== null && !(convert in CONVERTING)) {
       this.core?.clear();
       this.shell.fail('There is no preview for this 3D format.');
       throw new Error('unsupported');
     }
-    this.shell.begin(kind === 'fbx' ? 'Converting the FBX file' : 'Loading 3D model');
+    this.shell.begin(convert ? CONVERTING[convert] : 'Loading 3D model');
     if (this.core) {
       this.core.clear();
       this.core.stage.request();
     }
     try {
       const core = await this.open();
-      const from = kind === 'fbx' ? await this.convert(url) : url;
+      const from = convert ? await this.convert(url, convert) : url;
       let info;
       try {
         if (this.dead || ticket !== this.ticket) return;
