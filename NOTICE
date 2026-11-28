@@ -144,9 +144,8 @@ shared libraries. The deb, the rpm and the tar.gz contain none of them: the app 
 the system at run time. The AppImage carries them, with the shared libraries they need, as
 separate files copied unmodified from the build machine's Ubuntu packages (the
 libwebkit2gtk-4.1 package and its dependencies); they are dynamically linked, never statically
-linked, and can be replaced. The Linux packages do not contain the LGPL text or a written offer.
-The LGPL 2.1 text is at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. The source of
-these libraries is published by their projects (https://webkitgtk.org/releases/,
+linked, and can be replaced. They are not modified. The LGPL 2.1 text ships in every package as
+licenses/LGPL-2.1.txt, beside this file. The source of these libraries is published by their projects (https://webkitgtk.org/releases/,
 https://download.gnome.org/sources/gtk+/ and https://download.gnome.org/sources/libsoup/) and,
 for the exact build an AppImage carries, by Ubuntu as the source package of the same name and
 version (https://packages.ubuntu.com). The versions are those of the build machine and are not
