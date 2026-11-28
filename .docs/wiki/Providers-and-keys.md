@@ -1,12 +1,11 @@
 # Providers and keys
 
-formcraft generates through two cloud services, using their official APIs and your own keys, and can use ComfyUI as an optional local connection. It does not use accounts, shared credits or captured web sessions.
+formcraft generates through two cloud services, using their official APIs and your own keys. It does not use accounts, shared credits or captured web sessions.
 
 | Provider | What it makes | Where to get a key |
 | --- | --- | --- |
 | fal | images, video, music, sound, voice, 3D objects, camera angles, background and region removal, upscaling | https://fal.ai/dashboard/keys |
 | World Labs | explorable worlds | https://platform.worldlabs.ai/api-keys |
-| ComfyUI (optional) | a local address you run yourself | none, enter its URL |
 
 ## Add a key
 
@@ -14,7 +13,7 @@ formcraft generates through two cloud services, using their official APIs and yo
 2. Paste the key for fal, and for World Labs if you want worlds, and save.
 3. Press Test. formcraft asks the provider to confirm the key and says plainly if it was refused.
 
-The engine stores the key in the system password store (Keychain, Credential Manager or the Secret Service) under the service name `formcraft`. The window never holds a key after you save it, and no key is written to a file, a project, a log or an environment variable. Removing a key in Connections deletes it from the store.
+The engine stores the key in the system password store (Keychain, Credential Manager or the Secret Service) under the service name `formcraft` when there is one. When there is none, it keeps the key in a private file that only your user can read. The window never holds a key after you save it, and a key is never written to a project, a log or an environment variable. Removing a key in Connections deletes it from the store.
 
 ## Cost
 

@@ -35,7 +35,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. `./formcraft
 | `desktop build [--config FILE] [--target TRIPLE]` | build the window, freeze the engine, then run `tauri build` |
 | `selfcheck` | engine `--selfcheck` and the frontend typecheck |
 | `version` | every version site, and whether they agree (exit 1 if not) |
-| `mcp` | arrives in v0.8.0: the stdio server for coding agents, see [[Agents-and-MCP]] |
+| `mcp` | the stdio server for coding agents, see [[Agents-and-MCP]] |
 
 ## Ports and folders
 

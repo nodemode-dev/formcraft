@@ -12,7 +12,7 @@ A `.fcrft` file is a zip archive.
 | `project.json` | the studio's document |
 | `media/<id>.<ext>` | every library file the document uses, named by a 32 character hexadecimal id |
 
-Export writes to a hidden `.part` file and then renames it, so a failed export never leaves a half-written project. Import is hardened: it checks the manifest, limits the number of entries, sizes and compression ratios, rejects paths that leave the archive, and gives imported media new ids. A scene exported and opened on another computer keeps its characters' reference pictures. Starting with v0.8.0 an export also writes `<file>.preview.webp` beside the project (at most 256 KB, made from the cover) so FormPortal can show a preview.
+Export writes to a hidden `.part` file and then renames it, so a failed export never leaves a half-written project. Import is hardened: it checks the manifest, limits the number of entries, sizes and compression ratios, rejects paths that leave the archive, and keeps the id of media that is identical to media already in your library. A scene exported and opened on another computer keeps its characters' reference pictures. An export also writes `<file>.preview.webp` beside the project (at most 256 KB, made from the cover) so FormPortal can show a preview.
 
 ## Open, save and move
 

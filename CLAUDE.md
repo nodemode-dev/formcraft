@@ -4,7 +4,7 @@ formcraft is the form family's scene and generation studio: AI image, video, aud
 
 ## Status
 
-In build. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands at least three of its phases. Planning documents (DEV_PLAN, BUILD_NOTES, the root HASHOUT_LOG, the behaviour specification and its feature ledger) ship in the planning sidecar zip, not in this tree.
+Released. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands at least three of its phases. Planning documents (DEV_PLAN, BUILD_NOTES, the root HASHOUT_LOG, the behaviour specification and its feature ledger) ship in the planning sidecar zip, not in this tree.
 
 ## Repo layout notes
 
@@ -38,7 +38,7 @@ In build. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands 
 - No emoji anywhere. No em dash in Markdown; use the interpunct, a comma, a colon or parentheses.
 - Near-zero comments: rationale, context and removed code live in the `HASHOUT_LOG.md` beside the code, updated in the same turn.
 - Tests exist, asked for by the owner, and are run by `./formcraft test` (vitest in `frontend/tests/unit`, pytest in `backend/tests`; CI runs them in its `tests` job). A test asserts the intended behaviour, never a broken one: `docs/TESTING.md` says what a test must do.
-- Generation runs on two cloud services only, through their official APIs and the user's own keys: fal, and World Labs for worlds. ComfyUI may appear as an optional local connection. No captured web sessions, browser emulation or impersonated headers, ever.
+- Generation runs on two cloud services only, through their official APIs and the user's own keys: fal, and World Labs for worlds. No captured web sessions, browser emulation or impersonated headers, ever.
 - Vite: `server.host` is `false` and every port is explicit. A local build never listens beyond this machine.
 - Every dependency, model weight, font and asset is licence-cleared before it is added and recorded in `NOTICE` and `LICENSES.md`. GPL stays out of the distributed app, AGPL nowhere, LGPL as a separate replaceable binary, MPL files unedited, CC BY credited, CC NC and ND never.
 - Versions are `v*.*.*` with dots, the same on every version site.

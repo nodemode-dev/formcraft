@@ -2,11 +2,13 @@
 
 formcraft is the form family's scene and generation studio. It generates images, video, audio, 3D objects and explorable worlds from your own provider keys, stages them in a 2D canvas, a moodboard and a 3D scene, and cuts the results in a built-in multi-track video editor. Everything lives in a local library on your own computer. There is no account and there are no credits.
 
-Version 0.8.0 · Tauri 2 shell, vanilla TypeScript with Vite and Three.js, a Python FastAPI engine · macOS, Windows and Linux · built by two people and their coding agents.
+Version 0.9.x · Tauri 2 shell, vanilla TypeScript with Vite and Three.js, a Python FastAPI engine · macOS, Windows and Linux · built by two people and their coding agents.
 
 The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit it there, in the same change as the code it describes, and publish it to the GitHub wiki. Do not edit pages in the GitHub web interface: the next publish overwrites them.
 
 ## Status at a glance
+
+formcraft is released and still being actively developed and tested. The table says what has and has not been run.
 
 | Area | State | What has and has not been run |
 | --- | --- | --- |
@@ -15,8 +17,8 @@ The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit 
 | Scene studio | Built, in testing | Software rendering only. Recording to MP4 on Linux needs an H.264 encoder |
 | Edit studio | Built, in testing | Checked in Chromium. Not yet on WebKitGTK, WKWebView or WebView2, or with real H.264 sources |
 | Library, projects (`.fcrft`) | Stable on Linux | Import is hardened and exports are atomic. Not yet run on a real Mac or Windows PC |
-| Agents (MCP) | Arrives in v0.8.0, in testing | Checked with a protocol-level client. No run with a real Claude Code, Claude Desktop, Codex, Cursor or Antigravity session yet |
-| In-app updater | Arrives in v0.8.0, not live | Needs the owner's signing key and a published update feed |
+| Agents (MCP) | Released in 0.9.x, in testing | Checked with a protocol-level client. No run with a real Claude Code, Claude Desktop, Codex, Cursor or Antigravity session yet |
+| In-app updater | Released in 0.9.x, not live | Needs the owner's signing key and a published update feed |
 | Installers and release | Contract written, not run | A release build has not been made on macOS or Windows. See [[Packaging-and-Release]] |
 
 ## Where to go

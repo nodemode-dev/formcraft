@@ -5,9 +5,9 @@
 <h1 align="center">FormCraft</h1>
 
 <p align="center">
-  <b>Generation studio; images, video, audio, 3D and worlds from models you choose.</b><br>
-  Canvases, 3D scenes, moodboards and a multi-track timeline,<br>
-  in one window on your own computer. Your keys, your library.
+  <b>The generation studio from the FormAI family of apps. AI images, video, audio, 3D and worlds,</b><br>
+  staged in canvases and scenes and cut on a timeline; agents drive it over MCP.<br>
+  Runs locally, no account, on your own provider keys. Free and open-source under Apache-2.0.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-d69e2e?style=flat-square">
+  <img alt="Status: released" src="https://img.shields.io/badge/status-released-2f7bf5?style=flat-square">
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 74 tools for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 30 more when the window is open, for Claude Code, Codex, Cursor and Antigravity.</td>
   </tr>
 </table>
 
@@ -83,11 +83,11 @@
 
 ## Built for agents
 
-`./formcraft mcp` serves 74 tools: 44 engine tools (generate, wait on jobs, search the library, manage projects) and 30 studio tools that work while the window is open.
+`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 30 studio tools while the window is open.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
-claude mcp add --transport stdio formcraft -- ./formcraft mcp   # register with Claude Code
+claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register with Claude Code, from the repository folder
 ./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
 ./formcraft agents install   # writes .mcp.json, .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
@@ -137,7 +137,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `FORMCRAFT_MCP_URL` | `formcraft mcp` attaches to the engine at this URL |
 
 > [!IMPORTANT]
-> **Status:** all 24 planned phases have landed and the Linux build is checked. Generation was checked against the providers' published schemas and a mock, not against the live services, and the macOS and Windows builds are untested.
+> **Status:** released. All 24 planned phases have landed and the Linux build is checked. Generation was checked against the providers' published schemas and a mock, not against the live services, and the macOS and Windows builds are untested.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -173,3 +173,5 @@ Code owners are set in [`.github/CODEOWNERS`](.github/CODEOWNERS).
 FormCraft is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE), SPDX `Apache-2.0`). Copyright 2026 NodeAgentc, Inc. Third-party notices: [`NOTICE`](NOTICE), [`LICENSES.md`](LICENSES.md).
 
 <sub>Screenshot content: CC0 photos and models from Poly Haven, and music made for the Form family.</sub>
+
+FormCraft is still being actively developed and tested.
