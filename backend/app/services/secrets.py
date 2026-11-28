@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+import os
 import threading
+import uuid
 from pathlib import Path
 
 from app.core import config, durable
@@ -11,6 +14,7 @@ MIN_LENGTH = 8
 MAX_LENGTH = 4096
 _lock = threading.RLock()
 _status: dict | None = None
+_last: tuple[Path, str] | None = None
 
 
 def _store():
@@ -36,8 +40,17 @@ def _file_all() -> dict:
 
 
 def _file_save(data: dict) -> None:
-    durable.write_json(_file(), data, private=True, keep_backup=False)
-    _file().with_name("keys.json.bak").unlink(missing_ok=True)
+    path = _file()
+    if os.name != "nt":
+        os.chmod(path.parent, 0o700)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    path.with_name("keys.json.bak").unlink(missing_ok=True)
 
 
 def _file_write(name: str, value: str) -> None:
@@ -55,11 +68,17 @@ def _file_clear(name: str) -> None:
 
 def where() -> dict:
     kr = _store()
-    return {"store": "system" if kr else "file", "backend": type(kr).__name__ if kr else "file readable only by you"}
+    if kr:
+        return {"store": "system", "backend": type(kr).__name__}
+    if os.name == "nt":
+        return {"store": "file", "backend": "file protected only by the Windows account permissions on its folder"}
+    return {"store": "file", "backend": "file readable only by you"}
 
 
 def store_name() -> str:
     with _lock:
+        if _last and _last[0] == _file():
+            return _last[1]
         if _store() is None or _file_all():
             return "file"
         return "system"
@@ -88,26 +107,30 @@ def get(name: str) -> str | None:
 
 
 def put(name: str, value: str) -> str:
-    global _status
+    global _status, _last
     with _lock:
         _status = None
+        _last = None
         kr = _store()
         if kr:
             try:
                 kr.set_password(SERVICE, name, value)
                 if kr.get_password(SERVICE, name) == value:
                     _file_clear(name)
+                    _last = (_file(), "system")
                     return "system"
             except Exception:
                 pass
         _file_write(name, value)
+        _last = (_file(), "file")
         return "file"
 
 
 def delete(name: str) -> None:
-    global _status
+    global _status, _last
     with _lock:
         _status = None
+        _last = None
         kr = _store()
         if kr:
             try:
