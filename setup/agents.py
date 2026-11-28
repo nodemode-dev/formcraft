@@ -43,10 +43,10 @@ def caller() -> Path:
 
 
 def entries(portable: bool) -> dict:
-    claude = "./formcraft" if portable else str(LAUNCHER)
+    claude = "${CLAUDE_PROJECT_DIR:-.}/formcraft" if portable else str(LAUNCHER)
     cursor = "${workspaceFolder}/formcraft" if portable else str(LAUNCHER)
     codex = (
-        f"[mcp_servers.{NAME}]\ncommand = {json.dumps(claude)}\nargs = [\"mcp\"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 120\n"
+        f"[mcp_servers.{NAME}]\ncommand = {json.dumps('./formcraft' if portable else claude)}\nargs = [\"mcp\"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 120\n"
     )
     return {
         "claude": {NAME: {"type": "stdio", "command": claude, "args": ["mcp"]}},

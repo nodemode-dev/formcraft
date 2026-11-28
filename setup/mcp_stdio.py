@@ -185,6 +185,9 @@ def start_headless(data: Path) -> str:
     end = time.monotonic() + START_LIMIT
     while time.monotonic() < end:
         if child.poll() is not None:
+            if not getattr(sys, "frozen", False) and command[0] == sys.executable:
+                state["install"] = True
+                raise RuntimeError("the formcraft engine is not installed here. Run ./formcraft install in the formcraft repository, then try again.")
             raise RuntimeError(f"the engine exited with code {child.returncode} while starting (another formcraft may be starting on the same data folder)")
         port, named = announced(data)
         if port and (named in (None, child.pid)):
@@ -256,6 +259,9 @@ def forward(message: dict) -> None:
         emit(rpc_error(rid, -32603, "The formcraft engine did not become ready in time."))
         return
     if state["failed"]:
+        if state.get("install") and message.get("method") == "tools/call":
+            emit(rpc_ok(rid, {"content": [{"type": "text", "text": state["failed"]}], "isError": True}))
+            return
         emit(rpc_error(rid, -32603, f"The formcraft engine is not available: {state['failed']}"))
         return
     try:
