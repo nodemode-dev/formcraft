@@ -6,7 +6,7 @@ formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Cop
 
 House rules for what may be added: GPL stays out of the distributed app, AGPL is used nowhere, LGPL is allowed only as a separate replaceable binary, MPL files stay unedited, CC BY is credited, CC NC and ND are never used. Every dependency, font, model weight and asset is recorded here and in `NOTICE` before it ships.
 
-How to read the tables: the columns are item, version, licence, where it ships and obligation. Where a row names several packages, the versions in the Version cell follow the same order as the names; a very long group lists "name version" pairs in the Item cell and says so in the Version cell. "Keep the licence text" means the text travels with the installer in the bundled licences folder.
+How to read the tables: the columns are item, version, licence, where it ships and obligation. Where a row names several packages, the versions in the Version cell follow the same order as the names; a very long group lists "name version" pairs in the Item cell and says so in the Version cell. "Keep the licence text" names the obligation; the installer's bundled licences folder holds only `LICENSE`, `NOTICE` and this file, so a text not printed here or in `NOTICE` is not yet collected (section 11).
 
 ## Contents
 
@@ -61,7 +61,7 @@ Versions are exact pins in `src-tauri/Cargo.toml`; `Cargo.lock` holds 497 packag
 | rustix, linux-raw-sys | 1.1.6, 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT (used under MIT or Apache-2.0) | Linux binary only | Keep the licence text |
 | tracing-attributes | 0.1.31 | MIT | All three systems (build-time macro of the plugin's logging) | Keep the licence text |
 | hermit-abi, tempfile, uds_windows | 0.5.3, 3.27.0, 1.2.1 | MIT OR Apache-2.0, MIT OR Apache-2.0, MIT | In `Cargo.lock` only; not linked on Linux, macOS or Windows (`cargo tree --target ... -e normal`) | None; list them with the lock file if the licence collector reads the lock |
-| All other transitive Rust crates of the above | see `Cargo.lock` | Permissive: MIT, Apache-2.0, BSD-3-Clause, ISC, Zlib, Unicode-3.0, Unlicense OR MIT, CC0-1.0 OR MIT-0 OR Apache-2.0. One crate, r-efi, is MIT OR Apache-2.0 OR LGPL-2.1-or-later and is used under MIT or Apache-2.0 | Linked | Collect the licence texts for the installer (`setup/collect_licenses.py`, planned for the release phase). No GPL, no AGPL |
+| All other transitive Rust crates of the above | see `Cargo.lock` | Permissive: MIT, Apache-2.0, BSD-3-Clause, ISC, Zlib, Unicode-3.0, Unlicense OR MIT, CC0-1.0 OR MIT-0 OR Apache-2.0. One crate, r-efi, is MIT OR Apache-2.0 OR LGPL-2.1-or-later and is used under MIT or Apache-2.0 | Linked | Keep the licence texts; no build step collects them into the installer yet (section 11). No GPL, no AGPL |
 
 The shell's own files adapted from the owner's formvis shell are listed in section 8.
 
@@ -188,6 +188,7 @@ None of these is shipped, with one exception: PyInstaller's bootloader is part o
 | @types/dom-mediacapture-transform (Copyright (c) Microsoft Corporation) | 0.1.12 | MIT | Same as `@types/dom-webcodecs`: a dependency of `mediabunny`, type declarations only, not in `frontend/dist` | None for the distribution |
 | vitest (Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors) | 5.0.5 | MIT | Development only (a devDependency in `frontend/package.json`): runs the interface tests in `frontend/tests/unit`, never in `frontend/dist` | None for the distribution |
 | happy-dom (Copyright (c) 2019 David Ortner (capricorn86)) | 21.0.4 | MIT | Development only (a devDependency in `frontend/package.json`): the document the interface tests run in, never in `frontend/dist` | None for the distribution |
+| pytest, pluggy, iniconfig | 9.2.0, 1.7.0, 2.3.1 (exact pins in `backend/requirements-test.txt`; licences read from the installed metadata) | MIT | Development only: run the engine tests in `backend/tests`, never in the frozen engine. `requirements-test.txt` also pins `packaging` 26.3, listed above | None for the distribution |
 
 The six rows from `@types/three` to `meshoptimizer` (added in v0.3.0) are the type package and the packages it brings. `package-lock.json` marks all six as `dev`, and none of them is in `frontend/dist`. One of them, `@dimforge/rapier3d-compat`, is Apache-2.0; it never ships, so nothing is owed for it. It is listed so the record is complete.
 
@@ -199,7 +200,7 @@ Tools used only to drive and watch the app under a virtual display during verifi
 
 | Item | Version | Licence | Where it ships | Obligation |
 | --- | --- | --- | --- | --- |
-| WebKitGTK (`webkit2gtk-4.1`), GTK, libsoup | 2.52, 3.24, 3 | LGPL-2.1-or-later (WebKitGTK also has BSD parts) | Linux only. Loaded dynamically from the system for the deb and rpm; the AppImage carries them as separate libraries | LGPL as separate, replaceable shared libraries: no static linking, no modification. Include the LGPL text and the written offer in the Linux packages |
+| WebKitGTK (`webkit2gtk-4.1`), GTK, libsoup | 2.52, 3.24, 3 | LGPL-2.1-or-later (WebKitGTK also has BSD parts) | Linux only. The deb, the rpm and the tar.gz made by `setup/package_desktop.py linux-tar` (the deb's `usr` tree) contain none of them; the app loads them from the system. The AppImage that `tauri build` makes carries them, with the shared libraries they need, as separate files copied unmodified from the build machine's Ubuntu packages (`libwebkit2gtk-4.1-dev` in formcompiler's `linux_packages`) | LGPL as separate, replaceable shared libraries: dynamic linking only, no modification. The Linux packages do not contain the LGPL text or a written offer (`tauri.conf.json` `bundle.resources` ships only `LICENSE`, `NOTICE` and `LICENSES.md`). `NOTICE` gives the LGPL 2.1 text's address (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt) and where the source is: the upstream releases (https://webkitgtk.org/releases/, https://download.gnome.org/sources/gtk+/, https://download.gnome.org/sources/libsoup/) and, for the exact build in an AppImage, the Ubuntu source package of the same name and version. The version in the Version cell is the record's; the AppImage carries whatever the build machine has, which is not recorded per release (section 11) |
 
 ---
 
@@ -277,11 +278,12 @@ Listed so that nobody has to ask. None is a dependency and none ships a file.
 
 ## 11. Where the records disagree or leave a gap {#gaps}
 
-- Rust package count: the shell record counted 412 packages across all targets; the later shell record says `Cargo.lock` went from 412 to 450 when `tauri-plugin-single-instance` was added, and the lock file now holds 450. This file uses 450.
+- Rust package count: the shell record counted 412 packages across all targets; `Cargo.lock` went from 412 to 450 when `tauri-plugin-single-instance` was added and from 450 to 497 with `tauri-plugin-updater`. It holds 497 at v0.9.1 (recounted); section 1 uses 497.
 - The title-bar record names its tabs file `ui/tabs.ts`; the file in the tree is `ui/doc-tabs.ts`. This file uses `ui/doc-tabs.ts`.
 - The window record lists only the `core` and `window` lazy chunks of `@tauri-apps/api`; the title-bar work added `menu`, and `app.ts` also imports `event`. Section 3 lists all four.
-- v0.8.0 bundle resources: `src-tauri/tauri.conf.json` ships `LICENSE`, `NOTICE` and `LICENSES.md` under `licenses/` in the installer. The LGPL text and the written offer that NOTICE and section 5 promise for the Linux packages are not files in this repository yet, and no exact LGPL text is stored here, so neither ships; they are a release gap until the owner supplies the files (the system copy of the FSF text exists at `/usr/share/common-licenses/LGPL-2.1` on Debian, but it is not copied here). The npm production tree is now ten packages (nine plus `@tauri-apps/plugin-updater`).
-- `setup/collect_licenses.py`, named as the way to collect the Rust licence texts for the installer, does not exist in the tree yet.
+- Bundle resources: `src-tauri/tauri.conf.json` ships `LICENSE`, `NOTICE` and `LICENSES.md` under `licenses/` in every installer, and nothing else. No LGPL text and no written offer is stored in this repository or produced by the build, so none ships in the Linux packages; `NOTICE` and section 5 say so and give the addresses of the LGPL 2.1 text and of the source instead. Only the AppImage distributes LGPL libraries (WebKitGTK, GTK, libsoup and what the bundler copies with them); their versions are those installed on the build machine and no step records them per release. Shipping the text and an offer would need a file in the repository and a `bundle.resources` entry (or `bundle.linux.appimage.files`) in `tauri.conf.json`.
+- No build step collects the third-party licence texts (Rust crates, Python packages, npm packages) into the installer; there is no `setup/collect_licenses.py` or any other collector. Where a row says "Keep the licence text", the text is today in the published package of that name and version, and the installer carries only `LICENSE`, `NOTICE` and `LICENSES.md`.
+- The npm production tree (`npm ls --omit=dev --all`, recounted for v0.9.1) is twelve packages: the nine direct dependencies in `frontend/package.json`, `fflate` (through Spark) and the two type packages of mediabunny.
 - No record covers the system web views on macOS (WKWebView) or Windows (WebView2); only WebKitGTK on Linux is listed. One record mentions that the Linux binary loads libdbus-1 through GTK and WebKitGTK, and no record gives its licence. No rows were added for either.
 - Versions that no record gives: the five MPL-2.0 crates (read from `Cargo.lock`), the Vite build tree other than rolldown, postcss, lightningcss and typescript (read from the installed packages), winpthreads, rsvg-convert and the icon-render Pillow (left as "not recorded").
 - httpx and httpcore: the licence files were read from the installed packages in the Python 3.13 environment. The Python 3.11 and 3.12 environments were not rebuilt for v0.2.0, so their copies were not read; the pins are the same in both requirements files.

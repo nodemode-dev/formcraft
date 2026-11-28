@@ -140,9 +140,17 @@ signed updates. The plugin brings crates for HTTPS and archive handling, among t
 obligations.
 
 Linux system libraries. On Linux, WebKitGTK and GTK (with libsoup) are LGPL-2.1-or-later
-shared libraries. The deb and rpm packages load them from the system and the AppImage carries
-them as separate libraries; they are neither statically linked nor modified, and they can be
-replaced. The LGPL text and the written offer are included in the Linux packages.
+shared libraries. The deb, the rpm and the tar.gz contain none of them: the app loads them from
+the system at run time. The AppImage carries them, with the shared libraries they need, as
+separate files copied unmodified from the build machine's Ubuntu packages (the
+libwebkit2gtk-4.1 package and its dependencies); they are dynamically linked, never statically
+linked, and can be replaced. The Linux packages do not contain the LGPL text or a written offer.
+The LGPL 2.1 text is at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. The source of
+these libraries is published by their projects (https://webkitgtk.org/releases/,
+https://download.gnome.org/sources/gtk+/ and https://download.gnome.org/sources/libsoup/) and,
+for the exact build an AppImage carries, by Ubuntu as the source package of the same name and
+version (https://packages.ubuntu.com). The versions are those of the build machine and are not
+recorded per release; LICENSES.md, sections 5 and 11, says so.
 
 ffmpeg. formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads
 FFmpeg 7.1.5 (the LGPL build that the form family publishes at
@@ -215,4 +223,6 @@ for nothing; the credits below are courtesy credits.
   window, the engine or the desktop shell.
 
 Everything else (MIT, BSD, ISC, Apache-2.0, Zlib, PSF and similar licences) asks that its
-copyright notice and licence text be kept, and they ship with the installer; see LICENSES.md.
+copyright notice and licence text be kept. The installer carries LICENSE, NOTICE and
+LICENSES.md, which lists each item; the other licence texts are not yet collected into it
+(LICENSES.md, section 11).
