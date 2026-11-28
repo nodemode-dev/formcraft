@@ -163,9 +163,10 @@ async def _gate(ctx: Ctx, name: str, args: dict, tool: dict, studio: bool):
     readonly = bool((tool.get("annotations") or {}).get("readOnlyHint"))
     risky = agents.window_risky(name, args) if studio else mcp_tools.is_risky(name, args)
     need = risky or (policy == "ask" and not readonly)
-    if need and not agents.remembered(ctx.client, agents.approval_key(name, args)):
+    if need:
         cost = None if studio else mcp_tools.approval_cost(name, args)
-        await agents.ask(ctx.client, name, args, cost, ctx)
+        if not agents.remembered(ctx.client, agents.priced_key(agents.approval_key(name, args), cost)):
+            await agents.ask(ctx.client, name, args, cost, ctx)
 
 
 async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
@@ -187,7 +188,7 @@ async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
     if tool is None:
         tool = agents.window_tool(name)
         studio = tool is not None
-    if tool is None:
+    if tool is None and name not in agents.WINDOW_TOOL_NAMES:
         return fail(rid, INVALID_PARAMS, f"Unknown tool: {name[:80]}.")
     started = time.monotonic()
     status = "ok"
@@ -195,6 +196,8 @@ async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
         if not settings.agents_allowed():
             status = "refused"
             raise ToolError("agents_off", "Agents are off. Turn them on in FormCraft, Preferences, Agents (the engine setting agentsAllowed), then call again.")
+        if tool is None:
+            raise ToolError("window_required", f"{name} runs in the FormCraft window and the window is not open. Open the FormCraft window, then call again.")
         problem = mcp_tools.validate(tool.get("inputSchema") or {}, args)
         if problem:
             status = "error"

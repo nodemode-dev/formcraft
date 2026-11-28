@@ -4,12 +4,12 @@ description: "Drives the running formcraft app through its MCP tools. Use whenev
 license: Apache-2.0
 metadata:
   audience: agents using the app through MCP
-  version: "0.8.0"
+  version: "0.9.1"
 ---
 
 # Driving formcraft through MCP
 
-formcraft exposes one MCP server, started with `formcraft mcp` (stdio). Engine-direct tools work with the app window closed; window tools need the app open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
+formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 engine-direct tools always work, with the app window closed; the 30 window tools work only while the app window is open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
 
 ## Connect
 

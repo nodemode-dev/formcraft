@@ -2,7 +2,7 @@
   "mcpServers": {
     "formcraft": {
       "type": "stdio",
-      "command": "./formcraft",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/formcraft",
       "args": ["mcp"]
     }
   }

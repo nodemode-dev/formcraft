@@ -1,6 +1,6 @@
 # Agents and MCP
 
-formcraft arrives in v0.8.0 with a Model Context Protocol (MCP) server, so a coding or chat agent can generate media, search the library, manage projects and, with the window open, drive the Scene, Canvas, Board and Edit studios. Agents are off by default. Nothing is exposed until you turn them on in Preferences, Agents.
+formcraft includes a Model Context Protocol (MCP) server, so a coding or chat agent can generate media, search the library, manage projects and, with the window open, drive the Scene, Canvas, Board and Edit studios. Agents are off by default. Nothing is exposed until you turn them on in Preferences, Agents.
 
 ## How it fits together
 
@@ -69,8 +69,7 @@ Edit `claude_desktop_config.json` (Settings, Developer, Edit Config), then resta
 }
 ```
 
-The file is `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows (escape backslashes in JSON) and `~/.config/Claude/` on Linux. A per-platform `.mcpb` bundle attached to releases (`formcraft-mcp-<version>-<platform>-<arch>.mcpb`) runs the packaged engine in MCP mode and installs without editing JSON.
-
+The file is `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows (escape backslashes in JSON) and `~/.config/Claude/` on Linux.
 ### Codex
 
 ```toml

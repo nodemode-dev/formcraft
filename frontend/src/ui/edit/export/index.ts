@@ -4,8 +4,9 @@ import type { EditStore } from '../../../engine/edit/store';
 import { ApiError, deleteMedia, downloadMedia, getSettings, importMediaFiles, mediaFileUrl, type Media } from '../../../io/api';
 import type { EditFormat, EditQuality } from '../../../io/api-edit';
 import { Dialog } from '../../dialogs';
-import { el, escapeHtml, q, setAttr, setDisabled, setHidden, setText, setTitle } from '../../dom';
+import { el, escapeHtml, q, setAttr, setDisabled, setHidden, setHtml, setText, setTitle } from '../../dom';
 import { t } from '../../i18n';
+import { icon } from '../../icons';
 import { inDesktop } from '../../prefs';
 import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
@@ -461,7 +462,7 @@ class ExportPanel extends Dialog implements ExportApi {
       setHidden(li, !row);
       if (!row) return;
       setAttr(li, 'data-mark', row.mark);
-      setText(q(li, '.fc-ex-mark'), row.mark === 'ok' ? '✓' : row.mark === 'bad' ? '!' : '-');
+      setHtml(q(li, '.fc-ex-mark'), row.mark === 'ok' ? icon('check', 14) : row.mark === 'bad' ? '!' : '-', row.mark);
       setText(q(li, '.fc-ex-row-text'), row.text);
     });
   }

@@ -1,6 +1,6 @@
 # Branching
 
-formcraft uses a short branch model so the release machinery can read it. Versions are semantic and written with dots: tags and branches read `v0.8.0` and `compile_v0.8.0`, never `v080` or `v0_8_0`.
+formcraft uses a short branch model so the release machinery can read it. Versions are semantic and written with dots: tags and branches read `v0.9.0` and `compile_v0.9.0`, never `v090` or `v0_9_0`.
 
 ## Branch table
 
@@ -8,7 +8,7 @@ formcraft uses a short branch model so the release machinery can read it. Versio
 | --- | --- | --- |
 | `main` | the working line; always builds and type-checks | changed by pull request; no force pushes; `ci.yml` must pass |
 | `feat/<area>-<topic>`, `fix/<area>-<topic>`, `docs/<topic>` | one change each, branched from `main` | merged into `main` and deleted; areas are `engine`, `window`, `shell`, `setup`, `agents`, `docs` |
-| `compile_v<version>` | a release cut, for example `compile_v0.8.0` or `compile_v0.8.0-beta.1` | created from a commit on `main`; the version files must equal `<version>`; never force pushed; never rewritten after formcompiler has built it |
+| `compile_v<version>` | a release cut, for example `compile_v0.9.0` or `compile_v0.9.0-beta.1` | created from a commit on `main`; the version files must equal `<version>`; never force pushed; never rewritten after formcompiler has built it |
 
 Tags are `v*.*.*` and live on the release line only. A fix to a released version goes to `main` first and is then cut as the next version on a new `compile_v*` branch.
 
@@ -33,14 +33,14 @@ The owner holds the signing keys; nothing is signed from this repository.
 3. Create the branch from that commit and push it:
 
 ```shell
-git switch -c compile_v0.8.0
-git push origin compile_v0.8.0
+git switch -c compile_v0.9.0
+git push origin compile_v0.9.0
 ```
 
 4. formcompiler sees the new branch, checks the version file equals the ref and that `ci.yml` succeeded, builds each platform, signs and notarises with the owner's secrets, signs the updater payload with the updater key, and publishes a draft release, `latest.json` and the checksums.
 5. The owner installs from the draft on each operating system, then publishes it. FormPortal picks it up.
 
-For a first run, use a beta ref such as `compile_v0.8.0-beta.1` with matching version files, and read the artifact table before cutting the stable branch.
+For a first run, use a beta ref such as `compile_v0.9.0-beta.1` with matching version files, and read the artifact table before cutting the stable branch.
 
 ## One-time GitHub settings
 

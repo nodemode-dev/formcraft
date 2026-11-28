@@ -2,6 +2,31 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.9.2 · 2026-11-28
+
+### Changed
+
+- FormCraft is released. The README says so, carries the current description, and ends with a note that it is still being developed and tested.
+- Agents: a new agent program starts at Ask. Programs you already set to Allow or Ask keep that setting.
+- Preferences, Connections: the ComfyUI address field is gone. Nothing used it.
+- The Captions tab and the empty Scene and Video preference panes are hidden until they do something.
+
+### Fixed
+
+- Agents: "Remember this choice" on a generate approval covers later generates only up to the cost you approved; a dearer one asks again. Before, it covered every later generate at any cost. Approvals remembered before this version ask once more.
+- Agents: with the window closed, a studio tool answers `window_required` and says to open the FormCraft window. Before, it answered "Unknown tool".
+- Agents: in a copy of the repository with nothing installed, a tool call says to run `./formcraft install`. Before, it said another formcraft may be starting.
+- Agents: `.mcp.json` starts the server from any subfolder of the repository.
+- Preferences, Connections: the key note says where keys are kept on this computer, the system password store or a private file.
+- Badges, card buttons, the star hover, presenter text and colour picker handles follow the chosen theme. The export result list shows the app's own check icon.
+- NOTICE and LICENSES.md describe what the Linux packages really contain: only the AppImage carries WebKitGTK, GTK and libsoup, and neither file promises a licence file the build does not make.
+- The skills check compares the tool list with `agents/manifest.json`, so CI no longer skips it.
+
+### Checked
+
+- Type check, production build, 1186 frontend tests, 478 engine tests, the engine self-check and the version check pass on Linux. The agent server was run in a copy with nothing installed.
+- Not run: the desktop build, a generation against a provider, and the window itself in a browser after these changes.
+
 ## 0.9.1 · 2026-11-25
 
 ### Fixed

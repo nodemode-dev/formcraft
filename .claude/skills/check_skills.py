@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 import ast
+import json
 import os
 import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DEFAULT_PLAN = "/home/claude/work/sidecar/formcraft_planning_docs_sidecar_v0.7.0/DEV_PLAN_release_v0.8.0.md"
+MANIFEST = os.path.join(ROOT, "agents", "manifest.json")
 MCP_TOOLS = os.path.join(ROOT, "backend", "app", "services", "mcp_tools.py")
 TOOL_MAP = os.path.join(HERE, "formcraft-harness", "references", "tool-map.md")
 DRIVING = os.path.join(HERE, "formcraft-driving")
@@ -159,12 +160,13 @@ def check_skill(folder):
             notes.append("NOTE " + short + ": description " + str(len(desc)) + " characters")
 
 
-def frozen_from_plan(path):
-    text = read(path)
-    match = re.search(r"## Frozen tool names\n(.*?)(?=\n## )", text, re.S)
-    if not match:
+def frozen_from_manifest(path):
+    try:
+        mcp = json.loads(read(path)).get("mcp", {})
+    except (ValueError, OSError):
         return None
-    return set(t for t in re.findall(r"`([a-z0-9_]+)`", match.group(1)) if TOOL_RE.match(t))
+    names = list(mcp.get("tools", [])) + list(mcp.get("window_tools", []))
+    return set(n for n in names if isinstance(n, str) and TOOL_RE.match(n)) or None
 
 
 def names_from_engine(path):
@@ -209,12 +211,11 @@ def check_drift():
         fail("tool-map", "references/tool-map.md not found")
         return
     mapped = names_from_tool_map(TOOL_MAP)
-    plan = os.environ.get("FORMCRAFT_PLAN", DEFAULT_PLAN)
-    frozen = frozen_from_plan(plan) if os.path.isfile(plan) else None
+    frozen = frozen_from_manifest(MANIFEST) if os.path.isfile(MANIFEST) else None
     if frozen is None:
-        notes.append("NOTE frozen list: plan not found, set FORMCRAFT_PLAN to compare")
+        fail("agents/manifest.json", "missing or has no mcp tool list, cannot compare the tool list")
     else:
-        notes.append("NOTE frozen list: " + str(len(frozen)) + " names in the plan, " + str(len(mapped)) + " in tool-map")
+        notes.append("NOTE frozen list: " + str(len(frozen)) + " names in agents/manifest.json, " + str(len(mapped)) + " in tool-map")
         for name in sorted(frozen - mapped):
             fail("tool-map", "frozen tool missing from tool-map.md: " + name)
         for name in sorted(mapped - frozen):

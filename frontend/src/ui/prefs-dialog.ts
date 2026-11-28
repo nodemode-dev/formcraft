@@ -79,8 +79,6 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
   { id: 'connections', label: 'Connections', icon: 'plug' },
   { id: 'library', label: 'Library and Files', icon: 'folder' },
   { id: 'performance', label: 'Performance', icon: 'pfPerformance' },
-  { id: 'scene', label: 'Scene', icon: 'scene' },
-  { id: 'video', label: 'Video', icon: 'video' },
   { id: 'keyboard', label: 'Keyboard', icon: 'keyboard' },
   { id: 'sounds', label: 'Alerts and Sounds', icon: 'bell' },
   { id: 'agents', label: 'Agents', icon: 'agent' },
@@ -196,7 +194,7 @@ class PreferencesDialog extends Dialog {
   private strategy: Strategy = 'upgrade';
   private strategySeq = 0;
 
-  private readonly connections = new ConnectionsPanel((patch) => this.change(patch));
+  private readonly connections = new ConnectionsPanel();
   private readonly library = new LibraryFilesPanel();
 
   private readonly gpuRow = checkRow('Prefer WebGPU when available', (v) => this.change({ preferWebGpu: v }));
@@ -272,8 +270,7 @@ class PreferencesDialog extends Dialog {
         nt('How the model picker lists models. The picker reads this the next time it opens.')));
 
     this.add('Connections',
-      grp('Provider keys', this.connections.keys),
-      grp('ComfyUI', this.connections.comfy));
+      grp('Provider keys', this.connections.keys));
 
     this.add('Library and Files',
       grp('Downloads', this.library.downloads),
@@ -283,12 +280,6 @@ class PreferencesDialog extends Dialog {
     this.add('Performance',
       grp('Graphics and previews',
         nt('WebGPU and preview quality are not used by any studio yet, so there is nothing to set here.')));
-
-    this.add('Scene',
-      grp('Scene studio', nt('Settings for the 3D scene, such as the grid, the units and the camera, are not available yet.')));
-
-    this.add('Video',
-      grp('Video studio', nt('Settings for video generation, such as the default model and length, are not available yet. The editor keeps its own settings in its Settings tab: the frame rate, the canvas size and the guides.')));
 
     this.add('Keyboard',
       grp('Cheatsheet', this.holdRow.el,
@@ -392,7 +383,6 @@ class PreferencesDialog extends Dialog {
     this.syncSounds();
     this.syncGpu();
     this.keybinds.refresh();
-    this.connections.set(this.prefs);
     void this.connections.refresh();
     void this.library.refresh();
     void this.loadStrategy();

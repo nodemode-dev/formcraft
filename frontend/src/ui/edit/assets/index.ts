@@ -3,7 +3,6 @@ import { el, q, setAttr, setClass, setHidden } from '../../dom';
 import { t } from '../../i18n';
 import type { SlotMount } from '../context';
 import { eaIcon } from './icons';
-import { buildCaptions } from './tab-captions';
 import { buildEffects } from './tab-effects';
 import { buildMedia } from './tab-media';
 import { buildSettings } from './tab-settings';
@@ -18,7 +17,6 @@ const TABS: ReadonlyArray<{ id: string; label: string; icon: string; build: TabB
   { id: 'text', label: 'Text', icon: 'text', build: buildText },
   { id: 'stickers', label: 'Stickers', icon: 'stickers', build: buildStickers },
   { id: 'effects', label: 'Effects', icon: 'effects', build: buildEffects },
-  { id: 'captions', label: 'Captions', icon: 'captions', build: buildCaptions },
   { id: 'settings', label: 'Settings', icon: 'settings', build: buildSettings },
 ];
 
