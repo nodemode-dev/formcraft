@@ -18,7 +18,7 @@ describe('modelFormat', () => {
   });
 
   it('returns null for other formats and for names without an extension', () => {
-    expect(modelFormat({ name: 'x.obj', mime: 'model/obj' })).toBeNull();
+    expect(modelFormat({ name: 'x.obj', mime: 'model/obj' })).toBe('obj');
     expect(modelFormat({ name: 'glb', mime: '' })).toBeNull();
     expect(modelFormat({ name: '.glb', mime: '' })).toBeNull();
     expect(modelFormat({ name: 'trailing.', mime: '' })).toBeNull();
@@ -47,7 +47,7 @@ describe('previewable', () => {
 
   it('previews a model only when its format is known', () => {
     expect(previewable({ kind: 'model', name: 'a.glb', mime: '' })).toBe(true);
-    expect(previewable({ kind: 'model', name: 'a.obj', mime: '' })).toBe(false);
+    expect(previewable({ kind: 'model', name: 'a.obj', mime: '' })).toBe(true);
   });
 
   it('does not preview other kinds even with a model extension', () => {

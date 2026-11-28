@@ -49,7 +49,7 @@ function acceptedExts(model: WindowModel): string[] | null {
 
 function viewKind(m: Pick<Media, 'name'>): ModelKind | null {
   const ext = extOf(m.name);
-  return ext === 'glb' || ext === 'gltf' || ext === 'fbx' ? ext : null;
+  return ext === 'glb' || ext === 'gltf' || ext === 'fbx' || ext === 'obj' || ext === 'stl' ? ext : null;
 }
 
 function sizeText(n: number): string {
