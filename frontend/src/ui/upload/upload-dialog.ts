@@ -8,6 +8,7 @@ import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { coverKey, ensureCover } from '../viewers/cover';
 import { fbxToGlb, probeGltf, type ModelProbe } from '../viewers/fbx-convert';
+import { modelFormat } from '../viewers/kinds';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const PARALLEL = 3;
@@ -543,9 +544,11 @@ class UploadDialog extends Dialog {
     const hold = r.state === 'review' ? holdBack(r.look) : '';
     let plain = r.cover === 'making' ? `${sizeText(r.file.size)} · ${t('Making cover...')}` : sizeText(r.file.size);
     if (r.state === 'done' && r.note) plain = `${plain} · ${r.note}`;
+    const noView = r.kind === 'model' && modelFormat({ name: r.file.name, mime: r.file.type }) === null ? t('Stored in the library and can be downloaded, but cannot be previewed or placed in a scene yet.') : '';
+    if (noView) plain = `${plain} · ${noView}`;
     const shown = r.state === 'failed' ? r.reason : hold || plain;
     setText(sub, shown);
-    setAttr(sub, 'title', r.state === 'failed' ? r.reason : hold || null);
+    setAttr(sub, 'title', r.state === 'failed' ? r.reason : hold || noView || null);
     setAttr(node, 'data-hold', hold ? '1' : null);
     this.paintThumb(node, r);
     if (r.look) this.paintLook(node, r, r.look);
