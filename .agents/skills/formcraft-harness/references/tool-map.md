@@ -11,7 +11,7 @@
 
 ## Rules
 
-The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 44 engine-direct tools (always available) and 30 window tools (available while the window is open), 74 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   repo: nodemode-dev/formcraft
   audience: coding agents changing the repository
-  version: "0.8.0"
+  version: "0.9.1"
 ---
 
 # formcraft harness
