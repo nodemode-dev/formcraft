@@ -19,6 +19,17 @@ def _say(text: str) -> None:
         print(f"formcraft: {text}", file=sys.__stderr__)
 
 
+def _open_private(path: Path, flags: int):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | flags, 0o600)
+    if hasattr(os, "fchmod"):
+        try:
+            os.fchmod(descriptor, 0o600)
+        except OSError:
+            os.close(descriptor)
+            raise
+    return descriptor
+
+
 def _parse(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -52,15 +63,19 @@ def write_json(path: Path, data, *, private: bool = False, indent: int | None = 
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temporary.write_text(json.dumps(data, indent=indent), encoding="utf-8")
+        text = json.dumps(data, indent=indent)
         if private:
-            with contextlib.suppress(OSError):
-                os.chmod(temporary, 0o600)
+            with os.fdopen(_open_private(temporary, os.O_EXCL), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        else:
+            temporary.write_text(text, encoding="utf-8")
         if keep_backup and path.is_file():
             with contextlib.suppress(OSError):
-                shutil.copyfile(path, _backup(path))
                 if private:
-                    os.chmod(_backup(path), 0o600)
+                    with open(path, "rb") as source, os.fdopen(_open_private(_backup(path), os.O_TRUNC), "wb") as target:
+                        shutil.copyfileobj(source, target)
+                else:
+                    shutil.copyfile(path, _backup(path))
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
