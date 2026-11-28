@@ -58,6 +58,8 @@ fc_venv_activate
 python -c "import PyInstaller" 2>/dev/null || fc_die "PyInstaller missing, run ./formcraft install-desktop"
 [ -f "$FORMCRAFT_ROOT/backend/$FORMCRAFT_ENGINE_ENTRY" ] || fc_die "backend/$FORMCRAFT_ENGINE_ENTRY not found"
 [ -f "$FORMCRAFT_ROOT/frontend/dist/index.html" ] || "$FORMCRAFT_ROOT/setup/build_frontend"
+if [ -n "$(find "$FORMCRAFT_ROOT/frontend/dist" -name '*.map' | head -1)" ]; then "$FORMCRAFT_ROOT/setup/build_frontend"; fi
+[ -z "$(find "$FORMCRAFT_ROOT/frontend/dist" -name '*.map' | head -1)" ] || fc_die "frontend/dist still holds source maps, which the engine must not ship"
 os="$(fc_os)"
 triple=""
 if [ "$os" != macos ]; then
