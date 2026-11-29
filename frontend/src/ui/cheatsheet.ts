@@ -1,5 +1,7 @@
 import '../styles/keybinds.css';
+import '../styles/keybinds-more.css';
 import { commands } from '../engine/commands';
+import { sceneAction } from '../engine/scene/actions';
 import { PRESETS, shortcuts } from '../engine/shortcuts';
 import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setText } from './dom';
 import { ICONS, icon } from './icons';
@@ -30,16 +32,39 @@ interface SheetGroup {
 
 let mounted = false;
 
-function collect(): SheetGroup[] {
+function recording(): boolean {
+  const cmd = commands.get('scene.mode');
+  return cmd !== undefined && commands.checked(cmd);
+}
+
+function typingNow(): boolean {
+  const a = document.activeElement;
+  if (!(a instanceof HTMLElement)) return false;
+  if (a.isContentEditable) return true;
+  if (a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) return true;
+  return a instanceof HTMLInputElement && !/^(button|checkbox|radio|range|color|file|submit|reset|image)$/.test(a.type);
+}
+
+function collect(query: string): SheetGroup[] {
   const surface = activeSurface();
   const order = surface === 'global' ? ['global' as const] : [surface, 'global' as const];
   const groups = new Map<string, SheetGroup>();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const record = surface === 'scene' && recording();
   for (const s of order) {
     for (const a of liveActions(s)) {
       if (!a.bindings.length) continue;
       const cmd = commands.get(a.action);
       const label = liveLabel(a.action);
       if (!cmd || label === null) continue;
+      if (s === 'scene' && !words.length) {
+        const gate = sceneAction(a.action)?.gate ?? [];
+        if ((record && gate.includes('build')) || (!record && gate.includes('record'))) continue;
+      }
+      if (words.length) {
+        const hay = [label, a.group, ...a.bindings.map((b) => shortcuts.format(b))].join(' ').toLowerCase();
+        if (!words.every((w) => hay.includes(w))) continue;
+      }
       const name = a.group || 'Other';
       let g = groups.get(name);
       if (!g) {
@@ -63,11 +88,14 @@ export function mountCheatsheet(): void {
   const root = el(
     `<div class="fc-sheet" hidden aria-hidden="true"><div class="fc-sheet-card">` +
       `<div class="fc-sheet-head"><span class="fc-sheet-title" data-en="Keyboard shortcuts">${t('Keyboard shortcuts')}</span>` +
+      `<label class="fc-sheet-find">${icon('search', 14)}<input class="cv-input" type="text" spellcheck="false" autocomplete="off" data-en-ph="Search shortcuts" placeholder="${t('Search shortcuts')}" aria-label="${t('Search shortcuts')}"></label>` +
       `<span class="fc-sheet-tools"><span class="fc-sheet-meta"></span>` +
       `<button class="fc-sheet-pin" type="button" aria-pressed="false">${icon('pin', 14)}<span class="fc-sheet-pin-text"><span data-en="Keep open">${t('Keep open')}</span><span data-en="Esc to close">${t('Esc to close')}</span></span></button>` +
       `</span></div>` +
       `<div class="fc-sheet-groups"></div>` +
       `<p class="fc-sheet-empty" hidden data-en="No shortcuts are set for this area.">${t('No shortcuts are set for this area.')}</p>` +
+      `<div class="fc-sheet-foot"><span data-en="Hold Ctrl or Cmd to peek. Press ? or choose Help, Shortcut Cheatsheet to keep it open.">${t('Hold Ctrl or Cmd to peek. Press ? or choose Help, Shortcut Cheatsheet to keep it open.')}</span>` +
+      `<button class="cv-btn fc-sheet-custom" type="button" data-en="Change shortcuts">${t('Change shortcuts')}</button></div>` +
       `</div></div>`,
   );
   host.appendChild(root);
@@ -76,10 +104,13 @@ export function mountCheatsheet(): void {
   const pin = q<HTMLButtonElement>(root, '.fc-sheet-pin');
   const groupsEl = q(root, '.fc-sheet-groups');
   const empty = q(root, '.fc-sheet-empty');
+  const find = q<HTMLInputElement>(root, '.fc-sheet-find input');
 
   let timer: number | null = null;
   let shown = false;
   let pinned = false;
+  let dragging = false;
+  let returnTo: HTMLElement | null = null;
 
   const renderRow = (node: HTMLElement, row: SheetRow): void => {
     setText(q(node, '.fc-sheet-name'), row.label);
@@ -100,9 +131,10 @@ export function mountCheatsheet(): void {
   };
 
   const render = (): void => {
-    const groups = collect();
+    const groups = collect(find.value.trim());
     const preset = PRESETS.find((p) => p.id === shortcuts.preset)?.label ?? '';
-    setText(meta, `${surfaceTitle(activeSurface())} · ${t(preset)}`);
+    const mode = activeSurface() === 'scene' ? ` · ${t(recording() ? 'Record mode' : 'Build mode')}` : '';
+    setText(meta, `${surfaceTitle(activeSurface())}${mode} · ${t(preset)}`);
     setHidden(empty, groups.length > 0);
     patchList(groupsEl, groups, {
       key: (g) => g.key,
@@ -118,6 +150,7 @@ export function mountCheatsheet(): void {
   const show = (): void => {
     if (shown) return;
     shown = true;
+    find.value = '';
     render();
     setHidden(root, false);
     requestAnimationFrame(() => {
@@ -152,17 +185,41 @@ export function mountCheatsheet(): void {
     setClass(pin, 'is-on', on);
     setAttr(pin, 'aria-pressed', String(on));
     setAttr(root, 'aria-hidden', on ? 'false' : 'true');
-    if (on) show();
-    else hide();
+    if (on) {
+      const at = document.activeElement;
+      returnTo = at instanceof HTMLElement && at !== document.body ? at : null;
+      show();
+      find.focus({ preventScroll: true });
+    } else {
+      hide();
+      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+      returnTo = null;
+    }
   };
 
+  const blocked = (): boolean => isHoldSuspended() || dragging || typingNow();
+
   const arm = (): void => {
-    if (timer !== null || shown || isHoldSuspended()) return;
+    if (timer !== null || shown || blocked()) return;
     timer = window.setTimeout(() => {
       timer = null;
-      if (!isHoldSuspended()) show();
+      if (!blocked()) show();
     }, holdMs());
   };
+
+  find.addEventListener('input', render);
+  q<HTMLButtonElement>(root, '.fc-sheet-custom').addEventListener('click', () => {
+    setPinned(false);
+    void commands.run('shortcuts');
+  });
+  commands.register({
+    id: 'cheatsheet',
+    label: () => t('Shortcut Cheatsheet'),
+    group: 'Help',
+    keys: ['Shift+Slash'],
+    description: 'Show the shortcuts that work in the open studio and mode. Press Esc to close it.',
+    run: () => setPinned(!pinned),
+  });
 
   const isModKey = (e: KeyboardEvent): boolean => (shortcuts.isMac ? MOD_CODES_MAC : MOD_CODES_PLAIN).has(e.code);
   const modHeld = (e: KeyboardEvent): boolean => (shortcuts.isMac ? e.metaKey : e.ctrlKey);
@@ -198,7 +255,27 @@ export function mountCheatsheet(): void {
     },
     true,
   );
-  window.addEventListener('blur', cancel);
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.buttons !== 0 && !(e.target instanceof Node && card.contains(e.target))) dragging = true;
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (dragging && e.buttons === 0) dragging = false;
+    },
+    { capture: true, passive: true },
+  );
+  for (const type of ['pointerup', 'pointercancel', 'dragend'] as const) {
+    window.addEventListener(type, () => (dragging = false), { capture: true, passive: true });
+  }
+  window.addEventListener('blur', () => {
+    dragging = false;
+    cancel();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancel();
   });

@@ -21,7 +21,7 @@ export interface Prefs {
   cheatsheetHoldSec: number;
 }
 
-export const HOLD_RANGE = { min: 1, max: 5, def: 3 } as const;
+export const HOLD_RANGE = { min: 1, max: 5, def: 1 } as const;
 
 export const PREFS_KEY = 'formcraft.prefs';
 export const HOME_KEY = 'formcraft.home.autoShow';

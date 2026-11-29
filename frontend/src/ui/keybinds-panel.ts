@@ -1,5 +1,7 @@
 import '../styles/keybinds.css';
+import '../styles/keybinds-more.css';
 import { commands } from '../engine/commands';
+import { exclusive, sceneAction } from '../engine/scene/actions';
 import { PRESETS, SURFACES, shortcuts, type PresetId, type ShortcutAction, type Surface } from '../engine/shortcuts';
 import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, setValue } from './dom';
 import { icon } from './icons';
@@ -29,6 +31,8 @@ interface SectionModel {
 interface RowRefs {
   name: HTMLElement;
   dot: HTMLElement;
+  ctx: HTMLElement;
+  swap: HTMLButtonElement;
   chips: HTMLElement;
   unbound: HTMLElement;
   hint: HTMLElement;
@@ -56,10 +60,16 @@ const PANEL_HTML =
   `<div class="fc-kb">` +
   `<div class="fc-kb-bar">` +
   `<label class="fc-kb-preset"><span data-en="Preset">Preset</span><select class="cv-input" data-role="preset"></select></label>` +
-  `<div class="fc-kb-find">${icon('search', 14)}<input class="cv-input" type="text" data-role="search" spellcheck="false" autocomplete="off" data-en-ph="Search actions or keys"></div>` +
+  `<div class="fc-kb-find">${icon('search', 14)}<input class="cv-input" type="text" data-role="search" spellcheck="false" autocomplete="off" data-en-ph="Search actions or keys">` +
+  `<button class="cv-icon-btn fc-kb-keysearch" type="button" data-do="key-search" aria-pressed="false" data-en-title="Search by pressing a key" title="Search by pressing a key">${icon('keyboard', 14)}</button></div>` +
   `<button class="cv-btn fc-kb-reset-all" type="button" data-do="reset-all"><span data-role="reset-all"></span></button>` +
   `</div>` +
-  `<p class="cv-note" data-en="A preset sets the starting keys. Your own changes stay on top of it.">A preset sets the starting keys. Your own changes stay on top of it.</p>` +
+  `<div class="fc-kb-io">` +
+  `<p class="cv-note fc-kb-preset-note" data-role="preset-note"></p>` +
+  `<span class="fc-kb-io-tools"><button class="cv-btn" type="button" data-do="import">${icon('upload', 14)}<span data-en="Import">Import</span></button>` +
+  `<button class="cv-btn" type="button" data-do="export">${icon('download', 14)}<span data-en="Export">Export</span></button></span>` +
+  `<input type="file" accept="application/json,.json" data-role="import-file" hidden>` +
+  `</div>` +
   `<div class="fc-kb-status" role="status" aria-live="polite"></div>` +
   `<div class="fc-kb-list"><div class="fc-kb-secs"></div><p class="cv-note fc-kb-empty" hidden></p></div>` +
   `</div>`;
@@ -78,7 +88,7 @@ const SECTION_HTML =
 const ROW_HTML =
   `<div class="fc-kb-row" role="group">` +
   `<div class="fc-kb-line">` +
-  `<span class="fc-kb-name"></span><span class="fc-kb-dot" hidden></span>` +
+  `<span class="fc-kb-name"></span><span class="fc-kb-dot" hidden></span><span class="fc-kb-ctx"></span>` +
   `<div class="fc-kb-binds"><div class="fc-kb-chips"></div><span class="fc-kb-unbound" data-en="Unbound">Unbound</span><span class="fc-kb-hint" hidden></span></div>` +
   `<div class="fc-kb-tools">` +
   `<button class="cv-btn fc-kb-record" type="button" data-do="record" aria-pressed="false">${icon('keyboard', 14)}<span data-en="Record">Record</span></button>` +
@@ -86,7 +96,8 @@ const ROW_HTML =
   `<button class="cv-icon-btn fc-kb-undo" type="button" data-do="reset">${icon('undo', 14)}</button>` +
   `</div></div>` +
   `<div class="fc-kb-note" hidden><span class="fc-kb-note-text" role="status"></span>` +
-  `<span class="fc-kb-note-tools"><button class="cv-btn cv-btn-primary" type="button" data-do="force" data-en="Assign anyway">Assign anyway</button>` +
+  `<span class="fc-kb-note-tools"><button class="cv-btn cv-btn-primary" type="button" data-do="force" data-en="Rebind anyway">Rebind anyway</button>` +
+  `<button class="cv-btn" type="button" data-do="swap" data-en="Swap">Swap</button>` +
   `<button class="cv-btn cv-btn-ghost" type="button" data-do="cancel" data-en="Cancel">Cancel</button></span></div>` +
   `</div>`;
 
@@ -111,6 +122,18 @@ const fill = (text: string, values: Record<string, string>): string => text.repl
 
 const plain = (label: string): string => label.replace(/(\.\.\.|…)$/, '');
 
+function contextLabel(entry: ShortcutAction): string {
+  const gate = sceneAction(entry.action)?.gate ?? [];
+  const mode = gate.includes('build') ? t('Build mode') : gate.includes('record') ? t('Record mode') : '';
+  return mode ? `${surfaceTitle(entry.surface)} · ${mode}` : surfaceTitle(entry.surface);
+}
+
+function sameContext(a: string, b: string): boolean {
+  const x = sceneAction(a);
+  const y = sceneAction(b);
+  return !(x && y && exclusive(x.gate, y.gate));
+}
+
 export class KeybindsPanel {
   readonly el: HTMLElement;
 
@@ -122,6 +145,12 @@ export class KeybindsPanel {
   private readonly empty: HTMLElement;
   private readonly resetAllBtn: HTMLButtonElement;
   private readonly resetAllLabel: HTMLElement;
+  private readonly presetNote: HTMLElement;
+  private readonly importFile: HTMLInputElement;
+  private readonly keyBtn: HTMLButtonElement;
+  private chord: string | null = null;
+  private keyRelease: (() => void) | null = null;
+  private listeningKey = false;
   private readonly presetOptions = new Map<string, HTMLOptionElement>();
   private readonly rowRefs = new WeakMap<HTMLElement, RowRefs>();
   private readonly secRefs = new WeakMap<HTMLElement, SectionRefs>();
@@ -148,6 +177,10 @@ export class KeybindsPanel {
     this.empty = q(this.el, '.fc-kb-empty');
     this.resetAllBtn = q<HTMLButtonElement>(this.el, '[data-do="reset-all"]');
     this.resetAllLabel = q(this.el, '[data-role="reset-all"]');
+    this.presetNote = q(this.el, '[data-role="preset-note"]');
+    this.importFile = q<HTMLInputElement>(this.el, '[data-role="import-file"]');
+    this.keyBtn = q<HTMLButtonElement>(this.el, '[data-do="key-search"]');
+    this.importFile.addEventListener('change', () => void this.readImport());
     for (const p of PRESETS) {
       const o = document.createElement('option');
       o.value = p.id;
@@ -162,6 +195,8 @@ export class KeybindsPanel {
       if (this.armed && e.target === this.resetAllBtn) this.disarm();
     });
     this.search.addEventListener('input', () => {
+      this.chord = null;
+      this.stopKeySearch();
       const next = this.search.value.trim().toLowerCase();
       if (next && !this.query) setStyleVar(this.list, 'min-height', getComputedStyle(this.list).height);
       else if (!next) setStyleVar(this.list, 'min-height', '');
@@ -204,7 +239,7 @@ export class KeybindsPanel {
       for (const entry of own) {
         const label = liveLabel(entry.action) ?? entry.action;
         const hay = terms.length ? haystack(entry, label) : '';
-        const visible = terms.every((w) => hay.includes(w));
+        const visible = terms.every((w) => hay.includes(w)) && (this.chord === null || entry.bindings.includes(this.chord));
         if (entry.customised) changed++;
         if (visible) shown++;
         const list = groups.get(entry.group);
@@ -236,6 +271,15 @@ export class KeybindsPanel {
     setText(this.empty, live.length ? t('No matching shortcuts.') : t('No shortcuts are defined yet.'));
     for (const p of PRESETS) setText(this.presetOptions.get(p.id) ?? null, t(p.label));
     setValue(this.preset, shortcuts.preset);
+    const note = t(PRESETS.find((p) => p.id === shortcuts.preset)?.note ?? '');
+    setText(
+      this.presetNote,
+      changedTotal
+        ? `${note} ${fill(t(changedTotal === 1 ? '{n} of your own change stays on top.' : '{n} of your own changes stay on top.'), { n: String(changedTotal) })}`
+        : `${note} ${t('No changes of your own yet.')}`,
+    );
+    setAttr(this.keyBtn, 'aria-pressed', String(this.listeningKey));
+    setClass(this.keyBtn, 'is-active', this.listeningKey);
     if (changedTotal === 0 && this.armed) {
       this.armed = false;
       window.clearTimeout(this.armTimer);
@@ -283,7 +327,7 @@ export class KeybindsPanel {
   private paintSection(node: HTMLElement, s: SectionModel): void {
     const r = this.secRefs.get(node);
     if (!r) return;
-    const open = this.query !== '' || !this.collapsed.has(s.surface);
+    const open = this.query !== '' || this.chord !== null || !this.collapsed.has(s.surface);
     setHidden(node, s.shown === 0);
     setClass(node, 'is-collapsed', !open);
     setAttr(r.toggle, 'aria-expanded', String(open));
@@ -315,6 +359,8 @@ export class KeybindsPanel {
     this.rowRefs.set(node, {
       name: q(node, '.fc-kb-name'),
       dot: q(node, '.fc-kb-dot'),
+      ctx: q(node, '.fc-kb-ctx'),
+      swap: q<HTMLButtonElement>(node, '[data-do="swap"]'),
       chips: q(node, '.fc-kb-chips'),
       unbound: q(node, '.fc-kb-unbound'),
       hint: q(node, '.fc-kb-hint'),
@@ -345,6 +391,7 @@ export class KeybindsPanel {
     setText(r.name, label);
     setHidden(r.dot, !entry.customised);
     setAttr(r.dot, 'title', t('Changed from the preset'));
+    setText(r.ctx, contextLabel(entry));
 
     const paintChip = (chip: HTMLElement, b: string): void => {
       setHtml(q(chip, '.fc-keyset'), keycapsHtml(b), `${mac}|${b}`);
@@ -381,6 +428,7 @@ export class KeybindsPanel {
     setAttr(r.reset, 'title', t('Reset to the preset'));
 
     setHidden(r.note, conflict === null);
+    setHidden(r.swap, conflict?.mode !== 'replace');
     if (conflict) {
       const names = this.clashes(conflict.binding, entry.surface, entry.action)
         .map((a) => plain(liveLabel(a) ?? a))
@@ -410,6 +458,18 @@ export class KeybindsPanel {
       case 'force':
         this.force();
         break;
+      case 'swap':
+        this.swap();
+        break;
+      case 'key-search':
+        this.startKeySearch();
+        break;
+      case 'import':
+        this.importFile.click();
+        break;
+      case 'export':
+        this.exportFile();
+        break;
       case 'cancel':
         this.dismiss();
         break;
@@ -436,6 +496,8 @@ export class KeybindsPanel {
         e.stopPropagation();
         this.search.value = '';
         this.query = '';
+        this.chord = null;
+        setStyleVar(this.list, 'min-height', '');
         this.refresh();
       }
       return;
@@ -506,8 +568,126 @@ export class KeybindsPanel {
   private clashes(binding: string, surface: Surface, action: string): string[] {
     return shortcuts
       .conflicts(binding, surface, action)
-      .filter((c) => commands.get(c.action) !== undefined)
+      .filter((c) => commands.get(c.action) !== undefined && sameContext(action, c.action))
       .map((c) => c.action);
+  }
+
+  private swap(): void {
+    const a = this.active;
+    if (a?.kind !== 'conflict' || a.mode !== 'replace') return;
+    const entry = shortcuts.entry(a.action);
+    this.active = null;
+    if (!entry) {
+      this.refresh();
+      return;
+    }
+    const others = this.clashes(a.binding, entry.surface, a.action);
+    const old = entry.bindings.filter((b) => b !== a.binding);
+    this.writing = true;
+    try {
+      for (const other of others) {
+        const o = shortcuts.entry(other);
+        if (o) shortcuts.set(other, [...o.bindings.filter((b) => b !== a.binding), ...old.filter((b) => !o.bindings.includes(b))]);
+      }
+      shortcuts.set(a.action, [a.binding]);
+    } finally {
+      this.writing = false;
+    }
+    const name = plain(liveLabel(a.action) ?? a.action);
+    const names = others.map((x) => plain(liveLabel(x) ?? x)).join(', ');
+    this.say(fill(t('{name} and {names} swapped keys. {name} now uses {key}.'), { key: shortcuts.format(a.binding), name, names }));
+    this.refresh();
+    this.focusRecord(a.action);
+  }
+
+  private startKeySearch(): void {
+    if (this.listeningKey) {
+      this.stopKeySearch();
+      this.refresh();
+      return;
+    }
+    this.endAll();
+    this.listeningKey = true;
+    this.keyRelease = holdSuspend();
+    if (!this.upBound) {
+      this.upBound = true;
+      window.addEventListener('keyup', this.onKeyUp, true);
+    }
+    window.addEventListener('keydown', this.onSearchKey, true);
+    window.addEventListener('pointerdown', this.onSearchAway, true);
+    setAttr(this.search, 'placeholder', t('Press the key combination to look for. Esc cancels.'));
+    this.search.value = '';
+    this.query = '';
+    this.chord = null;
+    this.refresh();
+  }
+
+  private stopKeySearch(): void {
+    if (!this.listeningKey) return;
+    this.listeningKey = false;
+    window.removeEventListener('keydown', this.onSearchKey, true);
+    window.removeEventListener('pointerdown', this.onSearchAway, true);
+    this.keyRelease?.();
+    this.keyRelease = null;
+    setAttr(this.search, 'placeholder', t('Search actions or keys'));
+  }
+
+  private readonly onSearchKey = (e: KeyboardEvent): void => {
+    if (!this.listeningKey) return;
+    if (!this.visible()) {
+      this.stopKeySearch();
+      return;
+    }
+    if (e.isComposing) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    if (e.code === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      this.stopKeySearch();
+      this.refresh();
+      return;
+    }
+    const binding = shortcuts.parse(e);
+    if (!binding) return;
+    this.swallow.add(e.code);
+    this.stopKeySearch();
+    this.chord = binding;
+    this.search.value = shortcuts.format(binding);
+    setStyleVar(this.list, 'min-height', getComputedStyle(this.list).height);
+    this.refresh();
+  };
+
+  private readonly onSearchAway = (e: PointerEvent): void => {
+    if (e.target instanceof Node && this.keyBtn.contains(e.target)) return;
+    this.stopKeySearch();
+    this.refresh();
+  };
+
+  private exportFile(): void {
+    const blob = new Blob([shortcuts.exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'formcraft-shortcuts.json';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.say(t('Shortcuts exported.'));
+  }
+
+  private async readImport(): Promise<void> {
+    const file = this.importFile.files?.[0];
+    this.importFile.value = '';
+    if (!file) return;
+    try {
+      const n = shortcuts.importJson(await file.text());
+      this.endAll();
+      this.say(fill(t('Imported {n} custom shortcuts.'), { n: String(n) }));
+    } catch {
+      this.say(t('That file is not a FormCraft shortcuts file.'));
+    }
+    this.refresh();
   }
 
   private toggleRecord(action: string, mode: Mode): void {
@@ -552,6 +732,7 @@ export class KeybindsPanel {
   }
 
   private endAll(): void {
+    this.stopKeySearch();
     this.stopListening();
     this.active = null;
   }
