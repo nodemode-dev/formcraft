@@ -9,7 +9,7 @@ metadata:
 
 # Driving formcraft through MCP
 
-formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 engine-direct tools always work, with the app window closed; the 30 window tools work only while the app window is open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
+formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 engine-direct tools always work, with the app window closed; the 49 window tools work only while the app window is open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
 
 ## Connect
 

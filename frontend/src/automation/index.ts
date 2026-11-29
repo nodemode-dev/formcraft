@@ -5,6 +5,9 @@ import { registerCanvasTools } from './tools-canvas';
 import { registerCoreTools } from './tools-core';
 import { registerEditTools } from './tools-edit';
 import { registerSceneTools } from './tools-scene';
+import { registerSceneBuildTools } from './tools-scene-build';
+import { registerSceneOutputTools } from './tools-scene-io';
+import { registerSceneTimeTools } from './tools-scene-time';
 
 let running = false;
 
@@ -14,6 +17,9 @@ export function startAutomation(): void {
   registerCoreTools();
   registerEditTools();
   registerSceneTools();
+  registerSceneBuildTools();
+  registerSceneTimeTools();
+  registerSceneOutputTools();
   registerCanvasTools();
   registerBoardTools();
   startCatalogue();
