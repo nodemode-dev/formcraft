@@ -2,6 +2,7 @@ import '../styles/keybinds.css';
 import '../styles/keybinds-more.css';
 import { commands } from '../engine/commands';
 import { exclusive, sceneAction } from '../engine/scene/actions';
+import { canvasAction, canvasExclusive } from '../engine/canvas/actions';
 import { PRESETS, SURFACES, shortcuts, type PresetId, type ShortcutAction, type Surface } from '../engine/shortcuts';
 import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, setValue } from './dom';
 import { icon } from './icons';
@@ -131,7 +132,10 @@ function contextLabel(entry: ShortcutAction): string {
 function sameContext(a: string, b: string): boolean {
   const x = sceneAction(a);
   const y = sceneAction(b);
-  return !(x && y && exclusive(x.gate, y.gate));
+  if (x && y && exclusive(x.gate, y.gate)) return false;
+  const c = canvasAction(a);
+  const d = canvasAction(b);
+  return !(c && d && canvasExclusive(c.gate, d.gate));
 }
 
 export class KeybindsPanel {

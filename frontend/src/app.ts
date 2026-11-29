@@ -156,7 +156,7 @@ function shellHtml(): string {
     `</header>` +
     `<div class="cv-main">` +
     `<div class="cv-doc-tabs">` +
-    `<div class="cv-brand" role="button" tabindex="0" data-en-title="Home" title="${escapeHtml(t('Home'))}" aria-label="${escapeHtml(t('Home'))}">${icon('brand', 20)}</div>` +
+    `<div class="cv-brand" role="button" tabindex="0" data-en-title="Home" title="${escapeHtml(t('Home'))}" aria-label="${escapeHtml(t('Home'))}"><img class="cv-brand-mark" src="${import.meta.env.BASE_URL}brand-32.png" srcset="${import.meta.env.BASE_URL}brand-32.png 1x, ${import.meta.env.BASE_URL}brand-64.png 2x" width="20" height="20" alt="" decoding="async" draggable="false"></div>` +
     `<div class="cv-tabs"><div class="cv-tab-strip" role="tablist" data-mount="tabs"></div></div>` +
     `<nav class="fc-switcher" aria-label="Studios" data-mount="studio-switcher">${switcherHtml()}</nav>` +
     `</div>` +
