@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core import window_key
 from app.core.errors import ApiError
-from app.services import agent_programs, claude_code, settings, terminal
+from app.services import agent_lookup, agent_programs, claude_code, settings, terminal
 
 router = APIRouter(tags=["terminal"])
 DOCK_CONTRACT = "2.2.1"
@@ -140,6 +140,8 @@ async def claude_open(body: ClaudeBody, request: Request) -> dict:
         return await run_in_threadpool(claude_code.open_tab, body.prompt, body.cols, body.rows, body.fresh, body.resume)
     except LookupError as exc:
         raise ApiError(409, "not_installed", str(exc)) from None
+    except agent_lookup.CommandLineRefused as exc:
+        raise ApiError(409, "command_refused", str(exc)) from None
     except OSError as exc:
         raise ApiError(500, "terminal_failed", f"Claude Code could not start: {exc}") from None
 
@@ -156,6 +158,8 @@ async def agent_open(kind: str, body: AgentBody, request: Request) -> dict:
         return await run_in_threadpool(agent_programs.open_tab, kind, body.cols, body.rows)
     except LookupError as exc:
         raise ApiError(409, "not_installed", str(exc)) from None
+    except agent_lookup.CommandLineRefused as exc:
+        raise ApiError(409, "command_refused", str(exc)) from None
     except OSError as exc:
         raise ApiError(500, "terminal_failed", f"{agent_programs.PROGRAMS[kind]['title']} could not start: {exc}") from None
 
