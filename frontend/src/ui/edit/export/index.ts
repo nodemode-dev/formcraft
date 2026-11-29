@@ -13,6 +13,7 @@ import { announceOutput } from '../../projects/outputs';
 import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
 import { appState, handoffLabel, sendToApp, type FamilyApp, FAMILY_APPS } from '../handoff';
+import { localJobs } from '../../../engine/local-jobs';
 import { encoderOffered, readRenderingPrefs, sendToFormEncoder } from '../../rendering';
 import { createAudioFeed, hasSound } from './audio';
 import { mountLock, type ExportLock } from './lock';
@@ -379,10 +380,13 @@ class ExportPanel extends Dialog implements ExportApi {
     }
     const controller = new AbortController();
     this.controller = controller;
+    this.outcome = null;
+    const local =localJobs.start('edit.export', t('Edit export'), () => controller.abort());
     this.deps.beforeStart();
     this.lock.set(true);
     this.setView('run');
     const show = (p: Progress): void => {
+      local.progress(p.percent / 100);
       this.lock.progress(p);
       this.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, p.percent / 100))})`;
       setText(this.percent, `${Math.floor(p.percent)}%`);
@@ -409,6 +413,9 @@ class ExportPanel extends Dialog implements ExportApi {
       this.controller = null;
       this.lock.set(false);
       this.deps.afterEnd();
+      if (this.outcome?.ok) local.done(this.outcome.mediaId ? [this.outcome.mediaId] : []);
+      else if (controller.signal.aborted) local.cancelled();
+      else local.fail(this.outcome?.message || t('The export could not be finished.'));
     }
   }
 

@@ -234,8 +234,8 @@ export function audioPane(env: Env, kind: ElementKind): Pane {
 export function speedPane(env: Env): Pane {
   const speed = numberRow(env, {
     label: 'Speed',
-    min: 0.01,
-    max: 5,
+    min: 0.25,
+    max: 4,
     step: 0.01,
     unit: 'x',
     live: false,
@@ -254,7 +254,12 @@ export function speedPane(env: Env): Pane {
     const cur = env.cur();
     if (id && (cur?.kind === 'video' || cur?.kind === 'audio')) env.store.setSpeed(id, cur.speed, !on);
   });
-  return stack([section('Playback speed'), speed, pitch, note1()]);
+  const backwards = toggleRow('Play backwards', (e) => (e.kind === 'video' || e.kind === 'audio') && !!e.reverse, (on) => {
+    const id = env.id();
+    const cur = env.cur();
+    if (id && (cur?.kind === 'video' || cur?.kind === 'audio') && !(cur.kind === 'video' && cur.freeze)) env.store.patchElement(id, { reverse: on || undefined });
+  });
+  return stack([section('Playback speed'), speed, pitch, backwards, note1()]);
 }
 
 function note1(): HTMLElement {

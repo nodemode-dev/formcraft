@@ -1,8 +1,11 @@
 import { studios } from '../../../engine/studios';
 import { setMaskOp } from '../../../engine/edit/ops-misc';
+import { freezeFrameOp, reverseOp } from '../../../engine/edit/ops-time';
 import { allElements, currentScene } from '../../../engine/edit/tracks';
-import type { EditElement, Selection } from '../../../engine/edit/types';
+import { cutNear, DISSOLVE_DEFAULT, setDissolveOp } from '../../../engine/edit/transitions';
+import { TICKS_PER_SECOND, type EditElement, type Selection } from '../../../engine/edit/types';
 import { t } from '../../i18n';
+import { toast } from '../../toasts';
 import type { Core } from './core';
 import { setTrack } from './ops';
 
@@ -14,7 +17,7 @@ export function selectedElements(core: Core): EditElement[] {
 export function splitTargets(core: Core): EditElement[] {
   const at = core.playhead();
   const pool = core.store.selection.clips.length ? selectedElements(core) : allElements(currentScene(core.store.doc));
-  return pool.filter((e) => e.start < at && at < e.start + e.duration);
+  return pool.filter((e) => e.start < at && at < e.start + e.duration && !core.store.elementById(e.id)?.track.locked);
 }
 
 export function keysValidity(core: Core): { ok: boolean; reason: string } {
@@ -48,17 +51,63 @@ export interface Actions {
   copy(): void;
   cut(): void;
   paste(): void;
-  trackFlag(trackId: string, flag: 'muted' | 'hidden'): void;
+  trackFlag(trackId: string, flag: 'muted' | 'hidden' | 'locked' | 'solo'): void;
+  dissolve(): void;
+  freeze(): void;
+  reverse(): void;
+  lockTracks(): void;
   reveal(): void;
 }
 
 export function createActions(core: Core): Actions {
   const { store } = core;
-  const ids = (): string[] => store.selection.clips.slice();
+  const ids = (): string[] => store.selection.clips.filter((id) => !store.elementById(id)?.track.locked);
+  const freeIds = (): string[] => allElements(currentScene(store.doc)).filter((e) => !store.elementById(e.id)?.track.locked).map((e) => e.id);
   return {
     split(side = 'both') {
-      const picked = store.selection.clips.length ? ids() : null;
-      store.split(picked, core.playhead(), side);
+      const picked = store.selection.clips.length ? ids() : freeIds();
+      if (picked.length) store.split(picked, core.playhead(), side);
+    },
+    dissolve() {
+      const scene = currentScene(store.doc);
+      const cut = cutNear(scene, core.playhead(), store.selection.clips, 2 * TICKS_PER_SECOND);
+      if (!cut) {
+        toast(t('Put the playhead near a cut between two clips that touch on one track.'), 'info', { key: 'edit-dissolve' });
+        return;
+      }
+      const has = !!cut.b.dissolveIn;
+      store.transact(has ? 'Remove cross dissolve' : 'Add cross dissolve', (d) => setDissolveOp(d, cut.b.id, has ? undefined : DISSOLVE_DEFAULT));
+    },
+    freeze() {
+      const at = core.playhead();
+      const pool = store.selection.clips.length ? selectedElements(core) : allElements(currentScene(store.doc));
+      const el = pool.find((e) => e.kind === 'video' && !e.freeze && e.start <= at && at < e.start + e.duration && !store.elementById(e.id)?.track.locked);
+      if (!el) {
+        toast(t('Put the playhead over a video clip to freeze a frame.'), 'info', { key: 'edit-freeze' });
+        return;
+      }
+      let made: string | null = null;
+      store.transact('Freeze frame', (d) => {
+        const r = freezeFrameOp(d, el.id, at, 2 * TICKS_PER_SECOND);
+        made = r.id;
+        return r.doc;
+      });
+      if (made) store.select([made], 'replace');
+    },
+    reverse() {
+      const picked = ids();
+      if (picked.length) store.transact('Reverse clips', (d) => reverseOp(d, picked));
+    },
+    lockTracks() {
+      const tracks = new Set(store.selection.clips.map((id) => store.elementById(id)?.track.id).filter((x): x is string => !!x));
+      if (!tracks.size) return;
+      const scene = currentScene(store.doc);
+      const value = scene.tracks.some((tr) => tracks.has(tr.id) && !tr.locked);
+      store.transact(value ? 'Lock tracks' : 'Unlock tracks', (d) => {
+        let out = d;
+        for (const id of tracks) out = setTrack(out, id, { locked: value || undefined });
+        return out;
+      });
     },
     remove() {
       const picked = store.selection.maskPoints;
@@ -124,7 +173,12 @@ export function createActions(core: Core): Actions {
     trackFlag(trackId, flag) {
       const tr = currentScene(store.doc).tracks.find((x) => x.id === trackId);
       if (!tr) return;
-      store.transact(flag === 'muted' ? (tr.muted ? 'Unmute track' : 'Mute track') : tr.hidden ? 'Show track' : 'Hide track', (d) => setTrack(d, trackId, { [flag]: !tr[flag] }));
+      const label =
+        flag === 'muted' ? (tr.muted ? 'Unmute track' : 'Mute track')
+        : flag === 'hidden' ? (tr.hidden ? 'Show track' : 'Hide track')
+        : flag === 'locked' ? (tr.locked ? 'Unlock track' : 'Lock track')
+        : tr.solo ? 'Stop solo' : 'Solo track';
+      store.transact(label, (d) => setTrack(d, trackId, { [flag]: flag === 'locked' || flag === 'solo' ? !tr[flag] || undefined : !tr[flag] }));
     },
     reveal() {
       void studios.activate('library');

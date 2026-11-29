@@ -158,8 +158,8 @@ function cut(el: EditElement, at: Tick, fps: Rational): { left: EditElement; rig
   const clone = cloneElement(el);
   let right: EditElement = { ...clone, start: at, duration: rightDur, anim: cropAnim(clone.anim, leftDur, el.duration) };
   if (hasSource(left) && hasSource(right)) {
-    left = withTrimEnd(left, leftDur);
-    right = withTrimStart(right, rightDur);
+    left = left.reverse ? withTrimStart(left, leftDur) : withTrimEnd(left, leftDur);
+    right = right.reverse ? withTrimEnd(right, rightDur) : withTrimStart(right, rightDur);
   }
   return { left, right };
 }
@@ -174,7 +174,7 @@ export function splitOp(doc: EditDoc, ids: readonly string[] | null, at: Tick, s
     const elements: EditElement[] = [];
     for (const e of tr.elements) {
       const cutPieces = !set || set.has(e.id) ? cut(e, t, doc.fps) : null;
-      const pieces = cutPieces && { left: { ...cutPieces.left, fadeOut: undefined }, right: { ...cutPieces.right, fadeIn: undefined } };
+      const pieces = cutPieces && { left: { ...cutPieces.left, fadeOut: undefined }, right: { ...cutPieces.right, fadeIn: undefined, dissolveIn: undefined } };
       if (!pieces) {
         elements.push(e);
         continue;
@@ -197,22 +197,24 @@ export function trimOp(doc: EditDoc, ids: readonly string[], edge: 'start' | 'en
   const min = minDuration(doc.fps);
   let lo = -Infinity;
   let hi = Infinity;
+  const ripple = doc.view.ripple;
   const targets: { el: EditElement; trackId: string }[] = [];
   for (const tr of scene.tracks) {
     for (const e of tr.elements) {
       if (!set.has(e.id)) continue;
       targets.push({ el: e, trackId: tr.id });
       const others = tr.elements.filter((o) => o !== e);
+      const rev = hasSource(e) && !!e.reverse;
       if (edge === 'start') {
         const prevEnd = others.filter((o) => elementEnd(o) <= e.start).reduce((m, o) => Math.max(m, elementEnd(o)), 0);
-        let l = -(e.start - prevEnd);
-        if (hasSource(e)) l = Math.max(l, -Math.floor(e.trimStart / e.speed));
+        let l = ripple ? -Infinity : -(e.start - prevEnd);
+        if (hasSource(e)) l = Math.max(l, -Math.floor((rev ? e.trimEnd : e.trimStart) / e.speed));
         lo = Math.max(lo, l);
         hi = Math.min(hi, e.duration - min);
       } else {
         const nextStart = others.filter((o) => o.start >= elementEnd(e)).reduce((m, o) => Math.min(m, o.start), Infinity);
-        let h = nextStart - elementEnd(e);
-        if (hasSource(e)) h = Math.min(h, Math.floor((e.sourceDuration - e.trimStart) / e.speed) - e.duration);
+        let h = ripple ? Infinity : nextStart - elementEnd(e);
+        if (hasSource(e)) h = Math.min(h, rev ? Math.floor(e.trimStart / e.speed) : Math.floor((e.sourceDuration - e.trimStart) / e.speed) - e.duration);
         lo = Math.max(lo, -(e.duration - min));
         hi = Math.min(hi, h);
       }
@@ -226,19 +228,20 @@ export function trimOp(doc: EditDoc, ids: readonly string[], edge: 'start' | 'en
     const shift = edge === 'start' ? delta : 0;
     const duration = edge === 'start' ? el.duration - delta : el.duration + delta;
     const anim = Object.keys(el.anim).length ? cropAnim(el.anim, shift, shift + duration) : el.anim;
-    let next: EditElement = { ...el, start: edge === 'start' ? el.start + delta : el.start, duration, anim };
-    if (hasSource(next)) next = edge === 'start' ? withTrimStart(next, duration) : withTrimEnd(next, duration);
+    let next: EditElement = { ...el, start: edge === 'start' && !ripple ? el.start + delta : el.start, duration, anim };
+    if (hasSource(next)) next = (edge === 'start') !== !!next.reverse ? withTrimStart(next, duration) : withTrimEnd(next, duration);
     replaced.set(el.id, next);
   }
   let tracks = scene.tracks.map((tr) => (tr.elements.some((e) => replaced.has(e.id)) ? { ...tr, elements: tr.elements.map((e) => replaced.get(e.id) ?? e) } : tr));
-  if (doc.view.ripple && edge === 'end' && delta < 0) {
+  if (ripple) {
+    const move = edge === 'start' ? -delta : delta;
     const ends = new Map(targets.map((x) => [x.el.id, elementEnd(x.el)]));
     tracks = tracks.map((tr) => {
       const mine = tr.elements.filter((e) => ends.has(e.id)).sort((a, b) => (ends.get(b.id) ?? 0) - (ends.get(a.id) ?? 0));
       let elements = tr.elements;
       for (const m of mine) {
         const end = ends.get(m.id) ?? 0;
-        elements = elements.map((e) => (e.id !== m.id && e.start >= end ? { ...e, start: e.start + delta } : e));
+        elements = elements.map((e) => (e.id !== m.id && e.start >= end ? { ...e, start: e.start + move } : e));
       }
       return elements === tr.elements ? tr : { ...tr, elements };
     });
@@ -281,7 +284,7 @@ export function moveOp(doc: EditDoc, ids: readonly string[], dt: Tick, dTrack: n
     const moved = u.els.map((e) => ({ ...e, start: e.start + delta }));
     const raw = u.idx + shift;
     const target = raw >= 0 && raw < origIds.length ? work.find((t) => t.id === origIds[raw]) : undefined;
-    const ok = target && moved.every((e) => trackAccepts(target, e) && !overlaps(target, e.start, elementEnd(e)));
+    const ok = target && !target.locked && moved.every((e) => trackAccepts(target, e) && !overlaps(target, e.start, elementEnd(e)));
     if (ok && target) {
       const lead = moved.reduce((m, e) => Math.min(m, e.start), Infinity);
       const pinned =
@@ -432,7 +435,7 @@ export function recoverAudioOp(doc: EditDoc, id: string, force = false): EditDoc
 export function speedOp(doc: EditDoc, id: string, speed: number, keepPitch?: boolean): EditDoc {
   const scene = currentScene(doc);
   const found = findElement(scene, id);
-  if (!found || !hasSource(found.el)) return doc;
+  if (!found || !hasSource(found.el) || (found.el.kind === 'video' && found.el.freeze)) return doc;
   const el: SourceElement = found.el;
   const s = clampSpeed(speed);
   const duration = frameDuration(Math.round(sourceSpan(el) / s), doc.fps);

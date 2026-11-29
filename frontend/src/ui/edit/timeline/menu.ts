@@ -1,4 +1,5 @@
 import { patchElementOp } from '../../../engine/edit/ops-clip';
+import { DISSOLVE_DEFAULT, nextAt, setDissolveOp } from '../../../engine/edit/transitions';
 import { TICKS_PER_SECOND } from '../../../engine/edit/types';
 import { shortcuts } from '../../../engine/shortcuts';
 import { el as html, setText } from '../../dom';
@@ -56,10 +57,25 @@ function build(core: Core, actions: Actions, clipId: string): (Item | '-')[] {
       });
     }
     if (one.fadeIn || one.fadeOut) items.push({ label: t('Remove fades'), run: () => core.store.transact('Remove fades', (d) => patchElementOp(d, one.id, { fadeIn: undefined, fadeOut: undefined })) });
+    const track = core.store.elementById(one.id)?.track;
+    const next = track ? nextAt(track, one) : null;
+    if (prev && one.dissolveIn) items.push({ label: t('Remove cross dissolve before'), run: () => core.store.transact('Remove cross dissolve', (d) => setDissolveOp(d, one.id, undefined)) });
+    else if (prev) items.push({ label: t('Cross dissolve at the cut before'), hint: key('edit.dissolve'), run: () => core.store.transact('Add cross dissolve', (d) => setDissolveOp(d, one.id, DISSOLVE_DEFAULT)) });
+    if (next && next.dissolveIn) items.push({ label: t('Remove cross dissolve after'), run: () => core.store.transact('Remove cross dissolve', (d) => setDissolveOp(d, next.id, undefined)) });
+    else if (next) items.push({ label: t('Cross dissolve at the cut after'), hint: key('edit.dissolve'), run: () => core.store.transact('Add cross dissolve', (d) => setDissolveOp(d, next.id, DISSOLVE_DEFAULT)) });
   }
   if (one && isMedia(one)) {
     items.push('-');
-    items.push({ label: t('Speed'), run: () => core.openSpeed(one.id, { x: lastX, y: lastY }) });
+    const frozen = one.kind === 'video' && !!one.freeze;
+    if (!frozen) items.push({ label: t('Speed'), run: () => core.openSpeed(one.id, { x: lastX, y: lastY }) });
+    if (!frozen) items.push({ label: one.reverse ? t('Play forwards') : t('Play backwards'), run: () => actions.reverse() });
+    const at = core.playhead();
+    if (one.kind === 'video' && !frozen) items.push({ label: t('Freeze frame'), hint: key('edit.freeze'), off: !(one.start <= at && at < one.start + one.duration), run: () => actions.freeze() });
+  }
+  if (one) {
+    const locked = !!core.store.elementById(one.id)?.track.locked;
+    items.push('-');
+    items.push({ label: locked ? t('Unlock track') : t('Lock track'), run: () => actions.lockTracks() });
   }
   if (sel.some((e) => 'media' in e)) {
     items.push('-');

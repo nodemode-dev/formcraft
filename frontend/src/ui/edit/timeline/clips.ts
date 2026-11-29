@@ -1,6 +1,7 @@
 import { TICKS_PER_SECOND, type EditElement, type EditTrack, type Tick } from '../../../engine/edit/types';
 import { mediaThumbUrl } from '../../../io/api';
 import { el as html, setClass, setStyleVar, setText } from '../../dom';
+import { t } from '../../i18n';
 import type { Core } from './core';
 import { patchKeyed } from './keyed';
 import { DIAMOND, MIN_KEY_CLIP_W, isMedia, type Row } from './model';
@@ -91,7 +92,8 @@ export class Clips {
       if (view.width !== width) setStyleVar(view.node, 'width', `${width}px`);
       view.left = left;
       view.width = width;
-      const lbl = labelOf(el) + (isMedia(el) && el.speed !== 1 ? `  ${+el.speed.toFixed(2)}x` : '');
+      const frozen = el.kind === 'video' && !!el.freeze;
+      const lbl = labelOf(el) + (isMedia(el) && el.speed !== 1 && !frozen ? `  ${+el.speed.toFixed(2)}x` : '') + (isMedia(el) && el.reverse ? `  ${t('backwards')}` : '');
       setText(view.label, lbl);
       setClass(view.node, 'is-narrow', width < 24);
       setStyleVar(view.node, '--fi', `${Math.min(width, Math.round((el.fadeIn ?? 0) * geo.ppt))}px`);

@@ -7,6 +7,14 @@ export const BOOK_H = 16;
 export const GAP = 6;
 export const KEY_ROW_H = 20;
 export const LANE_H: Record<TrackType, number> = { video: 65, audio: 50, text: 25, graphic: 25, effect: 25 };
+export const LANE_MIN: Record<TrackType, number> = { video: 46, audio: 46, text: 25, graphic: 25, effect: 25 };
+export const LANE_MAX = 200;
+
+export function laneHeight(track: EditTrack): number {
+  const h = track.height;
+  return h === undefined ? LANE_H[track.type] : Math.round(clamp(h, LANE_MIN[track.type], LANE_MAX));
+}
+
 export const PX_PER_SEC = 50;
 export const ZOOM_MAX = 100;
 export const ZOOM_STEP = 1.7;
@@ -92,7 +100,7 @@ export function buildRows(tracks: readonly EditTrack[], open: ReadonlySet<string
   tracks.forEach((track, index) => {
     const props = animatedProps(track);
     const isOpen = open.has(track.id) && props.length > 0;
-    const base = LANE_H[track.type];
+    const base = laneHeight(track);
     const height = base + (isOpen ? props.length * KEY_ROW_H : 0);
     rows.push({ id: track.id, track, index, top, base, props, open: isOpen, height });
     top += height + GAP;

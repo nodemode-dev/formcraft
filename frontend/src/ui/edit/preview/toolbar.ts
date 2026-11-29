@@ -7,7 +7,7 @@ import { saveBlob } from '../../save-media';
 import type { PreviewApi } from '../context';
 import { pvIcon } from './icons';
 import type { Overlay } from './overlay';
-import type { Stage } from './stage';
+import type { PreviewQuality, Stage } from './stage';
 import type { PlayTransport } from './transport';
 
 const PRESETS: ReadonlyArray<{ label: string; percent: number }> = [
@@ -15,6 +15,12 @@ const PRESETS: ReadonlyArray<{ label: string; percent: number }> = [
   { label: '50%', percent: 50 },
   { label: '100%', percent: 100 },
   { label: '200%', percent: 200 },
+];
+
+const QUALITY: ReadonlyArray<{ label: string; q: PreviewQuality }> = [
+  { label: 'Full', q: 1 },
+  { label: 'Half', q: 0.5 },
+  { label: 'Quarter', q: 0.25 },
 ];
 
 const btn = (cls: string, icon: string, label: string): string =>
@@ -63,7 +69,10 @@ export class Toolbar {
         `<button type="button" class="fc-pv-btn fc-pv-zoom" aria-haspopup="true" aria-expanded="false" title="Zoom"><span class="fc-pv-zoom-label">Fit</span>${pvIcon('chevronUp')}</button>` +
         '<div class="fc-pv-menu" role="menu" hidden>' +
         PRESETS.map((p) => `<button type="button" role="menuitem" class="fc-pv-item" data-percent="${p.percent}">${p.label}</button>`).join('') +
-        '<button type="button" role="menuitem" class="fc-pv-item" data-fit="1">Fit</button></div></div>' +
+        '<button type="button" role="menuitem" class="fc-pv-item" data-fit="1">Fit</button>' +
+        '<div class="fc-pv-menu-sep" role="separator"></div><div class="fc-pv-menu-head">Preview quality</div>' +
+        QUALITY.map((p) => `<button type="button" role="menuitemradio" aria-checked="false" class="fc-pv-item" data-quality="${p.q}">${p.label}</button>`).join('') +
+        '</div></div>' +
         btn('fc-pv-snap', 'camera', 'Save a picture of this frame') +
         btn('fc-pv-full', 'expand', 'Full screen') +
         '</div></div>',
@@ -105,7 +114,8 @@ export class Toolbar {
     this.menu.addEventListener('click', (e) => {
       const item = (e.target as Element).closest<HTMLElement>('.fc-pv-item');
       if (!item) return;
-      if (item.dataset.fit) this.stage.fit();
+      if (item.dataset.quality) this.stage.setQuality(Number(item.dataset.quality) as PreviewQuality);
+      else if (item.dataset.fit) this.stage.fit();
       else this.stage.setPercent(Number(item.dataset.percent));
       this.setMenu(false);
     });
@@ -240,6 +250,9 @@ export class Toolbar {
 
   private patchZoom(): void {
     setText(q(this.zoom, '.fc-pv-zoom-label'), this.stage.label());
+    const now = String(this.stage.quality);
+    for (const item of this.menu.querySelectorAll<HTMLElement>('[data-quality]')) setAttr(item, 'aria-checked', item.dataset.quality === now ? 'true' : 'false');
+    setTitle(this.zoom, this.stage.quality === 1 ? 'Zoom' : `Zoom, preview at ${this.stage.quality === 0.5 ? 'half' : 'quarter'} quality`);
   }
 
   private patchFull(): void {

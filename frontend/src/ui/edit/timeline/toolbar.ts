@@ -1,3 +1,6 @@
+import { allElements, currentScene } from '../../../engine/edit/tracks';
+import { cutNear } from '../../../engine/edit/transitions';
+import { TICKS_PER_SECOND } from '../../../engine/edit/types';
 import { el as html, setAttr, setClass, setDisabled, setTitle } from '../../dom';
 import { t } from '../../i18n';
 import { keysValidity, splitTargets, type Actions } from './actions';
@@ -21,6 +24,8 @@ const GROUPS: Btn[][] = [
     { act: 'splitRight', icon: 'splitRight', label: 'Split and remove the right part' },
     { act: 'remove', icon: 'trash', label: 'Delete' },
     { act: 'duplicate', icon: 'duplicate', label: 'Duplicate' },
+    { act: 'dissolve', icon: 'dissolve', label: 'Cross dissolve at the nearest cut' },
+    { act: 'freeze', icon: 'freeze', label: 'Freeze the frame at the playhead' },
   ],
   [
     { act: 'ripple', icon: 'ripple', label: 'Ripple edit', toggle: true },
@@ -66,6 +71,8 @@ export function createToolbar(core: Core, host: HTMLElement, actions: Actions): 
       case 'splitRight': return actions.split('right');
       case 'remove': return actions.remove();
       case 'duplicate': return actions.duplicate();
+      case 'dissolve': return actions.dissolve();
+      case 'freeze': return actions.freeze();
       case 'ripple': return actions.ripple();
       case 'snapping': return actions.snapping();
       case 'bookmark': return actions.bookmark();
@@ -91,6 +98,10 @@ export function createToolbar(core: Core, host: HTMLElement, actions: Actions): 
       for (const act of ['split', 'splitLeft', 'splitRight']) setDisabled(buttons.get(act) as HTMLButtonElement, !canSplit);
       setDisabled(buttons.get('remove') as HTMLButtonElement, !has);
       setDisabled(buttons.get('duplicate') as HTMLButtonElement, !has);
+      const at = core.playhead();
+      const scene = currentScene(store.doc);
+      setDisabled(buttons.get('dissolve') as HTMLButtonElement, !cutNear(scene, at, store.selection.clips, 2 * TICKS_PER_SECOND));
+      setDisabled(buttons.get('freeze') as HTMLButtonElement, !allElements(scene).some((e) => e.kind === 'video' && !e.freeze && e.start <= at && at < e.start + e.duration));
       const view = store.doc.view;
       for (const [act, on] of [['ripple', view.ripple], ['snapping', view.snapping], ['loop', core.ctx.transport.looping]] as const) {
         const n = buttons.get(act) as HTMLButtonElement;

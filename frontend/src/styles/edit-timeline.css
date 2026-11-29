@@ -39,6 +39,10 @@
 .fc-etl-labels-in { position: relative; width: 100%; will-change: transform; }
 .fc-etl-label { position: absolute; left: 0; right: 0; display: flex; align-items: flex-start; gap: 2px; padding: max(0px, calc((var(--base) - 22px) / 2)) 4px 0 2px; }
 .fc-etl-label.is-off .fc-etl-lname { color: var(--text-muted); }
+.fc-etl-label[data-tall="true"] { flex-wrap: wrap; align-content: flex-start; row-gap: 2px; padding-top: max(0px, calc((var(--base) - 46px) / 2)); }
+.fc-etl-label[data-tall="true"] .fc-etl-lname { flex: 1 0 calc(100% - 26px); }
+.fc-etl-lgrip { position: absolute; left: 0; right: 0; bottom: -4px; height: 7px; cursor: ns-resize; }
+.fc-etl-lgrip:hover { background: color-mix(in srgb, var(--accent-color) 40%, transparent); }
 .fc-etl-lname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; color: var(--text-secondary); }
 .fc-etl-lbtn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: default; }
 .fc-etl-lbtn[hidden] { display: none; }
@@ -54,6 +58,20 @@
 .fc-etl-lane { position: absolute; left: 0; width: 100%; background: color-mix(in srgb, var(--surface-2) 60%, transparent); border-radius: var(--radius-sm); }
 .fc-etl-lane.is-drop { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .fc-etl-krows { position: absolute; left: 0; right: 0; top: var(--base); }
+.fc-etl-lane.is-locked { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line-2) 55%, transparent) 6px 7px); }
+.fc-etl-lane.is-locked .fc-etl-clip .fc-etl-handle, .fc-etl-lane.is-locked .fc-etl-clip .fc-etl-fade { display: none; }
+.fc-etl-cuts { position: absolute; left: 0; top: 0; width: 0; height: var(--base); z-index: var(--z-raised); pointer-events: none; }
+.fc-etl-xd { position: absolute; top: 0; width: 0; height: 100%; }
+.fc-etl-xd-add { position: absolute; left: -8px; top: 2px; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-secondary); visibility: hidden; pointer-events: auto; cursor: default; }
+.fc-etl-xd-add:hover { color: var(--accent-ink); border-color: var(--accent-line); }
+.fc-etl-lane:hover .fc-etl-xd-add { visibility: visible; }
+.fc-etl-xd.is-on .fc-etl-xd-add { display: none; }
+.fc-etl-xd-band { position: absolute; top: calc(50% - 8px); left: calc(var(--xw, 0px) / -2); display: none; width: var(--xw, 0px); height: 16px; overflow: visible; border: 1px solid var(--accent-line); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-color) 30%, var(--surface-2)); background-image: linear-gradient(to top right, transparent calc(50% - 1px), var(--accent-ink) 50%, transparent calc(50% + 1px)), linear-gradient(to bottom right, transparent calc(50% - 1px), var(--accent-ink) 50%, transparent calc(50% + 1px)); pointer-events: auto; }
+.fc-etl-xd.is-on .fc-etl-xd-band { display: block; }
+.fc-etl-xd-grip { position: absolute; top: -2px; bottom: -2px; width: 6px; border-radius: var(--radius-xs); background: var(--accent-color); cursor: ew-resize; }
+.fc-etl-xd-grip.is-l { left: -3px; }
+.fc-etl-xd-grip.is-r { right: -3px; }
+.fc-etl-xd-label { position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); color: var(--text-primary); font-size: var(--fs-10); white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none; }
 .fc-etl-krow { position: relative; height: 20px; border-top: 1px dashed var(--line-1); }
 
 .fc-etl-clip { --c: var(--fc-mn-video-1); --wave: var(--fc-mn-audio-1); position: absolute; top: 0; height: var(--base); border-radius: var(--radius-sm); box-shadow: 0 0 0 0 transparent; }

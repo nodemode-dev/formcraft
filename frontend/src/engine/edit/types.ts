@@ -161,6 +161,7 @@ export interface ElementBase {
   mask: Mask | null;
   fadeIn?: Tick;
   fadeOut?: Tick;
+  dissolveIn?: Tick;
 }
 
 export interface MediaElementFields {
@@ -173,12 +174,14 @@ export interface MediaElementFields {
   volumeDb: number;
   width: number;
   height: number;
+  reverse?: boolean;
 }
 
 export interface VideoElement extends ElementBase, MediaElementFields {
   kind: 'video';
   hasAudio: boolean;
   audioExtracted: boolean;
+  freeze?: boolean;
 }
 
 export interface ImageElement extends ElementBase {
@@ -232,6 +235,9 @@ export interface EditTrack {
   name: string;
   muted: boolean;
   hidden: boolean;
+  locked?: boolean;
+  solo?: boolean;
+  height?: number;
   elements: EditElement[];
 }
 

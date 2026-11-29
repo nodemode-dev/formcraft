@@ -1,4 +1,5 @@
-import { renderFrame, activeAt, sourceTickOf } from '../../../engine/edit/render/frame';
+import { renderFrame, sourceTickOf } from '../../../engine/edit/render/frame';
+import { shownAt } from '../../../engine/edit/transitions';
 import type { EditStore } from '../../../engine/edit/store';
 import { frameStart } from '../../../engine/edit/time';
 import type { EditScene } from '../../../engine/edit/types';
@@ -91,7 +92,7 @@ export async function runExport(args: RunArgs): Promise<RunResult> {
       for (const track of scene.tracks) {
         if (track.hidden) continue;
         for (const el of track.elements) {
-          if (el.hidden || !activeAt(el, at)) continue;
+          if (el.hidden || !shownAt(track, el, at)) continue;
           if (el.kind === 'video') waits.push(media.frameAsync(el.media.$media, sourceTickOf(el, at)));
           else if (el.kind === 'image') waits.push(media.imageAsync(el.media.$media));
         }
