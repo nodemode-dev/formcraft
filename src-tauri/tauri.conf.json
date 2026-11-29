@@ -74,7 +74,9 @@
       "../NOTICE": "licenses/NOTICE",
       "../LICENSES.md": "licenses/LICENSES.md",
     "../licenses/LGPL-2.1.txt": "licenses/LGPL-2.1.txt",
-      "../setup/form-app.json": "form-app.json"
+      "../setup/form-app.json": "form-app.json",
+      "../assets/starter/": "starter/",
+      "../assets/demos/": "demos/"
     },
     "createUpdaterArtifacts": true
   },
