@@ -728,7 +728,7 @@ def _save_unique(source: Path, folder: Path, stem: str, ext: str, cancel: thread
     try:
         _copy_to(source, partial, cancel)
         for number in range(0, MAX_SUFFIX + 1):
-            name = f"{stem}.{ext}" if number == 0 else f"{stem} ({number}).{ext}"
+            name = f"{stem}.{ext}" if number == 0 else f"{stem}_{number}.{ext}"
             final = folder / name
             try:
                 os.link(partial, final)
@@ -800,7 +800,42 @@ def _save_exact(source: Path, final: Path, overwrite: bool, cancel: threading.Ev
         partial.unlink(missing_ok=True)
 
 
-def download(media_id: str, directory: str | None, index: int = 1, count: int = 1, *, path: str | None = None, overwrite: bool = False, cancel: threading.Event | None = None) -> Path:
+def _name_context(row) -> dict:
+    model = seed = None
+    if row["job_id"]:
+        job = db.one("SELECT model, payload FROM jobs WHERE id = ?", (row["job_id"],))
+        if job:
+            model = job["model"]
+            try:
+                request = (json.loads(job["payload"] or "{}").get("request") or {})
+            except ValueError:
+                request = {}
+            params = request.get("params") if isinstance(request.get("params"), dict) else {}
+            seed = request.get("seed", params.get("seed"))
+    return {"model": model, "name": Path(row["name"]).stem, "prompt": row["prompt"], "kind": row["kind"], "seed": seed}
+
+
+def preview_name(scheme: str, ext: str, project: str | None = None, media_id: str | None = None) -> dict:
+    try:
+        checked = naming.validate_scheme(scheme or settings.naming_scheme())
+    except naming.SchemeError as err:
+        return {"ok": False, "message": str(err), "name": ""}
+    row = live_row(media_id) if media_id else None
+    if row is not None:
+        stem = naming.render(checked, moment=datetime.now(), project=project, **_name_context(row))
+        ext = row["ext"]
+    else:
+        stem = naming.render(
+            checked, model="flux-pro", name="sunset", moment=datetime.now(), index=1, count=1,
+            prompt="A red fox at dawn, soft light", kind="image", project=project or "My project", seed=42,
+        )
+    safe = ext.strip(".").lower()
+    if not safe.isalnum() or safe in mediatypes.UNSAFE_EXTENSIONS:
+        safe = "png"
+    return {"ok": True, "message": "", "name": f"{stem}.{safe}"}
+
+
+def download(media_id: str, directory: str | None, index: int = 1, count: int = 1, *, path: str | None = None, overwrite: bool = False, cancel: threading.Event | None = None, project: str | None = None, stem: str | None = None) -> Path:
     row = live_row(media_id)
     if row is None:
         raise ApiError(404, "media_not_found", "No library item with that id.")
@@ -813,9 +848,9 @@ def download(media_id: str, directory: str | None, index: int = 1, count: int = 
     if path is not None:
         return _save_exact(source, _exact_target(path), overwrite, cancel)
     folder = _target_dir(directory)
-    model = None
-    if row["job_id"]:
-        job = db.one("SELECT model FROM jobs WHERE id = ?", (row["job_id"],))
-        model = job["model"] if job else None
-    stem = naming.render(settings.naming_scheme(), model=model, name=Path(row["name"]).stem, moment=datetime.now(), index=index, count=count)
-    return _save_unique(source, folder, stem, ext, cancel)
+    if stem and stem.strip():
+        name = naming.clean(stem.strip().rsplit(".", 1)[0] if stem.strip().lower().endswith("." + ext) else stem.strip())
+        name = naming.defang(name) or "formcraft"
+    else:
+        name = naming.render(settings.naming_scheme(), moment=datetime.now(), index=index, count=count, project=project, **_name_context(row))
+    return _save_unique(source, folder, name, ext, cancel)

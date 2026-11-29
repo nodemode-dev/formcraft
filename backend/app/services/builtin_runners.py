@@ -93,7 +93,7 @@ class DownloadRunner(jobs.Runner):
             if media_id in handled:
                 continue
             try:
-                path = await asyncio.to_thread(media.download, media_id, folder, index, len(ids), cancel=ctx.cancel_flag)
+                path = await asyncio.to_thread(media.download, media_id, folder, index, len(ids), cancel=ctx.cancel_flag, project=ctx.payload.get("project"))
             except media.ImportCancelled:
                 raise asyncio.CancelledError() from None
             except ApiError as err:

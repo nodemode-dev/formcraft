@@ -1,0 +1,5 @@
+.fc-out-path { min-height: calc(1.45em + 2px); overflow-wrap: anywhere; user-select: text; color: var(--text-secondary); }
+.fc-out-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.fc-out-preview { min-height: calc(1.45em + 2px); overflow-wrap: anywhere; user-select: text; }
+.fc-out-error { min-height: calc(2.9em + 2px); }
+.fc-output.is-pending, .fc-template.is-pending { opacity: 0.7; }
