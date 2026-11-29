@@ -102,7 +102,7 @@ class ApprovalDialog extends Dialog {
     const price = priced ? `$${(item.costUsd as number).toFixed(2)}` : '';
     if (priced) setText(q(this.costRow, '.fc-ag-val'), price);
     this.remember.checked = false;
-    const offered = priced || item.tool !== 'generate';
+    const offered = item.rememberable !== false && (priced || item.tool !== 'generate');
     this.keep.style.visibility = offered ? '' : 'hidden';
     setDisabled(this.remember, !offered);
     setText(this.rememberText, t(priced ? 'Remember this choice for {client} up to {cost}' : 'Remember this choice for {client}').replace('{client}', item.client).replace('{cost}', price));

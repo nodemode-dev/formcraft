@@ -50,6 +50,7 @@ export interface BridgeApproval {
   args: Record<string, unknown>;
   client: string;
   costUsd?: number;
+  rememberable?: boolean;
 }
 
 export interface BridgeWithdraw {

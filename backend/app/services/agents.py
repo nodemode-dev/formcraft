@@ -26,6 +26,8 @@ CALL_SEC = 90
 POLICIES = ("allow", "ask", "deny")
 DEFAULT_POLICY = "ask"
 PRICED_KEY = "generate<="
+REPLACE_DOC_KEY = "projects_update:doc"
+NEVER_REMEMBERED = ("generate", REPLACE_DOC_KEY)
 ACTIVITY_MAX = 200
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 BLOCKED_PREFIXES = ("keys_", "key_", "settings_", "encode_", "cover_", "agents_", "agent_")
@@ -138,7 +140,11 @@ def remembered(client: str, tool: str) -> bool:
     bound = _bound(tool)
     if bound is not None:
         return any(b is not None and bound <= b + 1e-9 for b in map(_bound, items))
-    return tool != "generate" and tool in items
+    return rememberable(tool) and tool in items
+
+
+def rememberable(key: str) -> bool:
+    return key not in NEVER_REMEMBERED
 
 
 def approval_key(tool: str, args: dict) -> str:
@@ -146,13 +152,15 @@ def approval_key(tool: str, args: dict) -> str:
 
     if tool == "command_run":
         return f"{tool}:{args.get('id')}"
+    if tool == "projects_update":
+        return REPLACE_DOC_KEY if "doc" in args else tool
     if callable(mcp_tools.TOOLS.get(tool, {}).get("risky")):
         return f"{tool}:{args.get('path') or args.get('dir') or ''}"
     return tool
 
 
 def remember(client: str, tool: str) -> None:
-    if tool == "generate":
+    if not rememberable(tool):
         return
     with _lock:
         state = _load()
@@ -347,8 +355,9 @@ class Bridge:
             raise ToolError("window_required", f"{tool} needs your approval in the FormCraft window and the window is not open. Open FormCraft, then call again.")
         item_id = uuid.uuid4().hex
         future = asyncio.get_running_loop().create_future()
-        self.approvals[item_id] = (future, client, priced_key(approval_key(tool, args), cost))
-        item = {"kind": "approval", "id": item_id, "tool": tool, "args": args, "client": client}
+        key = priced_key(approval_key(tool, args), cost)
+        self.approvals[item_id] = (future, client, key)
+        item = {"kind": "approval", "id": item_id, "tool": tool, "args": args, "client": client, "rememberable": rememberable(key)}
         if cost is not None:
             item["costUsd"] = cost
         self._put(item)

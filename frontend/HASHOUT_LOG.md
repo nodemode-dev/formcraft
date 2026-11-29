@@ -7151,3 +7151,9 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **OBJ and STL (shipped in v0.9.4).** A conversion to GLB in the window, made the way `fbx-convert.ts` converts FBX, with `ui/viewers/library-glb.ts` keeping the converted file in the library for reuse. The owner approved changing the two assertions in `tests/unit/ui/viewers/kinds.test.ts` that said OBJ is unknown and cannot be previewed. `ui/tools/mesh-tools.ts` goes through the viewer's own conversion. `ui/canvas/model3d/render.ts` reads only glTF and has no FBX path either, so a model as a canvas layer needs a conversion before `renderModel` for FBX, OBJ and STL alike. `ui/library/library-modal.ts` now asks `modelFormat` like the grid tile. The library keeps no file beside an OBJ, so its material file is never found and a converted model is neutral grey.
 - **Remember box.** The approval dialog is built once and reused, so with no estimate the label stays in place with `visibility: hidden` and a disabled checkbox, and `finish` ignores a disabled box. Removing the label would shift the dialog.
 - **Source maps (`vite.config.ts`).** Production builds emit none; `npm run dev` still serves them. `setup/freeze_backend` rebuilds a `dist` that still has `.map` files and stops if any remain.
+
+## 2026-11-28 · approvals that are never remembered {#approvals-never-remembered}
+
+- refers-to: src/automation/approvals.ts :: ApprovalDialog; src/io/api-agents.ts :: BridgeApproval
+- **Remember box.** An approval item may carry `rememberable: false` (the engine sends it for replacing a project's document). The dialog then hides and disables the remember box the same way it does for an unpriced generate, so the layout does not move. An item without the field behaves as before.
+- Removed code: none.
