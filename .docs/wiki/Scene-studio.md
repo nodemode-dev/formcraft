@@ -63,7 +63,15 @@ The Display button opens a menu, and Z opens it from the keyboard. Shift+Z switc
 | Show | Grid, Axes, Light helpers, Camera helpers, Selection outline, Backface culling |
 | Selected object displays as | Viewport setting, Wireframe, Bounding box, Hidden in render |
 
-The display mode and the overlays are for the viewport. They are not saved in the project. "Hidden in render" is the one per-object choice that is meant for output: that object is left out of a still or a recording, but it stays in the scene and in the outliner.
+The display mode and the overlays are for the viewport only, and they are saved with the scene so it opens the way you left it. "Hidden in render" is the one per-object choice that is meant for output: that object is left out of a still or a recording, but it stays in the scene and in the outliner.
+
+## Selecting several objects
+
+Shift or Cmd (Ctrl on Windows and Linux) click in the view or in the outliner adds an object to the selection or takes it out. Shift drag in the view selects everything inside the box, and the Edit menu has Select All and Invert Selection. The gizmo then moves, rotates or scales the whole selection, and the inspector edits the fields the selected objects have in common. Copy, Paste and Duplicate work for every kind of object, lights and cameras included. The snap button on the toolbar shows the current steps (0.1 m, 5 degrees and 0.1 scale to start with), and the arrow beside it changes them.
+
+## Camera view
+
+Record mode looks through the active camera. The frame shows the picture area, the title and action safe areas, a rule of thirds and the focal length. Align camera to view, in the camera menu, moves the active camera to where you are looking from.
 
 ## Materials and environment
 

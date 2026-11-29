@@ -232,15 +232,16 @@ for nothing; the credits below are courtesy credits.
   address, evidence and credit line of each item. Version 0.6.0 added no package to the
   window, the engine or the desktop shell.
 
-Bundled starter content. The installer carries the starter library, assets/starter (43 MB, 31
-packs, 1,435 files), which is CC0 1.0 content: it asks for nothing, and the credits are
-courtesy credits. Sources and authors: KayKit models by Kay Lousberg; Kenney models, sprites and
-sounds by Kenney (Kenney Vleugels), with additional credit to Tony Schaer for Mini Arena; Glass
-Vase with Flowers by Eric Chadwick and Rico Cilliers and Iridescence Suzanne by Mathias Kanzler
-(UX3D) and Pascal Schoen, from the Khronos Group glTF Sample Assets; PBR textures from
-ambientCG and its contributors, with eight colour palettes derived from them by the formcraft
-build; HDRI skies from Poly Haven artists (Greg Zaal, Jarod Guest, Oliksiy Yakovlyev, Sergej
-Majboroda and others); and pictures from The Cleveland Museum of Art Open Access. Two packs, the
+Bundled starter content. The installer carries the starter library, assets/starter (118 MB, 17
+packs, 653 items), taken from each publisher's own website or own upload. 16 packs are CC0 1.0
+and one, Prelinger Archives, is under the legacy Creative Commons Public Domain Dedication: they
+ask for nothing, and the credits are courtesy credits. Sources and authors: models, PBR
+materials and HDRI skies from Poly Haven artists (named per item); PBR textures from ambientCG
+and its contributors, with eight colour palettes derived from them by the formcraft build;
+pictures from The Cleveland Museum of Art, The Metropolitan Museum of Art and The Art Institute
+of Chicago open access; colour photographs from Negative Space; film excerpts from the
+Prelinger Archives; field recordings and foley by graphite412 and music by Komiku, WinAAA and
+ricohman, from their own uploads on the Internet Archive. Two packs, the
 FormCraft Synth Audio sounds and the FormCraft Generated Video clips, were generated for
 formcraft by NodeAgentc, Inc. and dedicated to the public domain under CC0 1.0 by NodeAgentc,
 Inc. The demo projects in assets/demos are original to formcraft. Each pack folder holds its own

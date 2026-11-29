@@ -23,15 +23,18 @@ The starter library is a set of CC0 1.0 assets that ship inside the app. Everyth
 
 | Kind | Files | What |
 | --- | --- | --- |
-| 3D models | 294 | KayKit and Kenney sets (characters' gear, city, dungeon, furniture, restaurant, space base, prototype shapes, racing, arena, platformer, FPS) and two Khronos sample models |
-| Textures | 120 | ambientCG PBR materials, shown as 40 materials with their maps |
-| HDRI skies | 12 | Poly Haven |
-| Pictures | 49 | 41 Cleveland Museum of Art open access works and 8 colour palettes derived from the textures |
-| Sprites | 782 | Kenney 2D sets: background elements, board game pieces, hexagon tiles, particles and stamps, platformer, space shooter |
-| Video | 29 | clips generated for formcraft by NodeAgentc, Inc. |
-| Audio | 149 | Kenney interface, casino, RPG, sci-fi, jingle and UI sounds, and 19 sounds generated for formcraft by NodeAgentc, Inc. |
+| 3D models | 27 | Poly Haven models (furniture, props, tools, fruit) as GLB |
+| Textures | 258 | 26 Poly Haven and 60 ambientCG PBR materials, shown as 86 materials with their maps |
+| HDRI skies | 16 | Poly Haven, as real `.hdr` files with previews |
+| Pictures | 176 | 117 works from the Metropolitan Museum of Art, the Cleveland Museum of Art and the Art Institute of Chicago, 10 photographs from Negative Space, 41 Cleveland photographs and 8 colour palettes derived from the textures |
+| Video | 46 | 17 archival film clips from the Prelinger Archives and 29 clips generated for formcraft by NodeAgentc, Inc. |
+| Audio | 130 | 101 field recordings and foley sounds and 10 music tracks published as CC0 by their creators on the Internet Archive, and 19 sounds generated for formcraft |
 
-That is 31 packs, 1,435 files and about 43 MB, which every installer carries. `assets/starter/CREDITS.md` names every pack, its author, its source and the version it was taken from.
+That is 17 packs, 653 items and about 118 MB, which every installer carries. `assets/starter/CREDITS.md` names every pack, its author, its source, its licence evidence and the version it was taken from.
+
+### Where it comes from
+
+Every pack comes from its publisher's own website or API: Poly Haven, ambientCG, the Met, the Cleveland Museum of Art, the Art Institute of Chicago, Negative Space, the Prelinger Archives and CC0 audio on the Internet Archive. Nothing comes from a GitHub mirror, and nothing was fetched from a site whose `robots.txt` asks AI agents not to, which is why some earlier packs were taken out. Each licence was confirmed by two statements read on the publisher's site, normally the site-wide licence page and the item's own page or API record naming CC0 for that item. Both addresses and the date are kept in the pack's `pack.json` under `licence_evidence`, the statement as fetched is at the top of its `LICENSE.txt`, and About this asset links to them. The Prelinger clips carry the Creative Commons Public Domain Dedication and show "Public domain dedication"; everything else is CC0 1.0.
 
 ### Using it
 

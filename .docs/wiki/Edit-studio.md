@@ -40,13 +40,17 @@ Default keys, all rebindable in Preferences, Keyboard:
 | Zoom in, zoom out, zoom to fit | Equal, Minus, Shift+Z |
 | Add or remove a keyframe | Shift+K |
 
+## Transitions and track controls
+
+Right-click a clip for Cross dissolve at the cut before or after (Ctrl+T) and Dip to black. A transition shows on the cut with its length, and dragging its edge changes the length. Every track has mute, solo, hide and lock buttons in its header: solo plays only the soloed tracks, and a locked track shows hatched and ignores edits until you unlock it. The Zoom menu under the preview has Full, Half and Quarter quality, which keeps playback smooth on long or heavy cuts and does not change the export.
+
 ## Effects and finishing
 
 Blur, nine mask kinds (with feather, invert and stroke), keyframes on any movable value, text styling with a font picker, shape stickers, backgrounds in colour, gradient or blur, and an original library of 24 sounds.
 
 ## Export
 
-Export writes MP4 or WebM to disk and to the library, in the output folder from Preferences, Files and Output, and says "Export finished." when it is done. The format and quality it starts with come from Preferences, Rendering, and the render uses the ffmpeg described there. When FormEncoder is installed, Send to FormEncoder in the export panel and on library items hands the file to it with a preset of your choice. Exports today are MP4, WebM, PNG and the `.fcrft` project file; there is no GIF, image sequence or mesh export yet. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
+Export writes MP4 or WebM to disk and to the library, in the output folder from Preferences, Files and Output, and says "Export finished." when it is done. The format and quality it starts with come from Preferences, Rendering, and the render uses the ffmpeg described there. When FormEncoder is installed, Send to FormEncoder in the export panel and on library items hands the file to it with a preset of your choice. Exports today are MP4, WebM, PNG and the `.fcrft` project file; there is no GIF, image sequence or mesh export yet. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Every export also shows in Jobs in the title bar, with Open result when it is done. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
 
 ## Bringing media in
 
