@@ -7166,3 +7166,16 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **Adapted from the family (Apache-2.0).** Title bar order and look from formvis `ui/titlebar-tools.ts` and `styles/shell.css`; the segmented switcher from formvis `styles/panels.css`; the key store wording from formvis `ui/panels/connection-settings.ts`.
 - **Open.** A true cross dissolve, track lock, solo and heights in Edit; a text tool, crop and lasso in Canvas; align, lock and arrows in Board; 3D thumbnails render in page order; `?` is the cheatsheet and `scene.navHelp` has no key.
 - Removed code: `ui/scene/panels/column.ts`; the Home "Examples" block; the Downloads and File names groups in "Library and Files" (their code is still in `panels/library-files.ts`).
+
+## 2026-11-29 · v0.11.0 parity, the family shell and the re-sourced starter library {#parity-v0110}
+
+- **No ArtCraft code.** Behaviour came from notes kept outside the repo; nobody who wrote code here read ArtCraft's source. A comparison of six-line runs and whole-file hashes against ArtCraft found one match only: the fal voice enum in `backend/app/catalogue/data/audio.json` (fal's own API data, here since 0.2.0).
+- **Home and brand.** Layout and count chips follow formdeck `frontend/src/ui/home.ts` and `styles/shell.css` (Apache-2.0). Brand images live in `public/brand/` and `public/brand-*.png`; `assets/icon_src/build.py` regenerates every icon from `formcraft_icon_source.png` and is adapted from formdeck `assets/icon_src/build.py`.
+- **One key flow.** `ui/prompt/key-sheet.ts` is the only place a key is added from a run; `ui/key-setup.ts` was removed. Preferences stays the place to manage keys.
+- **Jobs.** Window-side work (Scene Record, Edit export) reports through `engine/local-jobs.ts` so the Jobs popover shows it beside engine jobs.
+- **Canvas extend.** One path grows the canvas (`ui/canvas/tools/crop.ts`); "Extend the image" uses it, and Accept adds a full-frame layer so undo covers it. Generation sends the baked composite from `ui/canvas/stage/bake.ts`.
+- **Edit transitions.** `engine/edit/transitions.ts`; the shared renderer draws them, so preview and export match.
+- **Scene editor prefs.** Display mode, orthographic, overlays and snap are an optional `editorPrefs` field; changing them does not mark the scene edited.
+- **Tours.** `ui/help/tour.ts` takes Esc only while its card is visible.
+- **Edit open.** `activeProjectId()` must not start a studio; it did, and the Edit opener kept the blank studio.
+- Removed code: `ui/key-setup.ts`, `ui/canvas/generate/extend.ts`, the Media pop-up panel in `ui/panels/media-drawer.ts`, `.fc-ed-dots` and `.fc-ed-ob-actions`.
