@@ -7,7 +7,10 @@
   "source_url": "https://ambientcg.com",
   "source_commit_or_version": "Derived from the textures-ambientcg pack, 2026-11-28",
   "retrieved": "2026-11-28",
-  "licence_evidence": "https://docs.ambientcg.com/license/ (statement copied to LICENSE.txt); derivative data of CC0 works",
+  "licence_evidence": [
+    "https://docs.ambientcg.com/license/",
+    "https://ambientcg.com/view?id=Wood049"
+  ],
   "items": [
     {
       "id": "palette-wood",

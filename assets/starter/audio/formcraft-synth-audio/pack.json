@@ -7,7 +7,10 @@
   "source_url": "generated",
   "source_commit_or_version": "gen_audio.py, numpy + ffmpeg libvorbis, seed 20261128",
   "retrieved": "2026-11-28",
-  "licence_evidence": "LICENSE.txt in this folder (CC0 1.0 dedication by the author; works generated procedurally for this project)",
+  "licence_evidence": [
+    "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+  ],
   "items": [
     {
       "id": "formcraft-synth-whoosh-fast",

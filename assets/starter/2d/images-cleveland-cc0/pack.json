@@ -7,7 +7,10 @@
   "source_url": "https://www.clevelandart.org/open-access",
   "source_commit_or_version": "openaccess-api.clevelandart.org snapshot, web-size JPEG resized to max 1024 px WebP, retrieved 2026-11-28",
   "retrieved": "2026-11-28",
-  "licence_evidence": "https://www.clevelandart.org/open-access (statement copied to LICENSE.txt) and per-record share_license_status=CC0 with copyright=null from the API",
+  "licence_evidence": [
+    "https://www.clevelandart.org/open-access",
+    "https://openaccess-api.clevelandart.org/api/artworks/?accession_number=1984.59"
+  ],
   "items": [
     {
       "id": "cma-1984-59",

@@ -1,4 +1,5 @@
-Statement retrieved from https://docs.ambientcg.com/license/ on 2026-11-28 (text of the page, markup removed)
+Licence statement fetched from https://ambientcg.com/license (redirects to https://docs.ambientcg.com/license/) on 2026-11-29. Page text, markup and navigation removed.
+Each item's own page is linked in pack.json as source_page; the item pages repeat that all assets are CC0.
 
 License information
 ¶
@@ -24,4 +25,11 @@ Tip
 You can use the short and neat URLs to link to assets on ambientCG, like this:
 https://ambientcg.com/a/<id>
 , for example
-https://ambientcg.com/a/Pa
+https://ambientcg.com/a/PavingStones036
+.
+Previous
+Home
+Next
+Asset Types
+Made with
+Material for MkDocs

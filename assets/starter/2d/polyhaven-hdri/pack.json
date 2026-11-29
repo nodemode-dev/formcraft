@@ -1,0 +1,468 @@
+{
+  "id": "polyhaven-hdri",
+  "name": "HDRI environments (Poly Haven)",
+  "kind": "hdri",
+  "licence": "CC0-1.0",
+  "author": "Poly Haven (polyhaven.com) artists: Andreas Mischok, Dimitrios Savva, Greg Zaal, Grzegorz Wronkowski, Jarod Guest, Oliksiy Yakovlyev, Sergej Majboroda",
+  "source_url": "https://polyhaven.com/hdris",
+  "source_commit_or_version": "api.polyhaven.com snapshot, 1k Radiance .hdr (md5 checked against API) plus 512 px JPEG previews rendered by FormCraft tooling from the asset itself (Poly Haven example renders are excluded from CC0 by its ToS 4.2), retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://polyhaven.com/license",
+    "https://polyhaven.com/a/<item id> (per item, see items[].licence_evidence)"
+  ],
+  "items": [
+    {
+      "id": "bismarckturm",
+      "name": "Bismarckturm",
+      "file": "bismarckturm_1k.hdr",
+      "preview": "bismarckturm.jpg",
+      "category": "sunrise-sunset",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "nature",
+        "sunrise-sunset",
+        "partly cloudy",
+        "low contrast",
+        "natural light",
+        "tree",
+        "grass",
+        "by:Andreas Mischok"
+      ],
+      "bytes": 1304988,
+      "source_page": "https://polyhaven.com/a/bismarckturm",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/bismarckturm"
+      ]
+    },
+    {
+      "id": "ferndale_studio_06",
+      "name": "Ferndale Studio 06",
+      "file": "ferndale_studio_06_1k.hdr",
+      "preview": "ferndale_studio_06.jpg",
+      "category": "studio",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "studio",
+        "indoor",
+        "artificial light",
+        "urban",
+        "high contrast",
+        "photo",
+        "lamp",
+        "infinity",
+        "by:Dimitrios Savva",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1228415,
+      "source_page": "https://polyhaven.com/a/ferndale_studio_06",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/ferndale_studio_06"
+      ]
+    },
+    {
+      "id": "goegap",
+      "name": "Goegap",
+      "file": "goegap_1k.hdr",
+      "preview": "goegap.jpg",
+      "category": "nature",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "nature",
+        "midday",
+        "clear",
+        "high contrast",
+        "natural light",
+        "sand",
+        "dirt",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1361485,
+      "source_page": "https://polyhaven.com/a/goegap",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/goegap"
+      ]
+    },
+    {
+      "id": "golden_bay",
+      "name": "Golden Bay",
+      "file": "golden_bay_1k.hdr",
+      "preview": "golden_bay.jpg",
+      "category": "night",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "night",
+        "urban",
+        "artificial light",
+        "high contrast",
+        "clear",
+        "lamp",
+        "pier",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1411725,
+      "source_page": "https://polyhaven.com/a/golden_bay",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/golden_bay"
+      ]
+    },
+    {
+      "id": "kloofendal_misty_morning_puresky",
+      "name": "Kloofendal Misty Morning (Pure Sky)",
+      "file": "kloofendal_misty_morning_puresky_1k.hdr",
+      "preview": "kloofendal_misty_morning_puresky.jpg",
+      "category": "nature",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "natural light",
+        "nature",
+        "overcast",
+        "low contrast",
+        "morning-afternoon",
+        "pure skies",
+        "by:Greg Zaal"
+      ],
+      "bytes": 702293,
+      "source_page": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/kloofendal_misty_morning_puresky"
+      ]
+    },
+    {
+      "id": "kloppenheim_01_puresky",
+      "name": "Kloppenheim 01 (Pure Sky)",
+      "file": "kloppenheim_01_puresky_1k.hdr",
+      "preview": "kloppenheim_01_puresky.jpg",
+      "category": "sunrise-sunset",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "nature",
+        "sunrise-sunset",
+        "overcast",
+        "low contrast",
+        "natural light",
+        "pure skies",
+        "by:Greg Zaal",
+        "by:Jarod Guest"
+      ],
+      "bytes": 861984,
+      "source_page": "https://polyhaven.com/a/kloppenheim_01_puresky",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/kloppenheim_01_puresky"
+      ]
+    },
+    {
+      "id": "lakeside",
+      "name": "Lakeside",
+      "file": "lakeside_1k.hdr",
+      "preview": "lakeside.jpg",
+      "category": "nature",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "nature",
+        "morning-afternoon",
+        "clear",
+        "high contrast",
+        "natural light",
+        "sun",
+        "tree",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1474514,
+      "source_page": "https://polyhaven.com/a/lakeside",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/lakeside"
+      ]
+    },
+    {
+      "id": "small_harbour_sunset",
+      "name": "Small Harbour Sunset",
+      "file": "small_harbour_sunset_1k.hdr",
+      "preview": "small_harbour_sunset.jpg",
+      "category": "sunrise-sunset",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "natural light",
+        "sunrise-sunset",
+        "nature",
+        "clear",
+        "medium contrast",
+        "sun",
+        "by:Greg Zaal",
+        "by:Jarod Guest"
+      ],
+      "bytes": 1499733,
+      "source_page": "https://polyhaven.com/a/small_harbour_sunset",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/small_harbour_sunset"
+      ]
+    },
+    {
+      "id": "snowy_park_01",
+      "name": "Snowy Park 01",
+      "file": "snowy_park_01_1k.hdr",
+      "preview": "snowy_park_01.jpg",
+      "category": "nature",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "nature",
+        "midday",
+        "overcast",
+        "low contrast",
+        "natural light",
+        "snow",
+        "tree",
+        "by:Oliksiy Yakovlyev"
+      ],
+      "bytes": 1211017,
+      "source_page": "https://polyhaven.com/a/snowy_park_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/snowy_park_01"
+      ]
+    },
+    {
+      "id": "white_studio_02",
+      "name": "White Studio 02",
+      "file": "white_studio_02_1k.hdr",
+      "preview": "white_studio_02.jpg",
+      "category": "studio",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "studio",
+        "indoor",
+        "artificial light",
+        "urban",
+        "low contrast",
+        "lamp",
+        "white",
+        "photo",
+        "by:Grzegorz Wronkowski"
+      ],
+      "bytes": 1312076,
+      "source_page": "https://polyhaven.com/a/white_studio_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/white_studio_02"
+      ]
+    },
+    {
+      "id": "studio_small_09",
+      "name": "Studio Small 09",
+      "file": "studio_small_09_1k.hdr",
+      "preview": "studio_small_09.jpg",
+      "category": "studio",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "medium contrast",
+        "indoor",
+        "urban",
+        "artificial light",
+        "studio",
+        "umbrella",
+        "softbox",
+        "infinity",
+        "by:Sergej Majboroda"
+      ],
+      "bytes": 1615248,
+      "source_page": "https://polyhaven.com/a/studio_small_09",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/studio_small_09"
+      ]
+    },
+    {
+      "id": "lebombo",
+      "name": "Lebombo",
+      "file": "lebombo_1k.hdr",
+      "preview": "lebombo.jpg",
+      "category": "indoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "indoor",
+        "urban",
+        "morning-afternoon",
+        "low contrast",
+        "natural light",
+        "artificial light",
+        "house",
+        "lamp",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1476953,
+      "source_page": "https://polyhaven.com/a/lebombo",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/lebombo"
+      ]
+    },
+    {
+      "id": "moonless_golf",
+      "name": "Moonless Golf",
+      "file": "moonless_golf_1k.hdr",
+      "preview": "moonless_golf.jpg",
+      "category": "night",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "nature",
+        "night",
+        "clear",
+        "medium contrast",
+        "natural light",
+        "artificial light",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1672754,
+      "source_page": "https://polyhaven.com/a/moonless_golf",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/moonless_golf"
+      ]
+    },
+    {
+      "id": "potsdamer_platz",
+      "name": "Potsdamer Platz",
+      "file": "potsdamer_platz_1k.hdr",
+      "preview": "potsdamer_platz.jpg",
+      "category": "urban",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "urban",
+        "morning-afternoon",
+        "overcast",
+        "low contrast",
+        "natural light",
+        "europe",
+        "architecture",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1540678,
+      "source_page": "https://polyhaven.com/a/potsdamer_platz",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/potsdamer_platz"
+      ]
+    },
+    {
+      "id": "overcast_soil_puresky",
+      "name": "Overcast Soil (Pure Sky)",
+      "file": "overcast_soil_puresky_1k.hdr",
+      "preview": "overcast_soil_puresky.jpg",
+      "category": "nature",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "natural light",
+        "nature",
+        "low contrast",
+        "overcast",
+        "morning-afternoon",
+        "pure skies",
+        "by:Jarod Guest",
+        "by:Sergej Majboroda"
+      ],
+      "bytes": 1195816,
+      "source_page": "https://polyhaven.com/a/overcast_soil_puresky",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/overcast_soil_puresky"
+      ]
+    },
+    {
+      "id": "venice_sunset",
+      "name": "Venice Sunset",
+      "file": "venice_sunset_1k.hdr",
+      "preview": "venice_sunset.jpg",
+      "category": "sunrise-sunset",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "outdoor",
+        "skies",
+        "nature",
+        "urban",
+        "sunrise-sunset",
+        "clear",
+        "medium contrast",
+        "natural light",
+        "by:Greg Zaal"
+      ],
+      "bytes": 1440400,
+      "source_page": "https://polyhaven.com/a/venice_sunset",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/venice_sunset"
+      ]
+    }
+  ]
+}

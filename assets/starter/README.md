@@ -33,7 +33,7 @@ It is kept out of the PyInstaller engine on purpose: the Linux and Windows engin
 
 ## Size
 
-The folder is copied as is, so it adds its own size to every installer: run `du -sh assets/starter`. At the time of writing (31 packs, 1,435 files) that is 43 MB: 16 MB 3D, 13 MB 2D, 11 MB video, 3.6 MB audio. Installers compress it a little, as GLB, WebP, MP4 and OGG files are already compressed.
+The folder is copied as is, so it adds its own size to every installer: run `du -sh assets/starter`. At the time of writing (17 packs, 653 items) that is 118 MB: 15 MB 3D, 65 MB 2D, 25 MB video, 14 MB audio. Installers compress it a little, as GLB, WebP, MP4 and OGG files are already compressed.
 
 ## Grouping
 

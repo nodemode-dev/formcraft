@@ -1,0 +1,72 @@
+{
+  "id": "ricohman-jingles-ditties-cc0",
+  "name": "Jingles and Ditties (CC0)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "ricohman (made with Chaos von Eschenbach, 2000-2001)",
+  "source_url": "https://archive.org/details/jingles-ditties",
+  "source_commit_or_version": "archive.org item originals as of 2026-11-29; encoded to OGG Vorbis q5 (ffmpeg libvorbis), metadata stripped; long files are excerpts from the start with a 2 s fade",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://archive.org/metadata/jingles-ditties",
+    "https://archive.org/details/jingles-ditties"
+  ],
+  "items": [
+    {
+      "id": "ricohman-welcome",
+      "name": "Welcome",
+      "file": "music/welcome.ogg",
+      "category": "music",
+      "tags": [
+        "music",
+        "ricohman",
+        "upbeat"
+      ],
+      "bytes": 555211,
+      "seconds": 36.83,
+      "source_page": "https://archive.org/details/jingles-ditties"
+    },
+    {
+      "id": "ricohman-chr-swing",
+      "name": "Chr Swing",
+      "file": "music/chr-swing.ogg",
+      "category": "music",
+      "tags": [
+        "music",
+        "ricohman",
+        "upbeat"
+      ],
+      "bytes": 206354,
+      "seconds": 16.0,
+      "source_page": "https://archive.org/details/jingles-ditties"
+    },
+    {
+      "id": "ricohman-phrygia",
+      "name": "Phrygia",
+      "file": "music/phrygia.ogg",
+      "category": "music",
+      "tags": [
+        "cinematic",
+        "music",
+        "ricohman"
+      ],
+      "bytes": 258354,
+      "seconds": 18.75,
+      "source_page": "https://archive.org/details/jingles-ditties"
+    },
+    {
+      "id": "ricohman-intro",
+      "name": "Intro",
+      "file": "music/intro.ogg",
+      "category": "music",
+      "tags": [
+        "music",
+        "ricohman",
+        "upbeat"
+      ],
+      "bytes": 144109,
+      "seconds": 10.58,
+      "source_page": "https://archive.org/details/jingles-ditties"
+    }
+  ]
+}

@@ -1,2014 +1,3523 @@
 {
-  "id": "textures-ambientcg",
-  "name": "PBR textures (ambientCG)",
-  "kind": "texture",
-  "licence": "CC0-1.0",
-  "author": "ambientCG (ambientcg.com) and its contributors",
-  "source_url": "https://ambientcg.com",
-  "source_commit_or_version": "ambientCG API v2 snapshot, 1K-JPG downloads, retrieved 2026-11-28",
-  "retrieved": "2026-11-28",
-  "licence_evidence": "https://docs.ambientcg.com/license/ (statement copied to LICENSE.txt)",
-  "items": [
-    {
-      "id": "wood049-color",
-      "name": "Wood049 Color",
-      "file": "wood/wood049/color.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "furniture",
-        "grain",
-        "horizontal",
-        "interior",
-        "modern",
-        "color",
-        "material:wood049",
-        "seamless"
-      ],
-      "bytes": 69512
-    },
-    {
-      "id": "wood049-normal",
-      "name": "Wood049 Normal",
-      "file": "wood/wood049/normal.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "furniture",
-        "grain",
-        "horizontal",
-        "interior",
-        "modern",
-        "normal",
-        "material:wood049",
-        "seamless"
-      ],
-      "bytes": 18968
-    },
-    {
-      "id": "wood049-roughness",
-      "name": "Wood049 Roughness",
-      "file": "wood/wood049/roughness.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "furniture",
-        "grain",
-        "horizontal",
-        "interior",
-        "modern",
-        "roughness",
-        "material:wood049",
-        "seamless"
-      ],
-      "bytes": 21016
-    },
-    {
-      "id": "wood051-color",
-      "name": "Wood051 Color",
-      "file": "wood/wood051/color.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "dark",
-        "elegant",
-        "espresso",
-        "flooring",
-        "furniture",
-        "color",
-        "material:wood051",
-        "seamless"
-      ],
-      "bytes": 44100
-    },
-    {
-      "id": "wood051-normal",
-      "name": "Wood051 Normal",
-      "file": "wood/wood051/normal.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "dark",
-        "elegant",
-        "espresso",
-        "flooring",
-        "furniture",
-        "normal",
-        "material:wood051",
-        "seamless"
-      ],
-      "bytes": 21304
-    },
-    {
-      "id": "wood051-roughness",
-      "name": "Wood051 Roughness",
-      "file": "wood/wood051/roughness.webp",
-      "category": "wood",
-      "tags": [
-        "brown",
-        "dark",
-        "elegant",
-        "espresso",
-        "flooring",
-        "furniture",
-        "roughness",
-        "material:wood051",
-        "seamless"
-      ],
-      "bytes": 20686
-    },
-    {
-      "id": "woodfloor040-color",
-      "name": "Woodfloor040 Color",
-      "file": "wood/woodfloor040/color.webp",
-      "category": "wood",
-      "tags": [
-        "floor",
-        "parquet",
-        "planks",
-        "wood",
-        "color",
-        "material:woodfloor040",
-        "seamless"
-      ],
-      "bytes": 71202
-    },
-    {
-      "id": "woodfloor040-normal",
-      "name": "Woodfloor040 Normal",
-      "file": "wood/woodfloor040/normal.webp",
-      "category": "wood",
-      "tags": [
-        "floor",
-        "parquet",
-        "planks",
-        "wood",
-        "normal",
-        "material:woodfloor040",
-        "seamless"
-      ],
-      "bytes": 2752
-    },
-    {
-      "id": "woodfloor040-roughness",
-      "name": "Woodfloor040 Roughness",
-      "file": "wood/woodfloor040/roughness.webp",
-      "category": "wood",
-      "tags": [
-        "floor",
-        "parquet",
-        "planks",
-        "wood",
-        "roughness",
-        "material:woodfloor040",
-        "seamless"
-      ],
-      "bytes": 2778
-    },
-    {
-      "id": "planks012-color",
-      "name": "Planks012 Color",
-      "file": "wood/planks012/color.webp",
-      "category": "wood",
-      "tags": [
-        "nailed",
-        "nails",
-        "planks",
-        "rough",
-        "wood",
-        "color",
-        "material:planks012",
-        "seamless"
-      ],
-      "bytes": 74584
-    },
-    {
-      "id": "planks012-normal",
-      "name": "Planks012 Normal",
-      "file": "wood/planks012/normal.webp",
-      "category": "wood",
-      "tags": [
-        "nailed",
-        "nails",
-        "planks",
-        "rough",
-        "wood",
-        "normal",
-        "material:planks012",
-        "seamless"
-      ],
-      "bytes": 21894
-    },
-    {
-      "id": "planks012-roughness",
-      "name": "Planks012 Roughness",
-      "file": "wood/planks012/roughness.webp",
-      "category": "wood",
-      "tags": [
-        "nailed",
-        "nails",
-        "planks",
-        "rough",
-        "wood",
-        "roughness",
-        "material:planks012",
-        "seamless"
-      ],
-      "bytes": 23570
-    },
-    {
-      "id": "bark001-color",
-      "name": "Bark001 Color",
-      "file": "wood/bark001/color.webp",
-      "category": "wood",
-      "tags": [
-        "bark",
-        "forest",
-        "tree",
-        "wood",
-        "color",
-        "material:bark001",
-        "seamless"
-      ],
-      "bytes": 80936
-    },
-    {
-      "id": "bark001-normal",
-      "name": "Bark001 Normal",
-      "file": "wood/bark001/normal.webp",
-      "category": "wood",
-      "tags": [
-        "bark",
-        "forest",
-        "tree",
-        "wood",
-        "normal",
-        "material:bark001",
-        "seamless"
-      ],
-      "bytes": 129020
-    },
-    {
-      "id": "bark001-roughness",
-      "name": "Bark001 Roughness",
-      "file": "wood/bark001/roughness.webp",
-      "category": "wood",
-      "tags": [
-        "bark",
-        "forest",
-        "tree",
-        "wood",
-        "roughness",
-        "material:bark001",
-        "seamless"
-      ],
-      "bytes": 59838
-    },
-    {
-      "id": "metal032-color",
-      "name": "Metal032 Color",
-      "file": "metal/metal032/color.webp",
-      "category": "metal",
-      "tags": [
-        "grey",
-        "metal",
-        "smooth",
-        "color",
-        "material:metal032",
-        "seamless"
-      ],
-      "bytes": 4658
-    },
-    {
-      "id": "metal032-normal",
-      "name": "Metal032 Normal",
-      "file": "metal/metal032/normal.webp",
-      "category": "metal",
-      "tags": [
-        "grey",
-        "metal",
-        "smooth",
-        "normal",
-        "material:metal032",
-        "seamless"
-      ],
-      "bytes": 550
-    },
-    {
-      "id": "metal032-roughness",
-      "name": "Metal032 Roughness",
-      "file": "metal/metal032/roughness.webp",
-      "category": "metal",
-      "tags": [
-        "grey",
-        "metal",
-        "smooth",
-        "roughness",
-        "material:metal032",
-        "seamless"
-      ],
-      "bytes": 938
-    },
-    {
-      "id": "metal038-color",
-      "name": "Metal038 Color",
-      "file": "metal/metal038/color.webp",
-      "category": "metal",
-      "tags": [
-        "metal",
-        "scratched",
-        "steel",
-        "color",
-        "material:metal038",
-        "seamless"
-      ],
-      "bytes": 18896
-    },
-    {
-      "id": "metal038-normal",
-      "name": "Metal038 Normal",
-      "file": "metal/metal038/normal.webp",
-      "category": "metal",
-      "tags": [
-        "metal",
-        "scratched",
-        "steel",
-        "normal",
-        "material:metal038",
-        "seamless"
-      ],
-      "bytes": 1276
-    },
-    {
-      "id": "metal038-roughness",
-      "name": "Metal038 Roughness",
-      "file": "metal/metal038/roughness.webp",
-      "category": "metal",
-      "tags": [
-        "metal",
-        "scratched",
-        "steel",
-        "roughness",
-        "material:metal038",
-        "seamless"
-      ],
-      "bytes": 4692
-    },
-    {
-      "id": "paintedmetal007-color",
-      "name": "Paintedmetal007 Color",
-      "file": "metal/paintedmetal007/color.webp",
-      "category": "metal",
-      "tags": [
-        "blue",
-        "metal",
-        "painted",
-        "rust",
-        "color",
-        "material:paintedmetal007",
-        "seamless"
-      ],
-      "bytes": 54944
-    },
-    {
-      "id": "paintedmetal007-normal",
-      "name": "Paintedmetal007 Normal",
-      "file": "metal/paintedmetal007/normal.webp",
-      "category": "metal",
-      "tags": [
-        "blue",
-        "metal",
-        "painted",
-        "rust",
-        "normal",
-        "material:paintedmetal007",
-        "seamless"
-      ],
-      "bytes": 17214
-    },
-    {
-      "id": "paintedmetal007-roughness",
-      "name": "Paintedmetal007 Roughness",
-      "file": "metal/paintedmetal007/roughness.webp",
-      "category": "metal",
-      "tags": [
-        "blue",
-        "metal",
-        "painted",
-        "rust",
-        "roughness",
-        "material:paintedmetal007",
-        "seamless"
-      ],
-      "bytes": 21338
-    },
-    {
-      "id": "corrugatedsteel005-color",
-      "name": "Corrugatedsteel005 Color",
-      "file": "metal/corrugatedsteel005/color.webp",
-      "category": "metal",
-      "tags": [
-        "bare",
-        "corrugated",
-        "metal",
-        "painted",
-        "steel",
-        "color",
-        "material:corrugatedsteel005",
-        "seamless"
-      ],
-      "bytes": 53956
-    },
-    {
-      "id": "corrugatedsteel005-normal",
-      "name": "Corrugatedsteel005 Normal",
-      "file": "metal/corrugatedsteel005/normal.webp",
-      "category": "metal",
-      "tags": [
-        "bare",
-        "corrugated",
-        "metal",
-        "painted",
-        "steel",
-        "normal",
-        "material:corrugatedsteel005",
-        "seamless"
-      ],
-      "bytes": 4618
-    },
-    {
-      "id": "corrugatedsteel005-roughness",
-      "name": "Corrugatedsteel005 Roughness",
-      "file": "metal/corrugatedsteel005/roughness.webp",
-      "category": "metal",
-      "tags": [
-        "bare",
-        "corrugated",
-        "metal",
-        "painted",
-        "steel",
-        "roughness",
-        "material:corrugatedsteel005",
-        "seamless"
-      ],
-      "bytes": 20310
-    },
-    {
-      "id": "diamondplate001-color",
-      "name": "Diamondplate001 Color",
-      "file": "metal/diamondplate001/color.webp",
-      "category": "metal",
-      "tags": [
-        "diamond",
-        "floor",
-        "industrial",
-        "metal",
-        "pattern",
-        "plate",
-        "color",
-        "material:diamondplate001",
-        "seamless"
-      ],
-      "bytes": 42210
-    },
-    {
-      "id": "diamondplate001-normal",
-      "name": "Diamondplate001 Normal",
-      "file": "metal/diamondplate001/normal.webp",
-      "category": "metal",
-      "tags": [
-        "diamond",
-        "floor",
-        "industrial",
-        "metal",
-        "pattern",
-        "plate",
-        "normal",
-        "material:diamondplate001",
-        "seamless"
-      ],
-      "bytes": 21968
-    },
-    {
-      "id": "diamondplate001-roughness",
-      "name": "Diamondplate001 Roughness",
-      "file": "metal/diamondplate001/roughness.webp",
-      "category": "metal",
-      "tags": [
-        "diamond",
-        "floor",
-        "industrial",
-        "metal",
-        "pattern",
-        "plate",
-        "roughness",
-        "material:diamondplate001",
-        "seamless"
-      ],
-      "bytes": 28658
-    },
-    {
-      "id": "concrete007-color",
-      "name": "Concrete007 Color",
-      "file": "concrete/concrete007/color.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "flat",
-        "pattern",
-        "smooth",
-        "tiles",
-        "color",
-        "material:concrete007",
-        "seamless"
-      ],
-      "bytes": 36250
-    },
-    {
-      "id": "concrete007-normal",
-      "name": "Concrete007 Normal",
-      "file": "concrete/concrete007/normal.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "flat",
-        "pattern",
-        "smooth",
-        "tiles",
-        "normal",
-        "material:concrete007",
-        "seamless"
-      ],
-      "bytes": 2910
-    },
-    {
-      "id": "concrete007-roughness",
-      "name": "Concrete007 Roughness",
-      "file": "concrete/concrete007/roughness.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "flat",
-        "pattern",
-        "smooth",
-        "tiles",
-        "roughness",
-        "material:concrete007",
-        "seamless"
-      ],
-      "bytes": 26804
-    },
-    {
-      "id": "concrete034-color",
-      "name": "Concrete034 Color",
-      "file": "concrete/concrete034/color.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "grey",
-        "light",
-        "plaster",
-        "smooth",
-        "color",
-        "material:concrete034",
-        "seamless"
-      ],
-      "bytes": 23438
-    },
-    {
-      "id": "concrete034-normal",
-      "name": "Concrete034 Normal",
-      "file": "concrete/concrete034/normal.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "grey",
-        "light",
-        "plaster",
-        "smooth",
-        "normal",
-        "material:concrete034",
-        "seamless"
-      ],
-      "bytes": 11320
-    },
-    {
-      "id": "concrete034-roughness",
-      "name": "Concrete034 Roughness",
-      "file": "concrete/concrete034/roughness.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "grey",
-        "light",
-        "plaster",
-        "smooth",
-        "roughness",
-        "material:concrete034",
-        "seamless"
-      ],
-      "bytes": 4996
-    },
-    {
-      "id": "concrete019-color",
-      "name": "Concrete019 Color",
-      "file": "concrete/concrete019/color.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "patches",
-        "plaster",
-        "uniform",
-        "color",
-        "material:concrete019",
-        "seamless"
-      ],
-      "bytes": 74092
-    },
-    {
-      "id": "concrete019-normal",
-      "name": "Concrete019 Normal",
-      "file": "concrete/concrete019/normal.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "patches",
-        "plaster",
-        "uniform",
-        "normal",
-        "material:concrete019",
-        "seamless"
-      ],
-      "bytes": 21072
-    },
-    {
-      "id": "concrete019-roughness",
-      "name": "Concrete019 Roughness",
-      "file": "concrete/concrete019/roughness.webp",
-      "category": "concrete",
-      "tags": [
-        "concrete",
-        "patches",
-        "plaster",
-        "uniform",
-        "roughness",
-        "material:concrete019",
-        "seamless"
-      ],
-      "bytes": 19932
-    },
-    {
-      "id": "asphalt004-color",
-      "name": "Asphalt004 Color",
-      "file": "concrete/asphalt004/color.webp",
-      "category": "concrete",
-      "tags": [
-        "asphalt",
-        "grey",
-        "light",
-        "rough",
-        "color",
-        "material:asphalt004",
-        "seamless"
-      ],
-      "bytes": 68412
-    },
-    {
-      "id": "asphalt004-normal",
-      "name": "Asphalt004 Normal",
-      "file": "concrete/asphalt004/normal.webp",
-      "category": "concrete",
-      "tags": [
-        "asphalt",
-        "grey",
-        "light",
-        "rough",
-        "normal",
-        "material:asphalt004",
-        "seamless"
-      ],
-      "bytes": 73890
-    },
-    {
-      "id": "asphalt004-roughness",
-      "name": "Asphalt004 Roughness",
-      "file": "concrete/asphalt004/roughness.webp",
-      "category": "concrete",
-      "tags": [
-        "asphalt",
-        "grey",
-        "light",
-        "rough",
-        "roughness",
-        "material:asphalt004",
-        "seamless"
-      ],
-      "bytes": 21786
-    },
-    {
-      "id": "plaster001-color",
-      "name": "Plaster001 Color",
-      "file": "concrete/plaster001/color.webp",
-      "category": "concrete",
-      "tags": [
-        "clean",
-        "matte",
-        "modern",
-        "outdoor",
-        "plaster",
-        "rough",
-        "color",
-        "material:plaster001",
-        "seamless"
-      ],
-      "bytes": 46400
-    },
-    {
-      "id": "plaster001-normal",
-      "name": "Plaster001 Normal",
-      "file": "concrete/plaster001/normal.webp",
-      "category": "concrete",
-      "tags": [
-        "clean",
-        "matte",
-        "modern",
-        "outdoor",
-        "plaster",
-        "rough",
-        "normal",
-        "material:plaster001",
-        "seamless"
-      ],
-      "bytes": 19226
-    },
-    {
-      "id": "plaster001-roughness",
-      "name": "Plaster001 Roughness",
-      "file": "concrete/plaster001/roughness.webp",
-      "category": "concrete",
-      "tags": [
-        "clean",
-        "matte",
-        "modern",
-        "outdoor",
-        "plaster",
-        "rough",
-        "roughness",
-        "material:plaster001",
-        "seamless"
-      ],
-      "bytes": 3884
-    },
-    {
-      "id": "fabric030-color",
-      "name": "Fabric030 Color",
-      "file": "fabric/fabric030/color.webp",
-      "category": "fabric",
-      "tags": [
-        "cloth",
-        "fabric",
-        "grey",
-        "color",
-        "material:fabric030",
-        "seamless"
-      ],
-      "bytes": 194076
-    },
-    {
-      "id": "fabric030-normal",
-      "name": "Fabric030 Normal",
-      "file": "fabric/fabric030/normal.webp",
-      "category": "fabric",
-      "tags": [
-        "cloth",
-        "fabric",
-        "grey",
-        "normal",
-        "material:fabric030",
-        "seamless"
-      ],
-      "bytes": 59750
-    },
-    {
-      "id": "fabric030-roughness",
-      "name": "Fabric030 Roughness",
-      "file": "fabric/fabric030/roughness.webp",
-      "category": "fabric",
-      "tags": [
-        "cloth",
-        "fabric",
-        "grey",
-        "roughness",
-        "material:fabric030",
-        "seamless"
-      ],
-      "bytes": 51472
-    },
-    {
-      "id": "fabric045-color",
-      "name": "Fabric045 Color",
-      "file": "fabric/fabric045/color.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "grey",
-        "rough",
-        "rug",
-        "white",
-        "color",
-        "material:fabric045",
-        "seamless"
-      ],
-      "bytes": 80160
-    },
-    {
-      "id": "fabric045-normal",
-      "name": "Fabric045 Normal",
-      "file": "fabric/fabric045/normal.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "grey",
-        "rough",
-        "rug",
-        "white",
-        "normal",
-        "material:fabric045",
-        "seamless"
-      ],
-      "bytes": 48808
-    },
-    {
-      "id": "fabric045-roughness",
-      "name": "Fabric045 Roughness",
-      "file": "fabric/fabric045/roughness.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "grey",
-        "rough",
-        "rug",
-        "white",
-        "roughness",
-        "material:fabric045",
-        "seamless"
-      ],
-      "bytes": 21476
-    },
-    {
-      "id": "carpet009-color",
-      "name": "Carpet009 Color",
-      "file": "fabric/carpet009/color.webp",
-      "category": "fabric",
-      "tags": [
-        "carpet",
-        "pattern",
-        "small",
-        "sqare",
-        "color",
-        "material:carpet009",
-        "seamless"
-      ],
-      "bytes": 133082
-    },
-    {
-      "id": "carpet009-normal",
-      "name": "Carpet009 Normal",
-      "file": "fabric/carpet009/normal.webp",
-      "category": "fabric",
-      "tags": [
-        "carpet",
-        "pattern",
-        "small",
-        "sqare",
-        "normal",
-        "material:carpet009",
-        "seamless"
-      ],
-      "bytes": 36004
-    },
-    {
-      "id": "carpet009-roughness",
-      "name": "Carpet009 Roughness",
-      "file": "fabric/carpet009/roughness.webp",
-      "category": "fabric",
-      "tags": [
-        "carpet",
-        "pattern",
-        "small",
-        "sqare",
-        "roughness",
-        "material:carpet009",
-        "seamless"
-      ],
-      "bytes": 1954
-    },
-    {
-      "id": "leather011-color",
-      "name": "Leather011 Color",
-      "file": "fabric/leather011/color.webp",
-      "category": "fabric",
-      "tags": [
-        "couch",
-        "leather",
-        "red",
-        "sofa",
-        "color",
-        "material:leather011",
-        "seamless"
-      ],
-      "bytes": 19894
-    },
-    {
-      "id": "leather011-normal",
-      "name": "Leather011 Normal",
-      "file": "fabric/leather011/normal.webp",
-      "category": "fabric",
-      "tags": [
-        "couch",
-        "leather",
-        "red",
-        "sofa",
-        "normal",
-        "material:leather011",
-        "seamless"
-      ],
-      "bytes": 19908
-    },
-    {
-      "id": "leather011-roughness",
-      "name": "Leather011 Roughness",
-      "file": "fabric/leather011/roughness.webp",
-      "category": "fabric",
-      "tags": [
-        "couch",
-        "leather",
-        "red",
-        "sofa",
-        "roughness",
-        "material:leather011",
-        "seamless"
-      ],
-      "bytes": 13722
-    },
-    {
-      "id": "wicker001-color",
-      "name": "Wicker001 Color",
-      "file": "fabric/wicker001/color.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "pattern",
-        "wicker",
-        "wood",
-        "color",
-        "material:wicker001",
-        "seamless"
-      ],
-      "bytes": 73994
-    },
-    {
-      "id": "wicker001-normal",
-      "name": "Wicker001 Normal",
-      "file": "fabric/wicker001/normal.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "pattern",
-        "wicker",
-        "wood",
-        "normal",
-        "material:wicker001",
-        "seamless"
-      ],
-      "bytes": 21218
-    },
-    {
-      "id": "wicker001-roughness",
-      "name": "Wicker001 Roughness",
-      "file": "fabric/wicker001/roughness.webp",
-      "category": "fabric",
-      "tags": [
-        "fabric",
-        "pattern",
-        "wicker",
-        "wood",
-        "roughness",
-        "material:wicker001",
-        "seamless"
-      ],
-      "bytes": 20392
-    },
-    {
-      "id": "rock030-color",
-      "name": "Rock030 Color",
-      "file": "stone/rock030/color.webp",
-      "category": "stone",
-      "tags": [
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "wall",
-        "color",
-        "material:rock030",
-        "seamless"
-      ],
-      "bytes": 112610
-    },
-    {
-      "id": "rock030-normal",
-      "name": "Rock030 Normal",
-      "file": "stone/rock030/normal.webp",
-      "category": "stone",
-      "tags": [
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "wall",
-        "normal",
-        "material:rock030",
-        "seamless"
-      ],
-      "bytes": 53158
-    },
-    {
-      "id": "rock030-roughness",
-      "name": "Rock030 Roughness",
-      "file": "stone/rock030/roughness.webp",
-      "category": "stone",
-      "tags": [
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "wall",
-        "roughness",
-        "material:rock030",
-        "seamless"
-      ],
-      "bytes": 21210
-    },
-    {
-      "id": "rock035-color",
-      "name": "Rock035 Color",
-      "file": "stone/rock035/color.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "cave",
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "color",
-        "material:rock035",
-        "seamless"
-      ],
-      "bytes": 68048
-    },
-    {
-      "id": "rock035-normal",
-      "name": "Rock035 Normal",
-      "file": "stone/rock035/normal.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "cave",
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "normal",
-        "material:rock035",
-        "seamless"
-      ],
-      "bytes": 53342
-    },
-    {
-      "id": "rock035-roughness",
-      "name": "Rock035 Roughness",
-      "file": "stone/rock035/roughness.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "cave",
-        "cliff",
-        "grey",
-        "rock",
-        "stone",
-        "roughness",
-        "material:rock035",
-        "seamless"
-      ],
-      "bytes": 19988
-    },
-    {
-      "id": "marble006-color",
-      "name": "Marble006 Color",
-      "file": "stone/marble006/color.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "dark",
-        "gray",
-        "grey",
-        "marble",
-        "stone",
-        "color",
-        "material:marble006",
-        "seamless"
-      ],
-      "bytes": 83470
-    },
-    {
-      "id": "marble006-normal",
-      "name": "Marble006 Normal",
-      "file": "stone/marble006/normal.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "dark",
-        "gray",
-        "grey",
-        "marble",
-        "stone",
-        "normal",
-        "material:marble006",
-        "seamless"
-      ],
-      "bytes": 550
-    },
-    {
-      "id": "marble006-roughness",
-      "name": "Marble006 Roughness",
-      "file": "stone/marble006/roughness.webp",
-      "category": "stone",
-      "tags": [
-        "black",
-        "dark",
-        "gray",
-        "grey",
-        "marble",
-        "stone",
-        "roughness",
-        "material:marble006",
-        "seamless"
-      ],
-      "bytes": 9238
-    },
-    {
-      "id": "bricks059-color",
-      "name": "Bricks059 Color",
-      "file": "stone/bricks059/color.webp",
-      "category": "stone",
-      "tags": [
-        "bricks",
-        "red",
-        "wall",
-        "color",
-        "material:bricks059",
-        "seamless"
-      ],
-      "bytes": 72480
-    },
-    {
-      "id": "bricks059-normal",
-      "name": "Bricks059 Normal",
-      "file": "stone/bricks059/normal.webp",
-      "category": "stone",
-      "tags": [
-        "bricks",
-        "red",
-        "wall",
-        "normal",
-        "material:bricks059",
-        "seamless"
-      ],
-      "bytes": 21862
-    },
-    {
-      "id": "bricks059-roughness",
-      "name": "Bricks059 Roughness",
-      "file": "stone/bricks059/roughness.webp",
-      "category": "stone",
-      "tags": [
-        "bricks",
-        "red",
-        "wall",
-        "roughness",
-        "material:bricks059",
-        "seamless"
-      ],
-      "bytes": 21520
-    },
-    {
-      "id": "travertine001-color",
-      "name": "Travertine001 Color",
-      "file": "stone/travertine001/color.webp",
-      "category": "stone",
-      "tags": [
-        "beige",
-        "marble",
-        "stone",
-        "travertine",
-        "color",
-        "material:travertine001",
-        "seamless"
-      ],
-      "bytes": 72150
-    },
-    {
-      "id": "travertine001-normal",
-      "name": "Travertine001 Normal",
-      "file": "stone/travertine001/normal.webp",
-      "category": "stone",
-      "tags": [
-        "beige",
-        "marble",
-        "stone",
-        "travertine",
-        "normal",
-        "material:travertine001",
-        "seamless"
-      ],
-      "bytes": 550
-    },
-    {
-      "id": "travertine001-roughness",
-      "name": "Travertine001 Roughness",
-      "file": "stone/travertine001/roughness.webp",
-      "category": "stone",
-      "tags": [
-        "beige",
-        "marble",
-        "stone",
-        "travertine",
-        "roughness",
-        "material:travertine001",
-        "seamless"
-      ],
-      "bytes": 2792
-    },
-    {
-      "id": "ground037-color",
-      "name": "Ground037 Color",
-      "file": "ground/ground037/color.webp",
-      "category": "ground",
-      "tags": [
-        "damp",
-        "earth",
-        "forest",
-        "grass",
-        "green",
-        "ground",
-        "color",
-        "material:ground037",
-        "seamless"
-      ],
-      "bytes": 237326
-    },
-    {
-      "id": "ground037-normal",
-      "name": "Ground037 Normal",
-      "file": "ground/ground037/normal.webp",
-      "category": "ground",
-      "tags": [
-        "damp",
-        "earth",
-        "forest",
-        "grass",
-        "green",
-        "ground",
-        "normal",
-        "material:ground037",
-        "seamless"
-      ],
-      "bytes": 29950
-    },
-    {
-      "id": "ground037-roughness",
-      "name": "Ground037 Roughness",
-      "file": "ground/ground037/roughness.webp",
-      "category": "ground",
-      "tags": [
-        "damp",
-        "earth",
-        "forest",
-        "grass",
-        "green",
-        "ground",
-        "roughness",
-        "material:ground037",
-        "seamless"
-      ],
-      "bytes": 21128
-    },
-    {
-      "id": "gravel021-color",
-      "name": "Gravel021 Color",
-      "file": "ground/gravel021/color.webp",
-      "category": "ground",
-      "tags": [
-        "gravel",
-        "ground",
-        "pebbles",
-        "river",
-        "rocks",
-        "color",
-        "material:gravel021",
-        "seamless"
-      ],
-      "bytes": 74364
-    },
-    {
-      "id": "gravel021-normal",
-      "name": "Gravel021 Normal",
-      "file": "ground/gravel021/normal.webp",
-      "category": "ground",
-      "tags": [
-        "gravel",
-        "ground",
-        "pebbles",
-        "river",
-        "rocks",
-        "normal",
-        "material:gravel021",
-        "seamless"
-      ],
-      "bytes": 48898
-    },
-    {
-      "id": "gravel021-roughness",
-      "name": "Gravel021 Roughness",
-      "file": "ground/gravel021/roughness.webp",
-      "category": "ground",
-      "tags": [
-        "gravel",
-        "ground",
-        "pebbles",
-        "river",
-        "rocks",
-        "roughness",
-        "material:gravel021",
-        "seamless"
-      ],
-      "bytes": 21964
-    },
-    {
-      "id": "grass004-color",
-      "name": "Grass004 Color",
-      "file": "ground/grass004/color.webp",
-      "category": "ground",
-      "tags": [
-        "dense",
-        "garden",
-        "grass",
-        "grass004",
-        "green",
-        "ground",
-        "color",
-        "material:grass004",
-        "seamless"
-      ],
-      "bytes": 138546
-    },
-    {
-      "id": "grass004-normal",
-      "name": "Grass004 Normal",
-      "file": "ground/grass004/normal.webp",
-      "category": "ground",
-      "tags": [
-        "dense",
-        "garden",
-        "grass",
-        "grass004",
-        "green",
-        "ground",
-        "normal",
-        "material:grass004",
-        "seamless"
-      ],
-      "bytes": 31020
-    },
-    {
-      "id": "grass004-roughness",
-      "name": "Grass004 Roughness",
-      "file": "ground/grass004/roughness.webp",
-      "category": "ground",
-      "tags": [
-        "dense",
-        "garden",
-        "grass",
-        "grass004",
-        "green",
-        "ground",
-        "roughness",
-        "material:grass004",
-        "seamless"
-      ],
-      "bytes": 37238
-    },
-    {
-      "id": "snow006-color",
-      "name": "Snow006 Color",
-      "file": "ground/snow006/color.webp",
-      "category": "ground",
-      "tags": [
-        "cold",
-        "flat",
-        "ice",
-        "snow",
-        "steps",
-        "stomped",
-        "color",
-        "material:snow006",
-        "seamless"
-      ],
-      "bytes": 19564
-    },
-    {
-      "id": "snow006-normal",
-      "name": "Snow006 Normal",
-      "file": "ground/snow006/normal.webp",
-      "category": "ground",
-      "tags": [
-        "cold",
-        "flat",
-        "ice",
-        "snow",
-        "steps",
-        "stomped",
-        "normal",
-        "material:snow006",
-        "seamless"
-      ],
-      "bytes": 20772
-    },
-    {
-      "id": "snow006-roughness",
-      "name": "Snow006 Roughness",
-      "file": "ground/snow006/roughness.webp",
-      "category": "ground",
-      "tags": [
-        "cold",
-        "flat",
-        "ice",
-        "snow",
-        "steps",
-        "stomped",
-        "roughness",
-        "material:snow006",
-        "seamless"
-      ],
-      "bytes": 5406
-    },
-    {
-      "id": "moss001-color",
-      "name": "Moss001 Color",
-      "file": "ground/moss001/color.webp",
-      "category": "ground",
-      "tags": [
-        "ground",
-        "moss",
-        "mossy",
-        "color",
-        "material:moss001",
-        "seamless"
-      ],
-      "bytes": 224534
-    },
-    {
-      "id": "moss001-normal",
-      "name": "Moss001 Normal",
-      "file": "ground/moss001/normal.webp",
-      "category": "ground",
-      "tags": [
-        "ground",
-        "moss",
-        "mossy",
-        "normal",
-        "material:moss001",
-        "seamless"
-      ],
-      "bytes": 55022
-    },
-    {
-      "id": "moss001-roughness",
-      "name": "Moss001 Roughness",
-      "file": "ground/moss001/roughness.webp",
-      "category": "ground",
-      "tags": [
-        "ground",
-        "moss",
-        "mossy",
-        "roughness",
-        "material:moss001",
-        "seamless"
-      ],
-      "bytes": 34444
-    },
-    {
-      "id": "tiles074-color",
-      "name": "Tiles074 Color",
-      "file": "tiles/tiles074/color.webp",
-      "category": "tiles",
-      "tags": [
-        "floor",
-        "marble",
-        "stone",
-        "tiled",
-        "tiles",
-        "tiling",
-        "color",
-        "material:tiles074",
-        "seamless"
-      ],
-      "bytes": 74684
-    },
-    {
-      "id": "tiles074-normal",
-      "name": "Tiles074 Normal",
-      "file": "tiles/tiles074/normal.webp",
-      "category": "tiles",
-      "tags": [
-        "floor",
-        "marble",
-        "stone",
-        "tiled",
-        "tiles",
-        "tiling",
-        "normal",
-        "material:tiles074",
-        "seamless"
-      ],
-      "bytes": 630
-    },
-    {
-      "id": "tiles074-roughness",
-      "name": "Tiles074 Roughness",
-      "file": "tiles/tiles074/roughness.webp",
-      "category": "tiles",
-      "tags": [
-        "floor",
-        "marble",
-        "stone",
-        "tiled",
-        "tiles",
-        "tiling",
-        "roughness",
-        "material:tiles074",
-        "seamless"
-      ],
-      "bytes": 7000
-    },
-    {
-      "id": "tiles107-color",
-      "name": "Tiles107 Color",
-      "file": "tiles/tiles107/color.webp",
-      "category": "tiles",
-      "tags": [
-        "tiles",
-        "white",
-        "color",
-        "material:tiles107",
-        "seamless"
-      ],
-      "bytes": 10922
-    },
-    {
-      "id": "tiles107-normal",
-      "name": "Tiles107 Normal",
-      "file": "tiles/tiles107/normal.webp",
-      "category": "tiles",
-      "tags": [
-        "tiles",
-        "white",
-        "normal",
-        "material:tiles107",
-        "seamless"
-      ],
-      "bytes": 9238
-    },
-    {
-      "id": "tiles107-roughness",
-      "name": "Tiles107 Roughness",
-      "file": "tiles/tiles107/roughness.webp",
-      "category": "tiles",
-      "tags": [
-        "tiles",
-        "white",
-        "roughness",
-        "material:tiles107",
-        "seamless"
-      ],
-      "bytes": 5282
-    },
-    {
-      "id": "terrazzo003-color",
-      "name": "Terrazzo003 Color",
-      "file": "tiles/terrazzo003/color.webp",
-      "category": "tiles",
-      "tags": [
-        "antique",
-        "black",
-        "clean",
-        "floor",
-        "stone",
-        "terrazzo",
-        "color",
-        "material:terrazzo003",
-        "seamless"
-      ],
-      "bytes": 71180
-    },
-    {
-      "id": "terrazzo003-normal",
-      "name": "Terrazzo003 Normal",
-      "file": "tiles/terrazzo003/normal.webp",
-      "category": "tiles",
-      "tags": [
-        "antique",
-        "black",
-        "clean",
-        "floor",
-        "stone",
-        "terrazzo",
-        "normal",
-        "material:terrazzo003",
-        "seamless"
-      ],
-      "bytes": 2834
-    },
-    {
-      "id": "terrazzo003-roughness",
-      "name": "Terrazzo003 Roughness",
-      "file": "tiles/terrazzo003/roughness.webp",
-      "category": "tiles",
-      "tags": [
-        "antique",
-        "black",
-        "clean",
-        "floor",
-        "stone",
-        "terrazzo",
-        "roughness",
-        "material:terrazzo003",
-        "seamless"
-      ],
-      "bytes": 13560
-    },
-    {
-      "id": "roofingtiles003-color",
-      "name": "Roofingtiles003 Color",
-      "file": "tiles/roofingtiles003/color.webp",
-      "category": "tiles",
-      "tags": [
-        "clean",
-        "roofing",
-        "slate",
-        "square",
-        "tiles",
-        "color",
-        "material:roofingtiles003",
-        "seamless"
-      ],
-      "bytes": 69866
-    },
-    {
-      "id": "roofingtiles003-normal",
-      "name": "Roofingtiles003 Normal",
-      "file": "tiles/roofingtiles003/normal.webp",
-      "category": "tiles",
-      "tags": [
-        "clean",
-        "roofing",
-        "slate",
-        "square",
-        "tiles",
-        "normal",
-        "material:roofingtiles003",
-        "seamless"
-      ],
-      "bytes": 21756
-    },
-    {
-      "id": "roofingtiles003-roughness",
-      "name": "Roofingtiles003 Roughness",
-      "file": "tiles/roofingtiles003/roughness.webp",
-      "category": "tiles",
-      "tags": [
-        "clean",
-        "roofing",
-        "slate",
-        "square",
-        "tiles",
-        "roughness",
-        "material:roofingtiles003",
-        "seamless"
-      ],
-      "bytes": 42882
-    },
-    {
-      "id": "pavingstones070-color",
-      "name": "Pavingstones070 Color",
-      "file": "tiles/pavingstones070/color.webp",
-      "category": "tiles",
-      "tags": [
-        "cobble",
-        "old",
-        "pavement",
-        "paving",
-        "stones",
-        "color",
-        "material:pavingstones070",
-        "seamless"
-      ],
-      "bytes": 157750
-    },
-    {
-      "id": "pavingstones070-normal",
-      "name": "Pavingstones070 Normal",
-      "file": "tiles/pavingstones070/normal.webp",
-      "category": "tiles",
-      "tags": [
-        "cobble",
-        "old",
-        "pavement",
-        "paving",
-        "stones",
-        "normal",
-        "material:pavingstones070",
-        "seamless"
-      ],
-      "bytes": 25156
-    },
-    {
-      "id": "pavingstones070-roughness",
-      "name": "Pavingstones070 Roughness",
-      "file": "tiles/pavingstones070/roughness.webp",
-      "category": "tiles",
-      "tags": [
-        "cobble",
-        "old",
-        "pavement",
-        "paving",
-        "stones",
-        "roughness",
-        "material:pavingstones070",
-        "seamless"
-      ],
-      "bytes": 12498
-    },
-    {
-      "id": "metalplates001-color",
-      "name": "Metalplates001 Color",
-      "file": "sci-fi-panels/metalplates001/color.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "brushed",
-        "bumpy",
-        "metal",
-        "plates",
-        "scratches",
-        "silver",
-        "color",
-        "material:metalplates001",
-        "seamless"
-      ],
-      "bytes": 16362
-    },
-    {
-      "id": "metalplates001-normal",
-      "name": "Metalplates001 Normal",
-      "file": "sci-fi-panels/metalplates001/normal.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "brushed",
-        "bumpy",
-        "metal",
-        "plates",
-        "scratches",
-        "silver",
-        "normal",
-        "material:metalplates001",
-        "seamless"
-      ],
-      "bytes": 9776
-    },
-    {
-      "id": "metalplates001-roughness",
-      "name": "Metalplates001 Roughness",
-      "file": "sci-fi-panels/metalplates001/roughness.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "brushed",
-        "bumpy",
-        "metal",
-        "plates",
-        "scratches",
-        "silver",
-        "roughness",
-        "material:metalplates001",
-        "seamless"
-      ],
-      "bytes": 6780
-    },
-    {
-      "id": "metalplates006-color",
-      "name": "Metalplates006 Color",
-      "file": "sci-fi-panels/metalplates006/color.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "decoration",
-        "design",
-        "metal",
-        "plates",
-        "color",
-        "material:metalplates006",
-        "seamless"
-      ],
-      "bytes": 35714
-    },
-    {
-      "id": "metalplates006-normal",
-      "name": "Metalplates006 Normal",
-      "file": "sci-fi-panels/metalplates006/normal.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "decoration",
-        "design",
-        "metal",
-        "plates",
-        "normal",
-        "material:metalplates006",
-        "seamless"
-      ],
-      "bytes": 19602
-    },
-    {
-      "id": "metalplates006-roughness",
-      "name": "Metalplates006 Roughness",
-      "file": "sci-fi-panels/metalplates006/roughness.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "decoration",
-        "design",
-        "metal",
-        "plates",
-        "roughness",
-        "material:metalplates006",
-        "seamless"
-      ],
-      "bytes": 14902
-    },
-    {
-      "id": "metalwalkway001-color",
-      "name": "Metalwalkway001 Color",
-      "file": "sci-fi-panels/metalwalkway001/color.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "metal",
-        "steel",
-        "walkway",
-        "color",
-        "material:metalwalkway001",
-        "seamless"
-      ],
-      "bytes": 66458
-    },
-    {
-      "id": "metalwalkway001-normal",
-      "name": "Metalwalkway001 Normal",
-      "file": "sci-fi-panels/metalwalkway001/normal.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "metal",
-        "steel",
-        "walkway",
-        "normal",
-        "material:metalwalkway001",
-        "seamless"
-      ],
-      "bytes": 21564
-    },
-    {
-      "id": "metalwalkway001-roughness",
-      "name": "Metalwalkway001 Roughness",
-      "file": "sci-fi-panels/metalwalkway001/roughness.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "metal",
-        "steel",
-        "walkway",
-        "roughness",
-        "material:metalwalkway001",
-        "seamless"
-      ],
-      "bytes": 41364
-    },
-    {
-      "id": "sheetmetal001-color",
-      "name": "Sheetmetal001 Color",
-      "file": "sci-fi-panels/sheetmetal001/color.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "hole",
-        "holes",
-        "metal",
-        "pattern",
-        "perforated",
-        "sheet",
-        "color",
-        "material:sheetmetal001",
-        "seamless"
-      ],
-      "bytes": 68072
-    },
-    {
-      "id": "sheetmetal001-normal",
-      "name": "Sheetmetal001 Normal",
-      "file": "sci-fi-panels/sheetmetal001/normal.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "hole",
-        "holes",
-        "metal",
-        "pattern",
-        "perforated",
-        "sheet",
-        "normal",
-        "material:sheetmetal001",
-        "seamless"
-      ],
-      "bytes": 32068
-    },
-    {
-      "id": "sheetmetal001-roughness",
-      "name": "Sheetmetal001 Roughness",
-      "file": "sci-fi-panels/sheetmetal001/roughness.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "hole",
-        "holes",
-        "metal",
-        "pattern",
-        "perforated",
-        "sheet",
-        "roughness",
-        "material:sheetmetal001",
-        "seamless"
-      ],
-      "bytes": 21098
-    },
-    {
-      "id": "solarpanel001-color",
-      "name": "Solarpanel001 Color",
-      "file": "sci-fi-panels/solarpanel001/color.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "cell",
-        "panel",
-        "solar",
-        "sun",
-        "color",
-        "material:solarpanel001",
-        "seamless"
-      ],
-      "bytes": 74396
-    },
-    {
-      "id": "solarpanel001-normal",
-      "name": "Solarpanel001 Normal",
-      "file": "sci-fi-panels/solarpanel001/normal.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "cell",
-        "panel",
-        "solar",
-        "sun",
-        "normal",
-        "material:solarpanel001",
-        "seamless"
-      ],
-      "bytes": 1678
-    },
-    {
-      "id": "solarpanel001-roughness",
-      "name": "Solarpanel001 Roughness",
-      "file": "sci-fi-panels/solarpanel001/roughness.webp",
-      "category": "sci-fi panels",
-      "tags": [
-        "cell",
-        "panel",
-        "solar",
-        "sun",
-        "roughness",
-        "material:solarpanel001",
-        "seamless"
-      ],
-      "bytes": 20834
-    }
-  ]
+ "id": "textures-ambientcg",
+ "name": "PBR textures (ambientCG)",
+ "kind": "texture",
+ "licence": "CC0-1.0",
+ "author": "ambientCG (ambientcg.com) and its contributors",
+ "source_url": "https://ambientcg.com",
+ "source_commit_or_version": "ambientCG API v2 (full_json), 1K-JPG downloads via /get?file=<AssetID>_1K-JPG.zip, retrieved 2026-11-29",
+ "retrieved": "2026-11-29",
+ "licence_evidence": [
+  "https://docs.ambientcg.com/license/ (site-wide licence page, reached from https://ambientcg.com/license; states all ambientCG assets are CC0 1.0 Universal, fetched 2026-11-29)",
+  "https://ambientcg.com/view?id=<AssetID> (each item's own page, listed per item as source_page; its FAQ states all assets are released under CC0; the API record https://ambientcg.com/api/v2/full_json?id=<AssetID>&include=downloadData confirmed each asset exists as a Material with a 1K-JPG download; fetched 2026-11-29)"
+ ],
+ "items": [
+  {
+   "id": "wood049-color",
+   "name": "Wood049 Color",
+   "file": "wood/wood049/color.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "furniture",
+    "grain",
+    "horizontal",
+    "interior",
+    "modern",
+    "color",
+    "material:wood049",
+    "seamless"
+   ],
+   "bytes": 69512,
+   "material": "wood049",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Wood049"
+  },
+  {
+   "id": "wood049-normal",
+   "name": "Wood049 Normal",
+   "file": "wood/wood049/normal.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "furniture",
+    "grain",
+    "horizontal",
+    "interior",
+    "modern",
+    "normal",
+    "material:wood049",
+    "seamless"
+   ],
+   "bytes": 18968,
+   "material": "wood049",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Wood049"
+  },
+  {
+   "id": "wood049-roughness",
+   "name": "Wood049 Roughness",
+   "file": "wood/wood049/roughness.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "furniture",
+    "grain",
+    "horizontal",
+    "interior",
+    "modern",
+    "roughness",
+    "material:wood049",
+    "seamless"
+   ],
+   "bytes": 21016,
+   "material": "wood049",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Wood049"
+  },
+  {
+   "id": "wood051-color",
+   "name": "Wood051 Color",
+   "file": "wood/wood051/color.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "dark",
+    "elegant",
+    "espresso",
+    "flooring",
+    "furniture",
+    "color",
+    "material:wood051",
+    "seamless"
+   ],
+   "bytes": 44100,
+   "material": "wood051",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Wood051"
+  },
+  {
+   "id": "wood051-normal",
+   "name": "Wood051 Normal",
+   "file": "wood/wood051/normal.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "dark",
+    "elegant",
+    "espresso",
+    "flooring",
+    "furniture",
+    "normal",
+    "material:wood051",
+    "seamless"
+   ],
+   "bytes": 21304,
+   "material": "wood051",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Wood051"
+  },
+  {
+   "id": "wood051-roughness",
+   "name": "Wood051 Roughness",
+   "file": "wood/wood051/roughness.webp",
+   "category": "wood",
+   "tags": [
+    "brown",
+    "dark",
+    "elegant",
+    "espresso",
+    "flooring",
+    "furniture",
+    "roughness",
+    "material:wood051",
+    "seamless"
+   ],
+   "bytes": 20686,
+   "material": "wood051",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Wood051"
+  },
+  {
+   "id": "woodfloor040-color",
+   "name": "Woodfloor040 Color",
+   "file": "wood/woodfloor040/color.webp",
+   "category": "wood",
+   "tags": [
+    "floor",
+    "parquet",
+    "planks",
+    "wood",
+    "color",
+    "material:woodfloor040",
+    "seamless"
+   ],
+   "bytes": 71202,
+   "material": "woodfloor040",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=WoodFloor040"
+  },
+  {
+   "id": "woodfloor040-normal",
+   "name": "Woodfloor040 Normal",
+   "file": "wood/woodfloor040/normal.webp",
+   "category": "wood",
+   "tags": [
+    "floor",
+    "parquet",
+    "planks",
+    "wood",
+    "normal",
+    "material:woodfloor040",
+    "seamless"
+   ],
+   "bytes": 2752,
+   "material": "woodfloor040",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=WoodFloor040"
+  },
+  {
+   "id": "woodfloor040-roughness",
+   "name": "Woodfloor040 Roughness",
+   "file": "wood/woodfloor040/roughness.webp",
+   "category": "wood",
+   "tags": [
+    "floor",
+    "parquet",
+    "planks",
+    "wood",
+    "roughness",
+    "material:woodfloor040",
+    "seamless"
+   ],
+   "bytes": 2778,
+   "material": "woodfloor040",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=WoodFloor040"
+  },
+  {
+   "id": "planks012-color",
+   "name": "Planks012 Color",
+   "file": "wood/planks012/color.webp",
+   "category": "wood",
+   "tags": [
+    "nailed",
+    "nails",
+    "planks",
+    "rough",
+    "wood",
+    "color",
+    "material:planks012",
+    "seamless"
+   ],
+   "bytes": 74584,
+   "material": "planks012",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+   "id": "planks012-normal",
+   "name": "Planks012 Normal",
+   "file": "wood/planks012/normal.webp",
+   "category": "wood",
+   "tags": [
+    "nailed",
+    "nails",
+    "planks",
+    "rough",
+    "wood",
+    "normal",
+    "material:planks012",
+    "seamless"
+   ],
+   "bytes": 21894,
+   "material": "planks012",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+   "id": "planks012-roughness",
+   "name": "Planks012 Roughness",
+   "file": "wood/planks012/roughness.webp",
+   "category": "wood",
+   "tags": [
+    "nailed",
+    "nails",
+    "planks",
+    "rough",
+    "wood",
+    "roughness",
+    "material:planks012",
+    "seamless"
+   ],
+   "bytes": 23570,
+   "material": "planks012",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Planks012"
+  },
+  {
+   "id": "bark001-color",
+   "name": "Bark001 Color",
+   "file": "wood/bark001/color.webp",
+   "category": "wood",
+   "tags": [
+    "bark",
+    "forest",
+    "tree",
+    "wood",
+    "color",
+    "material:bark001",
+    "seamless"
+   ],
+   "bytes": 80936,
+   "material": "bark001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Bark001"
+  },
+  {
+   "id": "bark001-normal",
+   "name": "Bark001 Normal",
+   "file": "wood/bark001/normal.webp",
+   "category": "wood",
+   "tags": [
+    "bark",
+    "forest",
+    "tree",
+    "wood",
+    "normal",
+    "material:bark001",
+    "seamless"
+   ],
+   "bytes": 129020,
+   "material": "bark001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Bark001"
+  },
+  {
+   "id": "bark001-roughness",
+   "name": "Bark001 Roughness",
+   "file": "wood/bark001/roughness.webp",
+   "category": "wood",
+   "tags": [
+    "bark",
+    "forest",
+    "tree",
+    "wood",
+    "roughness",
+    "material:bark001",
+    "seamless"
+   ],
+   "bytes": 59838,
+   "material": "bark001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Bark001"
+  },
+  {
+   "id": "metal032-color",
+   "name": "Metal032 Color",
+   "file": "metal/metal032/color.webp",
+   "category": "metal",
+   "tags": [
+    "grey",
+    "metal",
+    "smooth",
+    "color",
+    "material:metal032",
+    "seamless"
+   ],
+   "bytes": 4658,
+   "material": "metal032",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+   "id": "metal032-normal",
+   "name": "Metal032 Normal",
+   "file": "metal/metal032/normal.webp",
+   "category": "metal",
+   "tags": [
+    "grey",
+    "metal",
+    "smooth",
+    "normal",
+    "material:metal032",
+    "seamless"
+   ],
+   "bytes": 550,
+   "material": "metal032",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+   "id": "metal032-roughness",
+   "name": "Metal032 Roughness",
+   "file": "metal/metal032/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "grey",
+    "metal",
+    "smooth",
+    "roughness",
+    "material:metal032",
+    "seamless"
+   ],
+   "bytes": 938,
+   "material": "metal032",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Metal032"
+  },
+  {
+   "id": "metal038-color",
+   "name": "Metal038 Color",
+   "file": "metal/metal038/color.webp",
+   "category": "metal",
+   "tags": [
+    "metal",
+    "scratched",
+    "steel",
+    "color",
+    "material:metal038",
+    "seamless"
+   ],
+   "bytes": 18896,
+   "material": "metal038",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Metal038"
+  },
+  {
+   "id": "metal038-normal",
+   "name": "Metal038 Normal",
+   "file": "metal/metal038/normal.webp",
+   "category": "metal",
+   "tags": [
+    "metal",
+    "scratched",
+    "steel",
+    "normal",
+    "material:metal038",
+    "seamless"
+   ],
+   "bytes": 1276,
+   "material": "metal038",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Metal038"
+  },
+  {
+   "id": "metal038-roughness",
+   "name": "Metal038 Roughness",
+   "file": "metal/metal038/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "metal",
+    "scratched",
+    "steel",
+    "roughness",
+    "material:metal038",
+    "seamless"
+   ],
+   "bytes": 4692,
+   "material": "metal038",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Metal038"
+  },
+  {
+   "id": "paintedmetal007-color",
+   "name": "Paintedmetal007 Color",
+   "file": "metal/paintedmetal007/color.webp",
+   "category": "metal",
+   "tags": [
+    "blue",
+    "metal",
+    "painted",
+    "rust",
+    "color",
+    "material:paintedmetal007",
+    "seamless"
+   ],
+   "bytes": 54944,
+   "material": "paintedmetal007",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=PaintedMetal007"
+  },
+  {
+   "id": "paintedmetal007-normal",
+   "name": "Paintedmetal007 Normal",
+   "file": "metal/paintedmetal007/normal.webp",
+   "category": "metal",
+   "tags": [
+    "blue",
+    "metal",
+    "painted",
+    "rust",
+    "normal",
+    "material:paintedmetal007",
+    "seamless"
+   ],
+   "bytes": 17214,
+   "material": "paintedmetal007",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=PaintedMetal007"
+  },
+  {
+   "id": "paintedmetal007-roughness",
+   "name": "Paintedmetal007 Roughness",
+   "file": "metal/paintedmetal007/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "blue",
+    "metal",
+    "painted",
+    "rust",
+    "roughness",
+    "material:paintedmetal007",
+    "seamless"
+   ],
+   "bytes": 21338,
+   "material": "paintedmetal007",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=PaintedMetal007"
+  },
+  {
+   "id": "corrugatedsteel005-color",
+   "name": "Corrugatedsteel005 Color",
+   "file": "metal/corrugatedsteel005/color.webp",
+   "category": "metal",
+   "tags": [
+    "bare",
+    "corrugated",
+    "metal",
+    "painted",
+    "steel",
+    "color",
+    "material:corrugatedsteel005",
+    "seamless"
+   ],
+   "bytes": 53956,
+   "material": "corrugatedsteel005",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=CorrugatedSteel005"
+  },
+  {
+   "id": "corrugatedsteel005-normal",
+   "name": "Corrugatedsteel005 Normal",
+   "file": "metal/corrugatedsteel005/normal.webp",
+   "category": "metal",
+   "tags": [
+    "bare",
+    "corrugated",
+    "metal",
+    "painted",
+    "steel",
+    "normal",
+    "material:corrugatedsteel005",
+    "seamless"
+   ],
+   "bytes": 4618,
+   "material": "corrugatedsteel005",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=CorrugatedSteel005"
+  },
+  {
+   "id": "corrugatedsteel005-roughness",
+   "name": "Corrugatedsteel005 Roughness",
+   "file": "metal/corrugatedsteel005/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "bare",
+    "corrugated",
+    "metal",
+    "painted",
+    "steel",
+    "roughness",
+    "material:corrugatedsteel005",
+    "seamless"
+   ],
+   "bytes": 20310,
+   "material": "corrugatedsteel005",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=CorrugatedSteel005"
+  },
+  {
+   "id": "diamondplate001-color",
+   "name": "Diamondplate001 Color",
+   "file": "metal/diamondplate001/color.webp",
+   "category": "metal",
+   "tags": [
+    "diamond",
+    "floor",
+    "industrial",
+    "metal",
+    "pattern",
+    "plate",
+    "color",
+    "material:diamondplate001",
+    "seamless"
+   ],
+   "bytes": 42210,
+   "material": "diamondplate001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=DiamondPlate001"
+  },
+  {
+   "id": "diamondplate001-normal",
+   "name": "Diamondplate001 Normal",
+   "file": "metal/diamondplate001/normal.webp",
+   "category": "metal",
+   "tags": [
+    "diamond",
+    "floor",
+    "industrial",
+    "metal",
+    "pattern",
+    "plate",
+    "normal",
+    "material:diamondplate001",
+    "seamless"
+   ],
+   "bytes": 21968,
+   "material": "diamondplate001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=DiamondPlate001"
+  },
+  {
+   "id": "diamondplate001-roughness",
+   "name": "Diamondplate001 Roughness",
+   "file": "metal/diamondplate001/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "diamond",
+    "floor",
+    "industrial",
+    "metal",
+    "pattern",
+    "plate",
+    "roughness",
+    "material:diamondplate001",
+    "seamless"
+   ],
+   "bytes": 28658,
+   "material": "diamondplate001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=DiamondPlate001"
+  },
+  {
+   "id": "concrete007-color",
+   "name": "Concrete007 Color",
+   "file": "concrete/concrete007/color.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "flat",
+    "pattern",
+    "smooth",
+    "tiles",
+    "color",
+    "material:concrete007",
+    "seamless"
+   ],
+   "bytes": 36250,
+   "material": "concrete007",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Concrete007"
+  },
+  {
+   "id": "concrete007-normal",
+   "name": "Concrete007 Normal",
+   "file": "concrete/concrete007/normal.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "flat",
+    "pattern",
+    "smooth",
+    "tiles",
+    "normal",
+    "material:concrete007",
+    "seamless"
+   ],
+   "bytes": 2910,
+   "material": "concrete007",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Concrete007"
+  },
+  {
+   "id": "concrete007-roughness",
+   "name": "Concrete007 Roughness",
+   "file": "concrete/concrete007/roughness.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "flat",
+    "pattern",
+    "smooth",
+    "tiles",
+    "roughness",
+    "material:concrete007",
+    "seamless"
+   ],
+   "bytes": 26804,
+   "material": "concrete007",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Concrete007"
+  },
+  {
+   "id": "concrete034-color",
+   "name": "Concrete034 Color",
+   "file": "concrete/concrete034/color.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "grey",
+    "light",
+    "plaster",
+    "smooth",
+    "color",
+    "material:concrete034",
+    "seamless"
+   ],
+   "bytes": 23438,
+   "material": "concrete034",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Concrete034"
+  },
+  {
+   "id": "concrete034-normal",
+   "name": "Concrete034 Normal",
+   "file": "concrete/concrete034/normal.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "grey",
+    "light",
+    "plaster",
+    "smooth",
+    "normal",
+    "material:concrete034",
+    "seamless"
+   ],
+   "bytes": 11320,
+   "material": "concrete034",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Concrete034"
+  },
+  {
+   "id": "concrete034-roughness",
+   "name": "Concrete034 Roughness",
+   "file": "concrete/concrete034/roughness.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "grey",
+    "light",
+    "plaster",
+    "smooth",
+    "roughness",
+    "material:concrete034",
+    "seamless"
+   ],
+   "bytes": 4996,
+   "material": "concrete034",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Concrete034"
+  },
+  {
+   "id": "concrete019-color",
+   "name": "Concrete019 Color",
+   "file": "concrete/concrete019/color.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "patches",
+    "plaster",
+    "uniform",
+    "color",
+    "material:concrete019",
+    "seamless"
+   ],
+   "bytes": 74092,
+   "material": "concrete019",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Concrete019"
+  },
+  {
+   "id": "concrete019-normal",
+   "name": "Concrete019 Normal",
+   "file": "concrete/concrete019/normal.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "patches",
+    "plaster",
+    "uniform",
+    "normal",
+    "material:concrete019",
+    "seamless"
+   ],
+   "bytes": 21072,
+   "material": "concrete019",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Concrete019"
+  },
+  {
+   "id": "concrete019-roughness",
+   "name": "Concrete019 Roughness",
+   "file": "concrete/concrete019/roughness.webp",
+   "category": "concrete",
+   "tags": [
+    "concrete",
+    "patches",
+    "plaster",
+    "uniform",
+    "roughness",
+    "material:concrete019",
+    "seamless"
+   ],
+   "bytes": 19932,
+   "material": "concrete019",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Concrete019"
+  },
+  {
+   "id": "asphalt004-color",
+   "name": "Asphalt004 Color",
+   "file": "concrete/asphalt004/color.webp",
+   "category": "concrete",
+   "tags": [
+    "asphalt",
+    "grey",
+    "light",
+    "rough",
+    "color",
+    "material:asphalt004",
+    "seamless"
+   ],
+   "bytes": 68412,
+   "material": "asphalt004",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Asphalt004"
+  },
+  {
+   "id": "asphalt004-normal",
+   "name": "Asphalt004 Normal",
+   "file": "concrete/asphalt004/normal.webp",
+   "category": "concrete",
+   "tags": [
+    "asphalt",
+    "grey",
+    "light",
+    "rough",
+    "normal",
+    "material:asphalt004",
+    "seamless"
+   ],
+   "bytes": 73890,
+   "material": "asphalt004",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Asphalt004"
+  },
+  {
+   "id": "asphalt004-roughness",
+   "name": "Asphalt004 Roughness",
+   "file": "concrete/asphalt004/roughness.webp",
+   "category": "concrete",
+   "tags": [
+    "asphalt",
+    "grey",
+    "light",
+    "rough",
+    "roughness",
+    "material:asphalt004",
+    "seamless"
+   ],
+   "bytes": 21786,
+   "material": "asphalt004",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Asphalt004"
+  },
+  {
+   "id": "plaster001-color",
+   "name": "Plaster001 Color",
+   "file": "concrete/plaster001/color.webp",
+   "category": "concrete",
+   "tags": [
+    "clean",
+    "matte",
+    "modern",
+    "outdoor",
+    "plaster",
+    "rough",
+    "color",
+    "material:plaster001",
+    "seamless"
+   ],
+   "bytes": 46400,
+   "material": "plaster001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+   "id": "plaster001-normal",
+   "name": "Plaster001 Normal",
+   "file": "concrete/plaster001/normal.webp",
+   "category": "concrete",
+   "tags": [
+    "clean",
+    "matte",
+    "modern",
+    "outdoor",
+    "plaster",
+    "rough",
+    "normal",
+    "material:plaster001",
+    "seamless"
+   ],
+   "bytes": 19226,
+   "material": "plaster001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+   "id": "plaster001-roughness",
+   "name": "Plaster001 Roughness",
+   "file": "concrete/plaster001/roughness.webp",
+   "category": "concrete",
+   "tags": [
+    "clean",
+    "matte",
+    "modern",
+    "outdoor",
+    "plaster",
+    "rough",
+    "roughness",
+    "material:plaster001",
+    "seamless"
+   ],
+   "bytes": 3884,
+   "material": "plaster001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Plaster001"
+  },
+  {
+   "id": "fabric030-color",
+   "name": "Fabric030 Color",
+   "file": "fabric/fabric030/color.webp",
+   "category": "fabric",
+   "tags": [
+    "cloth",
+    "fabric",
+    "grey",
+    "color",
+    "material:fabric030",
+    "seamless"
+   ],
+   "bytes": 194076,
+   "material": "fabric030",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Fabric030"
+  },
+  {
+   "id": "fabric030-normal",
+   "name": "Fabric030 Normal",
+   "file": "fabric/fabric030/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "cloth",
+    "fabric",
+    "grey",
+    "normal",
+    "material:fabric030",
+    "seamless"
+   ],
+   "bytes": 59750,
+   "material": "fabric030",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Fabric030"
+  },
+  {
+   "id": "fabric030-roughness",
+   "name": "Fabric030 Roughness",
+   "file": "fabric/fabric030/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "cloth",
+    "fabric",
+    "grey",
+    "roughness",
+    "material:fabric030",
+    "seamless"
+   ],
+   "bytes": 51472,
+   "material": "fabric030",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Fabric030"
+  },
+  {
+   "id": "fabric045-color",
+   "name": "Fabric045 Color",
+   "file": "fabric/fabric045/color.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "grey",
+    "rough",
+    "rug",
+    "white",
+    "color",
+    "material:fabric045",
+    "seamless"
+   ],
+   "bytes": 80160,
+   "material": "fabric045",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Fabric045"
+  },
+  {
+   "id": "fabric045-normal",
+   "name": "Fabric045 Normal",
+   "file": "fabric/fabric045/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "grey",
+    "rough",
+    "rug",
+    "white",
+    "normal",
+    "material:fabric045",
+    "seamless"
+   ],
+   "bytes": 48808,
+   "material": "fabric045",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Fabric045"
+  },
+  {
+   "id": "fabric045-roughness",
+   "name": "Fabric045 Roughness",
+   "file": "fabric/fabric045/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "grey",
+    "rough",
+    "rug",
+    "white",
+    "roughness",
+    "material:fabric045",
+    "seamless"
+   ],
+   "bytes": 21476,
+   "material": "fabric045",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Fabric045"
+  },
+  {
+   "id": "carpet009-color",
+   "name": "Carpet009 Color",
+   "file": "fabric/carpet009/color.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "pattern",
+    "small",
+    "sqare",
+    "color",
+    "material:carpet009",
+    "seamless"
+   ],
+   "bytes": 133082,
+   "material": "carpet009",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Carpet009"
+  },
+  {
+   "id": "carpet009-normal",
+   "name": "Carpet009 Normal",
+   "file": "fabric/carpet009/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "pattern",
+    "small",
+    "sqare",
+    "normal",
+    "material:carpet009",
+    "seamless"
+   ],
+   "bytes": 36004,
+   "material": "carpet009",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Carpet009"
+  },
+  {
+   "id": "carpet009-roughness",
+   "name": "Carpet009 Roughness",
+   "file": "fabric/carpet009/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "pattern",
+    "small",
+    "sqare",
+    "roughness",
+    "material:carpet009",
+    "seamless"
+   ],
+   "bytes": 1954,
+   "material": "carpet009",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Carpet009"
+  },
+  {
+   "id": "leather011-color",
+   "name": "Leather011 Color",
+   "file": "fabric/leather011/color.webp",
+   "category": "fabric",
+   "tags": [
+    "couch",
+    "leather",
+    "red",
+    "sofa",
+    "color",
+    "material:leather011",
+    "seamless"
+   ],
+   "bytes": 19894,
+   "material": "leather011",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Leather011"
+  },
+  {
+   "id": "leather011-normal",
+   "name": "Leather011 Normal",
+   "file": "fabric/leather011/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "couch",
+    "leather",
+    "red",
+    "sofa",
+    "normal",
+    "material:leather011",
+    "seamless"
+   ],
+   "bytes": 19908,
+   "material": "leather011",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Leather011"
+  },
+  {
+   "id": "leather011-roughness",
+   "name": "Leather011 Roughness",
+   "file": "fabric/leather011/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "couch",
+    "leather",
+    "red",
+    "sofa",
+    "roughness",
+    "material:leather011",
+    "seamless"
+   ],
+   "bytes": 13722,
+   "material": "leather011",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Leather011"
+  },
+  {
+   "id": "wicker001-color",
+   "name": "Wicker001 Color",
+   "file": "fabric/wicker001/color.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "pattern",
+    "wicker",
+    "wood",
+    "color",
+    "material:wicker001",
+    "seamless"
+   ],
+   "bytes": 73994,
+   "material": "wicker001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Wicker001"
+  },
+  {
+   "id": "wicker001-normal",
+   "name": "Wicker001 Normal",
+   "file": "fabric/wicker001/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "pattern",
+    "wicker",
+    "wood",
+    "normal",
+    "material:wicker001",
+    "seamless"
+   ],
+   "bytes": 21218,
+   "material": "wicker001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Wicker001"
+  },
+  {
+   "id": "wicker001-roughness",
+   "name": "Wicker001 Roughness",
+   "file": "fabric/wicker001/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "pattern",
+    "wicker",
+    "wood",
+    "roughness",
+    "material:wicker001",
+    "seamless"
+   ],
+   "bytes": 20392,
+   "material": "wicker001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Wicker001"
+  },
+  {
+   "id": "rock030-color",
+   "name": "Rock030 Color",
+   "file": "stone/rock030/color.webp",
+   "category": "stone",
+   "tags": [
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "wall",
+    "color",
+    "material:rock030",
+    "seamless"
+   ],
+   "bytes": 112610,
+   "material": "rock030",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Rock030"
+  },
+  {
+   "id": "rock030-normal",
+   "name": "Rock030 Normal",
+   "file": "stone/rock030/normal.webp",
+   "category": "stone",
+   "tags": [
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "wall",
+    "normal",
+    "material:rock030",
+    "seamless"
+   ],
+   "bytes": 53158,
+   "material": "rock030",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Rock030"
+  },
+  {
+   "id": "rock030-roughness",
+   "name": "Rock030 Roughness",
+   "file": "stone/rock030/roughness.webp",
+   "category": "stone",
+   "tags": [
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "wall",
+    "roughness",
+    "material:rock030",
+    "seamless"
+   ],
+   "bytes": 21210,
+   "material": "rock030",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Rock030"
+  },
+  {
+   "id": "rock035-color",
+   "name": "Rock035 Color",
+   "file": "stone/rock035/color.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "cave",
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "color",
+    "material:rock035",
+    "seamless"
+   ],
+   "bytes": 68048,
+   "material": "rock035",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Rock035"
+  },
+  {
+   "id": "rock035-normal",
+   "name": "Rock035 Normal",
+   "file": "stone/rock035/normal.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "cave",
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "normal",
+    "material:rock035",
+    "seamless"
+   ],
+   "bytes": 53342,
+   "material": "rock035",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Rock035"
+  },
+  {
+   "id": "rock035-roughness",
+   "name": "Rock035 Roughness",
+   "file": "stone/rock035/roughness.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "cave",
+    "cliff",
+    "grey",
+    "rock",
+    "stone",
+    "roughness",
+    "material:rock035",
+    "seamless"
+   ],
+   "bytes": 19988,
+   "material": "rock035",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Rock035"
+  },
+  {
+   "id": "marble006-color",
+   "name": "Marble006 Color",
+   "file": "stone/marble006/color.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "dark",
+    "gray",
+    "grey",
+    "marble",
+    "stone",
+    "color",
+    "material:marble006",
+    "seamless"
+   ],
+   "bytes": 83470,
+   "material": "marble006",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Marble006"
+  },
+  {
+   "id": "marble006-normal",
+   "name": "Marble006 Normal",
+   "file": "stone/marble006/normal.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "dark",
+    "gray",
+    "grey",
+    "marble",
+    "stone",
+    "normal",
+    "material:marble006",
+    "seamless"
+   ],
+   "bytes": 550,
+   "material": "marble006",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Marble006"
+  },
+  {
+   "id": "marble006-roughness",
+   "name": "Marble006 Roughness",
+   "file": "stone/marble006/roughness.webp",
+   "category": "stone",
+   "tags": [
+    "black",
+    "dark",
+    "gray",
+    "grey",
+    "marble",
+    "stone",
+    "roughness",
+    "material:marble006",
+    "seamless"
+   ],
+   "bytes": 9238,
+   "material": "marble006",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Marble006"
+  },
+  {
+   "id": "bricks059-color",
+   "name": "Bricks059 Color",
+   "file": "stone/bricks059/color.webp",
+   "category": "stone",
+   "tags": [
+    "bricks",
+    "red",
+    "wall",
+    "color",
+    "material:bricks059",
+    "seamless"
+   ],
+   "bytes": 72480,
+   "material": "bricks059",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Bricks059"
+  },
+  {
+   "id": "bricks059-normal",
+   "name": "Bricks059 Normal",
+   "file": "stone/bricks059/normal.webp",
+   "category": "stone",
+   "tags": [
+    "bricks",
+    "red",
+    "wall",
+    "normal",
+    "material:bricks059",
+    "seamless"
+   ],
+   "bytes": 21862,
+   "material": "bricks059",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Bricks059"
+  },
+  {
+   "id": "bricks059-roughness",
+   "name": "Bricks059 Roughness",
+   "file": "stone/bricks059/roughness.webp",
+   "category": "stone",
+   "tags": [
+    "bricks",
+    "red",
+    "wall",
+    "roughness",
+    "material:bricks059",
+    "seamless"
+   ],
+   "bytes": 21520,
+   "material": "bricks059",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Bricks059"
+  },
+  {
+   "id": "travertine001-color",
+   "name": "Travertine001 Color",
+   "file": "stone/travertine001/color.webp",
+   "category": "stone",
+   "tags": [
+    "beige",
+    "marble",
+    "stone",
+    "travertine",
+    "color",
+    "material:travertine001",
+    "seamless"
+   ],
+   "bytes": 72150,
+   "material": "travertine001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Travertine001"
+  },
+  {
+   "id": "travertine001-normal",
+   "name": "Travertine001 Normal",
+   "file": "stone/travertine001/normal.webp",
+   "category": "stone",
+   "tags": [
+    "beige",
+    "marble",
+    "stone",
+    "travertine",
+    "normal",
+    "material:travertine001",
+    "seamless"
+   ],
+   "bytes": 550,
+   "material": "travertine001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Travertine001"
+  },
+  {
+   "id": "travertine001-roughness",
+   "name": "Travertine001 Roughness",
+   "file": "stone/travertine001/roughness.webp",
+   "category": "stone",
+   "tags": [
+    "beige",
+    "marble",
+    "stone",
+    "travertine",
+    "roughness",
+    "material:travertine001",
+    "seamless"
+   ],
+   "bytes": 2792,
+   "material": "travertine001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Travertine001"
+  },
+  {
+   "id": "ground037-color",
+   "name": "Ground037 Color",
+   "file": "ground/ground037/color.webp",
+   "category": "ground",
+   "tags": [
+    "damp",
+    "earth",
+    "forest",
+    "grass",
+    "green",
+    "ground",
+    "color",
+    "material:ground037",
+    "seamless"
+   ],
+   "bytes": 237326,
+   "material": "ground037",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Ground037"
+  },
+  {
+   "id": "ground037-normal",
+   "name": "Ground037 Normal",
+   "file": "ground/ground037/normal.webp",
+   "category": "ground",
+   "tags": [
+    "damp",
+    "earth",
+    "forest",
+    "grass",
+    "green",
+    "ground",
+    "normal",
+    "material:ground037",
+    "seamless"
+   ],
+   "bytes": 29950,
+   "material": "ground037",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Ground037"
+  },
+  {
+   "id": "ground037-roughness",
+   "name": "Ground037 Roughness",
+   "file": "ground/ground037/roughness.webp",
+   "category": "ground",
+   "tags": [
+    "damp",
+    "earth",
+    "forest",
+    "grass",
+    "green",
+    "ground",
+    "roughness",
+    "material:ground037",
+    "seamless"
+   ],
+   "bytes": 21128,
+   "material": "ground037",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Ground037"
+  },
+  {
+   "id": "gravel021-color",
+   "name": "Gravel021 Color",
+   "file": "ground/gravel021/color.webp",
+   "category": "ground",
+   "tags": [
+    "gravel",
+    "ground",
+    "pebbles",
+    "river",
+    "rocks",
+    "color",
+    "material:gravel021",
+    "seamless"
+   ],
+   "bytes": 74364,
+   "material": "gravel021",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Gravel021"
+  },
+  {
+   "id": "gravel021-normal",
+   "name": "Gravel021 Normal",
+   "file": "ground/gravel021/normal.webp",
+   "category": "ground",
+   "tags": [
+    "gravel",
+    "ground",
+    "pebbles",
+    "river",
+    "rocks",
+    "normal",
+    "material:gravel021",
+    "seamless"
+   ],
+   "bytes": 48898,
+   "material": "gravel021",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Gravel021"
+  },
+  {
+   "id": "gravel021-roughness",
+   "name": "Gravel021 Roughness",
+   "file": "ground/gravel021/roughness.webp",
+   "category": "ground",
+   "tags": [
+    "gravel",
+    "ground",
+    "pebbles",
+    "river",
+    "rocks",
+    "roughness",
+    "material:gravel021",
+    "seamless"
+   ],
+   "bytes": 21964,
+   "material": "gravel021",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Gravel021"
+  },
+  {
+   "id": "grass004-color",
+   "name": "Grass004 Color",
+   "file": "ground/grass004/color.webp",
+   "category": "ground",
+   "tags": [
+    "dense",
+    "garden",
+    "grass",
+    "grass004",
+    "green",
+    "ground",
+    "color",
+    "material:grass004",
+    "seamless"
+   ],
+   "bytes": 138546,
+   "material": "grass004",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Grass004"
+  },
+  {
+   "id": "grass004-normal",
+   "name": "Grass004 Normal",
+   "file": "ground/grass004/normal.webp",
+   "category": "ground",
+   "tags": [
+    "dense",
+    "garden",
+    "grass",
+    "grass004",
+    "green",
+    "ground",
+    "normal",
+    "material:grass004",
+    "seamless"
+   ],
+   "bytes": 31020,
+   "material": "grass004",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Grass004"
+  },
+  {
+   "id": "grass004-roughness",
+   "name": "Grass004 Roughness",
+   "file": "ground/grass004/roughness.webp",
+   "category": "ground",
+   "tags": [
+    "dense",
+    "garden",
+    "grass",
+    "grass004",
+    "green",
+    "ground",
+    "roughness",
+    "material:grass004",
+    "seamless"
+   ],
+   "bytes": 37238,
+   "material": "grass004",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Grass004"
+  },
+  {
+   "id": "snow006-color",
+   "name": "Snow006 Color",
+   "file": "ground/snow006/color.webp",
+   "category": "ground",
+   "tags": [
+    "cold",
+    "flat",
+    "ice",
+    "snow",
+    "steps",
+    "stomped",
+    "color",
+    "material:snow006",
+    "seamless"
+   ],
+   "bytes": 19564,
+   "material": "snow006",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Snow006"
+  },
+  {
+   "id": "snow006-normal",
+   "name": "Snow006 Normal",
+   "file": "ground/snow006/normal.webp",
+   "category": "ground",
+   "tags": [
+    "cold",
+    "flat",
+    "ice",
+    "snow",
+    "steps",
+    "stomped",
+    "normal",
+    "material:snow006",
+    "seamless"
+   ],
+   "bytes": 20772,
+   "material": "snow006",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Snow006"
+  },
+  {
+   "id": "snow006-roughness",
+   "name": "Snow006 Roughness",
+   "file": "ground/snow006/roughness.webp",
+   "category": "ground",
+   "tags": [
+    "cold",
+    "flat",
+    "ice",
+    "snow",
+    "steps",
+    "stomped",
+    "roughness",
+    "material:snow006",
+    "seamless"
+   ],
+   "bytes": 5406,
+   "material": "snow006",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Snow006"
+  },
+  {
+   "id": "moss001-color",
+   "name": "Moss001 Color",
+   "file": "ground/moss001/color.webp",
+   "category": "ground",
+   "tags": [
+    "ground",
+    "moss",
+    "mossy",
+    "color",
+    "material:moss001",
+    "seamless"
+   ],
+   "bytes": 224534,
+   "material": "moss001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Moss001"
+  },
+  {
+   "id": "moss001-normal",
+   "name": "Moss001 Normal",
+   "file": "ground/moss001/normal.webp",
+   "category": "ground",
+   "tags": [
+    "ground",
+    "moss",
+    "mossy",
+    "normal",
+    "material:moss001",
+    "seamless"
+   ],
+   "bytes": 55022,
+   "material": "moss001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Moss001"
+  },
+  {
+   "id": "moss001-roughness",
+   "name": "Moss001 Roughness",
+   "file": "ground/moss001/roughness.webp",
+   "category": "ground",
+   "tags": [
+    "ground",
+    "moss",
+    "mossy",
+    "roughness",
+    "material:moss001",
+    "seamless"
+   ],
+   "bytes": 34444,
+   "material": "moss001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Moss001"
+  },
+  {
+   "id": "tiles074-color",
+   "name": "Tiles074 Color",
+   "file": "tiles/tiles074/color.webp",
+   "category": "tiles",
+   "tags": [
+    "floor",
+    "marble",
+    "stone",
+    "tiled",
+    "tiles",
+    "tiling",
+    "color",
+    "material:tiles074",
+    "seamless"
+   ],
+   "bytes": 74684,
+   "material": "tiles074",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Tiles074"
+  },
+  {
+   "id": "tiles074-normal",
+   "name": "Tiles074 Normal",
+   "file": "tiles/tiles074/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "floor",
+    "marble",
+    "stone",
+    "tiled",
+    "tiles",
+    "tiling",
+    "normal",
+    "material:tiles074",
+    "seamless"
+   ],
+   "bytes": 630,
+   "material": "tiles074",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Tiles074"
+  },
+  {
+   "id": "tiles074-roughness",
+   "name": "Tiles074 Roughness",
+   "file": "tiles/tiles074/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "floor",
+    "marble",
+    "stone",
+    "tiled",
+    "tiles",
+    "tiling",
+    "roughness",
+    "material:tiles074",
+    "seamless"
+   ],
+   "bytes": 7000,
+   "material": "tiles074",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Tiles074"
+  },
+  {
+   "id": "tiles107-color",
+   "name": "Tiles107 Color",
+   "file": "tiles/tiles107/color.webp",
+   "category": "tiles",
+   "tags": [
+    "tiles",
+    "white",
+    "color",
+    "material:tiles107",
+    "seamless"
+   ],
+   "bytes": 10922,
+   "material": "tiles107",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Tiles107"
+  },
+  {
+   "id": "tiles107-normal",
+   "name": "Tiles107 Normal",
+   "file": "tiles/tiles107/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "tiles",
+    "white",
+    "normal",
+    "material:tiles107",
+    "seamless"
+   ],
+   "bytes": 9238,
+   "material": "tiles107",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Tiles107"
+  },
+  {
+   "id": "tiles107-roughness",
+   "name": "Tiles107 Roughness",
+   "file": "tiles/tiles107/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "tiles",
+    "white",
+    "roughness",
+    "material:tiles107",
+    "seamless"
+   ],
+   "bytes": 5282,
+   "material": "tiles107",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Tiles107"
+  },
+  {
+   "id": "terrazzo003-color",
+   "name": "Terrazzo003 Color",
+   "file": "tiles/terrazzo003/color.webp",
+   "category": "tiles",
+   "tags": [
+    "antique",
+    "black",
+    "clean",
+    "floor",
+    "stone",
+    "terrazzo",
+    "color",
+    "material:terrazzo003",
+    "seamless"
+   ],
+   "bytes": 71180,
+   "material": "terrazzo003",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Terrazzo003"
+  },
+  {
+   "id": "terrazzo003-normal",
+   "name": "Terrazzo003 Normal",
+   "file": "tiles/terrazzo003/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "antique",
+    "black",
+    "clean",
+    "floor",
+    "stone",
+    "terrazzo",
+    "normal",
+    "material:terrazzo003",
+    "seamless"
+   ],
+   "bytes": 2834,
+   "material": "terrazzo003",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Terrazzo003"
+  },
+  {
+   "id": "terrazzo003-roughness",
+   "name": "Terrazzo003 Roughness",
+   "file": "tiles/terrazzo003/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "antique",
+    "black",
+    "clean",
+    "floor",
+    "stone",
+    "terrazzo",
+    "roughness",
+    "material:terrazzo003",
+    "seamless"
+   ],
+   "bytes": 13560,
+   "material": "terrazzo003",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Terrazzo003"
+  },
+  {
+   "id": "roofingtiles003-color",
+   "name": "Roofingtiles003 Color",
+   "file": "tiles/roofingtiles003/color.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "roofing",
+    "slate",
+    "square",
+    "tiles",
+    "color",
+    "material:roofingtiles003",
+    "seamless"
+   ],
+   "bytes": 69866,
+   "material": "roofingtiles003",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles003"
+  },
+  {
+   "id": "roofingtiles003-normal",
+   "name": "Roofingtiles003 Normal",
+   "file": "tiles/roofingtiles003/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "roofing",
+    "slate",
+    "square",
+    "tiles",
+    "normal",
+    "material:roofingtiles003",
+    "seamless"
+   ],
+   "bytes": 21756,
+   "material": "roofingtiles003",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles003"
+  },
+  {
+   "id": "roofingtiles003-roughness",
+   "name": "Roofingtiles003 Roughness",
+   "file": "tiles/roofingtiles003/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "roofing",
+    "slate",
+    "square",
+    "tiles",
+    "roughness",
+    "material:roofingtiles003",
+    "seamless"
+   ],
+   "bytes": 42882,
+   "material": "roofingtiles003",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles003"
+  },
+  {
+   "id": "pavingstones070-color",
+   "name": "Pavingstones070 Color",
+   "file": "tiles/pavingstones070/color.webp",
+   "category": "tiles",
+   "tags": [
+    "cobble",
+    "old",
+    "pavement",
+    "paving",
+    "stones",
+    "color",
+    "material:pavingstones070",
+    "seamless"
+   ],
+   "bytes": 157750,
+   "material": "pavingstones070",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=PavingStones070"
+  },
+  {
+   "id": "pavingstones070-normal",
+   "name": "Pavingstones070 Normal",
+   "file": "tiles/pavingstones070/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "cobble",
+    "old",
+    "pavement",
+    "paving",
+    "stones",
+    "normal",
+    "material:pavingstones070",
+    "seamless"
+   ],
+   "bytes": 25156,
+   "material": "pavingstones070",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=PavingStones070"
+  },
+  {
+   "id": "pavingstones070-roughness",
+   "name": "Pavingstones070 Roughness",
+   "file": "tiles/pavingstones070/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "cobble",
+    "old",
+    "pavement",
+    "paving",
+    "stones",
+    "roughness",
+    "material:pavingstones070",
+    "seamless"
+   ],
+   "bytes": 12498,
+   "material": "pavingstones070",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=PavingStones070"
+  },
+  {
+   "id": "metalplates001-color",
+   "name": "Metalplates001 Color",
+   "file": "sci-fi-panels/metalplates001/color.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "brushed",
+    "bumpy",
+    "metal",
+    "plates",
+    "scratches",
+    "silver",
+    "color",
+    "material:metalplates001",
+    "seamless"
+   ],
+   "bytes": 16362,
+   "material": "metalplates001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates001"
+  },
+  {
+   "id": "metalplates001-normal",
+   "name": "Metalplates001 Normal",
+   "file": "sci-fi-panels/metalplates001/normal.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "brushed",
+    "bumpy",
+    "metal",
+    "plates",
+    "scratches",
+    "silver",
+    "normal",
+    "material:metalplates001",
+    "seamless"
+   ],
+   "bytes": 9776,
+   "material": "metalplates001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates001"
+  },
+  {
+   "id": "metalplates001-roughness",
+   "name": "Metalplates001 Roughness",
+   "file": "sci-fi-panels/metalplates001/roughness.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "brushed",
+    "bumpy",
+    "metal",
+    "plates",
+    "scratches",
+    "silver",
+    "roughness",
+    "material:metalplates001",
+    "seamless"
+   ],
+   "bytes": 6780,
+   "material": "metalplates001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates001"
+  },
+  {
+   "id": "metalplates006-color",
+   "name": "Metalplates006 Color",
+   "file": "sci-fi-panels/metalplates006/color.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "decoration",
+    "design",
+    "metal",
+    "plates",
+    "color",
+    "material:metalplates006",
+    "seamless"
+   ],
+   "bytes": 35714,
+   "material": "metalplates006",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates006"
+  },
+  {
+   "id": "metalplates006-normal",
+   "name": "Metalplates006 Normal",
+   "file": "sci-fi-panels/metalplates006/normal.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "decoration",
+    "design",
+    "metal",
+    "plates",
+    "normal",
+    "material:metalplates006",
+    "seamless"
+   ],
+   "bytes": 19602,
+   "material": "metalplates006",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates006"
+  },
+  {
+   "id": "metalplates006-roughness",
+   "name": "Metalplates006 Roughness",
+   "file": "sci-fi-panels/metalplates006/roughness.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "decoration",
+    "design",
+    "metal",
+    "plates",
+    "roughness",
+    "material:metalplates006",
+    "seamless"
+   ],
+   "bytes": 14902,
+   "material": "metalplates006",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=MetalPlates006"
+  },
+  {
+   "id": "metalwalkway001-color",
+   "name": "Metalwalkway001 Color",
+   "file": "sci-fi-panels/metalwalkway001/color.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "metal",
+    "steel",
+    "walkway",
+    "color",
+    "material:metalwalkway001",
+    "seamless"
+   ],
+   "bytes": 66458,
+   "material": "metalwalkway001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=MetalWalkway001"
+  },
+  {
+   "id": "metalwalkway001-normal",
+   "name": "Metalwalkway001 Normal",
+   "file": "sci-fi-panels/metalwalkway001/normal.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "metal",
+    "steel",
+    "walkway",
+    "normal",
+    "material:metalwalkway001",
+    "seamless"
+   ],
+   "bytes": 21564,
+   "material": "metalwalkway001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=MetalWalkway001"
+  },
+  {
+   "id": "metalwalkway001-roughness",
+   "name": "Metalwalkway001 Roughness",
+   "file": "sci-fi-panels/metalwalkway001/roughness.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "metal",
+    "steel",
+    "walkway",
+    "roughness",
+    "material:metalwalkway001",
+    "seamless"
+   ],
+   "bytes": 41364,
+   "material": "metalwalkway001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=MetalWalkway001"
+  },
+  {
+   "id": "sheetmetal001-color",
+   "name": "Sheetmetal001 Color",
+   "file": "sci-fi-panels/sheetmetal001/color.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "hole",
+    "holes",
+    "metal",
+    "pattern",
+    "perforated",
+    "sheet",
+    "color",
+    "material:sheetmetal001",
+    "seamless"
+   ],
+   "bytes": 68072,
+   "material": "sheetmetal001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=SheetMetal001"
+  },
+  {
+   "id": "sheetmetal001-normal",
+   "name": "Sheetmetal001 Normal",
+   "file": "sci-fi-panels/sheetmetal001/normal.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "hole",
+    "holes",
+    "metal",
+    "pattern",
+    "perforated",
+    "sheet",
+    "normal",
+    "material:sheetmetal001",
+    "seamless"
+   ],
+   "bytes": 32068,
+   "material": "sheetmetal001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=SheetMetal001"
+  },
+  {
+   "id": "sheetmetal001-roughness",
+   "name": "Sheetmetal001 Roughness",
+   "file": "sci-fi-panels/sheetmetal001/roughness.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "hole",
+    "holes",
+    "metal",
+    "pattern",
+    "perforated",
+    "sheet",
+    "roughness",
+    "material:sheetmetal001",
+    "seamless"
+   ],
+   "bytes": 21098,
+   "material": "sheetmetal001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=SheetMetal001"
+  },
+  {
+   "id": "solarpanel001-color",
+   "name": "Solarpanel001 Color",
+   "file": "sci-fi-panels/solarpanel001/color.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "cell",
+    "panel",
+    "solar",
+    "sun",
+    "color",
+    "material:solarpanel001",
+    "seamless"
+   ],
+   "bytes": 74396,
+   "material": "solarpanel001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=SolarPanel001"
+  },
+  {
+   "id": "solarpanel001-normal",
+   "name": "Solarpanel001 Normal",
+   "file": "sci-fi-panels/solarpanel001/normal.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "cell",
+    "panel",
+    "solar",
+    "sun",
+    "normal",
+    "material:solarpanel001",
+    "seamless"
+   ],
+   "bytes": 1678,
+   "material": "solarpanel001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=SolarPanel001"
+  },
+  {
+   "id": "solarpanel001-roughness",
+   "name": "Solarpanel001 Roughness",
+   "file": "sci-fi-panels/solarpanel001/roughness.webp",
+   "category": "sci-fi panels",
+   "tags": [
+    "cell",
+    "panel",
+    "solar",
+    "sun",
+    "roughness",
+    "material:solarpanel001",
+    "seamless"
+   ],
+   "bytes": 20834,
+   "material": "solarpanel001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=SolarPanel001"
+  },
+  {
+   "id": "tiles093-color",
+   "name": "Tiles093 Color",
+   "file": "tiles/tiles093/color.webp",
+   "category": "tiles",
+   "tags": [
+    "black",
+    "dark",
+    "old",
+    "random",
+    "tiles",
+    "color",
+    "material:tiles093",
+    "seamless"
+   ],
+   "bytes": 103506,
+   "material": "tiles093",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Tiles093"
+  },
+  {
+   "id": "tiles093-normal",
+   "name": "Tiles093 Normal",
+   "file": "tiles/tiles093/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "black",
+    "dark",
+    "old",
+    "random",
+    "tiles",
+    "normal",
+    "material:tiles093",
+    "seamless"
+   ],
+   "bytes": 71480,
+   "material": "tiles093",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Tiles093"
+  },
+  {
+   "id": "tiles093-roughness",
+   "name": "Tiles093 Roughness",
+   "file": "tiles/tiles093/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "black",
+    "dark",
+    "old",
+    "random",
+    "tiles",
+    "roughness",
+    "material:tiles093",
+    "seamless"
+   ],
+   "bytes": 52026,
+   "material": "tiles093",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Tiles093"
+  },
+  {
+   "id": "tiles101-color",
+   "name": "Tiles101 Color",
+   "file": "tiles/tiles101/color.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "painted",
+    "pattern",
+    "tiles",
+    "color",
+    "material:tiles101",
+    "seamless"
+   ],
+   "bytes": 292530,
+   "material": "tiles101",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Tiles101"
+  },
+  {
+   "id": "tiles101-normal",
+   "name": "Tiles101 Normal",
+   "file": "tiles/tiles101/normal.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "painted",
+    "pattern",
+    "tiles",
+    "normal",
+    "material:tiles101",
+    "seamless"
+   ],
+   "bytes": 10582,
+   "material": "tiles101",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Tiles101"
+  },
+  {
+   "id": "tiles101-roughness",
+   "name": "Tiles101 Roughness",
+   "file": "tiles/tiles101/roughness.webp",
+   "category": "tiles",
+   "tags": [
+    "clean",
+    "painted",
+    "pattern",
+    "tiles",
+    "roughness",
+    "material:tiles101",
+    "seamless"
+   ],
+   "bytes": 34732,
+   "material": "tiles101",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Tiles101"
+  },
+  {
+   "id": "plaster003-color",
+   "name": "Plaster003 Color",
+   "file": "plaster/plaster003/color.webp",
+   "category": "plaster",
+   "tags": [
+    "clean",
+    "plaster",
+    "rough",
+    "wall",
+    "white",
+    "color",
+    "material:plaster003",
+    "seamless"
+   ],
+   "bytes": 313460,
+   "material": "plaster003",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Plaster003"
+  },
+  {
+   "id": "plaster003-normal",
+   "name": "Plaster003 Normal",
+   "file": "plaster/plaster003/normal.webp",
+   "category": "plaster",
+   "tags": [
+    "clean",
+    "plaster",
+    "rough",
+    "wall",
+    "white",
+    "normal",
+    "material:plaster003",
+    "seamless"
+   ],
+   "bytes": 60470,
+   "material": "plaster003",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Plaster003"
+  },
+  {
+   "id": "plaster003-roughness",
+   "name": "Plaster003 Roughness",
+   "file": "plaster/plaster003/roughness.webp",
+   "category": "plaster",
+   "tags": [
+    "clean",
+    "plaster",
+    "rough",
+    "wall",
+    "white",
+    "roughness",
+    "material:plaster003",
+    "seamless"
+   ],
+   "bytes": 4502,
+   "material": "plaster003",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Plaster003"
+  },
+  {
+   "id": "plaster006-color",
+   "name": "Plaster006 Color",
+   "file": "plaster/plaster006/color.webp",
+   "category": "plaster",
+   "tags": [
+    "plaster",
+    "wall",
+    "white",
+    "color",
+    "material:plaster006",
+    "seamless"
+   ],
+   "bytes": 51900,
+   "material": "plaster006",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Plaster006"
+  },
+  {
+   "id": "plaster006-normal",
+   "name": "Plaster006 Normal",
+   "file": "plaster/plaster006/normal.webp",
+   "category": "plaster",
+   "tags": [
+    "plaster",
+    "wall",
+    "white",
+    "normal",
+    "material:plaster006",
+    "seamless"
+   ],
+   "bytes": 71404,
+   "material": "plaster006",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Plaster006"
+  },
+  {
+   "id": "plaster006-roughness",
+   "name": "Plaster006 Roughness",
+   "file": "plaster/plaster006/roughness.webp",
+   "category": "plaster",
+   "tags": [
+    "plaster",
+    "wall",
+    "white",
+    "roughness",
+    "material:plaster006",
+    "seamless"
+   ],
+   "bytes": 35404,
+   "material": "plaster006",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Plaster006"
+  },
+  {
+   "id": "marble003-color",
+   "name": "Marble003 Color",
+   "file": "marble/marble003/color.webp",
+   "category": "marble",
+   "tags": [
+    "clean",
+    "grey",
+    "marble",
+    "white",
+    "color",
+    "material:marble003",
+    "seamless"
+   ],
+   "bytes": 67306,
+   "material": "marble003",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Marble003"
+  },
+  {
+   "id": "marble003-normal",
+   "name": "Marble003 Normal",
+   "file": "marble/marble003/normal.webp",
+   "category": "marble",
+   "tags": [
+    "clean",
+    "grey",
+    "marble",
+    "white",
+    "normal",
+    "material:marble003",
+    "seamless"
+   ],
+   "bytes": 5144,
+   "material": "marble003",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Marble003"
+  },
+  {
+   "id": "marble003-roughness",
+   "name": "Marble003 Roughness",
+   "file": "marble/marble003/roughness.webp",
+   "category": "marble",
+   "tags": [
+    "clean",
+    "grey",
+    "marble",
+    "white",
+    "roughness",
+    "material:marble003",
+    "seamless"
+   ],
+   "bytes": 51716,
+   "material": "marble003",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Marble003"
+  },
+  {
+   "id": "marble012-color",
+   "name": "Marble012 Color",
+   "file": "marble/marble012/color.webp",
+   "category": "marble",
+   "tags": [
+    "bathroom",
+    "elegant",
+    "glossy",
+    "gray",
+    "grey",
+    "kitchen",
+    "color",
+    "material:marble012",
+    "seamless"
+   ],
+   "bytes": 212898,
+   "material": "marble012",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Marble012"
+  },
+  {
+   "id": "marble012-normal",
+   "name": "Marble012 Normal",
+   "file": "marble/marble012/normal.webp",
+   "category": "marble",
+   "tags": [
+    "bathroom",
+    "elegant",
+    "glossy",
+    "gray",
+    "grey",
+    "kitchen",
+    "normal",
+    "material:marble012",
+    "seamless"
+   ],
+   "bytes": 546,
+   "material": "marble012",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Marble012"
+  },
+  {
+   "id": "marble012-roughness",
+   "name": "Marble012 Roughness",
+   "file": "marble/marble012/roughness.webp",
+   "category": "marble",
+   "tags": [
+    "bathroom",
+    "elegant",
+    "glossy",
+    "gray",
+    "grey",
+    "kitchen",
+    "roughness",
+    "material:marble012",
+    "seamless"
+   ],
+   "bytes": 23344,
+   "material": "marble012",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Marble012"
+  },
+  {
+   "id": "fabric026-color",
+   "name": "Fabric026 Color",
+   "file": "fabric/fabric026/color.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "cloth",
+    "fabric",
+    "floor",
+    "red",
+    "tiled",
+    "color",
+    "material:fabric026",
+    "seamless"
+   ],
+   "bytes": 186562,
+   "material": "fabric026",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Fabric026"
+  },
+  {
+   "id": "fabric026-normal",
+   "name": "Fabric026 Normal",
+   "file": "fabric/fabric026/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "cloth",
+    "fabric",
+    "floor",
+    "red",
+    "tiled",
+    "normal",
+    "material:fabric026",
+    "seamless"
+   ],
+   "bytes": 47044,
+   "material": "fabric026",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Fabric026"
+  },
+  {
+   "id": "fabric026-roughness",
+   "name": "Fabric026 Roughness",
+   "file": "fabric/fabric026/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "carpet",
+    "cloth",
+    "fabric",
+    "floor",
+    "red",
+    "tiled",
+    "roughness",
+    "material:fabric026",
+    "seamless"
+   ],
+   "bytes": 39442,
+   "material": "fabric026",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Fabric026"
+  },
+  {
+   "id": "fabric062-color",
+   "name": "Fabric062 Color",
+   "file": "fabric/fabric062/color.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "rough",
+    "color",
+    "material:fabric062",
+    "seamless"
+   ],
+   "bytes": 201646,
+   "material": "fabric062",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Fabric062"
+  },
+  {
+   "id": "fabric062-normal",
+   "name": "Fabric062 Normal",
+   "file": "fabric/fabric062/normal.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "rough",
+    "normal",
+    "material:fabric062",
+    "seamless"
+   ],
+   "bytes": 49922,
+   "material": "fabric062",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Fabric062"
+  },
+  {
+   "id": "fabric062-roughness",
+   "name": "Fabric062 Roughness",
+   "file": "fabric/fabric062/roughness.webp",
+   "category": "fabric",
+   "tags": [
+    "fabric",
+    "rough",
+    "roughness",
+    "material:fabric062",
+    "seamless"
+   ],
+   "bytes": 29936,
+   "material": "fabric062",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Fabric062"
+  },
+  {
+   "id": "leather026-color",
+   "name": "Leather026 Color",
+   "file": "leather/leather026/color.webp",
+   "category": "leather",
+   "tags": [
+    "black",
+    "dark",
+    "leather",
+    "smooth",
+    "color",
+    "material:leather026",
+    "seamless"
+   ],
+   "bytes": 22666,
+   "material": "leather026",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Leather026"
+  },
+  {
+   "id": "leather026-normal",
+   "name": "Leather026 Normal",
+   "file": "leather/leather026/normal.webp",
+   "category": "leather",
+   "tags": [
+    "black",
+    "dark",
+    "leather",
+    "smooth",
+    "normal",
+    "material:leather026",
+    "seamless"
+   ],
+   "bytes": 17986,
+   "material": "leather026",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Leather026"
+  },
+  {
+   "id": "leather026-roughness",
+   "name": "Leather026 Roughness",
+   "file": "leather/leather026/roughness.webp",
+   "category": "leather",
+   "tags": [
+    "black",
+    "dark",
+    "leather",
+    "smooth",
+    "roughness",
+    "material:leather026",
+    "seamless"
+   ],
+   "bytes": 19870,
+   "material": "leather026",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Leather026"
+  },
+  {
+   "id": "carpet012-color",
+   "name": "Carpet012 Color",
+   "file": "carpet/carpet012/color.webp",
+   "category": "carpet",
+   "tags": [
+    "blue",
+    "carpet",
+    "dark",
+    "plain",
+    "color",
+    "material:carpet012",
+    "seamless"
+   ],
+   "bytes": 399468,
+   "material": "carpet012",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Carpet012"
+  },
+  {
+   "id": "carpet012-normal",
+   "name": "Carpet012 Normal",
+   "file": "carpet/carpet012/normal.webp",
+   "category": "carpet",
+   "tags": [
+    "blue",
+    "carpet",
+    "dark",
+    "plain",
+    "normal",
+    "material:carpet012",
+    "seamless"
+   ],
+   "bytes": 128334,
+   "material": "carpet012",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Carpet012"
+  },
+  {
+   "id": "carpet012-roughness",
+   "name": "Carpet012 Roughness",
+   "file": "carpet/carpet012/roughness.webp",
+   "category": "carpet",
+   "tags": [
+    "blue",
+    "carpet",
+    "dark",
+    "plain",
+    "roughness",
+    "material:carpet012",
+    "seamless"
+   ],
+   "bytes": 40046,
+   "material": "carpet012",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Carpet012"
+  },
+  {
+   "id": "carpet004-color",
+   "name": "Carpet004 Color",
+   "file": "carpet/carpet004/color.webp",
+   "category": "carpet",
+   "tags": [
+    "carpet",
+    "dark",
+    "fabric",
+    "floor",
+    "grey",
+    "mat",
+    "color",
+    "material:carpet004",
+    "seamless"
+   ],
+   "bytes": 332748,
+   "material": "carpet004",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Carpet004"
+  },
+  {
+   "id": "carpet004-normal",
+   "name": "Carpet004 Normal",
+   "file": "carpet/carpet004/normal.webp",
+   "category": "carpet",
+   "tags": [
+    "carpet",
+    "dark",
+    "fabric",
+    "floor",
+    "grey",
+    "mat",
+    "normal",
+    "material:carpet004",
+    "seamless"
+   ],
+   "bytes": 73856,
+   "material": "carpet004",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Carpet004"
+  },
+  {
+   "id": "carpet004-roughness",
+   "name": "Carpet004 Roughness",
+   "file": "carpet/carpet004/roughness.webp",
+   "category": "carpet",
+   "tags": [
+    "carpet",
+    "dark",
+    "fabric",
+    "floor",
+    "grey",
+    "mat",
+    "roughness",
+    "material:carpet004",
+    "seamless"
+   ],
+   "bytes": 10890,
+   "material": "carpet004",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Carpet004"
+  },
+  {
+   "id": "roofingtiles010-color",
+   "name": "RoofingTiles010 Color",
+   "file": "roof/roofingtiles010/color.webp",
+   "category": "roof",
+   "tags": [
+    "grey",
+    "modern",
+    "roofing",
+    "tiles",
+    "white",
+    "color",
+    "material:roofingtiles010",
+    "seamless"
+   ],
+   "bytes": 28728,
+   "material": "roofingtiles010",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles010"
+  },
+  {
+   "id": "roofingtiles010-normal",
+   "name": "RoofingTiles010 Normal",
+   "file": "roof/roofingtiles010/normal.webp",
+   "category": "roof",
+   "tags": [
+    "grey",
+    "modern",
+    "roofing",
+    "tiles",
+    "white",
+    "normal",
+    "material:roofingtiles010",
+    "seamless"
+   ],
+   "bytes": 35440,
+   "material": "roofingtiles010",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles010"
+  },
+  {
+   "id": "roofingtiles010-roughness",
+   "name": "RoofingTiles010 Roughness",
+   "file": "roof/roofingtiles010/roughness.webp",
+   "category": "roof",
+   "tags": [
+    "grey",
+    "modern",
+    "roofing",
+    "tiles",
+    "white",
+    "roughness",
+    "material:roofingtiles010",
+    "seamless"
+   ],
+   "bytes": 41016,
+   "material": "roofingtiles010",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=RoofingTiles010"
+  },
+  {
+   "id": "pavingstones092-color",
+   "name": "PavingStones092 Color",
+   "file": "paving/pavingstones092/color.webp",
+   "category": "paving",
+   "tags": [
+    "floor",
+    "pavement",
+    "paving",
+    "red",
+    "stone",
+    "stones",
+    "color",
+    "material:pavingstones092",
+    "seamless"
+   ],
+   "bytes": 181040,
+   "material": "pavingstones092",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=PavingStones092"
+  },
+  {
+   "id": "pavingstones092-normal",
+   "name": "PavingStones092 Normal",
+   "file": "paving/pavingstones092/normal.webp",
+   "category": "paving",
+   "tags": [
+    "floor",
+    "pavement",
+    "paving",
+    "red",
+    "stone",
+    "stones",
+    "normal",
+    "material:pavingstones092",
+    "seamless"
+   ],
+   "bytes": 72166,
+   "material": "pavingstones092",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=PavingStones092"
+  },
+  {
+   "id": "pavingstones092-roughness",
+   "name": "PavingStones092 Roughness",
+   "file": "paving/pavingstones092/roughness.webp",
+   "category": "paving",
+   "tags": [
+    "floor",
+    "pavement",
+    "paving",
+    "red",
+    "stone",
+    "stones",
+    "roughness",
+    "material:pavingstones092",
+    "seamless"
+   ],
+   "bytes": 11022,
+   "material": "pavingstones092",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=PavingStones092"
+  },
+  {
+   "id": "grate002-color",
+   "name": "Grate002 Color",
+   "file": "metal/grate002/color.webp",
+   "category": "metal",
+   "tags": [
+    "grate",
+    "gutter",
+    "manhole",
+    "color",
+    "material:grate002",
+    "seamless"
+   ],
+   "bytes": 70572,
+   "material": "grate002",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Grate002"
+  },
+  {
+   "id": "grate002-normal",
+   "name": "Grate002 Normal",
+   "file": "metal/grate002/normal.webp",
+   "category": "metal",
+   "tags": [
+    "grate",
+    "gutter",
+    "manhole",
+    "normal",
+    "material:grate002",
+    "seamless"
+   ],
+   "bytes": 19016,
+   "material": "grate002",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Grate002"
+  },
+  {
+   "id": "grate002-roughness",
+   "name": "Grate002 Roughness",
+   "file": "metal/grate002/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "grate",
+    "gutter",
+    "manhole",
+    "roughness",
+    "material:grate002",
+    "seamless"
+   ],
+   "bytes": 17972,
+   "material": "grate002",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Grate002"
+  },
+  {
+   "id": "foam001-color",
+   "name": "Foam001 Color",
+   "file": "foam/foam001/color.webp",
+   "category": "foam",
+   "tags": [
+    "foam",
+    "ocean",
+    "sea",
+    "soap",
+    "color",
+    "material:foam001",
+    "seamless"
+   ],
+   "bytes": 220538,
+   "material": "foam001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Foam001"
+  },
+  {
+   "id": "foam001-normal",
+   "name": "Foam001 Normal",
+   "file": "foam/foam001/normal.webp",
+   "category": "foam",
+   "tags": [
+    "foam",
+    "ocean",
+    "sea",
+    "soap",
+    "normal",
+    "material:foam001",
+    "seamless"
+   ],
+   "bytes": 49564,
+   "material": "foam001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Foam001"
+  },
+  {
+   "id": "foam001-roughness",
+   "name": "Foam001 Roughness",
+   "file": "foam/foam001/roughness.webp",
+   "category": "foam",
+   "tags": [
+    "foam",
+    "ocean",
+    "sea",
+    "soap",
+    "roughness",
+    "material:foam001",
+    "seamless"
+   ],
+   "bytes": 48962,
+   "material": "foam001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Foam001"
+  },
+  {
+   "id": "paper001-color",
+   "name": "Paper001 Color",
+   "file": "paper/paper001/color.webp",
+   "category": "paper",
+   "tags": [
+    "paper",
+    "white",
+    "color",
+    "material:paper001",
+    "seamless"
+   ],
+   "bytes": 25500,
+   "material": "paper001",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Paper001"
+  },
+  {
+   "id": "paper001-normal",
+   "name": "Paper001 Normal",
+   "file": "paper/paper001/normal.webp",
+   "category": "paper",
+   "tags": [
+    "paper",
+    "white",
+    "normal",
+    "material:paper001",
+    "seamless"
+   ],
+   "bytes": 62778,
+   "material": "paper001",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Paper001"
+  },
+  {
+   "id": "paper001-roughness",
+   "name": "Paper001 Roughness",
+   "file": "paper/paper001/roughness.webp",
+   "category": "paper",
+   "tags": [
+    "paper",
+    "white",
+    "roughness",
+    "material:paper001",
+    "seamless"
+   ],
+   "bytes": 74072,
+   "material": "paper001",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Paper001"
+  },
+  {
+   "id": "plastic010-color",
+   "name": "Plastic010 Color",
+   "file": "plastic/plastic010/color.webp",
+   "category": "plastic",
+   "tags": [
+    "plastic",
+    "smooth",
+    "white",
+    "color",
+    "material:plastic010",
+    "seamless"
+   ],
+   "bytes": 2314,
+   "material": "plastic010",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Plastic010"
+  },
+  {
+   "id": "plastic010-normal",
+   "name": "Plastic010 Normal",
+   "file": "plastic/plastic010/normal.webp",
+   "category": "plastic",
+   "tags": [
+    "plastic",
+    "smooth",
+    "white",
+    "normal",
+    "material:plastic010",
+    "seamless"
+   ],
+   "bytes": 618,
+   "material": "plastic010",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Plastic010"
+  },
+  {
+   "id": "plastic010-roughness",
+   "name": "Plastic010 Roughness",
+   "file": "plastic/plastic010/roughness.webp",
+   "category": "plastic",
+   "tags": [
+    "plastic",
+    "smooth",
+    "white",
+    "roughness",
+    "material:plastic010",
+    "seamless"
+   ],
+   "bytes": 19010,
+   "material": "plastic010",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Plastic010"
+  },
+  {
+   "id": "plastic006-color",
+   "name": "Plastic006 Color",
+   "file": "plastic/plastic006/color.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "plastic",
+    "shiny",
+    "smooth",
+    "color",
+    "material:plastic006",
+    "seamless"
+   ],
+   "bytes": 16078,
+   "material": "plastic006",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Plastic006"
+  },
+  {
+   "id": "plastic006-normal",
+   "name": "Plastic006 Normal",
+   "file": "plastic/plastic006/normal.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "plastic",
+    "shiny",
+    "smooth",
+    "normal",
+    "material:plastic006",
+    "seamless"
+   ],
+   "bytes": 584,
+   "material": "plastic006",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Plastic006"
+  },
+  {
+   "id": "plastic006-roughness",
+   "name": "Plastic006 Roughness",
+   "file": "plastic/plastic006/roughness.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "plastic",
+    "shiny",
+    "smooth",
+    "roughness",
+    "material:plastic006",
+    "seamless"
+   ],
+   "bytes": 22186,
+   "material": "plastic006",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Plastic006"
+  },
+  {
+   "id": "rubber004-color",
+   "name": "Rubber004 Color",
+   "file": "plastic/rubber004/color.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "floor",
+    "gym",
+    "rubber",
+    "color",
+    "material:rubber004",
+    "seamless"
+   ],
+   "bytes": 106032,
+   "material": "rubber004",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+   "id": "rubber004-normal",
+   "name": "Rubber004 Normal",
+   "file": "plastic/rubber004/normal.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "floor",
+    "gym",
+    "rubber",
+    "normal",
+    "material:rubber004",
+    "seamless"
+   ],
+   "bytes": 55290,
+   "material": "rubber004",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+   "id": "rubber004-roughness",
+   "name": "Rubber004 Roughness",
+   "file": "plastic/rubber004/roughness.webp",
+   "category": "plastic",
+   "tags": [
+    "black",
+    "floor",
+    "gym",
+    "rubber",
+    "roughness",
+    "material:rubber004",
+    "seamless"
+   ],
+   "bytes": 57320,
+   "material": "rubber004",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Rubber004"
+  },
+  {
+   "id": "metal055a-color",
+   "name": "Metal055A Color",
+   "file": "metal/metal055a/color.webp",
+   "category": "metal",
+   "tags": [
+    "iron",
+    "metal",
+    "color",
+    "material:metal055a",
+    "seamless"
+   ],
+   "bytes": 35172,
+   "material": "metal055a",
+   "map": "colour",
+   "source_page": "https://ambientcg.com/view?id=Metal055A"
+  },
+  {
+   "id": "metal055a-normal",
+   "name": "Metal055A Normal",
+   "file": "metal/metal055a/normal.webp",
+   "category": "metal",
+   "tags": [
+    "iron",
+    "metal",
+    "normal",
+    "material:metal055a",
+    "seamless"
+   ],
+   "bytes": 882,
+   "material": "metal055a",
+   "map": "normal",
+   "source_page": "https://ambientcg.com/view?id=Metal055A"
+  },
+  {
+   "id": "metal055a-roughness",
+   "name": "Metal055A Roughness",
+   "file": "metal/metal055a/roughness.webp",
+   "category": "metal",
+   "tags": [
+    "iron",
+    "metal",
+    "roughness",
+    "material:metal055a",
+    "seamless"
+   ],
+   "bytes": 21808,
+   "material": "metal055a",
+   "map": "roughness",
+   "source_page": "https://ambientcg.com/view?id=Metal055A"
+  }
+ ]
 }
