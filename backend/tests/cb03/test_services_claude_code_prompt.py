@@ -48,3 +48,40 @@ def test_a_prompt_left_off_the_command_line_is_typed_into_the_new_tab(monkeypatc
     claude_code.open_tab(PROMPT)
     assert written == ([("s1", PROMPT + "\r")] if typed else [])
     assert (PROMPT in started[0]) is not typed
+
+
+@pytest.mark.parametrize("word", ["a\nb", "a\rb", "a\x00b", "a\x1bb", "a\x7fb", "%PATH%", "a b %c", 'say "hi"', "a&b", "a b & c", "a|b", "a<b", "a>b", "a^b", "a!b", "(a)"])
+def test_a_command_script_refuses_words_the_interpreter_would_read(word):
+    with pytest.raises(LookupError):
+        claude_code.tab_argv(r"C:\npm\claude.cmd", "mcp.json", None, word, platform="win32")
+
+
+def test_a_command_script_refuses_a_word_that_is_not_text():
+    assert not claude_code.interpreter_safe([r"C:\npm\claude.cmd", 3])
+    assert not claude_code.interpreter_safe([r"C:\npm\claude.cmd", None])
+
+
+@pytest.mark.parametrize("path", [r"C:\Program Files (x86)\npm\claude.cmd", r"C:\Users\me\AppData\Roaming\npm\claude.cmd"])
+def test_a_command_script_still_starts_with_ordinary_words(path):
+    argv = claude_code.tab_argv(path, r"C:\Users\me\data\mcp-1.json", None, "abc-123", platform="win32")
+    assert argv[1] == "/c"
+    assert argv[2] == path
+
+
+def test_a_windows_program_keeps_any_characters_in_its_words():
+    argv = claude_code.tab_argv(r"C:\bin\claude.exe", "mcp.json", None, "a&b%c", platform="win32")
+    assert "a&b%c" in argv
+
+
+def test_another_agent_started_as_a_command_script_is_refused_too(monkeypatch):
+    from app.services import agent_programs
+
+    monkeypatch.setattr(agent_lookup, "windows", lambda platform=None: True)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    ran = []
+    monkeypatch.setattr(agent_lookup, "run", lambda *a, **k: ran.append(a))
+    with pytest.raises(LookupError):
+        claude_code.interpreter_argv([r"C:\npm\a&b\codex.cmd"])
+    assert agent_programs.claude_signed_in(r"C:\npm\a&b\claude.cmd") is None
+    assert ran == []

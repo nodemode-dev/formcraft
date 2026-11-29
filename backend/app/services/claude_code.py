@@ -1,6 +1,7 @@
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 from pathlib import Path
@@ -18,6 +19,9 @@ TOKEN_DIR = "agent-tokens"
 INAPP_HEADER = "x-formcraft-tab"
 INAPP_NAME = "Claude Code in formcraft"
 TAB_ENTRY = "formcraft_tab"
+CMD_NEVER = re.compile(r'[\x00-\x1f\x7f%"&|<>^!]')
+CMD_UNQUOTED = re.compile(r"[()]")
+CMD_REFUSED = "This program is a Windows command script and its command line holds characters the command interpreter reads itself, so it was not started."
 NOTE = ("You are Claude Code running inside formcraft, the scene and generation studio open on this computer. "
         "Work through the formcraft_tab MCP server's tools: start with app_status, use plan_generation or estimate_cost before generate, "
         "which spends the owner's money and asks them first, and follow jobs with job_wait. "
@@ -130,13 +134,31 @@ def through_interpreter(path: str, platform: str | None = None) -> bool:
     return agent_lookup.windows(platform) and str(path).lower().endswith((".cmd", ".bat"))
 
 
+def interpreter_safe(words: list) -> bool:
+    for word in words:
+        if not isinstance(word, (str, Path)):
+            return False
+        text = str(word)
+        if CMD_NEVER.search(text):
+            return False
+        if CMD_UNQUOTED.search(text) and not (" " in text or "\t" in text):
+            return False
+    return True
+
+
+def interpreter_argv(cmd: list, platform: str | None = None) -> list[str]:
+    if cmd and through_interpreter(cmd[0], platform) and not interpreter_safe(cmd):
+        raise LookupError(CMD_REFUSED)
+    return agent_lookup.start_argv(cmd, platform=platform)
+
+
 def tab_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None, platform: str | None = None) -> list[str]:
     cmd = [path, "--mcp-config", mcp_file, "--allowedTools", f"mcp__{TAB_ENTRY}", "--append-system-prompt", NOTE]
     if resume:
         cmd += ["--resume", resume]
     if prompt and not through_interpreter(path, platform):
         cmd.append(prompt)
-    return agent_lookup.start_argv(cmd, platform=platform)
+    return interpreter_argv(cmd, platform)
 
 
 def status() -> dict:
