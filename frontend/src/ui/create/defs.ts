@@ -58,7 +58,7 @@ export const DEFS: Record<CreatePageId, PageDef> = {
     jobKind: 'gen.mesh',
     mediaKind: 'model',
     icon: 'cube',
-    title: 'Create 3D objects',
+    title: 'Create 3D models',
     subtitle: 'Describe an object or start from a picture, choose a model and press Generate. Every result is saved to your library.',
     placeholder: 'Describe the object you want, or add a picture of it',
     deck: 'images',

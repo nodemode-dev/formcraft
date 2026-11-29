@@ -23,6 +23,9 @@ export interface PromptBoxOptions {
   accepts?(kinds: Set<string>): boolean;
   onPreviewMention?(m: Mention): void;
   onCostClick?(anchor: HTMLElement): void;
+  onBlocked?(reason: string): void;
+  onRecall?(): void;
+  onAddKey?(): void;
 }
 
 interface BoxEvents { input: [string]; release: [] }
@@ -43,6 +46,7 @@ interface Dropper { host: HTMLElement; layer: HTMLElement | null; depth: number 
 
 type Blocker = 'busy' | 'blank' | 'limit' | 'host' | null;
 
+const MOD_ENTER = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Cmd+Enter' : 'Ctrl+Enter';
 const BUSY_MS = 10000;
 const SUBMIT_GAP_MS = 400;
 const EXPANDED_KEY = 'formcraft.prompt.expanded';
@@ -149,6 +153,7 @@ export class PromptBox {
   private busyOff: Disposer | null = null;
   private hostOk = true;
   private hostReason = '';
+  private needsKey = false;
   private blankOk = false;
   private cost: PromptCost | null = null;
   private hintText = '';
@@ -254,6 +259,12 @@ export class PromptBox {
     });
   }
 
+  setNeedsKey(on: boolean): void {
+    if (this.needsKey === on || !this.opts.onAddKey) return;
+    this.needsKey = on;
+    this.paint();
+  }
+
   setBlankOk(ok: boolean): void {
     this.attempt(() => {
       if (this.blankOk === ok) return;
@@ -348,7 +359,7 @@ export class PromptBox {
   private makeParts(): Parts {
     const bar = el(
       `<div class="fc-pb-bar"><div class="fc-pb-spot"></div><button class="fc-pb-cost" type="button" aria-haspopup="dialog" aria-expanded="false" aria-disabled="true" tabindex="-1"></button>` +
-        `<button class="fc-pb-gen" type="button" aria-disabled="true" aria-label="${t('Generate')}" data-en-title="Generate"><span class="fc-pb-gen-a">${icon('pbSend', 18)}</span><span class="fc-pb-gen-s">${icon('loading', 18)}</span></button></div>`,
+        `<button class="fc-pb-gen" type="button" aria-disabled="true" aria-label="${t('Generate')}" data-en-title="Generate"><span class="fc-pb-gen-a">${icon('pbSend', 16)}<span class="fc-pb-gen-l"><span data-l="gen" data-en="Generate">${t('Generate')}</span><span data-l="key" data-en="Add key">${t('Add key')}</span></span></span><span class="fc-pb-gen-s">${icon('loading', 18)}</span></button></div>`,
     );
     const foot = el(
       `<div class="fc-pb-foot"><div class="fc-pb-hint" data-kind="info"><span class="fc-pb-hi" data-k="info">${icon('info', 14)}</span><span class="fc-pb-hi" data-k="warning">${icon('warning', 14)}</span>` +
@@ -382,6 +393,7 @@ export class PromptBox {
     );
     const mainEl = q(inner, '.fc-pb-main');
     mainEl.insertBefore(this.editor.root, mainEl.firstChild);
+    this.editor.root.addEventListener('keydown', this.safe((e: KeyboardEvent) => this.onRecallKey(e)));
     inner.insertBefore(this.deckSlot, mainEl);
     inner.insertBefore(this.main.bar, q(inner, '.fc-pb-drop'));
     inner.insertBefore(this.main.foot, q(inner, '.fc-pb-drop'));
@@ -493,7 +505,7 @@ export class PromptBox {
       : why === 'blank' ? t('Write a prompt first')
       : why === 'limit' ? this.overText()
       : why === 'host' ? this.hostReason || t('Generate')
-      : this.enterToGenerate ? `${t('Generate')} (Enter)` : t('Generate');
+      : this.enterToGenerate ? `${t('Generate')} (Enter)` : `${t('Generate')} (${MOD_ENTER})`;
     const hint = over > 0 ? this.overText() : this.hintText;
     const kind: HintKind = over > 0 ? 'error' : this.hintKind;
     const idle = this.value === '' && this.refs === 0 && this.deckMentions() === 0;
@@ -506,10 +518,12 @@ export class PromptBox {
       setAttr(p.cost, 'aria-label', costName || null);
       setAttr(p.cost, 'aria-disabled', this.cost ? null : 'true');
       setAttr(p.cost, 'tabindex', this.cost ? null : '-1');
-      setAttr(p.gen, 'aria-disabled', why ? 'true' : 'false');
+      setAttr(p.gen, 'aria-disabled', why && !this.needsKey ? 'true' : 'false');
       setAttr(p.gen, 'aria-busy', this.busy ? 'true' : null);
-      setAttr(p.gen, 'title', tip);
-      setClass(p.gen, 'is-disabled', why !== null);
+      setAttr(p.gen, 'title', this.needsKey ? t('Add your key in Preferences, Connections') : tip);
+      setAttr(p.gen, 'aria-label', t(this.needsKey ? 'Add key' : 'Generate'));
+      setClass(p.gen, 'is-key', this.needsKey);
+      setClass(p.gen, 'is-disabled', why !== null && !this.needsKey);
       setClass(p.gen, 'is-pending', this.busy && this.spinner);
       setText(p.hintText, hint);
       setClass(p.hint, 'is-empty', hint === '');
@@ -528,19 +542,37 @@ export class PromptBox {
   }
 
   private press(): void {
+    if (this.needsKey && this.opts.onAddKey) {
+      this.opts.onAddKey();
+      return;
+    }
     const why = this.blocker();
     if (why === 'limit') toast(this.overText(), 'error', { key: 'prompt-limit' });
-    else if (why === 'host' && this.hostReason) toast(this.hostReason, 'info', { key: 'prompt-blocked' });
-    else if (why === null) this.submit();
+    else if (why === 'host' && this.hostReason) {
+      if (this.opts.onBlocked) this.opts.onBlocked(this.hostReason);
+      else toast(this.hostReason, 'info', { key: 'prompt-blocked' });
+    } else if (why === null) this.submit();
   }
 
   private onEnter(e: KeyboardEvent): boolean {
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    if (!this.enterToGenerate || coarse || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false;
+    const chord = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
+    if (!chord && (!this.enterToGenerate || coarse || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return false;
+    if (chord) {
+      this.press();
+      return true;
+    }
     const why = this.blocker();
     if (why === 'limit') toast(this.overText(), 'error', { key: 'prompt-limit' });
     else if (why === null) this.submit();
     return true;
+  }
+
+  private onRecallKey(e: KeyboardEvent): void {
+    if (e.key !== 'ArrowUp' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (this.value !== '' || !this.opts.onRecall) return;
+    e.preventDefault();
+    this.opts.onRecall();
   }
 
   private submit(): void {

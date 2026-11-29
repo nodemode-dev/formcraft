@@ -53,7 +53,12 @@
 .fc-pb-cost:not(:empty):hover, .fc-pb-cost.is-open { background: var(--bg-hover); color: var(--text-primary); }
 .fc-pb-cost:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 
-.fc-pb-gen { flex: none; display: grid; place-items: center; width: var(--ctl-lg); height: var(--ctl-lg); padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--cta-bg); color: var(--cta-text); cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast); }
+.fc-pb-gen-a { grid-auto-flow: column; gap: var(--space-2); }
+.fc-pb-gen-l { display: grid; font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
+.fc-pb-gen-l > span { grid-area: 1 / 1; text-align: center; }
+.fc-pb-gen-l > [data-l="key"], .fc-pb-gen.is-key .fc-pb-gen-l > [data-l="gen"] { visibility: hidden; }
+.fc-pb-gen.is-key .fc-pb-gen-l > [data-l="key"] { visibility: visible; }
+.fc-pb-gen { flex: none; display: grid; place-items: center; min-width: var(--ctl-lg); height: var(--ctl-lg); padding: 0 var(--space-4) 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--cta-bg); color: var(--cta-text); cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast); }
 .fc-pb-gen:hover { background: var(--cta-bg-hover); }
 .fc-pb-gen:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .fc-pb-gen.is-disabled { background: var(--surface-raised); color: var(--text-muted); cursor: default; }
