@@ -2,6 +2,62 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.10.0 · 2026-11-29
+
+A usability release, made after the first day of real use on macOS.
+
+### Fixed
+
+- Scene, Record: a recording no longer stops at 1 or 2 percent. The window's own video encoder could wait for ever on an event the macOS webview may never send. Record now sends frames one by one to the engine's ffmpeg when it has one and uses the window encoder only as a fallback. Every wait has a time limit and fails with a plain message and Retry.
+- Scene, Record: Stop returns you to the studio within about two seconds, puts the playhead pose back and says nothing was kept. A recording left open by a closed window no longer blocks new ones.
+- Scene, Record: recordings use the timeline's frame rate and length instead of a fixed 30 frames a second. Entering Record no longer drops the selection.
+- Agents: "Remember this choice" now covers every window action from that agent. It was saved per command, so each new command asked again.
+- Agents: scene tools that said rotations were in degrees passed them through as radians. They are degrees now.
+- Projects: an export with no path, including the agent export tool, no longer writes to the Downloads folder. It goes beside the project's saved file or into the app's projects folder, never replaces a file, and returns the path.
+- Quit on macOS waits for the Save, Don't Save, Cancel question.
+- The "Saved" toast, tooltips and menus no longer cover controls: toasts sit in a reserved strip above the status bar, and tooltips, menus and dropdowns stay between the title bar and the status bar.
+
+### Added
+
+- Projects: Save, Save As, Save a Copy, Open Recent, Export, Reveal and Close in the File menu of every studio, with a native save dialog that remembers the last folder. The title bar shows Saved, Edited or Saving.
+- Projects: Scene and Canvas changes are autosaved to the app's own folder, and after a crash the next launch offers to restore them.
+- Scene: orbit, pan and zoom toward the pointer with mouse or trackpad, fly with the right button and WASD, frame the selection with F, view presets, orthographic view, a corner axis gizmo and a navigation help card.
+- Scene: display modes (Solid, Wireframe, Solid with wire, Material preview, Bounding box), viewport toggles, and "Display as" per object. Display modes never change a capture or a recording.
+- Scene: materials with colour, normal and roughness maps, tiling, glow and opacity, and an environment image saved with the project.
+- Scene, Record: with "Also save depth and mask" on, a recording also saves a depth video and a mask video.
+- Agents: Ask every time, Ask once per session, Always allow in this project and Always allow everywhere, per agent program; a spending switch that is off by default; and a list of what is allowed, with Revoke.
+- Agents: 19 scene tools, 93 tools in all: list, add many, delete, select, group, cameras, mode, timeline keys in batches, duration and frame rate, record start, status and stop, save, export, open, and `scene_schema`, which describes the formats.
+- A title bar Agents button with a running dot and a waiting count, and View menu entries for agents and panels.
+- Home opens on "What do you want to make?", with recent projects, demos and the starter library. A short welcome runs on first launch and can be skipped. The app icon opens a menu of every studio and tool.
+- Six demo projects, one or more per studio, that open as unsaved copies and need no key.
+- A starter library of CC0 content: 294 3D models, 40 materials, 10 environments, pictures, sprites, 29 video clips and 149 sounds, 43 MB in all. Each item keeps its licence, author and source. See `assets/starter/CREDITS.md`.
+- Rendering: the engine finds ffmpeg through one resolver that follows formai-binaries, a render service for image sequences and joined clips, a Rendering section in Preferences, and "Send to FormEncoder".
+- Preferences, Files and Output: output folder, ask where to save, save finished results automatically, and a file name template with a live preview.
+- Keyboard: Blender-like and Maya/Unity-like presets, swap on conflict, import and export, search by pressing a key, and a cheatsheet on `?` or by holding Ctrl or Cmd.
+- Edit: in and out points, loop, cut, fades with a dip to black, an add-media menu and a hint line.
+- Canvas: a Layers panel, export as PNG, JPEG or WebP, and copy to the clipboard.
+- Board: undo and redo in the grid, export the board as a picture, and "Make prompt" from the board's notes and tags.
+
+### Changed
+
+- Scene: the panels are docked and no longer float over the view: one toolbar row that never wraps, outliner on the left, inspector on the right, the shot box under the view, and a bottom strip that grows into the timeline. Columns resize, fold and are remembered. File has "Reset layout".
+- Scene: the outliner scrolls, has a search box, a count and collapse all.
+- Agents: an ordinary request shows as a small card at the top right that names the action in plain words and queues requests, instead of a dialog that blurs the window. The dialog is kept for spending and risky steps.
+- Preferences, Connections: each key says where it is stored. Keys found in the fallback file move into the system keyring at start-up.
+- Results: feed cards, the lightbox and the library offer the same actions in the same order. Pending cards show the cost; failed cards give the reason and Retry. The jobs list is grouped.
+- Create: the model button shows the full name, the picker pins Favourites, Recently used and Recommended, Generate reads "Add key" when the model has none, and the page switch is a fixed bar.
+- New project offers the things people make and opens the right place.
+- Names: "3D object" is "3D model", the transform space "World" is "Global", the Board view "Canvas" is "Freeform".
+- File names never replace a file: a second copy gets `_1`, `_2`.
+
+### Checked
+
+- Type check, production build, 1186 frontend tests, 478 engine tests, the engine self-check, the version check, the skills check and the agents check pass on Linux.
+- The built app was driven end to end in a headless browser against the engine: first launch, Home and the six demos, every studio at 1100x700 and 1440x900, Scene navigation and display modes on the corridor demo, a two second recording with depth and mask (60 frames at 30 a second, not black), Stop at 30 percent (usable in 1.2 s, no ffmpeg left running), the forced window-encoder stall (an error with Retry after 12 s), save and re-import, the close question, the restore prompt, the agent tools over MCP with the request card and a project grant, the starter library and all 17 Preferences sections.
+- No test was added or changed.
+- Not run: the macOS and Windows desktop builds and the macOS webview, where the recording fault was reported; native save and open dialogs; the system keyring on a real Mac or Windows PC; a real FormEncoder; a generation against a provider. Canvas, Board and Edit were opened and their new controls exercised by the agents that built them, but not in the final end to end pass.
+- Known: a restored project can be named "Untitled scene (recovered)" when it had another name; a project grant keeps the project's old name after a rename; a recording identical to an earlier one is merged into the earlier library item.
+
 ## 0.9.4 · 2026-11-28
 
 ### Changed

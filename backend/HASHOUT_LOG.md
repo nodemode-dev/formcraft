@@ -2246,3 +2246,15 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Tool list check (`setup/agents.py`).** `WINDOW_TOOL_NAMES` is read from `services/agents.py` with `ast`, as `mcp_tools.py` already was, so the engine is never imported.
 - **CI.** The `install` job runs `./formcraft install` and the self-check. `install-desktop`, the freeze and the desktop build still run in no job.
 - Removed code: none.
+
+## 2026-11-29 · v0.10.0 the usability round {#usable-v0100}
+
+- **Binaries (`services/binaries.py`).** One resolver for ffmpeg and ffprobe that follows the formai-binaries record; `ffmpeg_fetch.locate()`, `encoders.selected()` and `encode_sessions.py` go through it. The old formcut-binaries address stays as the fallback, and the shared install folder keeps its name. Adapted from formcut `backend/app/tools.py` and `ffmpeg_fetch.py` and formencoder `backend/app/ffmpeg_fetch.py` (Apache-2.0).
+- **Render (`services/render.py`, `routers/render.py`).** Image sequences and joined clips to MP4 or WebM as a cancellable job with progress read from ffmpeg and a hard time limit. The Scene recorder still uses `encode_sessions.py`; up to six sessions so a recording with depth and mask fits.
+- **FormEncoder (`services/formencoder.py`).** Detection and the hand-off call follow formencoder `core/discovery.py` and `engine/family.py`. Tested against a stand-in server only.
+- **Approvals (`services/agents.py`).** A remembered Allow was stored under the tool plus the exact command id, so each new command asked again. Grants are per risk class now; waiting requests of the same class clear when one is allowed. Project grants are stored with the project id in `agents.json`, not inside the `.fcrft`. A client set to "allow" before 0.10.0 is asked before generating.
+- **Projects.** An export with no path went to `media.resolve_dir(None)`, the Downloads folder. It now goes beside the saved file or into the app's projects folder. Uploading a cover no longer bumps `updated_at`, and the engine accepts its own saved path on a second save.
+- **Keys (`services/secrets.py`).** Keys in the fallback file move into the keyring at start-up. Keys are still read from the keyring at start-up; formvis avoids that read with a last-four index, which is open here.
+- **Starter and demos (`services/starter.py`, `services/demos.py`).** Read-only catalogues over `assets/starter` and `assets/demos`, found from source and from the packaged app (Tauri resources `starter/` and `demos/`). The packaged lookup is written but no desktop build was run.
+- **Names (`services/naming.py`).** A second copy gets `_1`, `_2`, not `(1)`; names that look executable are refused.
+- Removed code: none.
