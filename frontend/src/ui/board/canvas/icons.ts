@@ -13,5 +13,6 @@ Object.assign(ICONS, {
   bcPack: wrap('<rect x="3.500" y="4" width="10" height="7" rx="1.400"/><rect x="15" y="4" width="5.500" height="7" rx="1.400"/><rect x="3.500" y="13" width="5.500" height="7" rx="1.400"/><rect x="10.500" y="13" width="10" height="7" rx="1.400"/>'),
   bcCluster: wrap('<circle cx="7" cy="8" r="2.600"/><circle cx="12.500" cy="6.500" r="1.800"/><circle cx="9" cy="13" r="1.800"/><circle cx="17.500" cy="16.500" r="2.800"/><circle cx="14" cy="19" r="1.500"/>'),
   bcMagnet: wrap('<path d="M5 3.500v8a7 7 0 0 0 14 0v-8h-4v8a3 3 0 0 1-6 0v-8z"/><path d="M5 8h4M15 8h4"/>'),
-  bcPlay: wrap('<path d="M8 5.500v13l11-6.500z"/>'),
+  bcAlign: wrap('<path d="M4 3.500v17"/><rect x="7" y="6" width="11" height="4.500" rx="1.200"/><rect x="7" y="13.500" width="7" height="4.500" rx="1.200"/>'),
+  bcPlay:wrap('<path d="M8 5.500v13l11-6.500z"/>'),
 });

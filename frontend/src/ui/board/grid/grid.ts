@@ -1,5 +1,5 @@
 import type { Item } from '../../../engine/board/doc';
-import { layoutBoard, nearestCard, PAD, type CardBox, type Layout, type LaneInput } from '../../../engine/board/layout';
+import { HEADER_H, layoutBoard, nearestCard, PAD, type CardBox, type Layout, type LaneInput } from '../../../engine/board/layout';
 import { filtering } from '../../../engine/board/search';
 import { el, q, setAttr, setClass, setHidden, setText } from '../../dom';
 import { t } from '../../i18n';
@@ -39,6 +39,10 @@ export class GridView {
   readonly scroller: HTMLElement;
   private readonly sizer: HTMLElement;
   private readonly marquee: HTMLElement;
+  private readonly dropLine: HTMLElement;
+  private dropTarget: { before: string | null; section: string | null } | null = null;
+  private dragIds: Set<string> | null = null;
+  private suppressClick = false;
   private readonly empty: HTMLElement;
   private readonly emptyText: HTMLElement;
   private readonly cards = new Map<string, CardNode>();
@@ -62,17 +66,23 @@ export class GridView {
   constructor(private readonly o: GridOptions) {
     this.root = el<HTMLElement>(
       `<div class="fc-bg-pane"><div class="fc-bg-scroll" tabindex="0" role="listbox" aria-multiselectable="true" data-dragscroll>` +
-        `<div class="fc-bg-sizer"></div><div class="fc-bg-marquee" hidden></div></div>` +
+        `<div class="fc-bg-sizer"></div><div class="fc-bg-marquee" hidden></div><div class="fc-bg-drop" hidden></div></div>` +
         `<div class="fc-bg-empty" hidden><span class="fc-bg-empty-icon">${icon('board', 28)}</span><p class="fc-bg-empty-text"></p>` +
         `<div class="fc-empty-acts"><button class="cv-btn cv-btn-primary" type="button" data-en="Add pictures">${t('Add pictures')}</button>` +
-        `<button class="fc-demo-link" type="button" data-demo-for="board" data-en="Open the demo">${t('Open the demo')}</button></div></div></div>`,
+        `<button class="cv-btn" type="button" data-empty="library" data-en="From library">${t('From library')}</button>` +
+        `<button class="fc-demo-link" type="button" data-demo-for="board" data-en="Open the demo">${t('Open the demo')}</button>` +
+        `<button class="fc-demo-link" type="button" data-tour-for="board" data-en="Take the tour">${t('Take the tour')}</button></div>` +
+        `<div class="fc-empty-acts" data-empty-filter hidden><button class="cv-btn" type="button" data-empty="clear" data-en="Clear filters">${t('Clear filters')}</button></div></div></div>`,
     );
     this.scroller = q(this.root, '.fc-bg-scroll');
     this.sizer = q(this.root, '.fc-bg-sizer');
     this.marquee = q(this.root, '.fc-bg-marquee');
+    this.dropLine = q(this.root, '.fc-bg-drop');
     this.empty = q(this.root, '.fc-bg-empty');
     this.emptyText = q(this.root, '.fc-bg-empty-text');
     q(this.root, '.fc-empty-acts .cv-btn').addEventListener('click', () => this.o.adder.chooseFiles());
+    q(this.root, '[data-empty="library"]').addEventListener('click', () => void this.o.adder.fromLibrary());
+    q(this.root, '[data-empty="clear"]').addEventListener('click', () => this.store.clearFilters());
     this.wire();
   }
 
@@ -200,6 +210,7 @@ export class GridView {
     setHidden(this.empty, hide);
     if (!hide) setText(this.emptyText, total === 0 ? t('Nothing on this board yet. Add pictures, notes, colours or links.') : t('No items match your search.'));
     if (!hide) setHidden(q(this.empty, '.fc-empty-acts'), total !== 0);
+    if (!hide) setHidden(q(this.empty, '[data-empty-filter]'), total === 0);
     this.syncHeads(layout, sectioned);
   }
 
@@ -368,6 +379,10 @@ export class GridView {
   }
 
   private onClick(e: MouseEvent): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
     if (this.drag?.on) return;
     const t0 = e.target as Element;
     const headBtn = t0.closest<HTMLElement>('.fc-bg-head [data-act]');
@@ -474,7 +489,12 @@ export class GridView {
   private onDown(e: PointerEvent): void {
     if (e.button !== 0) return;
     const t0 = e.target as Element;
-    if (t0.closest('.fc-bg-card, .fc-bg-head')) return;
+    const card = t0.closest<HTMLElement>('.fc-bg-card');
+    if (card) {
+      this.startCardDrag(e, card);
+      return;
+    }
+    if (t0.closest('.fc-bg-head')) return;
     const r = this.scroller.getBoundingClientRect();
     if (e.clientX > r.left + this.scroller.clientWidth || e.clientY > r.top + this.scroller.clientHeight) return;
     if (this.editor) this.commitEdit();
@@ -530,6 +550,89 @@ export class GridView {
       d.raf = requestAnimationFrame(tick);
     }
     this.marqueeTo(e.clientX, e.clientY);
+  }
+
+  private startCardDrag(e: PointerEvent, card: HTMLElement): void {
+    const id = card.dataset.id ?? '';
+    if (!id || (e.target as Element).closest('[data-act], textarea') || this.editor?.id === id) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const pid = e.pointerId;
+    let on = false;
+    const move = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pid) return;
+      if (!on) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX) return;
+        on = true;
+        const sel = this.store.selection;
+        this.dragIds = new Set(sel.has(id) ? Array.from(sel) : [id]);
+        for (const [cid, node] of this.cards) setClass(node.el, 'is-dragging', this.dragIds.has(cid));
+        setClass(this.root, 'is-reordering', true);
+      }
+      const r = this.scroller.getBoundingClientRect();
+      if (ev.clientY < r.top + EDGE) this.scroller.scrollTop -= SCROLL_STEP;
+      else if (ev.clientY > r.bottom - EDGE) this.scroller.scrollTop += SCROLL_STEP;
+      this.dropAt(ev.clientX, ev.clientY);
+    };
+    const up = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pid) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!on) return;
+      this.suppressClick = ev.type === 'pointerup';
+      window.setTimeout(() => {
+        this.suppressClick = false;
+      }, 0);
+      const ids = this.dragIds;
+      const target = this.dropTarget;
+      this.dragIds = null;
+      this.dropTarget = null;
+      setHidden(this.dropLine, true);
+      setClass(this.root, 'is-reordering', false);
+      for (const node of this.cards.values()) setClass(node.el, 'is-dragging', false);
+      if (ev.type === 'pointerup' && ids && target) this.store.reorderItems(ids, target.before, target.section);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  private dropAt(cx: number, cy: number): void {
+    const layout = this.layout;
+    const ids = this.dragIds;
+    if (!layout || !ids) return;
+    const r = this.scroller.getBoundingClientRect();
+    const x = cx - r.left + this.scroller.scrollLeft;
+    const y = cy - r.top + this.scroller.scrollTop;
+    let target: { before: string | null; section: string | null } | null = null;
+    let line: { x: number; y: number; w: number } | null = null;
+    const head = layout.headers.find((h) => y >= h.y && y <= h.y + HEADER_H);
+    if (head) {
+      target = { before: null, section: head.id };
+      line = { x: PAD, y: head.y + HEADER_H, w: layout.width - PAD * 2 };
+    } else {
+      const c = layout.cards.find((b) => !ids.has(b.id) && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      const item = c ? this.store.item(c.id) : undefined;
+      if (c && item) {
+        const upper = y < c.y + c.h / 2;
+        let before: string | null = c.id;
+        if (!upper) {
+          const all = this.store.items;
+          const at = all.findIndex((i) => i.id === c.id);
+          before = all.slice(at + 1).find((i) => !ids.has(i.id) && i.section === item.section)?.id ?? null;
+        }
+        target = { before, section: item.section };
+        line = { x: c.x, y: upper ? c.y - layout.gap / 2 : c.y + c.h + layout.gap / 2, w: c.w };
+      }
+    }
+    this.dropTarget = target;
+    setHidden(this.dropLine, !line);
+    if (line) {
+      const st = this.dropLine.style;
+      st.transform = `translate3d(${line.x}px, ${Math.round(line.y - 1.5)}px, 0)`;
+      st.width = `${line.w}px`;
+    }
   }
 
   private marqueeTo(cx: number, cy: number): void {

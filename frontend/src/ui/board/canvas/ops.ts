@@ -43,7 +43,7 @@ export function removeWithDescendants(nodes: readonly BoardNode[], ids: Readonly
     gone.add(id);
     for (const d of tree.descendants(id)) gone.add(d.id);
   }
-  return nodes.filter((n) => !gone.has(n.id));
+  return nodes.filter((n) => !gone.has(n.id) && !(n.kind === 'arrow' && (gone.has(n.from ?? '') || gone.has(n.to ?? ''))));
 }
 
 export function applyBox(nodes: readonly BoardNode[], id: string, box: Partial<Pick<BoardNode, 'x' | 'y' | 'width' | 'height' | 'rotation'>>): BoardNode[] {
@@ -137,7 +137,7 @@ export function fitToGrid(nodes: readonly BoardNode[], ids: ReadonlySet<string>)
   const all = ids.size === 0;
   const topIds = new Set(tree.top.map((n) => n.id));
   return nodes.map((n) => {
-    if (!topIds.has(n.id) || (!all && !ids.has(n.id))) return n;
+    if (!topIds.has(n.id) || n.locked || (!all && !ids.has(n.id))) return n;
     return { ...n, x: Math.round(n.x / GRID_STEP) * GRID_STEP, y: Math.round(n.y / GRID_STEP) * GRID_STEP };
   });
 }

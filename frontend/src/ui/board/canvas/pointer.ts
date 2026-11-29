@@ -2,12 +2,14 @@ import type { BoardNode } from '../../../engine/board/types';
 import { Tree, apply, invert, type Pt, type Rect } from './geom';
 import { axes, handleAt, handleSign, oppositeOf, pickHandle, type HandleId, type TransformBox } from './handles';
 import { MIN_SIZE, applyBox, normaliseAngle, worldBox } from './ops';
+import { arrowAt, duplicateNodes } from './arrange';
 import { snapMove } from './snap';
 import { fitHeight } from './text';
 import type { CanvasView } from './view';
 
 export const DRAG_PX = 4;
 const VIDEO_BADGE_PX = 16;
+const ARROW_HIT_PX = 6;
 
 const CURSORS: Record<HandleId, string> = {
   nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', rot: 'grab',
@@ -15,7 +17,7 @@ const CURSORS: Record<HandleId, string> = {
 
 type Gesture =
   | { kind: 'pan'; id: number; x: number; y: number }
-  | { kind: 'move'; id: number; sx: number; sy: number; base: BoardNode[]; tree: Tree; ids: Set<string>; box: Rect; others: Rect[]; moved: boolean; toggleOff: string | null; narrow: string | null }
+  | { kind: 'move'; id: number; sx: number; sy: number; base: BoardNode[]; tree: Tree; ids: Set<string>; box: Rect; others: Rect[]; moved: boolean; toggleOff: string | null; narrow: string | null; dup: boolean; copies: string[] | null }
   | { kind: 'resize'; id: number; handle: Exclude<HandleId, 'rot'>; base: BoardNode[]; tree: Tree; ids: string[]; box: TransformBox; changed: boolean }
   | { kind: 'rotate'; id: number; base: BoardNode[]; tree: Tree; ids: string[]; box: TransformBox; a0: number; changed: boolean }
   | { kind: 'marquee'; id: number; sx: number; sy: number; start: Pt; began: boolean; additive: boolean; keep: Set<string> }
@@ -126,10 +128,16 @@ export class PointerInput {
       } else if (v.selection.size > 1) {
         narrow = hit.id;
       }
-      const ids = new Set(v.topSelection());
+      const dup = e.altKey;
+      const ids = new Set(v.topSelection().filter((id) => dup || !tree.byId.get(id)?.locked));
       const rect = worldBox(tree, ids) ?? { x: 0, y: 0, w: 0, h: 0 };
-      const others = tree.top.filter((n) => !ids.has(n.id)).map((n) => tree.bounds(n));
-      this.begin(e, { kind: 'move', id: e.pointerId, sx: e.clientX, sy: e.clientY, base: v.nodes().slice(), tree, ids, box: rect, others, moved: false, toggleOff, narrow });
+      const others = tree.top.filter((n) => dup || !ids.has(n.id)).map((n) => tree.bounds(n));
+      this.begin(e, { kind: 'move', id: e.pointerId, sx: e.clientX, sy: e.clientY, base: v.nodes().slice(), tree, ids, box: rect, others, moved: false, toggleOff, narrow, dup, copies: null });
+      return;
+    }
+    const arrow = arrowAt(tree, p, ARROW_HIT_PX / v.vp.zoom);
+    if (arrow) {
+      v.select(e.shiftKey ? [...v.selection, arrow.id] : [arrow.id]);
       return;
     }
     const keep = new Set(e.shiftKey ? v.selection : []);
@@ -237,12 +245,19 @@ export class PointerInput {
       g.moved = true;
       g.toggleOff = null;
       g.narrow = null;
+      if (g.dup && g.ids.size) {
+        const res = duplicateNodes(g.base, Array.from(g.ids), { x: 0, y: 0 });
+        g.base = [...g.base, ...res.added];
+        g.ids = new Set(res.roots);
+        g.copies = res.roots;
+      }
     }
+    if (!g.ids.size) return;
     const z = v.vp.zoom;
     let dx = (e.clientX - g.sx) / z;
     let dy = (e.clientY - g.sy) / z;
     v.guides = [];
-    if (v.port.snapping() && !e.altKey) {
+    if (v.port.snapping() && !e.shiftKey) {
       const s = snapMove({ x: g.box.x + dx, y: g.box.y + dy, w: g.box.w, h: g.box.h }, g.others, z);
       dx += s.dx;
       dy += s.dy;
@@ -334,8 +349,10 @@ export class PointerInput {
         break;
       case 'move': {
         v.guides = [];
-        if (ok && g.moved && v.draft) v.commit(v.draft);
-        else {
+        if (ok && g.moved && v.draft) {
+          v.commit(v.draft);
+          if (g.copies) v.select(g.copies);
+        } else {
           v.draft = null;
           if (ok && g.toggleOff) v.select([...v.selection].filter((id) => id !== g.toggleOff));
           else if (ok && g.narrow) v.select([g.narrow]);

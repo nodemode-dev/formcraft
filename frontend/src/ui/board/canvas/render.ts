@@ -1,5 +1,6 @@
 import type { BoardNode, Viewport } from '../../../engine/board/types';
 import { GRID_STEP } from '../../../engine/board/types';
+import { arrowEnds } from './arrange';
 import { Tree, localMat, type Pt, type Rect, rectsIntersect } from './geom';
 import { HANDLE_PX, RESIZE_HANDLES, boxCorners, handleAt, type TransformBox } from './handles';
 import type { MediaCache } from './media';
@@ -120,8 +121,62 @@ export class Renderer {
       if (!rectsIntersect(s.tree.bounds(n), view)) continue;
       this.node(n, s, z);
     }
+    this.arrows(s, z);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!s.plain) this.locks(s);
     this.overlay(s);
+  }
+
+  private arrows(s: DrawState, z: number): void {
+    const { ctx, pal } = this;
+    for (const n of s.tree.nodes) {
+      if (n.kind !== 'arrow') continue;
+      const e = arrowEnds(s.tree, n);
+      if (!e) continue;
+      const on = s.selection.has(n.id);
+      const colour = on ? pal.accent : pal.muted;
+      const head = Math.min(12 / z, Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) / 2);
+      const ang = Math.atan2(e.b.y - e.a.y, e.b.x - e.a.x);
+      ctx.strokeStyle = colour;
+      ctx.fillStyle = colour;
+      ctx.lineWidth = (on ? 2.5 : 2) / z;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(e.a.x, e.a.y);
+      ctx.lineTo(e.b.x - Math.cos(ang) * head * 0.8, e.b.y - Math.sin(ang) * head * 0.8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(e.b.x, e.b.y);
+      ctx.lineTo(e.b.x - Math.cos(ang - 0.45) * head, e.b.y - Math.sin(ang - 0.45) * head);
+      ctx.lineTo(e.b.x - Math.cos(ang + 0.45) * head, e.b.y - Math.sin(ang + 0.45) * head);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  private locks(s: DrawState): void {
+    const { ctx, pal } = this;
+    for (const n of s.tree.top) {
+      if (!n.locked) continue;
+      const b = s.tree.bounds(n);
+      if (Math.min(b.w, b.h) * s.vp.zoom < 32) continue;
+      const p = this.toScreen({ x: b.x + b.w, y: b.y }, s.vp);
+      const x = p.x - 20;
+      const y = p.y + 6;
+      ctx.fillStyle = pal.card;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(x + 7, y + 7, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = pal.text;
+      ctx.fillStyle = pal.text;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x + 7, y + 5, 2.6, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillRect(x + 3.5, y + 5.5, 7, 5.5);
+    }
   }
 
   private dots(vp: Viewport): void {

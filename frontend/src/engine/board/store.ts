@@ -376,6 +376,33 @@ export class BoardStore {
     return n;
   }
 
+  reorderItems(ids: Iterable<string>, before: string | null, section: string | null): boolean {
+    if (section !== null && !this.section(section)) return false;
+    const want = new Set(Array.from(ids).filter((id) => this.index.has(id)));
+    if (!want.size || (before !== null && want.has(before))) return false;
+    const snap = this.snap(['items']);
+    const moving = this.doc_.items.filter((i) => want.has(i.id));
+    const rest = this.doc_.items.filter((i) => !want.has(i.id));
+    let at = before === null ? -1 : rest.findIndex((i) => i.id === before);
+    if (at < 0) {
+      at = rest.length;
+      for (let k = rest.length - 1; k >= 0; k--) if (rest[k].section === section) {
+        at = k + 1;
+        break;
+      }
+    }
+    const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+    const changed = next.some((i, k) => i !== this.doc_.items[k]) || moving.some((i) => i.section !== section);
+    if (!changed) return false;
+    this.remember(snap);
+    for (const i of moving) i.section = section;
+    this.doc_.items = next;
+    this.visible_ = null;
+    this.touch();
+    this.emitter.emit('items');
+    return true;
+  }
+
   setView(view: BoardView): void {
     if (this.doc_.view === view) return;
     this.doc_.view = view;

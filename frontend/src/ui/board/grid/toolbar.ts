@@ -50,6 +50,7 @@ export class GridToolbar {
         `<div class="fc-bg-actions">${btn('upload', 'upload', 'Upload')}${btn('library', 'library', 'From library')}${btn('note', 'bdNote', 'Add note')}` +
         `<button class="fc-bg-btn" type="button" data-act="colour" aria-haspopup="true" aria-expanded="false" data-en-title="Add colour" title="${t('Add colour')}">${icon('bdSwatch', 14)}<span class="fc-bg-btn-label" data-en="Add colour">${t('Add colour')}</span></button>` +
         `${btn('section', 'bdSection', 'New section')}${btn('prompt', 'scWand', 'Make prompt')}` +
+        `<button class="fc-bg-btn" type="button" data-act="export-media" data-en-title="Export all media to a folder" title="${t('Export all media to a folder')}" aria-label="${t('Export all media to a folder')}">${icon('download', 14)}</button>` +
         `<button class="fc-bg-btn" type="button" data-act="undo" data-en-title="Undo" title="${t('Undo')}" aria-label="${t('Undo')}" disabled>${icon('undo', 14)}</button>` +
         `<button class="fc-bg-btn" type="button" data-act="redo" data-en-title="Redo" title="${t('Redo')}" aria-label="${t('Redo')}" disabled>${icon('redo', 14)}</button></div>` +
         `<div class="fc-bg-tools"><div class="fc-bg-seg" role="group" aria-label="${t('Card size')}">` +
@@ -115,6 +116,9 @@ export class GridToolbar {
           break;
         case 'prompt':
           void this.ctx.commands.run('board.makePrompt');
+          break;
+        case 'export-media':
+          void this.ctx.commands.run('board.exportMedia');
           break;
         case 'undo':
           s.undo();
