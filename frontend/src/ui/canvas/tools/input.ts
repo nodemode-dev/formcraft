@@ -5,12 +5,19 @@ import { DrawController } from './draw';
 import type { Drag } from './drag';
 import { SelectController } from './select';
 import type { ToolState } from './state';
+import { TextController } from './text';
+import { RegionController } from './region';
+import { CropController } from './crop';
+import { sampleCanvas } from './eyedropper';
 
 const PAN_MOVED_PX = 4;
 
 export interface InputParts {
   readonly select: SelectController;
   readonly draw: DrawController;
+  readonly text: TextController;
+  readonly region: RegionController;
+  readonly crop: CropController;
   dispose(): void;
 }
 
@@ -24,6 +31,9 @@ export function wireInput(
 ): InputParts {
   const select = new SelectController(store, stage);
   const draw = new DrawController(store, stage, tools);
+  const text = new TextController(host, store, stage, tools);
+  const region = new RegionController(store, stage);
+  const crop = new CropController(store, stage);
   const view = stage.view;
   const ring = document.createElement('div');
   ring.className = 'fc-cv-ring';
@@ -57,6 +67,10 @@ export function wireInput(
 
   const off1 = stage.addPainter('top', (g) => select.paintTop(g));
   const off2 = stage.addPainter('clipped', (g, zoom) => draw.paintClipped(g, zoom));
+  const off3 = stage.addPainter('top', (g) => region.paintTop(g));
+  const off4 = stage.addPainter('top', (g) => {
+    if (tools.tool === 'crop') crop.paintTop(g);
+  });
 
   const ringSize = (): number => (tools.tool === 'brush' ? tools.brushSize : tools.tool === 'eraser' ? tools.eraserSize : tools.maskSize);
   const ringOn = (): boolean => tools.tool === 'brush' || tools.tool === 'eraser' || tools.tool === 'mask';
@@ -88,8 +102,11 @@ export function wireInput(
     let cursor = 'default';
     if (spaceHeld) cursor = 'grab';
     else if (tools.tool === 'select') cursor = select.hoverCursor(p);
+    else if (tools.tool === 'crop') cursor = crop.cursor(p);
+    else if (tools.tool === 'marquee' || tools.tool === 'lasso') cursor = 'crosshair';
     else if (!inside) cursor = 'grab';
-    else cursor = tools.tool === 'shape' ? 'crosshair' : 'none';
+    else if (tools.tool === 'text') cursor = text.textAt(p) ? 'text' : 'crosshair';
+    else cursor = tools.tool === 'shape' || tools.tool === 'eyedropper' ? 'crosshair' : 'none';
     stage.setCursor(cursor);
     placeRing(clientX, clientY);
   };
@@ -143,10 +160,25 @@ export function wireInput(
     const s = store.size;
     const inside = insideCanvas(p, s.width, s.height);
     let started: Drag | 'pan' | null = null;
-    if (tools.tool === 'select') started = select.down(e, p);
+    const tool = tools.tool;
+    if (tool === 'select') started = select.down(e, p);
+    else if (tool === 'crop') started = crop.down(p);
+    else if (tool === 'marquee' || tool === 'lasso') started = region.down(tool, p);
     else if (!inside) started = 'pan';
-    else if (tools.tool === 'shape') started = draw.shapeDrag(p);
-    else started = draw.stroke(tools.tool, p);
+    else if (tool === 'shape') started = draw.shapeDrag(p);
+    else if (tool === 'text') {
+      text.down(p);
+      started = null;
+    } else if (tool === 'eyedropper') {
+      void sampleCanvas(store, stage.images, p).then((c) => {
+        if (c) tools.setColour(c);
+      });
+      started = null;
+    } else started = draw.stroke(tool, p);
+    if (started === null) {
+      if (view.hasPointerCapture(e.pointerId)) view.releasePointerCapture(e.pointerId);
+      return;
+    }
     if (started === 'pan') startPan(e);
     else drag = started;
   };
@@ -236,7 +268,14 @@ export function wireInput(
   view.addEventListener('lostpointercapture', (e) => {
     if ((drag && e.pointerId === activeId) || (panning && e.pointerId === panning.id)) stopAll();
   });
+  view.addEventListener('dblclick', (e) => {
+    if (!enabled() || tools.tool !== 'select') return;
+    const hit = text.textAt(stage.clientToCanvas(e.clientX, e.clientY));
+    if (hit) text.edit(hit.id);
+  });
   const offTool = tools.on('tool', () => {
+    text.commit();
+    if (tools.tool === 'crop') crop.reset();
     stopAll();
     if (tools.tool !== 'select') select.marquee = null;
     ring.hidden = true;
@@ -250,9 +289,14 @@ export function wireInput(
   return {
     select,
     draw,
+    text,
+    region,
+    crop,
     dispose: () => {
       off1();
       off2();
+      off3();
+      off4();
       offTool();
       offChange();
       window.removeEventListener('keydown', onKey);

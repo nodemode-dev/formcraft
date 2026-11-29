@@ -106,3 +106,8 @@
 .fc-cg-pk-card.is-selected .fc-cg-pk-tick { display: grid; }
 .fc-cg-pk-note { margin: 0; }
 .fc-cg-pk-note[hidden] { display: none; }
+@media (max-height: 820px) {
+  .fc-cg-gen:not(:focus-within) .fc-cg-what, .fc-cg-gen:not(:focus-within) .fc-pb:not(.is-expanded) .fc-pb-deck, .fc-cg-gen:not(:focus-within) .fc-pb:not(.is-expanded) .fc-pb-foot { display: none; }
+  .fc-cg-gen:not(:focus-within) .fc-pb:not(.is-expanded) .fc-pb-main { padding-top: var(--space-2); }
+  .fc-cg-gen:not(:focus-within) .fc-pb:not(.is-expanded) .fc-ed { min-height: var(--fc-pb-line); max-height: var(--fc-pb-line); overflow: hidden; }
+}

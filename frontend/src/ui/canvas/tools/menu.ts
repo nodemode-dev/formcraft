@@ -14,6 +14,12 @@ const FULL = [
   'canvas.duplicate',
   'canvas.delete',
   '-',
+  'canvas.group',
+  'canvas.ungroup',
+  'canvas.mergeDown',
+  'canvas.flipH',
+  'canvas.flipV',
+  '-',
   'canvas.exportSelection',
   'canvas.copySelection',
 ];

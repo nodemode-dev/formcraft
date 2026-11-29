@@ -1,7 +1,7 @@
 import type { ShortcutDef } from '../shortcuts';
 import type { CanvasTool } from './types';
 
-export type CanvasGate = 'editor' | 'selection' | 'can-undo' | 'can-redo' | 'mask-model' | 'sized-tool' | 'edit3d' | 'not-busy';
+export type CanvasGate = 'editor' | 'selection' | 'can-undo' | 'can-redo' | 'mask-model' | 'sized-tool' | 'edit3d' | 'not-busy' | 'region' | 'crop';
 export type CanvasGateTerm = CanvasGate | `!${CanvasGate}`;
 export type CanvasGroup = 'Tools' | 'Edit' | 'View';
 
@@ -25,6 +25,7 @@ export interface CanvasGateFacts {
   tool: CanvasTool;
   edit3dOpen: boolean;
   busy: boolean;
+  region?: boolean;
 }
 
 export interface CanvasGateSource {
@@ -39,6 +40,7 @@ export interface CanvasUiFacts {
   tool: CanvasTool;
   edit3dOpen: boolean;
   busy: boolean;
+  region?: boolean;
 }
 
 export function canvasFacts(store: CanvasGateSource, ui: CanvasUiFacts): CanvasGateFacts {
@@ -63,6 +65,10 @@ function holds(gate: CanvasGate, f: CanvasGateFacts): boolean {
       return f.edit3dOpen;
     case 'not-busy':
       return !f.busy;
+    case 'region':
+      return f.region === true;
+    case 'crop':
+      return f.tool === 'crop';
   }
 }
 
@@ -95,6 +101,25 @@ export const CANVAS_ACTIONS: readonly CanvasAction[] = [
   act('zoom100', 'Zoom to 100 percent', 'View', ['Mod+Digit1', 'Mod+Numpad1'], ['editor']),
   act('exportPng', 'Export as PNG', 'Edit', ['Mod+Shift+KeyE'], EDIT),
   act('copyImage', 'Copy canvas image', 'Edit', ['Mod+Shift+KeyC'], EDIT),
+  act('toolText', 'Text tool', 'Tools', ['KeyT'], EDIT, { tool: 'text' }),
+  act('toolEyedropper', 'Eyedropper', 'Tools', ['KeyI'], EDIT, { tool: 'eyedropper' }),
+  act('toolCrop', 'Crop and canvas size', 'Tools', ['KeyC'], EDIT, { tool: 'crop' }),
+  act('toolMarquee', 'Rectangle selection', 'Tools', ['KeyM'], EDIT, { tool: 'marquee' }),
+  act('toolLasso', 'Lasso selection', 'Tools', ['KeyL'], EDIT, { tool: 'lasso' }),
+  act('cropApply', 'Apply crop', 'Edit', ['Enter', 'NumpadEnter'], [...EDIT, 'crop', '!edit3d']),
+  act('cropCancel', 'Cancel crop', 'Edit', ['Escape'], [...EDIT, 'crop', '!edit3d']),
+  act('regionFill', 'Fill the selection', 'Edit', ['Alt+Backspace', 'Alt+Delete'], [...EDIT, 'region']),
+  act('regionClear', 'Clear the selection', 'Edit', ['Shift+Backspace', 'Shift+Delete'], [...EDIT, 'region']),
+  act('regionInvert', 'Invert the selection', 'Edit', ['Mod+Shift+KeyI'], EDIT),
+  act('regionMask', 'Selection to mask', 'Edit', ['KeyQ'], [...EDIT, 'region']),
+  act('regionNone', 'Deselect', 'Edit', ['Mod+KeyD'], [...EDIT, 'region']),
+  act('group', 'Group', 'Edit', ['Mod+KeyG'], [...EDIT, 'selection']),
+  act('ungroup', 'Ungroup', 'Edit', ['Mod+Shift+KeyG'], [...EDIT, 'selection']),
+  act('mergeDown', 'Merge down', 'Edit', ['Mod+KeyE'], [...EDIT, 'selection']),
+  act('mergeVisible', 'Merge visible', 'Edit', ['Mod+Alt+KeyE'], EDIT),
+  act('flipH', 'Flip horizontal', 'Edit', ['Shift+KeyH'], [...EDIT, 'selection']),
+  act('flipV', 'Flip vertical', 'Edit', ['Shift+KeyV'], [...EDIT, 'selection']),
+  act('toggleRail', 'Show or hide the tool rail', 'View', ['Mod+Backslash'], ['editor']),
 ];
 
 const BY_ID = new Map(CANVAS_ACTIONS.map((a) => [a.id, a]));
@@ -104,6 +129,10 @@ export const canvasAction = (id: string): CanvasAction | undefined => BY_ID.get(
 export function canvasActionOpen(action: CanvasAction | string, facts: CanvasGateFacts): boolean {
   const def = typeof action === 'string' ? canvasAction(action) : action;
   return !!def && def.gate.every((t) => canvasGateOpen(t, facts));
+}
+
+export function canvasExclusive(a: readonly CanvasGateTerm[], b: readonly CanvasGateTerm[]): boolean {
+  return a.some((x) => b.some((y) => x === `!${y}` || y === `!${x}`));
 }
 
 export function canvasBindings(action: CanvasAction, preset: 'standard' | 'blender'): readonly string[] {

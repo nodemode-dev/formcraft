@@ -2,11 +2,13 @@ import { canvasActionOpen, canvasFacts, CANVAS_ACTIONS, type CanvasAction } from
 import { commands, type Command } from '../../../engine/commands';
 import type { CanvasContext } from '../context';
 import { copyCanvas, exportCanvas } from './export';
+import { mergeDown, mergeVisible } from './merge';
+import { t } from '../../i18n';
 
 export function registerCanvasCommands(ctx: CanvasContext): () => void {
   const { store, tools, stage } = ctx;
   const facts = () =>
-    canvasFacts(store, { editor: store.base !== null, maskModel: ctx.maskCapable(), tool: tools.tool, edit3dOpen: ctx.edit3dOpen(), busy: ctx.busy() });
+    canvasFacts(store, { editor: store.base !== null, maskModel: ctx.maskCapable(), tool: tools.tool, edit3dOpen: ctx.edit3dOpen(), busy: ctx.busy(), region: ctx.edit?.region.active ?? false });
   const open = (a: CanvasAction) => (): boolean => canvasActionOpen(a, facts());
   const editor = (): boolean => store.base !== null && !ctx.busy();
   const run: Record<string, () => void> = {
@@ -27,6 +29,32 @@ export function registerCanvasCommands(ctx: CanvasContext): () => void {
     'canvas.zoom100': () => stage.setZoom(1),
     'canvas.exportPng': () => void exportCanvas(ctx, 'png'),
     'canvas.copyImage': () => void copyCanvas(ctx),
+    'canvas.toolText': () => void tools.setTool('text'),
+    'canvas.toolEyedropper': () => void tools.setTool('eyedropper'),
+    'canvas.toolCrop': () => void tools.setTool('crop'),
+    'canvas.toolMarquee': () => void tools.setTool('marquee'),
+    'canvas.toolLasso': () => void tools.setTool('lasso'),
+    'canvas.cropApply': () => {
+      ctx.edit?.crop.apply();
+      tools.setTool('select');
+    },
+    'canvas.cropCancel': () => void tools.setTool('select'),
+    'canvas.regionFill': () => void ctx.edit?.region.fill(tools.brushColour),
+    'canvas.regionClear': () => void ctx.edit?.region.erase(),
+    'canvas.regionInvert': () => ctx.edit?.region.invert(),
+    'canvas.regionMask': () => {
+      if (ctx.edit?.region.toMask() && !ctx.maskCapable()) {
+        ctx.toast(t('Added to the mask. Pick a model that can inpaint to see and use it.'), 'info', { key: 'canvas-mask-model' });
+      }
+    },
+    'canvas.regionNone': () => ctx.edit?.region.clear(),
+    'canvas.group': () => void store.groupNodes(),
+    'canvas.ungroup': () => void store.ungroup(),
+    'canvas.mergeDown': () => void mergeDown(ctx),
+    'canvas.mergeVisible': () => void mergeVisible(ctx),
+    'canvas.flipH': () => void store.flip('x'),
+    'canvas.flipV': () => void store.flip('y'),
+    'canvas.toggleRail': () => tools.setRail(!tools.railOpen),
   };
   const list: Command[] = CANVAS_ACTIONS.map((a) => {
     const base: Command = { id: a.id, label: a.label, group: a.group, enabled: open(a), run: run[a.id] ?? (() => undefined) };
@@ -69,6 +97,10 @@ export function registerCanvasCommands(ctx: CanvasContext): () => void {
   const off = commands.register(list);
   const refresh = (): void => commands.refresh();
   const subs = [store.on('selection', refresh), store.on('history', refresh), tools.on('change', refresh)];
+  queueMicrotask(() => {
+    const off2 = ctx.edit?.region.on(refresh);
+    if (off2) subs.push(off2);
+  });
   return () => {
     off();
     for (const s of subs) s();

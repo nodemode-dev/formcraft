@@ -70,5 +70,11 @@
 .fc-cv-layer-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .fc-cv-layer-btn[data-act="eye"][data-on="false"], .fc-cv-layer-btn[data-act="lock"][data-on="true"] { color: var(--accent-color); }
 .fc-cv-layer-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
-.fc-cv-layer-acts { display: flex; gap: 2px; justify-content: flex-end; }
+.fc-cv-layer-acts { display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; }
+.fc-cv-layer.is-grouped { margin-left: var(--space-3); box-shadow: inset 2px 0 0 var(--accent-line); }
+.fc-cv-layer-props { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; align-items: center; gap: var(--space-2); }
+.fc-cv-layer-blend { height: var(--ctl-md); min-width: 0; padding: 0 var(--space-1); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-primary); font: inherit; font-size: var(--fs-12); }
+.fc-cv-layer-blend:disabled, .fc-cv-layer-alpha:disabled { opacity: 0.4; }
+.fc-cv-layer-alpha { width: 100%; min-width: 0; accent-color: var(--accent-color); }
+.fc-cv-layer-alphaval { font-family: var(--font-mono); font-size: var(--fs-11); color: var(--text-secondary); text-align: right; }
 .fc-cv-layer-acts button:disabled { opacity: 0.4; cursor: default; }

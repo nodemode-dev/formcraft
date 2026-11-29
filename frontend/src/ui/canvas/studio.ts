@@ -99,7 +99,8 @@ export function startStudio(shell: CanvasShell): CanvasContext {
   });
 
   registerCanvasCommands(ctx);
-  wireInput(stageEl, stage, store, tools, createContextMenu(ctx), () => store.base !== null);
+  const input = wireInput(stageEl, stage, store, tools, createContextMenu(ctx), () => store.base !== null);
+  ctx.edit = { text: input.text, region: input.region, crop: input.crop };
   mountToolbar(ctx);
 
   for (const [path, mod] of Object.entries(PARTS)) {

@@ -19,6 +19,7 @@ const SHELL =
   `<button class="cv-btn fc-cg-act" type="button" data-act="blank">${icon('plus', 16)}<span data-en="Blank canvas">${t('Blank canvas')}</span></button>` +
   `</div><button class="fc-cg-open" type="button" data-act="open" data-en="Open a saved canvas">${t('Open a saved canvas')}</button>` +
   `<button class="fc-demo-link" type="button" data-demo-for="canvas" data-en="Open the demo">${t('Open the demo')}</button>` +
+  `<button class="fc-demo-link" type="button" data-tour-for="canvas" data-en="Take the tour">${t('Take the tour')}</button>` +
   `<input class="fc-cg-file" type="file" accept="image/*" multiple hidden tabindex="-1"></div></div>`;
 
 export function mountEmptyState(ctx: CanvasContext): { el: HTMLElement; pickFiles(): void } {

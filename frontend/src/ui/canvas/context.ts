@@ -4,6 +4,9 @@ import type { toast } from '../toasts';
 import type { BakeOptions, BakeResult } from './stage/bake';
 import type { CanvasStage } from './stage/stage';
 import type { ToolState } from './tools/state';
+import type { TextController } from './tools/text';
+import type { RegionController } from './tools/region';
+import type { CropController } from './tools/crop';
 
 export const SLOT_NAMES = ['left', 'right', 'bottom', 'top', 'modal', 'overlay'] as const;
 
@@ -30,4 +33,11 @@ export interface CanvasContext {
   removeBackground?: (nodeId: string) => void | Promise<void>;
   uploadImages?: () => void;
   resetCanvas?: () => void;
+  edit?: EditTools;
+}
+
+export interface EditTools {
+  readonly text: TextController;
+  readonly region: RegionController;
+  readonly crop: CropController;
 }

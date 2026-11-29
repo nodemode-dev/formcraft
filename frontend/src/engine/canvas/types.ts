@@ -14,9 +14,29 @@ export const BLANK_SIZES: ReadonlyArray<readonly [number, number]> = [
   [720, 1280], [1080, 1920],
 ];
 
-export type CanvasTool = 'select' | 'shape' | 'brush' | 'mask' | 'eraser';
-export type ShapeKind = 'rect' | 'circle' | 'triangle';
+export type CanvasTool = 'select' | 'shape' | 'brush' | 'mask' | 'eraser' | 'text' | 'eyedropper' | 'crop' | 'marquee' | 'lasso';
+export type ShapeKind = 'rect' | 'circle' | 'triangle' | 'polygon';
 export type CanvasAspect = '3:2' | '2:3' | '1:1';
+export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten';
+export const BLEND_MODES: readonly BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten'];
+export type TextAlign = 'left' | 'center' | 'right';
+export const TEXT_FONTS: readonly string[] = ['Inter', 'JetBrains Mono'];
+export const TEXT_WEIGHTS: Readonly<Record<string, readonly number[]>> = { Inter: [400, 500, 600], 'JetBrains Mono': [400, 700] };
+export const TEXT_SIZE = { min: 6, max: 512, initial: 48 } as const;
+export const FEATHER_MAX = 200;
+
+export interface CanvasRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface CanvasFrame {
+  width: number;
+  height: number;
+  content: CanvasRect;
+}
 
 export type CanvasBase =
   | { kind: 'media'; $media: string; width: number; height: number }
@@ -32,6 +52,9 @@ interface NodeCommon {
   locked: boolean;
   hidden?: boolean;
   name?: string;
+  alpha?: number;
+  blend?: BlendMode;
+  group?: string;
 }
 
 export interface ImageNode extends NodeCommon {
@@ -56,6 +79,23 @@ export interface ShapeNode extends NodeCommon {
   width: number;
   height: number;
   fill: string;
+  points?: number[];
+  feather?: number;
+  invert?: boolean;
+  erase?: boolean;
+}
+
+export interface TextNode extends NodeCommon {
+  kind: 'text';
+  text: string;
+  font: string;
+  size: number;
+  weight: number;
+  colour: string;
+  align: TextAlign;
+  lineHeight: number;
+  width: number;
+  height: number;
 }
 
 export interface ModelView {
@@ -74,18 +114,22 @@ export interface ModelNode extends NodeCommon {
   height: number;
 }
 
-export type CanvasNode = ImageNode | LineNode | ShapeNode | ModelNode;
+export type CanvasNode = ImageNode | LineNode | ShapeNode | ModelNode | TextNode;
 
 export interface MaskStroke {
   id: string;
   points: number[];
   size: number;
   mode: 'add' | 'erase';
+  fill?: boolean;
+  invert?: boolean;
+  feather?: number;
 }
 
 export interface CanvasScene {
   nodes: CanvasNode[];
   mask: MaskStroke[];
+  frame?: CanvasFrame;
 }
 
 export interface ResultBundle {

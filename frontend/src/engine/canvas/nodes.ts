@@ -1,4 +1,4 @@
-import { SHAPE_COLOUR, type ImageNode, type LineNode, type MaskStroke, type ModelNode, type ModelView, type ShapeKind, type ShapeNode } from './types';
+import { SHAPE_COLOUR, type ImageNode, type LineNode, type MaskStroke, type ModelNode, type ModelView, type ShapeKind, type ShapeNode, type TextNode } from './types';
 import { DEFAULT_MODEL_VIEW } from './doc';
 import { newId } from '../scene/ids';
 import type { Rect } from './geometry';
@@ -23,4 +23,28 @@ export function newModelNode(model: string, render: string, rect: Rect, view: Mo
 
 export function newMaskStroke(points: number[], size: number, mode: 'add' | 'erase'): MaskStroke {
   return { id: newId(), points: [...points], size, mode };
+}
+
+export function newTextNode(at: Pick<Rect, 'x' | 'y'>, style: Pick<TextNode, 'font' | 'size' | 'weight' | 'colour' | 'align' | 'lineHeight'>): TextNode {
+  return { ...common(at), kind: 'text', text: '', ...style, width: 1, height: style.size * style.lineHeight };
+}
+
+export function newRegionNode(points: readonly number[], style: { fill: string; feather?: number; invert?: boolean; erase?: boolean }): ShapeNode | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (let i = 0; i + 1 < points.length; i += 2) {
+    x0 = Math.min(x0, points[i]);
+    x1 = Math.max(x1, points[i]);
+    y0 = Math.min(y0, points[i + 1]);
+    y1 = Math.max(y1, points[i + 1]);
+  }
+  if (points.length < 6 || !Number.isFinite(x0)) return null;
+  const local = points.map((v, i) => (i % 2 ? v - y0 : v - x0));
+  const node: ShapeNode = { ...common({ x: x0, y: y0 }), kind: 'shape', shape: 'polygon', width: x1 - x0, height: y1 - y0, fill: style.fill, points: local };
+  if (style.feather && style.feather > 0) node.feather = style.feather;
+  if (style.invert) node.invert = true;
+  if (style.erase) node.erase = true;
+  return node;
 }
