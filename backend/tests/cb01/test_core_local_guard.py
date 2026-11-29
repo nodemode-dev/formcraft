@@ -147,3 +147,27 @@ def test_a_rebound_host_header_is_refused_even_for_the_window(client):
 def test_a_cross_site_fetch_without_origin_is_refused(anon_client):
     assert anon_client.get("/api/health", headers={"sec-fetch-site": "cross-site"}).status_code == 403
     assert anon_client.get("/api/health", headers={"sec-fetch-site": "same-origin"}).status_code == 200
+
+
+DEV_SERVER_ORIGINS = [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (config.FRONTEND_PORT, config.FRONTEND_PORT + 1)]
+
+
+@pytest.mark.parametrize("origin", DEV_SERVER_ORIGINS)
+def test_a_release_engine_refuses_the_dev_server_origins(monkeypatch, origin):
+    monkeypatch.delenv("FORMCRAFT_DEV", raising=False)
+    assert origin not in config.window_origins()
+    assert not LocalGuard(None, config.window_origins)._permitted(scope(), {"host": HOST, "origin": origin})
+
+
+@pytest.mark.parametrize("origin", DEV_SERVER_ORIGINS)
+def test_a_dev_engine_admits_the_dev_server_origins(monkeypatch, origin):
+    monkeypatch.setenv("FORMCRAFT_DEV", "1")
+    assert origin in config.window_origins()
+    assert LocalGuard(None, config.window_origins)._permitted(scope(), {"host": HOST, "origin": origin})
+
+
+def test_the_desktop_window_origins_are_admitted_in_both_modes(monkeypatch):
+    for dev in ("1", "0"):
+        monkeypatch.setenv("FORMCRAFT_DEV", dev)
+        for origin in ("tauri://localhost", "http://tauri.localhost"):
+            assert LocalGuard(None, config.window_origins)._permitted(scope(), {"host": HOST, "origin": origin})

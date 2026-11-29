@@ -18,7 +18,8 @@ def test_the_adapter_header_is_the_one_the_engine_reads():
 
 
 @pytest.mark.parametrize("origin", [engine_origin(), vite_origin()])
-def test_a_dock_list_built_like_the_adapter_is_accepted(fresh, origin):
+def test_a_dock_list_built_like_the_adapter_is_accepted(fresh, monkeypatch, origin):
+    monkeypatch.setenv("FORMCRAFT_DEV", "1")
     client = page(origin)
     key = claim(client)
     response = client.get("/api/terminal", headers=adapter_headers(key))
@@ -27,7 +28,8 @@ def test_a_dock_list_built_like_the_adapter_is_accepted(fresh, origin):
 
 
 @pytest.mark.parametrize("origin", [engine_origin(), vite_origin()])
-def test_a_dock_list_without_the_key_is_refused(fresh, origin):
+def test_a_dock_list_without_the_key_is_refused(fresh, monkeypatch, origin):
+    monkeypatch.setenv("FORMCRAFT_DEV", "1")
     client = page(origin)
     claim(client)
     response = client.get("/api/terminal", headers={"Accept": "application/json"})
