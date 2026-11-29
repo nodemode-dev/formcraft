@@ -15,6 +15,11 @@ The Edit studio is a multi-track video editor. An edit is a project: it autosave
 
 Move, trim, split (at the playhead, or keeping only the left or right part), ripple, duplicate, extract and recover audio, mute, hide, and change speed with or without keeping pitch. Snapping, a marquee, bookmarks with notes and colours, and zoom are on the toolbar. Keyframe lanes and a curve editor have easing presets and saved curves. Every change undoes in one step.
 
+- In and out points: press I and O to mark a range on the timeline. The status line shows In and Out. Alt+X clears them. Shift+L turns Loop on and off; with Loop on, playback goes back to the start of the range when it reaches the end.
+- Fades: drag the grip at either end of a clip to fade in or out. The clip menu has Fade in and out, Dip to black at the cut before, and Remove fades.
+- Cut: Mod+X copies the picked clips and removes them, so you can place them again with paste.
+- Add media: the add button on the timeline opens a menu with From your files, From library and From starter library.
+
 Default keys, all rebindable in Preferences, Keyboard:
 
 | Action | Keys |
@@ -22,11 +27,18 @@ Default keys, all rebindable in Preferences, Keyboard:
 | Play or pause | Space, K |
 | Seek one second back or forward | J, L |
 | Next or previous frame | Right arrow, Left arrow |
-| Split at the playhead | S |
+| Set the in point, set the out point | I, O |
+| Clear the in and out points | Alt+X |
+| Loop playback on or off | Shift+L |
+| Split at the playhead | S, Mod+B |
 | Split and remove the left or right part | Q, W |
+| Cut | Mod+X |
 | Delete | Backspace, Delete |
 | Duplicate, undo, redo | Mod+D, Mod+Z, Mod+Shift+Z |
 | Snapping on or off | N |
+| Bookmark | M |
+| Zoom in, zoom out, zoom to fit | Equal, Minus, Shift+Z |
+| Add or remove a keyframe | Shift+K |
 
 ## Effects and finishing
 
@@ -34,7 +46,7 @@ Blur, nine mask kinds (with feather, invert and stroke), keyframes on any movabl
 
 ## Export
 
-Export writes MP4 or WebM to disk and to the library. Exports today are MP4, WebM, PNG and the `.fcrft` project file; there is no GIF, image sequence or mesh export yet. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
+Export writes MP4 or WebM to disk and to the library, in the output folder from Preferences, Files and Output, and says "Export finished." when it is done. The format and quality it starts with come from Preferences, Rendering, and the render uses the ffmpeg described there. When FormEncoder is installed, Send to FormEncoder in the export panel and on library items hands the file to it with a preset of your choice. Exports today are MP4, WebM, PNG and the `.fcrft` project file; there is no GIF, image sequence or mesh export yet. The export panel checks what this computer can encode, in the window or in the engine, and says plainly what is missing. The studio is locked while it renders, Cancel always cleans up, and an export left running when the window closes is stopped. Linux builds need a webview or system ffmpeg with an H.264 encoder for MP4.
 
 ## Bringing media in
 

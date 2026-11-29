@@ -12,7 +12,9 @@ Released. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands 
 - `backend/` is the local engine (FastAPI on 127.0.0.1, 8290 in dev, port 0 when frozen). It owns jobs, events, the library, keys, settings and ffmpeg. The window never stores a key.
 - `src-tauri/` is the desktop shell. It starts the engine, shows the splash, loads the engine-served window and owns OS integration (single instance, open files, links, folder picker).
 - `setup/` holds the scripts the root `formcraft` command fans out to, including the engine freeze used by `desktop build`.
-- `assets/` is repository art (the icon source), not runtime files; runtime files live in `frontend/public/` and `src-tauri/icons/`.
+- `assets/` holds the icon source (`app-icon/`), which is repository art, and two folders that ship in the installer as Tauri resources: `assets/starter/` (the CC0 starter library, 31 packs, read by `backend/app/services/starter.py`; `CREDITS.md` and `README.md` there say what is in it) and `assets/demos/` (the demo `.fcrft` files, covers and `demos.json`, read by `services/demos.py`). Other runtime files live in `frontend/public/` and `src-tauri/icons/`.
+- New in 0.10: `frontend/src/ui/library/starter/` (the starter picker), `frontend/src/ui/scene/materials/` (materials and the environment image), `frontend/src/ui/projects/` (Save, autosave, Open Recent) and `frontend/src/automation/tools-scene-*.ts` (the scene tools). Backend services `binaries.py` (the ffmpeg lookup through formai-binaries), `render.py` (render jobs), `formencoder.py` (Send to FormEncoder), `starter.py` and `demos.py`, with routers `render.py`, `starter.py` and `demos.py`.
+- The MCP surface is 44 engine tools and 49 window tools, 93 in all, listed in `agents/manifest.json`. Agents ask for approval at a level the person sets in Preferences, Agents (Ask every time, Ask once per session, Always allow in this project, Always allow everywhere); spending and risky calls always ask.
 - Each side keeps its own `HASHOUT_LOG.md` beside its code; read it before editing that side.
 
 ## Skills

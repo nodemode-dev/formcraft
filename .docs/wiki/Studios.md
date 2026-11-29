@@ -13,19 +13,19 @@ The window is a set of studios you switch between from the studio switcher, the 
 
 ## Create
 
-Each page has a prompt box, a model picker, the options that the chosen model really has, references from your files or library, and a feed where runs appear at once and land as results. A dollar estimate shows before every run, and Preferences, Generation can ask before runs of one dollar or more. Characters saved from an image can be mentioned with `@` on the Image and Video pages. Recreate and Make video start a new run from a result. The model catalogue holds 122 models as data in `backend/app/catalogue/data`.
+Each page has a prompt box, a model picker, the options that the chosen model really has, references from your files or library, and a feed where runs appear at once and land as results. When a page has many models, the model picker pins your favourites at the top (the star on a model), then the models you used most recently on that page, then the recommended one, then all models. Results in the feed, the lightbox and the library offer the same actions: Recreate, Variations, Edit image, Make video, Remove background, Upscale, Make 3D object, Make 3D world, Add to scene, canvas, board or edit timeline, Use as reference, Download, Show in folder, Copy and Delete, with the ones that fit the kind of file. A dollar estimate shows before every run, and Preferences, Generation can ask before runs of one dollar or more. Characters saved from an image can be mentioned with `@` on the Image and Video pages. Recreate and Make video start a new run from a result. The model catalogue holds 122 models as data in `backend/app/catalogue/data`.
 
 ## Canvas
 
-Start from files, the library or a blank canvas in nine sizes. Paint, erase, draw shapes, place pictures and 3D models in layers, and paint an inpainting mask. Generate sends inpainting models the picture and the mask, and edit models the whole composition with your references. Results stay in a strip beside the canvas.
+Start from files, the library or a blank canvas in nine sizes. Paint, erase, draw shapes, place pictures and 3D models in layers, and paint an inpainting mask. A docked side panel holds the Layers list (bring forward, send backward, duplicate, delete) and can be hidden, resized or put back with Reset layout. Generate sends inpainting models the picture and the mask, and edit models the whole composition with your references. Results stay in a strip beside the canvas. Export or copy the canvas as a PNG (Mod+Shift+E, Mod+Shift+C).
 
 ## Scene
 
-Stand inside a World Labs world at true scale or on a set. Place rigged characters and props (generated from a prompt or picture in the scene, or from the CC0 starter pack), pose them, and add up to six cameras. Describe the shot in the prompt bar and Generate from the camera. Capture saves a PNG, Record renders an MP4 at 30 fps, and a still can become a clip. Recording on Linux needs an H.264 encoder in the webview or a system ffmpeg.
+Stand inside a World Labs world at true scale or on a set. Place rigged characters and props (generated from a prompt or picture in the scene, or from the CC0 starter library), pose them, and add up to six cameras. Describe the shot in the prompt bar and Generate from the camera. Capture saves a PNG, Record renders an MP4 at the timeline's frame rate, and a still can become a clip. The studio is docked, with resizable columns and a Reset layout, you move around it with orbit, pan, zoom and fly controls and view presets, and objects can show as wireframe or bounding boxes. See [[Scene-studio]] for the controls, the display modes and recording.
 
 ## Board
 
-Boards of pictures, videos, notes, colours and links in a fast grid with sections, ratings, tags, search and a palette. Present shows a board full screen, Use as reference sends items to a prompt. A free canvas view adds groups, snapping, Fit to grid, Pack collage and Auto-group. Boards save themselves.
+Boards of pictures, videos, notes, colours and links in a fast grid with sections, ratings, tags, search and a palette. The grid has undo and redo. Present shows a board full screen, Use as reference sends items to a prompt, and Make prompt writes a prompt from the board. A free canvas view adds groups, snapping, Fit to grid, Pack collage and Auto-group, and Export and send writes the board, the board at double size, or the selection as a picture. Boards save themselves.
 
 ## Tools
 
@@ -33,7 +33,11 @@ Tools are single-purpose pages in the studio switcher: Angles (an orbit sphere f
 
 ## Library
 
-Folders (nested, coloured, starred), tags, favourites, hidden items, characters, search, sort, marquee selection, a context menu and bulk actions over a grid that stays smooth at ten thousand items. Imports and results are stored by content with thumbnails and posters. Saved copies never overwrite a file.
+Folders (nested, coloured, starred), tags, favourites, hidden items, characters, search, sort, marquee selection, a context menu and bulk actions over a grid that stays smooth at ten thousand items. Imports and results are stored by content with thumbnails and posters. Saved copies never overwrite a file. The Starter entry in the sidebar opens the bundled CC0 starter library, see [[Starter-library-and-demos]].
+
+## Home, menus and notices
+
+Home asks "What do you want to make?" and lists Continue (your recent projects), Demos, the Starter library, every studio and tool, and recent files. Click the logo at the top left, from any studio, for one menu of every studio and tool with a line about each. The Agents button at the top right opens the agent dock, and the View menu has Show Agents, Show Panels (Scene), Show Terminal and a Claude Code terminal. The Jobs list in the status bar groups jobs as Running, Waiting, Done and Failed. Notices appear in a strip kept free at the bottom, above the status bar, at most three at a time, so they do not cover the studio. Hovering a notice keeps it up. Hover a button for a tooltip with its shortcut. Menus, tooltips and pop-ups place themselves inside the window, below the title bar and above the status bar, so they do not collide.
 
 ## Source map
 
@@ -42,6 +46,8 @@ Folders (nested, coloured, starred), tags, favourites, hidden items, characters,
 | `frontend/src/app.ts` | the shell, the studio list and the base commands |
 | `frontend/src/engine/` | DOM-free stores and registries: `studios.ts`, `commands.ts`, `shortcuts.ts`, `scene/`, `canvas/`, `board/`, `edit/` |
 | `frontend/src/ui/create`, `canvas`, `scene`, `board`, `edit`, `tools`, `library` | the studios' interfaces |
+| `frontend/src/ui/home.ts`, `tool-menu.ts`, `first-run.ts` | Home, the all-studios menu and the welcome |
+| `frontend/src/ui/position.ts`, `tooltip.ts`, `toasts.ts` | the one placement helper for menus and pop-ups, the one tooltip, and notices |
 | `backend/app/routers/` | one router per area, for example `generate.py`, `media.py`, `projects.py` |
 
 ## Contract for a new studio

@@ -47,7 +47,7 @@ Day-to-day work happens on `main`. A release is cut by pushing a branch named `c
 python3 setup/package_desktop.py linux-tar    # a tarball of the deb's files, Linux only
 ```
 
-`desktop build` builds the window, freezes the engine with PyInstaller (it runs `--selfcheck` on the result), copies it beside the shell and runs `tauri build`. Installers are AppImage and deb on Linux (no rpm), dmg on macOS and NSIS on Windows. `LICENSE`, `NOTICE` and `LICENSES.md` ship inside the bundle.
+`desktop build` builds the window, freezes the engine with PyInstaller (it runs `--selfcheck` on the result), copies it beside the shell and runs `tauri build`. Installers are AppImage and deb on Linux (no rpm), dmg on macOS and NSIS on Windows. `LICENSE`, `NOTICE` and `LICENSES.md` ship inside the bundle, and so do `assets/starter/` (as `starter/`, about 43 MB) and `assets/demos/` (as `demos/`), through `bundle.resources` in `src-tauri/tauri.conf.json`. On macOS a quit with the Command+Q key closes the window first, so the unsaved-changes question is asked.
 
 ## Notes and the MCP bundle
 

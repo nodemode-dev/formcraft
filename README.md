@@ -29,7 +29,7 @@
 <p align="center">
   <img src="docs/images/formcraft-hero.webp" alt="The FormCraft Scene studio with a marble bust on a plinth, a treasure chest, an armchair, a rubber duck and a lantern in front of a sunset photo, with the outliner on the left and the prompt bar below" width="100%">
   <br>
-  <sub>The Scene studio: CC0 models staged in front of a photo backdrop, framed by a camera, ready for the prompt bar.</sub>
+  <sub>The Scene studio: CC0 models staged in front of a photo backdrop, framed by a camera, ready for the prompt bar. This picture was taken before 0.10, which docks the outliner and inspector as resizable columns.</sub>
 </p>
 
 <p align="center">
@@ -38,6 +38,7 @@
   <a href="#built-for-agents">Agents</a> ·
   <a href="#under-the-hood">Under the hood</a> ·
   <a href="#download">Download</a> ·
+  <a href="#getting-started">Getting started</a> ·
   <a href="#run-it-from-source">Run from source</a>
 </p>
 
@@ -48,7 +49,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 30 more when the window is open, for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 49 more when the window is open, for Claude Code, Codex, Cursor and Antigravity.</td>
   </tr>
 </table>
 
@@ -59,15 +60,19 @@
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/formcraft-timeline.webp" alt="The Edit studio with the library on the left, a Venice sunset clip in the preview, transform controls on the right and four tracks of clips, titles and music on the timeline" width="100%"><br><sub>The Edit studio: four clips, titles, a music bed and drums on one timeline.</sub>
-      <h3>Cut on a timeline</h3>A multi-track editor with trim, split, ripple, snapping, keyframes and masks. Export to MP4 or WebM to disk and the library.</td>
+      <h3>Cut on a timeline</h3>A multi-track editor with trim, split, ripple, snapping, in and out points, loop, fades, keyframes and masks. Export to MP4 or WebM to disk and the library, or send the file to FormEncoder.</td>
     <td width="50%" valign="top"><img src="docs/images/formcraft-canvas.webp" alt="The Canvas studio with three photos, a white brush stroke, an orange circle and a blue triangle layered on a dark canvas, with a prompt box below" width="100%"><br><sub>The Canvas studio: photos, shapes and a brush stroke in layers.</sub>
-      <h3>Paint and compose</h3>Layer pictures, shapes and 3D models, paint a mask, then send the mask or the whole composition to the right model.</td>
+      <h3>Paint and compose</h3>Layer pictures, shapes and 3D models in a Layers panel, paint a mask, then send the mask or the whole composition to the right model. Export the canvas as a picture.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/formcraft-board.webp" alt="A moodboard grid with five colour swatches, a note and a City section of photos, with tag filters above" width="100%"><br><sub>A board in grid view with palette, note and sections.</sub>
-      <h3>Collect references</h3>Boards of pictures, clips, notes, colours and links, with sections, ratings, tags and a palette.</td>
+      <h3>Collect references</h3>Boards of pictures, clips, notes, colours and links, with sections, ratings, tags, a palette and undo. Make a prompt from a board.</td>
     <td width="50%" valign="top"><img src="docs/images/formcraft-references.webp" alt="A free board canvas with eight photos laid out in rows and a text label reading Warm light" width="100%"><br><sub>The same kind of board on a free canvas.</sub>
-      <h3>Lay it out freely</h3>Switch a board to a free canvas with groups, snapping and layout tools, and present it full screen.</td>
+      <h3>Lay it out freely</h3>Switch a board to a free canvas with groups, snapping and layout tools, present it full screen, or export it as a picture.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><h3>Stage in 3D</h3>The Scene studio has a docked layout: an outliner on the left, an inspector on the right, and a timeline below, all resizable, with Reset layout in the file menu. Move around with the usual 3D editor controls: orbit, pan, zoom, fly, snap to front, side and top views, switch to orthographic, and show the scene as wireframe or bounding boxes, or one object at a time. Give shapes and models materials with texture maps, and light the scene with a saved environment image. Record renders the timeline to MP4, with optional depth and mask videos.</td>
+    <td width="50%" valign="top"><h3>Start from something</h3>Open one of 6 demo projects without a key. Browse the starter library: 1,435 CC0 files in 31 packs, 294 of them 3D models and 120 textures, plus HDRI skies, pictures, sprites, clips and sounds, free for any use. Save a project to a <code>.fcrft</code> file with Save, Save As or Save a Copy; unsaved scenes and canvases are kept and offered back after a crash.</td>
   </tr>
 </table>
 
@@ -83,7 +88,7 @@
 
 ## Built for agents
 
-`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 30 studio tools while the window is open.
+`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 49 studio tools while the window is open, 93 in all. An agent can build a scene, set keyframes, record, save and export it without a selection or an open panel.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
@@ -92,15 +97,16 @@ claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register 
 ./formcraft agents install   # writes .mcp.json, .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 
-Agents are off until you allow them in Preferences, Agents. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
+Agents are off until you allow them in Preferences, Agents. A request shows as a card in the window that does not block it. Choose per agent: Ask every time, Ask once per session, Always allow in this project, or Always allow everywhere. Spending can be allowed up to a limit you set, and every grant is listed and can be removed. The Agents button at the top right opens the agent dock. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
 ## Under the hood
 
 - **Window:** vanilla TypeScript and Vite with Three.js, DOM-free engines under `frontend/src/engine/`.
 - **Engine:** Python and FastAPI on loopback only, with a job queue that survives a restart.
-- **Providers:** fal and the World Labs API through their official APIs and your own keys.
-- **Library:** imports and results stored by content, with thumbnails, posters and durations.
-- **Projects:** `.fcrft` files that carry their media, saved atomically.
+- **Providers:** fal and the World Labs API through their official APIs and your own keys. Preferences, Connections says where each key is kept, and a key found in an older private file moves into the system keyring on its own.
+- **Library:** imports and results stored by content, with thumbnails, posters and durations, and a bundled CC0 starter library.
+- **Projects:** `.fcrft` files that carry their media, saved atomically, with native Save dialogs and an autosave for scenes and canvases.
+- **Rendering:** ffmpeg runs as a separate program, found through the Form family's formai-binaries; finished video can be sent to FormEncoder.
 - **CI:** typecheck, build, engine selfcheck, version agreement and a skills check.
 
 ## Download
@@ -112,6 +118,16 @@ Agents are off until you allow them in Preferences, Agents. `.mcp.json`, `.codex
 | Linux | [Download FormCraft for Linux](https://formai.studio/get/formcraft/linux) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
 
 All FormCraft builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Getting started
+
+- **First run:** a three-step welcome says what formcraft is, offers to add a key or explore without one, and lets you pick a look. Search commands finds it again as Welcome tour.
+- **Home:** it asks "What do you want to make?" and lists your recent projects, the demos and every studio and tool. Click the logo at the top left from anywhere to open the menu of all studios and tools.
+- **Demos:** six ready-made projects (three Scene, one Canvas, one Board, one Edit) open from Home without a key.
+- **Starter library:** Library, Starter (or Help, About, Starter library credits) holds 31 CC0 packs, 1,435 files, 43 MB: 294 3D models, 120 textures, 12 HDRI skies, 49 pictures, 782 sprites, 29 clips and 149 sounds. Add to library keeps the source and licence with each item.
+- **Add a key:** Preferences, Connections. The note under each key says where it is stored.
+- **Save:** File, Save, Save As or Save a Copy writes a `.fcrft` file with a native dialog, and the title bar says Saved, Edited or Saving. Files and Output in Preferences sets the output folder and the file name template.
+- **Agents:** the Agents button at the top right, or View, Show Agents.
 
 ## Run it from source
 
@@ -137,7 +153,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `FORMCRAFT_MCP_URL` | `formcraft mcp` attaches to the engine at this URL |
 
 > [!IMPORTANT]
-> **Status:** released. All 24 planned phases have landed and only the Linux build has been built and opened so far. The release pipeline also produces macOS and Windows builds, which are newly tested. Generation was checked against the providers' published schemas and a mock, not against the live services.
+> **Status:** released. All 24 planned phases have landed and only the Linux build has been built and opened so far. The release pipeline also produces macOS and Windows builds, which are newly tested. Generation was checked against the providers' published schemas and a mock, not against the live services. The 0.10 changes (docked Scene layout, native saving, agent approvals, recording) have not been tried on a real Mac or Windows PC yet.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -152,6 +168,8 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `.claude/skills/` | skills for changing this repo and for driving the app over MCP |
 | `docs/images/` | README screenshots |
 | `assets/` | the icon master that `src-tauri/icons` is generated from |
+| `assets/starter/` | the bundled CC0 starter library, with `CREDITS.md` and `README.md` |
+| `assets/demos/` | the demo projects (`.fcrft`), their covers and `demos.json` |
 
 Docs: [`.docs/wiki`](.docs/wiki) · Agents: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) · Contributing: [`.docs/BRANCHING.md`](.docs/BRANCHING.md)
 

@@ -116,6 +116,17 @@ Augustin and contributors; the conditions and disclaimer printed above for httpx
 with this copyright line), ptyprocess 0.7.0 on macOS and Linux (ISC) and pywinpty 3.0.5 on
 Windows (MIT), all bundled unmodified in the frozen engine; LICENSES.md, section 2, lists them.
 
+System password store. The engine keeps provider keys in macOS Keychain, Windows Credential
+Manager or the Secret Service on Linux through keyring 25.7.0 (MIT) with jaraco.classes 3.4.0,
+jaraco.context 6.1.2, jaraco.functools 4.6.0 and more-itertools 11.2.1 (MIT), jeepney 0.9.0 on
+Linux (MIT), SecretStorage 3.5.0 on Linux (BSD 3-Clause, Copyright 2012-2025 Dmitry Shachnev;
+the conditions and disclaimer printed above for httpx apply to it with this copyright line) and
+pywin32-ctypes 0.2.3 on Windows (BSD 3-Clause), all bundled unmodified in the frozen engine. The
+MIT permission notice printed above for three applies to each MIT package; their copyright lines
+are those of their licence files (more-itertools: Copyright (c) 2012 Erik Rose; jeepney:
+Copyright (c) 2017 Thomas Kluyver; keyring and the jaraco packages: their authors).
+LICENSES.md, section 2, lists them.
+
 The WebAssembly module inside Spark is built from Rust crates whose licences are all permissive
 (MIT, Apache-2.0, Zlib, BSD, ISC, CC0-1.0, Unicode-3.0 or a choice among them); LICENSES.md,
 section 11, lists the audit.
@@ -220,6 +231,21 @@ for nothing; the credits below are courtesy credits.
   licence is Poly Haven's site-wide statement. LICENSES.md, section 16, has the source
   address, evidence and credit line of each item. Version 0.6.0 added no package to the
   window, the engine or the desktop shell.
+
+Bundled starter content. The installer carries the starter library, assets/starter (43 MB, 31
+packs, 1,435 files), which is CC0 1.0 content: it asks for nothing, and the credits are
+courtesy credits. Sources and authors: KayKit models by Kay Lousberg; Kenney models, sprites and
+sounds by Kenney (Kenney Vleugels), with additional credit to Tony Schaer for Mini Arena; Glass
+Vase with Flowers by Eric Chadwick and Rico Cilliers and Iridescence Suzanne by Mathias Kanzler
+(UX3D) and Pascal Schoen, from the Khronos Group glTF Sample Assets; PBR textures from
+ambientCG and its contributors, with eight colour palettes derived from them by the formcraft
+build; HDRI skies from Poly Haven artists (Greg Zaal, Jarod Guest, Oliksiy Yakovlyev, Sergej
+Majboroda and others); and pictures from The Cleveland Museum of Art Open Access. Two packs, the
+FormCraft Synth Audio sounds and the FormCraft Generated Video clips, were generated for
+formcraft by NodeAgentc, Inc. and dedicated to the public domain under CC0 1.0 by NodeAgentc,
+Inc. The demo projects in assets/demos are original to formcraft. Each pack folder holds its own
+LICENSE.txt, and assets/starter/CREDITS.md and LICENSES.md, section 17, list every pack with its
+source and version.
 
 Everything else (MIT, BSD, ISC, Apache-2.0, Zlib, PSF and similar licences) asks that its
 copyright notice and licence text be kept. The installer carries LICENSE, NOTICE and
