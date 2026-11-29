@@ -59,11 +59,11 @@
     "linux": {
       "deb": {
         "desktopTemplate": "linux/formcraft.desktop",
-        "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml" }
+        "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml", "/usr/share/icons/hicolor/48x48/mimetypes/application-x-formcraft-project.png": "icons/mimetypes/48x48/application-x-formcraft-project.png", "/usr/share/icons/hicolor/256x256/mimetypes/application-x-formcraft-project.png": "icons/mimetypes/256x256/application-x-formcraft-project.png" }
       },
       "rpm": {
         "desktopTemplate": "linux/formcraft.desktop",
-        "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml" }
+        "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml", "/usr/share/icons/hicolor/48x48/mimetypes/application-x-formcraft-project.png": "icons/mimetypes/48x48/application-x-formcraft-project.png", "/usr/share/icons/hicolor/256x256/mimetypes/application-x-formcraft-project.png": "icons/mimetypes/256x256/application-x-formcraft-project.png" }
       },
       "appimage": {
         "files": { "/usr/share/mime/packages/formcraft.xml": "linux/formcraft-project.xml" }
