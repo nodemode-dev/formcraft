@@ -18,7 +18,7 @@
   {
     "id": "product-turntable",
     "title": "Product Turntable",
-    "blurb": "A bottle spins on a pedestal under a key, fill and rim light while the camera orbits around it.",
+    "blurb": "A Poly Haven vase spins on a pedestal lit by a studio HDRI and a key, fill and rim light while the camera orbits around it.",
     "studio": "scene",
     "file": "product-turntable.fcrft",
     "cover": "covers/product-turntable.webp",
@@ -27,7 +27,7 @@
       "keyframes",
       "cameras",
       "three-point lighting",
-      "materials"
+      "HDRI"
     ]
   },
   {
