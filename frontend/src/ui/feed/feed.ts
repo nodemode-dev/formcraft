@@ -16,8 +16,10 @@ import {
   failureLabel,
   failureMessage,
   FAILED_SHOWN_MS,
+  jobCost,
   jobLabel,
   jobProgress,
+  needsKey,
   jobPrompt,
   jobRatio,
   mediaRatio,
@@ -33,8 +35,9 @@ import {
   type CardState,
 } from './model';
 import { feedPrefs, lastViewed, onFeedPrefs, rememberViewed, setFeedAutoplay, setFeedView } from './prefs';
+import { addListToBoard, openResultMenu, primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
 
-export type FeedAction = 'recreate' | 'make-video' | 'download' | 'delete' | 'copy-prompt' | 'open' | 'cancel' | 'dismiss' | 'retry';
+export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'more' | 'add-key';
 export interface FeedItem { job?: Job; media?: Media }
 export interface FeedOptions {
   page: string;
@@ -123,12 +126,6 @@ const learnJobs = (): Promise<void> =>
 const SHELL =
   `<div class="fc-feed" data-view="grid" tabindex="-1">` +
   `<div class="fc-top"><div class="fc-top-row">` +
-  `<div class="fc-selbar" hidden>` +
-  `<span class="fc-selcount" role="status" aria-live="polite"></span>` +
-  `<button class="fc-tbtn" type="button" data-tool="download">${icon('download', 14)}<span data-en="Download">Download</span></button>` +
-  `<button class="fc-tbtn is-danger" type="button" data-tool="delete">${icon('trash', 14)}<span data-en="Delete">Delete</span></button>` +
-  `<button class="fc-tbtn" type="button" data-tool="done"><span data-en="Done">Done</span></button>` +
-  `</div>` +
   `<button class="fc-newbtn" type="button" data-tool="new" aria-live="polite" hidden>${icon('plus', 14)}<span class="fc-newtext"></span></button>` +
   `<div class="fc-tools" role="group" hidden>` +
   `<button class="fc-tool" type="button" data-tool="autoplay" data-en-title="Play videos on hover" title="Play videos on hover" aria-label="Play videos on hover">${icon('play', 15)}</button>` +
@@ -143,6 +140,16 @@ const SHELL =
   `<div class="fc-end">` +
   `<span class="fc-end-load" hidden>${icon('loading', 16)}<span data-en="Loading more">Loading more</span></span>` +
   `<span class="fc-end-fail" hidden><span class="fc-end-msg"></span><button class="fc-btn fc-end-retry" type="button" data-en="Try again">Try again</button></span>` +
+  `</div>` +
+  `</div>` +
+  `<div class="fc-selwrap">` +
+  `<div class="fc-selbar" hidden>` +
+  `<span class="fc-selcount" role="status" aria-live="polite"></span>` +
+  `<button class="fc-tbtn" type="button" data-tool="download">${icon('download', 14)}<span data-en="Download">Download</span></button>` +
+  `<button class="fc-tbtn" type="button" data-tool="board">${icon('board', 14)}<span data-en="Add to board">Add to board</span></button>` +
+  `<button class="fc-tbtn" type="button" data-tool="tag">${icon('tag', 14)}<span data-en="Tag">Tag</span></button>` +
+  `<button class="fc-tbtn is-danger" type="button" data-tool="delete">${icon('trash', 14)}<span data-en="Delete">Delete</span></button>` +
+  `<button class="fc-tbtn" type="button" data-tool="done"><span data-en="Done">Done</span></button>` +
   `</div>` +
   `</div>` +
   `</div>`;
@@ -248,6 +255,7 @@ export class Feed {
 
     this.el.addEventListener('click', (ev) => this.onClick(ev));
     this.el.addEventListener('keydown', (ev) => this.onKey(ev));
+    this.el.addEventListener('contextmenu', (ev) => this.onContext(ev));
     this.el.addEventListener('pointerover', (ev) => this.onOver(ev));
     this.el.addEventListener('pointerleave', () => this.cool());
     this.el.addEventListener(
@@ -524,7 +532,9 @@ export class Feed {
       canRetry: false,
       canRecreate: false,
       media: m,
-      canMakeVideo: false,
+      primary: [],
+      cost: '',
+      canAddKey: false,
       viewed: false,
       selected: false,
       selecting: this.selecting,
@@ -538,7 +548,7 @@ export class Feed {
       v.model = m.jobId ? (job ? this.labelOf(job) : (this.labels.get(m.jobId) ?? '')) : '';
       v.when = ago(ts, now);
       v.whenTitle = ts ? new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
-      v.canMakeVideo = m.kind === 'image';
+      v.primary = primaryActions(m);
       v.canRecreate = !!(m.jobId || m.prompt);
       v.viewed = m.id === this.viewed;
       v.selected = this.selected.has(m.id);
@@ -556,9 +566,11 @@ export class Feed {
       v.when = ago(stamp(job.finishedAt ?? job.updatedAt), now);
       v.canRetry = Object.keys(requestOf(job)).length > 0;
       v.canRecreate = Object.keys(requestOf(job)).length > 0;
+      v.canAddKey = needsKey(job);
       return v;
     }
     Object.assign(v, this.status(job, now));
+    v.cost = v.details ? jobCost(job) : '';
     v.when = ago(stamp(job.createdAt), now);
     v.canCancel = v.details && !this.settling.has(job.id);
     v.cancelling = this.cancelling.has(job.id);
@@ -909,7 +921,7 @@ export class Feed {
     setHidden(this.selbar, !this.selecting);
     const n = this.selected.size;
     setText(this.selcount, tn(n, '{n} selected', '{n} selected'));
-    for (const b of Array.from(this.selbar.querySelectorAll<HTMLElement>('[data-tool="download"], [data-tool="delete"]'))) setAttr(b, 'aria-disabled', n === 0 ? 'true' : null);
+    for (const b of Array.from(this.selbar.querySelectorAll<HTMLElement>('[data-tool="download"], [data-tool="delete"], [data-tool="board"], [data-tool="tag"]'))) setAttr(b, 'aria-disabled', n === 0 ? 'true' : null);
     setClass(this.el, 'is-selecting', this.selecting);
     this.paintNew();
   }
@@ -988,6 +1000,9 @@ export class Feed {
       void saveMedia(Array.from(this.selected)).then(() => this.setSelecting(false));
     } else if (tool === 'delete') {
       void this.deleteMedia(Array.from(this.selected));
+    } else if (tool === 'board' || tool === 'tag') {
+      const picked = this.order.filter((s) => s.media && this.selected.has(s.media.id)).map((s) => s.media as Media);
+      void (tool === 'board' ? addListToBoard(picked) : tagMedia(picked)).then(() => this.setSelecting(false));
     }
   }
 
@@ -1022,14 +1037,16 @@ export class Feed {
       if (!media) return;
       this.markViewed(media.id);
       this.opts.onAction('open', { media, job });
-    } else if (action === 'recreate' || action === 'make-video') {
-      if (media || job) this.opts.onAction(action, { media, job });
-    } else if (action === 'download') {
-      if (media) void saveMedia([media.id]);
+    } else if (action === 'recreate') {
+      void recreateFrom(media, job);
+    } else if (action === 'more') {
+      if (media) this.menuFor(slot, null);
+    } else if (action === 'add-key') {
+      void import('../../app').then(({ hooks }) => hooks.openPreferences?.('connections'));
     } else if (action === 'delete') {
       if (media) void this.deleteMedia([media.id]);
-    } else if (action === 'copy-prompt') {
-      const text = media?.prompt ?? (job ? jobPrompt(job) : '');
+    } else if (action === 'copy-prompt' && !media) {
+      const text = job ? jobPrompt(job) : '';
       if (text) void this.copy(text);
     } else if (action === 'cancel') {
       if (job) void this.cancel(job);
@@ -1037,7 +1054,28 @@ export class Feed {
       if (job) void this.dismiss(job);
     } else if (action === 'retry') {
       if (job) void this.retry(job);
+    } else if (media) {
+      void runResultAction(action, media, job);
     }
+  }
+
+  private menuFor(slot: Slot, at: { x: number; y: number } | null): void {
+    const media = slot.media;
+    if (!media || slot.state !== 'media') return;
+    const more = slot.card.el.querySelector<HTMLElement>('[data-act="more"]');
+    const r = more && !at ? more.getBoundingClientRect() : null;
+    const x = at ? at.x : r ? r.right : 0;
+    const y = at ? at.y : r ? r.bottom + 4 : 0;
+    const job = slot.jobId ? jobs.get(slot.jobId) : undefined;
+    openResultMenu(media, x, y, { job, skip: at ? [] : primaryActions(media), returnTo: more ?? slot.card.el, run: (id) => this.perform(id, slot) });
+  }
+
+  private onContext(ev: MouseEvent): void {
+    const cardEl = ev.target instanceof Element ? ev.target.closest<HTMLElement>('.fc-card') : null;
+    const slot = cardEl ? this.slotOf.get(cardEl) : undefined;
+    if (!slot || slot.state !== 'media' || this.selecting) return;
+    ev.preventDefault();
+    this.menuFor(slot, { x: ev.clientX, y: ev.clientY });
   }
 
   private async copy(text: string): Promise<void> {

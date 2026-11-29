@@ -92,6 +92,7 @@ interface Parts {
   pct: HTMLElement;
   err: HTMLElement;
   act: HTMLButtonElement;
+  act2: HTMLButtonElement;
 }
 
 const SHELL =
@@ -101,7 +102,14 @@ const SHELL =
   '<div class="cv-jobs-body"><ul class="cv-jobs-list"></ul>' +
   '<p class="cv-jobs-empty" data-en="No jobs yet. Anything you generate or import shows up here."></p></div>' +
   '<div class="cv-jobs-foot"><span class="cv-jobs-note" aria-live="polite"></span>' +
-  '<button class="cv-btn cv-jobs-clear" type="button" data-en="Dismiss finished">Dismiss finished</button></div></div>';
+  '<button class="cv-btn cv-jobs-clear" type="button" data-en="Clear finished">Clear finished</button></div></div>';
+
+type Group = 'running' | 'waiting' | 'done' | 'failed';
+const GROUPS: ReadonlyArray<readonly [Group, string]> = [['running', 'Running'], ['waiting', 'Waiting'], ['done', 'Done'], ['failed', 'Failed']];
+const groupOf = (j: Job): Group => (j.status === 'running' ? 'running' : j.status === 'queued' ? 'waiting' : j.status === 'failed' || j.status === 'timed_out' ? 'failed' : 'done');
+const canRetry = (j: Job): boolean => j.kind.startsWith('gen.') && !!(j.payload.request as { model?: unknown } | undefined)?.model;
+type Entry = { key: string; job: Job } | { key: string; group: Group; label: string; n: number };
+const HEAD = '<li class="cv-jobs-group" role="presentation"><span class="cv-jobs-gname"></span><span class="cv-jobs-gcount"></span></li>';
 
 const GLYPHS = STATUSES.map((s) => `<span class="cv-jobs-glyph" data-mark="${s}" hidden>${icon(MARK[s], 16)}</span>`).join('');
 
@@ -112,7 +120,7 @@ const ROW =
   '<div class="cv-jobs-sub"><span class="cv-jobs-state"></span>' +
   '<span class="cv-bar cv-jobs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i><b></b></span>' +
   '<span class="cv-jobs-pct"></span></div><p class="cv-jobs-err"></p></div>' +
-  '<button class="cv-btn cv-jobs-act" type="button"></button></li>';
+  '<span class="cv-jobs-acts"><button class="cv-btn cv-jobs-act2" type="button" hidden></button><button class="cv-btn cv-jobs-act" type="button"></button></span></li>';
 
 export class JobsList {
   readonly root: HTMLElement;
@@ -145,10 +153,13 @@ export class JobsList {
     (document.getElementById('overlay-root') ?? document.body).appendChild(this.root);
     relabel(this.root);
     this.list.addEventListener('click', (e) => {
-      const btn = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.cv-jobs-act') : null;
+      const btn = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.cv-jobs-act, .cv-jobs-act2') : null;
       const id = btn?.closest<HTMLElement>('.cv-jobs-row')?.dataset.key;
       if (!btn || !id || btn.getAttribute('aria-disabled') === 'true') return;
-      void this.run(btn.dataset.act === 'cancel' ? 'cancel' : 'dismiss', id);
+      const act = btn.dataset.act;
+      if (act === 'open') void this.openResult(id);
+      else if (act === 'retry') void this.retry(id);
+      else void this.run(act === 'cancel' ? 'cancel' : 'dismiss', id);
     });
     this.clear.addEventListener('click', () => {
       if (this.clear.getAttribute('aria-disabled') !== 'true') void this.dismissAll();
@@ -288,6 +299,30 @@ export class JobsList {
     }
   }
 
+  private async openResult(id: string): Promise<void> {
+    const job = jobs.get(id);
+    if (!job?.results.length) return;
+    try {
+      const [{ getMedia }, { openLightbox }, { confirmAndDelete }] = await Promise.all([import('../io/api'), import('./lightbox/lightbox'), import('./delete-media')]);
+      const list = await Promise.all(job.results.map((r) => getMedia(r)));
+      this.hide(false);
+      openLightbox(list, 0, { actions: ['delete'], onAction: (a, m) => void (a === 'delete' && confirmAndDelete([m.id])) });
+    } catch {
+      toast(t('That file could not be opened.'), 'error', { key: `jobs:open:${id}` });
+    }
+  }
+
+  private async retry(id: string): Promise<void> {
+    const job = jobs.get(id);
+    if (!job || this.pending.has(id)) return;
+    this.pending.add(id);
+    this.repaint(id);
+    const { retryJob } = await import('./feed/result-actions');
+    await retryJob(job);
+    this.pending.delete(id);
+    this.repaint(id);
+  }
+
   private async dismissAll(): Promise<void> {
     if (this.clearing) return;
     this.clearing = true;
@@ -323,12 +358,23 @@ export class JobsList {
       this.rows.delete(id);
       this.pending.delete(id);
     }
-    patchList<Job>(this.list, all, {
-      key: (j) => j.id,
-      create: (j) => this.build(j),
-      update: (_node, j) => {
-        const parts = this.rows.get(j.id);
-        if (parts) this.paint(parts, j);
+    const entries: Entry[] = [];
+    for (const [g, label] of GROUPS) {
+      const part = all.filter((j) => groupOf(j) === g);
+      if (!part.length) continue;
+      entries.push({ key: `g:${g}`, group: g, label, n: part.length });
+      for (const j of part) entries.push({ key: j.id, job: j });
+    }
+    patchList<Entry>(this.list, entries, {
+      key: (e) => e.key,
+      create: (e) => ('job' in e ? this.build(e.job) : this.head(el(HEAD), e)),
+      update: (node, e) => {
+        if (!('job' in e)) {
+          this.head(node, e);
+          return;
+        }
+        const parts = this.rows.get(e.job.id);
+        if (parts) this.paint(parts, e.job);
       },
     });
     const sum = tally(all);
@@ -353,6 +399,13 @@ export class JobsList {
     else this.close.focus();
   }
 
+  private head(node: HTMLElement, e: { group: Group; label: string; n: number }): HTMLElement {
+    setAttr(node, 'data-group', e.group);
+    setText(q(node, '.cv-jobs-gname'), t(e.label));
+    setText(q(node, '.cv-jobs-gcount'), String(e.n));
+    return node;
+  }
+
   private build(job: Job): HTMLElement {
     const row = el(ROW);
     const glyphs = {} as Record<JobStatus, HTMLElement>;
@@ -368,6 +421,7 @@ export class JobsList {
       pct: q(row, '.cv-jobs-pct'),
       err: q(row, '.cv-jobs-err'),
       act: q<HTMLButtonElement>(row, '.cv-jobs-act'),
+      act2: q<HTMLButtonElement>(row, '.cv-jobs-act2'),
     };
     this.rows.set(job.id, parts);
     this.paint(parts, job);
@@ -416,5 +470,14 @@ export class JobsList {
     setAttr(p.act, 'data-act', active ? 'cancel' : 'dismiss');
     setAttr(p.act, 'aria-label', `${active ? t('Cancel') : t('Dismiss')}: ${title}`);
     setAttr(p.act, 'aria-disabled', busy || this.offline ? 'true' : null);
+    const second = active ? '' : (status === 'failed' || status === 'timed_out') && canRetry(job) ? 'retry' : status === 'succeeded' && job.results.length ? 'open' : '';
+    setHidden(p.act2, !second);
+    if (second) {
+      const word = second === 'retry' ? t('Retry') : t('Open');
+      setText(p.act2, word);
+      setAttr(p.act2, 'data-act', second);
+      setAttr(p.act2, 'aria-label', `${word}: ${title}`);
+      setAttr(p.act2, 'aria-disabled', busy || this.offline ? 'true' : null);
+    }
   }
 }

@@ -7,7 +7,8 @@
 .fc-top { position: sticky; top: 0; z-index: var(--z-selected); height: 0; max-width: var(--fc-feed-max); margin: 0 auto; pointer-events: none; }
 .fc-top-row { position: absolute; top: var(--space-2); right: var(--space-4); left: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .fc-top-row > * { pointer-events: auto; }
-.fc-selbar { grid-column: 1; justify-self: start; }
+.fc-selwrap { position: sticky; bottom: calc(var(--fc-feed-clear, 220px) - var(--space-4)); z-index: var(--z-selected); display: flex; justify-content: center; height: 0; pointer-events: none; }
+.fc-selbar { flex: none; height: max-content; transform: translateY(-100%); pointer-events: auto; }
 .fc-newbtn { grid-column: 2; }
 .fc-tools { grid-column: 3; justify-self: end; }
 .fc-tools, .fc-selbar { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); box-shadow: var(--shadow-sm); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
@@ -67,6 +68,8 @@
 .fc-card[data-state='pending'] .fc-bad, .fc-card[data-state='failed'] .fc-spin { display: none; }
 .fc-card[data-state='failed'] .fc-mark { color: var(--danger-soft); }
 .fc-stage { min-height: 1.3em; color: var(--text-primary); font-size: var(--fs-12); font-weight: 500; }
+.fc-cost { color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.fc-card[data-state='failed'] .fc-cost, .fc-card[data-state='media'] .fc-cost { display: none; }
 .fc-clock, .fc-pct { min-height: 1.3em; color: var(--text-muted); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 .fc-pct { color: var(--text-secondary); font-family: var(--font-mono); }
 .fc-feed[data-view='grid'] .fc-stage, .fc-feed[data-view='grid'] .fc-clock, .fc-feed[data-view='grid'] .fc-pct { align-self: stretch; }

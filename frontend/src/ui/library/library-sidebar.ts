@@ -29,7 +29,7 @@ const NAV: NavItem[][] = [
     { view: 'kind:image', label: 'Images', icon: 'image' },
     { view: 'kind:video', label: 'Videos', icon: 'video' },
     { view: 'kind:audio', label: 'Audio', icon: 'audio' },
-    { view: 'kind:model', label: '3D objects', icon: 'cube' },
+    { view: 'kind:model', label: '3D models', icon: 'cube' },
     { view: 'kind:splat', label: 'Worlds', icon: 'globe' },
   ],
   [{ view: 'favorites', label: 'Favourites', icon: 'star' }],
@@ -79,7 +79,8 @@ export class LibrarySidebar {
         `<div class="fc-ls-grp"><div class="fc-ls-ghead"><span class="fc-ls-glabel" data-en="Tags">${t('Tags')}</span>` +
         `<button class="fc-ls-link" type="button" data-act="alltags" data-en="All tags">${t('All tags')}</button></div>` +
         `<div class="fc-ls-tags"></div><p class="fc-ls-note" hidden data-en="No tags yet.">${t('No tags yet.')}</p></div>` +
-        `<div class="fc-ls-grp"><button class="fc-ls-row" type="button" data-act="characters"><span class="fc-ls-ico">${icon('user', 16)}</span><span class="fc-ls-lbl" data-en="Characters">${t('Characters')}</span></button>` +
+        `<div class="fc-ls-grp"><button class="fc-ls-row" type="button" data-starter-open=""><span class="fc-ls-ico">${icon('spShapes', 16)}</span><span class="fc-ls-lbl" data-en="Starter">${t('Starter')}</span></button>` +
+        `<button class="fc-ls-row" type="button" data-act="characters"><span class="fc-ls-ico">${icon('user', 16)}</span><span class="fc-ls-lbl" data-en="Characters">${t('Characters')}</span></button>` +
         navRow({ view: 'hidden', label: 'Hidden', icon: 'eyeOff' }) +
         `</div></aside>`,
     );
