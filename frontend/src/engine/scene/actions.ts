@@ -168,6 +168,9 @@ export const SCENE_ACTIONS: readonly SceneAction[] = [
 
   act('escape', 'Back out one step', 'Selection', ['Escape'], ['not-busy']),
   act('deselect', 'Clear the selection', 'Selection', ['Mod+Alt+KeyA'], SEL, { blender: ['Alt+KeyA'] }),
+  act('selectAll', 'Select all', 'Selection', ['Mod+KeyA'], BUILD, { blender: ['KeyA'] }),
+  act('invertSelection', 'Invert the selection', 'Selection', ['Mod+KeyI'], BUILD, { blender: ['Mod+KeyI'] }),
+  act('alignCamera', 'Align camera to view', 'View', ['Mod+Alt+Numpad0'], [...BUILD, '!camera-view'], { blender: ['Mod+Alt+Numpad0'] }),
 
   act('undo', 'Undo', 'Edit', ['Mod+KeyZ'], BUILD),
   act('redo', 'Redo', 'Edit', ['Mod+Shift+KeyZ', 'Mod+KeyY'], BUILD),

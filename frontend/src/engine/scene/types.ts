@@ -142,7 +142,23 @@ export interface SceneEnvironment {
   name: string;
 }
 
+export interface SnapSteps {
+  move: number;
+  rotate: number;
+  scale: number;
+  grid: boolean;
+}
+
+export interface SceneEditorPrefs {
+  display?: string;
+  ortho?: boolean;
+  overlays?: Record<string, boolean>;
+  snapping?: boolean;
+  snap?: SnapSteps;
+}
+
 export interface SceneDoc {
+  editorPrefs?: SceneEditorPrefs;
   format: typeof SCENE_FORMAT;
   objects: SceneObject[];
   activeCamera: string;

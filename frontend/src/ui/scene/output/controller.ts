@@ -1,4 +1,5 @@
 import { SCENE_FPS } from '../../../engine/scene/types';
+import { localJobs } from '../../../engine/local-jobs';
 import { studios } from '../../../engine/studios';
 import { ApiError } from '../../../io/api';
 import { t } from '../../i18n';
@@ -167,12 +168,14 @@ export class OutputController implements OutputApi {
     this.abort = abort;
     this.current = kind;
     this.phase = null;
+    const local = kind === 'video' ? localJobs.start('scene.record', t('Scene recording'), () => this.cancel()) : null;
     const run: Run = {
       kind,
       signal: abort.signal,
       phase: (phase, done, total) => {
         if (abort.signal.aborted && phase !== 'stopping') return;
         this.show(phase, done, total);
+        if (typeof done === 'number' && typeof total === 'number' && total > 0) local?.progress(done / total);
       },
     };
     editor.setBusy(true);
@@ -229,6 +232,11 @@ export class OutputController implements OutputApi {
       this.cover.end();
       this.paint();
       ctx.commands.refresh();
+    }
+    if (local) {
+      if (artifact && !failure) local.done(artifact.media ? [artifact.media.id] : []);
+      else if (artifact || !abort.signal.aborted) local.fail(failure ?? t('The recording stopped before it finished.'));
+      else local.cancelled();
     }
     if (artifact) this.present(artifact, failure);
   }

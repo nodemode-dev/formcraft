@@ -1,5 +1,6 @@
 import { actionOpen, gateFacts } from '../../../engine/scene/actions';
 import type { SceneObject, Vec3 } from '../../../engine/scene/types';
+import type { ObjectPatch } from '../../../engine/scene/objects';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setValue } from '../../dom';
 import { icon } from '../../icons';
 import { t } from '../../i18n';
@@ -98,9 +99,15 @@ export function mountInspector(ctx: SceneContext): Inspector {
           type(v) {
             const o = current();
             if (!o) return;
-            const next: Vec3 = [...o.transform[g.key]];
-            next[i] = g.write(v);
-            run.preview(o.id, g.run, { transform: { [g.key]: next } });
+            const edits: Array<[string, ObjectPatch]> = [];
+            for (const id of [o.id, ...store.selection.filter((x) => x !== o.id)]) {
+              const each = store.object(id);
+              if (!each || (id !== o.id && (each.locked || (g.key === 'scale' && each.kind === 'camera')))) continue;
+              const next: Vec3 = [...each.transform[g.key]];
+              next[i] = g.write(v);
+              edits.push([id, { transform: { [g.key]: next } }]);
+            }
+            run.previewAll(g.run, edits);
           },
           close: () => void run.close(),
           cancel: () => run.cancel(),
@@ -199,7 +206,7 @@ export function mountInspector(ctx: SceneContext): Inspector {
 
   color.addEventListener('input', () => {
     const o = current();
-    if (o) run.preview(o.id, 'Change colour', { color: color.value });
+    if (o) run.previewAll('Change colour', [o.id, ...store.selection.filter((x) => x !== o.id && !store.object(x)?.locked)].map((id) => [id, { color: color.value }] as const));
   });
   color.addEventListener('change', () => void run.close());
   color.addEventListener('blur', () => void run.close());

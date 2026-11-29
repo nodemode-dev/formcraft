@@ -34,3 +34,9 @@
 .fc-sc-pop-row { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-sm); padding: 0 var(--space-1); cursor: pointer; }
 .fc-sc-pop-row.is-range { justify-content: space-between; }
 .fc-sc-pop-row.is-range input { width: 8rem; accent-color: var(--accent-color); }
+.fc-scc-snap { gap: var(--space-1); padding: 0 var(--space-2); }
+.fc-scc-snapmore { width: var(--ctl-sm); }
+.fc-scc-snap .fc-scc-text { display: inline-block; min-width: 7ch; font-size: var(--fs-11); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc-sc-marquee { position: absolute; box-sizing: border-box; border: 1px dashed var(--accent-color); background: var(--accent-wash); pointer-events: none; }
+.fc-sc-frame-safe { position: absolute; inset: 5%; border: 1px dashed var(--scene-frame-guide); pointer-events: none; }
+.fc-sc-frame-safe.is-title { inset: 10%; }

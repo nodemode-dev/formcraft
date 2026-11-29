@@ -155,6 +155,31 @@ export class ViewportState {
     this.emitter.emit('display');
   }
 
+  saved(): { display: DisplayMode; ortho: boolean; overlays: Record<Overlay, boolean> } {
+    return { display: this.mode_, ortho: this.ortho_, overlays: { ...this.overlays } };
+  }
+
+  restore(p: { display?: string; ortho?: boolean; overlays?: Record<string, boolean> }): void {
+    let changed = false;
+    const mode = DISPLAY_MODES.find((m) => m.id === p.display)?.id;
+    if (mode && mode !== this.mode_) {
+      this.mode_ = mode;
+      changed = true;
+    }
+    if (typeof p.ortho === 'boolean' && p.ortho !== this.ortho_) {
+      this.ortho_ = p.ortho;
+      changed = true;
+    }
+    for (const id of Object.keys(this.overlays) as Overlay[]) {
+      const want = p.overlays?.[id];
+      if (typeof want === 'boolean' && want !== this.overlays[id]) {
+        this.overlays[id] = want;
+        changed = true;
+      }
+    }
+    if (changed) this.emitter.emit('display');
+  }
+
   setPrefs(next: Partial<NavPrefs>): void {
     const merged: NavPrefs = { ...this.prefs_, ...next };
     merged.orbitSpeed = Math.min(ORBIT_SPEED_MAX, Math.max(ORBIT_SPEED_MIN, Number(merged.orbitSpeed) || 1));

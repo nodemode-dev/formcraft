@@ -45,6 +45,9 @@ export function registerViewCommands(parts: CommandParts): () => void {
     make('scene.grid', () => editor.toggleGrid(), { checked: () => editor.grid }),
     make('scene.escape', () => editor.escape(store)),
     make('scene.deselect', () => store.select(null)),
+    make('scene.selectAll', () => void store.selectAll()),
+    make('scene.invertSelection', () => void store.invertSelection()),
+    make('scene.alignCamera', () => void view.alignCameraToView(), { enabled: () => view.running && !view.inCameraView }),
     ...registerNavList(parts, make),
   ]);
 }

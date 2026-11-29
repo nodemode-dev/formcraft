@@ -13,7 +13,7 @@ import { el } from '../../dom';
 import { t } from '../../i18n';
 import { toast } from '../../toasts';
 import { rootZoom } from '../../viewers/stage';
-import { type Built, type Builder, type KitApi } from '../contract';
+import { EDITOR_LAYER, type Built, type Builder, type KitApi } from '../contract';
 import { MESSAGES, SELECTION_ONLY, isAbort } from '../objects/common';
 import { ContactShadows } from './contact';
 import { Display } from './display';
@@ -68,7 +68,7 @@ const LINE_PX = 16;
 const PINCH_PER_DELTA = 0.035;
 const FRONT_REACH = 8;
 
-type PressKind = 'orbit' | 'pan' | 'look' | 'zoom';
+type PressKind = 'orbit' | 'pan' | 'look' | 'zoom' | 'box';
 
 interface Press {
   id: number;
@@ -180,6 +180,7 @@ export class SceneView {
     this.floor = new Floor(this.scene);
     this.frameBox = new FrameOverlay(opts.frame);
     this.stats = new Stats(opts.overlay);
+    opts.overlay.append(this.marquee);
 
     this.sync = new ObjectSync({
       source: this.source,
@@ -560,6 +561,7 @@ export class SceneView {
     if (e.button > 2) return;
     let kind: PressKind;
     if (e.button === 2) kind = 'look';
+    else if (e.button === 0 && e.shiftKey && !this.spaceHeld && this.editor.mode === 'build' && !this.rig.inCameraView) kind = 'box';
     else if (this.spaceHeld || (e.button === 1 && e.shiftKey)) kind = 'pan';
     else if (e.button === 1 && (e.ctrlKey || e.metaKey)) kind = 'zoom';
     else kind = 'orbit';
@@ -646,6 +648,10 @@ export class SceneView {
     press.y = e.clientY;
     press.travel = Math.hypot(e.clientX - press.startX, e.clientY - press.startY);
     if (press.travel < CLICK_PX && press.button !== 2) return;
+    if (press.kind === 'box') {
+      this.drawMarquee(press.startX, press.startY, e.clientX, e.clientY);
+      return;
+    }
     this.canvas.classList.add('is-drag');
     if (press.kind === 'look') this.rig.look(dx, dy);
     else if (press.kind === 'pan') this.rig.panPixels(dx, dy);
@@ -662,14 +668,68 @@ export class SceneView {
     this.press = null;
     this.canvas.classList.remove('is-drag');
     capture(this.canvas, e.pointerId, false);
+    this.marquee.hidden = true;
+    if (press.kind === 'box' && press.travel >= CLICK_PX) {
+      this.boxSelect(press.startX, press.startY, e.clientX, e.clientY);
+      return;
+    }
     if (press.button !== 0 || press.travel >= CLICK_PX) return;
     if (this.rig.inCameraView || this.editor.mode !== 'build') return;
     const id = this.picker.pick(e.clientX, e.clientY);
-    if (id !== this.source.selected) this.port.select(id);
+    const now = this.picked();
+    if ((e.shiftKey || e.metaKey || e.ctrlKey) && this.port.setSelection) {
+      if (!id) return;
+      this.port.setSelection(now.includes(id) ? now.filter((x) => x !== id) : [...now, id], now.includes(id) ? null : id);
+      return;
+    }
+    if (id !== this.source.selected || now.length > 1) this.port.select(id);
   };
+
+  private readonly marquee: HTMLElement = el('<div class="fc-sc-marquee" hidden aria-hidden="true"></div>');
+
+  private drawMarquee(x0: number, y0: number, x1: number, y1: number): void {
+    const host = this.marquee.parentElement;
+    if (!host) return;
+    const r = host.getBoundingClientRect();
+    const s = this.marquee.style;
+    s.left = `${Math.min(x0, x1) - r.left}px`;
+    s.top = `${Math.min(y0, y1) - r.top}px`;
+    s.width = `${Math.abs(x1 - x0)}px`;
+    s.height = `${Math.abs(y1 - y0)}px`;
+    this.marquee.hidden = false;
+  }
+
+  private boxSelect(x0: number, y0: number, x1: number, y1: number): void {
+    if (!this.port.setSelection) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const minX = Math.min(x0, x1);
+    const maxX = Math.max(x0, x1);
+    const minY = Math.min(y0, y1);
+    const maxY = Math.max(y0, y1);
+    this.rig.project();
+    const cam = this.rig.camera;
+    const at = new THREE.Vector3();
+    const hits: string[] = [];
+    for (const o of this.source.doc.objects) {
+      if (o.parent || !o.visible) continue;
+      const box = this.sync.boundsOf(o.id);
+      const root = this.sync.rootOf(o.id);
+      if (box && !box.isEmpty()) box.getCenter(at);
+      else if (root) root.getWorldPosition(at);
+      else continue;
+      at.project(cam);
+      if (at.z < -1 || at.z > 1) continue;
+      const sx = rect.left + ((at.x + 1) / 2) * rect.width;
+      const sy = rect.top + ((1 - at.y) / 2) * rect.height;
+      if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) hits.push(o.id);
+    }
+    const now = this.picked();
+    this.port.setSelection([...now, ...hits.filter((h) => !now.includes(h))], hits[hits.length - 1] ?? this.source.selected);
+  }
 
   private readonly onCancel = (e: PointerEvent): void => {
     if (this.press && this.press.id === e.pointerId) this.press = null;
+    this.marquee.hidden = true;
     this.canvas.classList.remove('is-drag');
   };
 
@@ -754,7 +814,34 @@ export class SceneView {
     if (this.source.selected === id) this.refreshGizmo();
   }
 
+  private readonly boxes = new Map<string, THREE.BoxHelper>();
+
+  private paintExtras(): void {
+    const all = this.picked();
+    const want = new Set(all.length > 1 ? all.filter((id) => id !== this.source.selected) : []);
+    for (const [id, box] of this.boxes) {
+      if (want.has(id)) continue;
+      box.removeFromParent();
+      box.dispose();
+      this.boxes.delete(id);
+    }
+    for (const id of want) {
+      const root = this.sync.rootOf(id);
+      if (!root) continue;
+      let box = this.boxes.get(id);
+      if (!box) {
+        box = new THREE.BoxHelper(root, this.outline.pale.getHex());
+        box.layers.set(EDITOR_LAYER);
+        box.name = 'selection-box';
+        this.scene.add(box);
+        this.boxes.set(id, box);
+      }
+      box.setFromObject(root);
+    }
+  }
+
   private onSelection(): void {
+    this.paintExtras();
     this.paintSelection(this.source.selected);
     this.nav.paintState();
     this.refreshGizmo();
@@ -776,6 +863,10 @@ export class SceneView {
 
   private onChanged(id: string, keys: readonly (keyof SceneObject)[]): void {
     if (this.source.selected === id && keys.some((k) => k === 'locked' || k === 'visible' || k === 'parent')) this.refreshGizmo();
+    else if (!this.gizmo.dragging && this.picked().length > 1 && this.picked().includes(id)) this.refreshGizmo();
+    const box = this.boxes.get(id);
+    const root = box ? this.sync.rootOf(id) : null;
+    if (box && root) box.setFromObject(root);
     if (id === this.source.doc.activeCamera && keys.some((k) => k === 'camera' || k === 'transform')) this.rig.reserve({});
     this.requestRender();
   }
@@ -816,13 +907,50 @@ export class SceneView {
 
   private syncGizmo(): void {
     this.gizmo.setMode(this.editor.gizmoMode, this.editor.gizmoSpace);
-    this.gizmo.setSnapping(this.editor.snapping);
+    this.gizmo.setSnapping(this.editor.snapping, this.editor.snapSteps);
+  }
+
+  private picked(): readonly string[] {
+    return this.port.selection?.() ?? (this.source.selected ? [this.source.selected] : []);
   }
 
   private refreshGizmo(): void {
     const id = this.source.selected;
     const obj = id ? this.source.object(id) : undefined;
     const node = id ? this.sync.rootOf(id) : null;
+    const free =
+      this.editor.mode === 'build' &&
+      !this.rig.inCameraView &&
+      !this.grabber.running &&
+      this.editor.poseTarget === null &&
+      !this.editor.busy;
+    const all = this.picked();
+    if (id && all.length > 1 && free) {
+      const ids = new Set(all);
+      const movable: Array<{ id: string; node: THREE.Object3D }> = [];
+      for (const each of all) {
+        const o = this.source.object(each);
+        const n = this.sync.rootOf(each);
+        let up = o?.parent ?? null;
+        let nested = false;
+        while (up) {
+          if (ids.has(up)) nested = true;
+          up = this.source.object(up)?.parent ?? null;
+        }
+        if (!o || !n || nested || !o.visible || o.locked || (o.kind === 'camera' && this.editor.gizmoMode === 'scale')) continue;
+        movable.push({ id: each, node: n });
+      }
+      if (movable.length > 1) {
+        this.gizmo.attachMany(id, movable, this.scene);
+        this.requestRender();
+        return;
+      }
+      if (movable.length === 1) {
+        this.gizmo.attach(movable[0].id, movable[0].node);
+        this.requestRender();
+        return;
+      }
+    }
     const ok =
       !!id &&
       !!obj &&
@@ -883,6 +1011,23 @@ export class SceneView {
 
   exitCameraView(): void {
     if (this.editor.cameraView && this.editor.mode !== 'record') this.port.cameraView(false);
+  }
+
+  alignCameraToView(): boolean {
+    const cam = this.source.doc.activeCamera;
+    if (!cam || this.rig.inCameraView || this.editor.mode !== 'build' || this.source.object(cam)?.kind !== 'camera') return false;
+    this.rig.project();
+    const c = this.rig.camera;
+    c.updateMatrixWorld(true);
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    c.getWorldPosition(p);
+    c.getWorldQuaternion(q);
+    const e = new THREE.Euler().setFromQuaternion(q);
+    this.port.begin(t('Align camera to view'));
+    this.port.preview(cam, { position: [p.x, p.y, p.z], rotation: [e.x, e.y, e.z], scale: [1, 1, 1] });
+    this.port.commit();
+    return true;
   }
 
   toggleCameraView(): void {

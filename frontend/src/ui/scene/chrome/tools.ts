@@ -8,6 +8,7 @@ import { icon } from '../../icons';
 import { toggleTipText } from '../../tooltip';
 import type { SceneContext } from '../context';
 import { chromeButton, keepFocus, ownTab, tip } from './widgets';
+import { Popover } from './popover';
 
 const TOOLS = [
   { mode: 'move', id: 'scene.gizmoMove', icon: 'scMove', label: 'Move' },
@@ -50,12 +51,55 @@ export function mountTools(ctx: SceneContext): void {
   const spaceWorld = space.querySelector('[data-k="world"]') as HTMLElement;
   const spaceLocal = space.querySelector('[data-k="local"]') as HTMLElement;
   const spaceText = space.querySelector('.fc-scc-text') as HTMLElement;
-  const snap = chromeButton({ icon: 'scSnap', cls: 'fc-scc-tool' });
+  const snap = chromeButton({ icon: 'scSnap', text: '', cls: 'fc-scc-snap' });
+  const snapText = snap.querySelector('.fc-scc-text') as HTMLElement;
+  const snapMore = chromeButton({ icon: 'chevronDown', size: 12, cls: 'fc-scc-tool fc-scc-snapmore' });
+  setAttr(snapMore, 'aria-haspopup', 'dialog');
+  setAttr(snapMore, 'aria-expanded', 'false');
   space.dataset.tipKeys = 'scene.toggleSpace';
   snap.dataset.tipKeys = 'scene.toggleSnapping';
   space.addEventListener('click', () => void commands.run('scene.toggleSpace'));
   snap.addEventListener('click', () => void commands.run('scene.toggleSnapping'));
-  bar.append(space, snap);
+  bar.append(space, snap, snapMore);
+
+  const snapPop = new Popover(slots.modal, { label: t('Snap steps'), role: 'dialog', align: 'start' });
+  const field = (key: 'move' | 'rotate' | 'scale', english: string, unit: string, step: string): string =>
+    `<label class="fc-sc-pop-row is-range"><span data-en="${english}">${t(english)}</span><span class="fc-scc-num"><input class="cv-input fc-scc-numin" type="number" min="0" step="${step}" data-snap="${key}" aria-label="${t(english)}"><span class="fc-scc-unit">${unit}</span></span></label>`;
+  const snapPanel = el(
+    `<div class="fc-scc-focal">` +
+      `<span class="fc-scc-focal-head" data-en="Snap steps">${t('Snap steps')}</span>` +
+      field('move', 'Move', 'm', '0.01') +
+      field('rotate', 'Rotate', 'deg', '1') +
+      field('scale', 'Scale', 'x', '0.01') +
+      `<label class="fc-sc-pop-row"><input type="checkbox" data-snap="grid"><span data-en="Snap moves to the grid">${t('Snap moves to the grid')}</span></label>` +
+      `</div>`,
+  );
+  ownTab(snapPanel);
+  snapPop.panel.append(snapPanel);
+  const snapInputs = Array.from(snapPanel.querySelectorAll<HTMLInputElement>('input[data-snap]'));
+  const paintSnapPanel = (): void => {
+    const s = editor.snapSteps;
+    for (const input of snapInputs) {
+      const k = input.dataset.snap as 'move' | 'rotate' | 'scale' | 'grid';
+      if (k === 'grid') input.checked = s.grid;
+      else if (document.activeElement !== input) input.value = String(s[k]);
+    }
+  };
+  snapPanel.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const k = input.dataset.snap;
+    if (k === 'grid') editor.setSnapSteps({ grid: input.checked });
+    else if (k === 'move' || k === 'rotate' || k === 'scale') {
+      const v = Number(input.value);
+      if (Number.isFinite(v) && v > 0) editor.setSnapSteps({ [k]: v });
+      if (!editor.snapping) editor.setSnapping(true);
+    }
+    paintSnapPanel();
+  });
+  snapMore.addEventListener('click', (e) => {
+    paintSnapPanel();
+    snapPop.toggle(snapMore, e.detail === 0);
+  });
 
   const wandBar = el('<div class="fc-scc-bar fc-scc-wand"></div>');
   const wand = chromeButton({ icon: 'scWand', cls: 'fc-scc-tool' });
@@ -108,6 +152,12 @@ export function mountTools(ctx: SceneContext): void {
     setDisabled(snap, editor.busy);
     setAttr(snap, 'aria-label', t('Snap to steps'));
     setTitle(snap, toggleTipText(t('Snap to steps'), t(editor.snapping ? 'On' : 'Off'), t(editor.snapping ? 'Off' : 'On')));
+    const steps = editor.snapSteps;
+    setText(snapText, editor.snapping ? `${steps.grid ? t('Grid') : steps.move} · ${steps.rotate}°` : t('Off'));
+    setDisabled(snapMore, editor.busy);
+    setAttr(snapMore, 'aria-label', t('Snap steps'));
+    setTitle(snapMore, t('Snap steps'));
+    if (snapPop.isOpen) paintSnapPanel();
     setAttr(wand, 'aria-label', t('Create a 3D model from an image'));
     setTitle(wand, t('Create a 3D model from an image'));
     setDisabled(wand, editor.busy);

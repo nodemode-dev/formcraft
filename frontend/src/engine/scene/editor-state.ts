@@ -3,6 +3,8 @@ import type { EditorEvent, EditorEvents, EditorSource, GizmoMode, GizmoSpace, Sc
 import { SCENE_FPS } from './types';
 import { EPS, clamp } from './tl-core';
 import { ViewportState } from './viewport';
+import { DEFAULT_SNAP, cleanSnap } from './doc';
+import type { SnapSteps } from './types';
 
 export type EscapeLayer = 'camera-view' | 'pose' | 'selection';
 
@@ -30,6 +32,7 @@ export class EditorState implements EditorSource {
   private gizmoMode_: GizmoMode = 'move';
   private space_: GizmoSpace = 'world';
   private snapping_ = true;
+  private snap_: SnapSteps = { ...DEFAULT_SNAP };
   private outliner_ = true;
   private timeline_ = false;
   private busy_ = false;
@@ -260,6 +263,18 @@ export class EditorState implements EditorSource {
 
   toggleSpace(): boolean {
     return this.setGizmoSpace(this.space_ === 'world' ? 'local' : 'world');
+  }
+
+  get snapSteps(): Readonly<SnapSteps> {
+    return this.snap_;
+  }
+
+  setSnapSteps(next: Partial<SnapSteps>): boolean {
+    const clean = cleanSnap({ ...this.snap_, ...next });
+    if (JSON.stringify(clean) === JSON.stringify(this.snap_)) return false;
+    this.snap_ = clean;
+    this.emitter.emit('gizmo');
+    return true;
   }
 
   setSnapping(on: boolean): boolean {

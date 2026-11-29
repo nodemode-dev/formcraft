@@ -41,7 +41,8 @@ function template(): string {
     '</div>' +
     `<div class="fc-sp-empty" hidden><p data-en="Nothing here yet. Choose Add to place your first object.">${t('Nothing here yet. Choose Add to place your first object.')}</p>` +
     `<div class="fc-empty-acts"><button class="cv-btn cv-btn-primary" type="button" data-sp-empty-add data-en="Add an object">${t('Add an object')}</button>` +
-    `<button class="fc-demo-link" type="button" data-demo-for="scene" data-en="Open the demo">${t('Open the demo')}</button></div></div>` +
+    `<button class="fc-demo-link" type="button" data-demo-for="scene" data-en="Open the demo">${t('Open the demo')}</button>` +
+    `<button class="fc-demo-link" type="button" data-tour-for="scene" data-en="Take the tour">${t('Take the tour')}</button></div></div>` +
     '</section>'
   );
 }
@@ -72,7 +73,7 @@ export function mountOutliner(ctx: SceneContext): Outliner {
   const rename = new InlineRename();
 
   const flags = (o: Readonly<SceneObject>): RowFlags => ({
-    selected: store.selected === o.id,
+    selected: store.selected === o.id || store.selection.includes(o.id),
     looking: editor.cameraView && store.doc.activeCamera === o.id,
     active: store.doc.activeCamera === o.id,
     skinned: !!view.builtFor(o.id)?.skinned,
@@ -255,6 +256,7 @@ export function mountOutliner(ctx: SceneContext): Outliner {
     if (!row || !id || target.closest('.fc-sp-rename')) return;
     const button = target.closest<HTMLElement>('button[data-act]');
     if (button) act(button.dataset.act ?? '', id, button);
+    else if (e.shiftKey || e.metaKey || e.ctrlKey) store.toggleSelected(id);
     else store.select(id);
   });
 
@@ -329,9 +331,13 @@ export function mountOutliner(ctx: SceneContext): Outliner {
   };
 
   let before = store.selected;
+  let beforeAll: readonly string[] = store.selection;
   store.on('selection', (id) => {
     const prev = before;
     before = id;
+    const all = store.selection;
+    for (const x of new Set([...beforeAll, ...all])) if (x !== id && x !== prev && store.has(x)) refreshRow(x);
+    beforeAll = all;
     if (prev) refreshRow(prev);
     if (id) {
       if (expandAround(id)) {

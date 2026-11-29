@@ -17,7 +17,8 @@ import { importFrame } from '../generate/frame';
 import { chooseModel, fitAspect, frameCounts, frameModels, frameSlot } from '../generate/frame-models';
 import { SceneHistory } from '../generate/history';
 import { ModelPick } from '../generate/model-pick';
-import { needKey, submitFrame } from '../generate/run';
+import { openKeySheet } from '../../prompt/key-sheet';
+import { submitFrame } from '../generate/run';
 import { readSaved, writeSaved } from '../generate/saved';
 import { alive, characterRefs } from './refs';
 import type { ShotFloat } from './strip';
@@ -61,7 +62,11 @@ export class ShotBar {
     this.saveBtn = q<HTMLButtonElement>(this.el, '.fc-shot-save');
     this.dlBtn = q<HTMLButtonElement>(this.el, '.fc-shot-dl');
     this.go = q<HTMLButtonElement>(this.el, '.fc-shot-go');
-    this.picker = new ModelPick({ modelId: saved.modelId, onChange: (m) => this.onModel(m) });
+    this.picker = new ModelPick({
+      modelId: saved.modelId,
+      onChange: (m) => this.onModel(m),
+      onAddKey: (m) => openKeySheet(q(this.el, '.fc-shot-bar'), m.provider, { onSaved: () => undefined }),
+    });
     this.cam = new CameraPick(ctx);
     q(this.el, '.fc-shot-slot-model').replaceWith(this.picker.el);
     q(this.el, '.fc-shot-slot-history').replaceWith(new SceneHistory({ onPick: (entry) => this.fromHistory(entry) }).el);
@@ -294,7 +299,7 @@ export class ShotBar {
       return;
     }
     if (!models.configured(model.provider)) {
-      needKey(model);
+      openKeySheet(q(this.el, '.fc-shot-bar'), model.provider, { onSaved: () => void this.run() });
       return;
     }
     const text = this.prompt.value;
