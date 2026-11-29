@@ -28,6 +28,7 @@ export function mountToolbar(root: HTMLElement, view: CanvasView, onHint: () => 
     `<div class="fc-bc-bar" role="toolbar" aria-label="${t('Canvas tools')}">` +
       `<button class="fc-bc-btn" type="button" data-add aria-haspopup="menu" aria-expanded="false" data-en-title="Add to the canvas" aria-label="${t('Add to the canvas')}">${icon('plus', 16)}</button>` +
       GROUPS.map((g) => `<span class="fc-bc-sep" aria-hidden="true"></span>${g.map(button).join('')}`).join('') +
+      `<span class="fc-bc-sep" aria-hidden="true"></span><button class="fc-bc-btn" type="button" data-out aria-haspopup="menu" aria-expanded="false" data-en-title="Export and send" title="${t('Export and send')}" aria-label="${t('Export and send')}">${icon('download', 16)}</button>` +
       '</div>',
   );
   const zoom = el<HTMLElement>(
@@ -50,10 +51,24 @@ export function mountToolbar(root: HTMLElement, view: CanvasView, onHint: () => 
     menu.openAt(r.left, r.bottom + 6);
     setAttr(add, 'aria-expanded', 'true');
   });
+  const outMenu = new PopupMenu(null, true);
+  outMenu.setItems([CMD.exportBoard, CMD.exportBoard2x, CMD.exportSelection, 'board.makePrompt']);
+  const out = q<HTMLButtonElement>(bar, '[data-out]');
+  outMenu.onClose = () => setAttr(out, 'aria-expanded', 'false');
+  out.addEventListener('click', () => {
+    if (outMenu.isOpen) {
+      outMenu.close();
+      return;
+    }
+    const r = out.getBoundingClientRect();
+    outMenu.openAt(r.left, r.bottom + 6);
+    setAttr(out, 'aria-expanded', 'true');
+  });
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && menu.isOpen) {
+    if (e.key === 'Escape' && (menu.isOpen || outMenu.isOpen)) {
       e.stopPropagation();
       menu.close();
+      outMenu.close();
     }
   };
   window.addEventListener('keydown', onKey, true);
@@ -84,6 +99,7 @@ export function mountToolbar(root: HTMLElement, view: CanvasView, onHint: () => 
     }
     setText(pct, `${Math.round(view.vp.zoom * 100)}%`);
     menu.refresh();
+    outMenu.refresh();
   };
   const offCommands = commands.on('change', refresh);
   const offKeys = shortcuts.on('change', refresh);
@@ -96,6 +112,8 @@ export function mountToolbar(root: HTMLElement, view: CanvasView, onHint: () => 
       window.removeEventListener('keydown', onKey, true);
       menu.close();
       menu.panel.remove();
+      outMenu.close();
+      outMenu.panel.remove();
       bar.remove();
       zoom.remove();
       hint.remove();

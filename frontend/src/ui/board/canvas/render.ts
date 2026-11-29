@@ -20,6 +20,7 @@ export interface DrawState {
   lasso: readonly Pt[] | null;
   editing: string | null;
   videos: ReadonlyMap<string, HTMLVideoElement>;
+  plain?: boolean;
 }
 
 interface Palette {
@@ -94,8 +95,8 @@ export class Renderer {
     return this.pal;
   }
 
-  resize(w: number, h: number): void {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+  resize(w: number, h: number, scale?: number): void {
+    const dpr = scale ?? Math.min(2, window.devicePixelRatio || 1);
     if (w === this.w && h === this.h && dpr === this.dpr) return;
     this.w = w;
     this.h = h;
@@ -109,7 +110,7 @@ export class Renderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, this.w, this.h);
-    this.dots(s.vp);
+    if (!s.plain) this.dots(s.vp);
     const z = s.vp.zoom;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * s.vp.x, dpr * s.vp.y);
     ctx.imageSmoothingEnabled = true;

@@ -63,13 +63,16 @@ export class GridView {
     this.root = el<HTMLElement>(
       `<div class="fc-bg-pane"><div class="fc-bg-scroll" tabindex="0" role="listbox" aria-multiselectable="true" data-dragscroll>` +
         `<div class="fc-bg-sizer"></div><div class="fc-bg-marquee" hidden></div></div>` +
-        `<div class="fc-bg-empty" hidden><span class="fc-bg-empty-icon">${icon('board', 28)}</span><p class="fc-bg-empty-text"></p></div></div>`,
+        `<div class="fc-bg-empty" hidden><span class="fc-bg-empty-icon">${icon('board', 28)}</span><p class="fc-bg-empty-text"></p>` +
+        `<div class="fc-empty-acts"><button class="cv-btn cv-btn-primary" type="button" data-en="Add pictures">${t('Add pictures')}</button>` +
+        `<button class="fc-demo-link" type="button" data-demo-for="board" data-en="Open the demo">${t('Open the demo')}</button></div></div></div>`,
     );
     this.scroller = q(this.root, '.fc-bg-scroll');
     this.sizer = q(this.root, '.fc-bg-sizer');
     this.marquee = q(this.root, '.fc-bg-marquee');
     this.empty = q(this.root, '.fc-bg-empty');
     this.emptyText = q(this.root, '.fc-bg-empty-text');
+    q(this.root, '.fc-empty-acts .cv-btn').addEventListener('click', () => this.o.adder.chooseFiles());
     this.wire();
   }
 
@@ -196,6 +199,7 @@ export class GridView {
     const hide = !(none && (total === 0 || filtering(this.store.filters)));
     setHidden(this.empty, hide);
     if (!hide) setText(this.emptyText, total === 0 ? t('Nothing on this board yet. Add pictures, notes, colours or links.') : t('No items match your search.'));
+    if (!hide) setHidden(q(this.empty, '.fc-empty-acts'), total !== 0);
     this.syncHeads(layout, sectioned);
   }
 

@@ -3,6 +3,7 @@ import type { BoardStore } from '../../../engine/board/store';
 import { commands, type Command } from '../../../engine/commands';
 import { shortcuts } from '../../../engine/shortcuts';
 import { pickLibrary, pickUpload } from './add';
+import { exportBoard } from './export';
 import type { CanvasView } from './view';
 
 export const CMD = {
@@ -24,6 +25,9 @@ export const CMD = {
   pack: 'board.canvasPack',
   autoGroup: 'board.canvasAutoGroup',
   snapping: 'board.canvasSnapping',
+  exportBoard: 'board.canvasExport',
+  exportBoard2x: 'board.canvasExport2x',
+  exportSelection: 'board.canvasExportSelection',
 } as const;
 
 interface Active { view: CanvasView; host: HTMLElement; store: BoardStore }
@@ -64,6 +68,9 @@ const RUN: Record<string, (v: CanvasView) => void> = {
   [CMD.pack]: (v) => v.pack(),
   [CMD.autoGroup]: (v) => v.autoGroup(),
   [CMD.snapping]: (v) => v.toggleSnapping(),
+  [CMD.exportBoard]: (v) => void exportBoard(v, 1, false),
+  [CMD.exportBoard2x]: (v) => void exportBoard(v, 2, false),
+  [CMD.exportSelection]: (v) => void exportBoard(v, 2, true),
 };
 
 const EXTRA: Record<string, { label: string; checked?: (v: CanvasView) => boolean; ready?: (v: CanvasView) => boolean }> = {
@@ -73,6 +80,8 @@ const EXTRA: Record<string, { label: string; checked?: (v: CanvasView) => boolea
   [CMD.pack]: { label: 'Pack as a collage', ready: (v) => v.layoutReady() },
   [CMD.autoGroup]: { label: 'Group nearby items', ready: (v) => v.layoutReady() },
   [CMD.snapping]: { label: 'Snapping', checked: (v) => v.port.snapping() },
+  [CMD.exportBoard]: { label: 'Export the board as a picture', ready: (v) => v.nodes().length > 0 },
+  [CMD.exportBoard2x]: { label: 'Export the board at double size', ready: (v) => v.nodes().length > 0 },
 };
 
 const READY: Record<string, (v: CanvasView) => boolean> = {

@@ -62,6 +62,7 @@ export class SelectionBar {
     ctx.store.on('selection', () => this.sync());
     ctx.store.on('items', () => this.sync());
     ctx.store.on('reset', () => this.sync());
+    ctx.store.on('view', () => this.sync());
   }
 
   private openMenu(): void {
@@ -81,7 +82,7 @@ export class SelectionBar {
   sync(): void {
     const s = this.ctx.store;
     const n = s.selection.size;
-    const show = n > 0;
+    const show = n > 0 && s.view === 'grid';
     if (show !== this.shown) {
       this.shown = show;
       setHidden(this.root, !show);

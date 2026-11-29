@@ -6,7 +6,7 @@ import type { Adder } from '../grid/add';
 import type { GridView } from '../grid/grid';
 import type { Inspector } from '../inspector/inspector';
 import type { Present } from '../present/present';
-import { useAsReference } from './reference';
+import { makePrompt, useAsReference } from './reference';
 
 export interface CommandParts {
   ctx: BoardContext;
@@ -55,6 +55,9 @@ export function registerBoardCommands(p: CommandParts): () => void {
       () => useAsReference(targets().map((id) => s.item(id)).filter((x): x is NonNullable<typeof x> => !!x)),
       () => inGrid() && targets().length > 0,
     ),
+    make('board.undo', () => void s.undo(), () => inGrid() && !grid.editing && s.canUndo),
+    make('board.redo', () => void s.redo(), () => inGrid() && !grid.editing && s.canRedo),
+    make('board.makePrompt', () => makePrompt(s), () => p.active() && !viewer()),
   ];
   for (let n = 0; n <= 5; n++) list.push(make(`board.rate${n}`, () => void s.setRating(targets(), n), () => inGrid() && targets().length > 0));
   return commands.register(list);
