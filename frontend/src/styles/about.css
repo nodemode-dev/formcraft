@@ -3,4 +3,7 @@
 .fc-about-row dt { color: var(--text-muted); }
 .fc-about-val { min-height: 1.45em; margin: 0; color: var(--text-primary); overflow-wrap: anywhere; user-select: text; font-variant-numeric: tabular-nums; }
 .fc-about-val.is-missing { color: var(--text-muted); }
+.fc-about-head { display: flex; align-items: center; gap: var(--space-3); }
+.fc-about-mark { flex: none; width: 48px; height: 48px; border-radius: var(--radius-lg); }
+.fc-about-by { color: var(--text-muted); font-size: var(--fs-12); }
 .fc-about-row.is-tall .fc-about-val { display: -webkit-box; height: 2.9em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

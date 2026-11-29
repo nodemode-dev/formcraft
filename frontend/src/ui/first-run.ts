@@ -38,7 +38,7 @@ function stepsHtml(): string {
     .join('');
   return (
     `<div class="fc-wl"><ol class="fc-wl-dots" aria-hidden="true"><li></li><li></li><li></li></ol>` +
-    `<section class="fc-wl-step" data-step="0">${icon('brand', 36)}` +
+    `<section class="fc-wl-step" data-step="0"><img class="fc-wl-mark" src="${import.meta.env.BASE_URL}brand-64.png" srcset="${import.meta.env.BASE_URL}brand-64.png 1x, ${import.meta.env.BASE_URL}brand-128.png 2x" width="36" height="36" alt="" decoding="async" draggable="false">` +
     tx('Make pictures, video, sound, 3D models and worlds, then stage and cut them in one app.', 'fc-wl-lead') +
     tx('Generation runs on your own fal and World Labs keys, so you pay the services directly. Your projects and library stay on this computer.', 'fc-wl-body') +
     tx('You can look around, open demos, build 3D scenes and edit video without any key.', 'fc-wl-body') +
@@ -137,7 +137,7 @@ let welcome: Welcome | null = null;
 export function mountWelcome(h: WelcomeHooks): void {
   if (welcome) return;
   welcome = new Welcome(h);
-  commands.register({ id: 'welcome', label: 'Welcome tour...', group: 'Help', description: 'Show the three-step welcome again', run: () => welcome?.open() });
+  commands.register({ id: 'welcome', label: 'Getting Started...', group: 'Help', description: 'Show the three-step welcome again', run: () => welcome?.open() });
   if (seen()) return;
   window.setTimeout(() => {
     if (!anyDialogOpen()) welcome?.open();
