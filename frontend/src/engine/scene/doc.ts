@@ -4,6 +4,7 @@ import { lookAtEuler } from './matrix';
 import { blankTimeline } from './tl-core';
 import { parseTimeline } from './timeline';
 import { normaliseColor, normaliseObject, newObject } from './objects';
+import { cleanEnvMap } from './env-map';
 
 export const MAX_OBJECTS = 2000;
 export const MAX_PROMPT = 4000;
@@ -177,6 +178,8 @@ function readScene(input: unknown): ParseResult {
     prompt: typeof raw.prompt === 'string' ? raw.prompt.slice(0, MAX_PROMPT) : '',
     environment: cleanEnvironment(raw.environment),
   };
+  const envMap = cleanEnvMap(raw.envMap);
+  if (envMap) doc.envMap = envMap;
   return { doc, issues };
 }
 
@@ -188,7 +191,9 @@ export function sceneToPlain(doc: Readonly<SceneDoc>): SceneDoc {
   }
   const ids = new Set(objects.map((o) => o.id));
   const camera = objects.find((o) => o.id === doc.activeCamera && o.kind === 'camera') ?? objects.find((o) => o.kind === 'camera');
+  const envMap = cleanEnvMap(doc.envMap);
   return {
+    ...(envMap ? { envMap } : {}),
     format: SCENE_FORMAT,
     objects,
     activeCamera: camera ? camera.id : doc.activeCamera,
@@ -217,5 +222,6 @@ export function contentSignature(doc: Readonly<SceneDoc>): string {
     doc.timeline,
     doc.prompt,
     doc.environment,
+    doc.envMap ?? null,
   ]);
 }

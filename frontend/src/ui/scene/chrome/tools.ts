@@ -5,6 +5,7 @@ import { studios } from '../../../engine/studios';
 import { el, setAttr, setDisabled, setHidden, setText, setTitle } from '../../dom';
 import { onLanguage, relabel, t } from '../../i18n';
 import { icon } from '../../icons';
+import { toggleTipText } from '../../tooltip';
 import type { SceneContext } from '../context';
 import { chromeButton, keepFocus, ownTab, tip } from './widgets';
 
@@ -50,6 +51,8 @@ export function mountTools(ctx: SceneContext): void {
   const spaceLocal = space.querySelector('[data-k="local"]') as HTMLElement;
   const spaceText = space.querySelector('.fc-scc-text') as HTMLElement;
   const snap = chromeButton({ icon: 'scSnap', cls: 'fc-scc-tool' });
+  space.dataset.tipKeys = 'scene.toggleSpace';
+  snap.dataset.tipKeys = 'scene.toggleSnapping';
   space.addEventListener('click', () => void commands.run('scene.toggleSpace'));
   snap.addEventListener('click', () => void commands.run('scene.toggleSnapping'));
   bar.append(space, snap);
@@ -90,25 +93,23 @@ export function mountTools(ctx: SceneContext): void {
     }
     const local = editor.gizmoSpace === 'local';
     const scaling = editor.gizmoMode === 'scale';
-    const spaceKeys = shortcuts.label('scene.toggleSpace');
     setHidden(spaceWorld, local);
     setHidden(spaceLocal, !local);
-    setText(spaceText, t(local ? 'Local' : 'World'));
+    setText(spaceText, t(local ? 'Local' : 'Global'));
     setDisabled(space, scaling || editor.busy);
-    setAttr(space, 'aria-label', `${t('Transform space')}: ${t(local ? 'Local' : 'World')}`);
+    setAttr(space, 'aria-label', `${t('Transform space')}: ${t(local ? 'Local' : 'Global')}`);
+    setAttr(space, 'aria-pressed', String(local));
     setTitle(
       space,
-      scaling
-        ? t('Scale always works in local space')
-        : `${t('Transform space')}: ${t(local ? 'Local' : 'World')}${spaceKeys ? ` (${spaceKeys} ${t('to switch')})` : ''}`,
+      scaling ? t('Scale always works in local space') : toggleTipText(t('Transform space'), t(local ? 'Local' : 'Global'), t(local ? 'Global' : 'Local')),
     );
     setAttr(snap, 'aria-pressed', String(editor.snapping));
     snap.classList.toggle('is-on', editor.snapping);
     setDisabled(snap, editor.busy);
     setAttr(snap, 'aria-label', t('Snap to steps'));
-    setTitle(snap, `${t('Snap to steps')}: ${t(editor.snapping ? 'On' : 'Off')}${shortcuts.label('scene.toggleSnapping') ? ` (${shortcuts.label('scene.toggleSnapping')})` : ''}`);
-    setAttr(wand, 'aria-label', t('Create a 3D object from an image'));
-    setTitle(wand, t('Create a 3D object from an image'));
+    setTitle(snap, toggleTipText(t('Snap to steps'), t(editor.snapping ? 'On' : 'Off'), t(editor.snapping ? 'Off' : 'On')));
+    setAttr(wand, 'aria-label', t('Create a 3D model from an image'));
+    setTitle(wand, t('Create a 3D model from an image'));
     setDisabled(wand, editor.busy);
   };
 

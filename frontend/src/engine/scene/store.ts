@@ -4,6 +4,7 @@ import {
 } from './types';
 import { cleanEnvironment, cleanSun, cleanView, sceneToPlain, serializeScene } from './doc';
 import { newId } from './ids';
+import { cleanEnvMap } from './env-map';
 import { invertAffine, pointThrough, reframe } from './matrix';
 import {
   applyPatch, assignObject, changedKeys, cloneObject, newObject, normaliseColor, normaliseObject, uniqueName,
@@ -302,6 +303,16 @@ export class SceneStore extends StoreBase implements TimelineHost {
     if (JSON.stringify(clean) === JSON.stringify(this.doc_.environment)) return false;
     this.doc_.environment = clean;
     this.emit('env', ['environment']);
+    this.checkDirty();
+    return true;
+  }
+
+  setEnvMap(next: unknown): boolean {
+    const clean = cleanEnvMap(next);
+    if (JSON.stringify(clean) === JSON.stringify(this.doc_.envMap ?? null)) return false;
+    if (clean) this.doc_.envMap = clean;
+    else delete this.doc_.envMap;
+    this.emit('env', ['envMap']);
     this.checkDirty();
     return true;
   }

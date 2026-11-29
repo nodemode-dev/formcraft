@@ -9,6 +9,7 @@ import { NumInput } from './num-input';
 import { toDegrees, toRadians, trimmed } from './numeric';
 import { EditRun } from './run';
 import { buildSections } from './sections';
+import { environmentSection } from '../materials/section';
 
 const PRECISIONS = [10, 1, 0.1, 0.01, 0.001] as const;
 const PRECISION_KEY = 'formcraft.scene.precision';
@@ -113,6 +114,13 @@ export function mountInspector(ctx: SceneContext): Inspector {
   }
   const everyField = Array.from(fields.values()).flat();
 
+  const sceneBox = el<HTMLElement>(`<section class="fc-sp-panel fc-sp-inspector fc-sp-scenebox" aria-label="${t('Scene')}" hidden></section>`);
+  sceneBox.style.order = '2';
+  const sceneSection = environmentSection({ ctx, run, object: current, history });
+  sceneSection.el.hidden = false;
+  sceneBox.append(sceneSection.el);
+  ctx.slots['bottom-right'].append(sceneBox);
+
   const sections = buildSections({ ctx, run, object: current, history });
   for (const s of sections) {
     s.el.hidden = true;
@@ -202,6 +210,9 @@ export function mountInspector(ctx: SceneContext): Inspector {
     const o = current();
     const visible = !!o && editor.mode === 'build';
     setHidden(root, !visible);
+    const sceneShown = !o && editor.mode === 'build';
+    setHidden(sceneBox, !sceneShown);
+    if (sceneShown) sceneSection.refresh({} as SceneObject);
     if (!o || !visible) return;
     const locked = o.locked;
     const isCamera = o.kind === 'camera';

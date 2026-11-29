@@ -18,6 +18,7 @@ import { mountShot } from './shot';
 import { mountTimeline } from './timeline';
 import { mountWorld } from './world';
 import { mountPack } from './pack';
+import { mountEnvMap } from './materials/env-map';
 import { SceneView, registerEditCommands, registerViewCommands } from './view';
 import { createStorePort } from './view/store-port';
 
@@ -28,6 +29,7 @@ function mountParts(ctx: SceneContext): void {
   mountPresets(ctx);
   mountWorld(ctx);
   mountPack(ctx);
+  mountEnvMap(ctx);
   mountPose(ctx);
   mountTimeline(ctx);
   mountShot(ctx);

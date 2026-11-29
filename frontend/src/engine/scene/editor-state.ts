@@ -2,6 +2,7 @@ import { Emitter } from '../emitter';
 import type { EditorEvent, EditorEvents, EditorSource, GizmoMode, GizmoSpace, SceneMode, SceneSource } from './types';
 import { SCENE_FPS } from './types';
 import { EPS, clamp } from './tl-core';
+import { ViewportState } from './viewport';
 
 export type EscapeLayer = 'camera-view' | 'pose' | 'selection';
 
@@ -17,6 +18,7 @@ export interface TimelinePick {
 }
 
 export class EditorState implements EditorSource {
+  readonly viewport = new ViewportState();
   private readonly emitter = new Emitter<EditorEvents>();
   private readonly rigged = new Set<string>();
   private mode_: SceneMode = 'build';
@@ -41,6 +43,7 @@ export class EditorState implements EditorSource {
     });
     scene.on('removed', (id) => {
       this.rigged.delete(id);
+      this.viewport.forget(id);
       if (this.pose_ === id) this.setPoseTarget(null);
       if (this.pick_ && this.pick_.objectId === id) this.setTimelinePick(null);
     });
@@ -337,6 +340,7 @@ export class EditorState implements EditorSource {
 
   private resetForScene(): void {
     this.rigged.clear();
+    this.viewport.forget();
     this.pick_ = null;
     if (this.playing_) this.setPlaying(false);
     this.setPlayhead(0);

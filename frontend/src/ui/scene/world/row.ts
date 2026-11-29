@@ -38,6 +38,10 @@ export function mountRow(ctx: SceneContext, actions: RowActions): EnvRow | null 
   const run = (fn: () => void): (() => void) => () => {
     if (!ctx.editor.busy) fn();
   };
+  node.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    ctx.store.select(null);
+  });
   add.addEventListener('click', run(actions.add));
   complete.addEventListener('click', run(actions.complete));
   remove.addEventListener('click', run(actions.remove));

@@ -4,6 +4,7 @@ import type { Media, WindowModel } from '../../../io/api';
 import { optionLabel } from '../../../engine/labels';
 import { el, patchList, q, setAttr, setClass, setHidden, setText, setTitle } from '../../dom';
 import { onLanguage, relabel, t } from '../../i18n';
+import { confirmAndDelete } from '../../delete-media';
 import { icon } from '../../icons';
 import { loadPrefs, onPrefs } from '../../prefs';
 import { PickPop } from '../../prompt/pick-pop';
@@ -337,7 +338,7 @@ export class ShotBar {
       else
         toast(t('Frame saved to your library.'), 'success', {
           key: 'scene-frame-saved',
-          actions: [{ label: t('Open'), run: () => openLightbox([media], 0, { actions: ['download', 'delete'], onAction: () => undefined }) }],
+          actions: [{ label: t('Open'), run: () => openLightbox([media], 0, { actions: ['download', 'delete'], onAction: (a, m) => void (a === 'delete' && confirmAndDelete([m.id])) }) }],
         });
     } catch (err) {
       toast(err instanceof Error && err.message ? err.message : t('The scene frame could not be captured.'), 'error', { key: 'scene-gen-frame' });

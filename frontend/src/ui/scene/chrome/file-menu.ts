@@ -7,7 +7,7 @@ import { Popover } from './popover';
 import type { Sheet } from './sheet';
 import { chromeButton, keepFocus, ownTab, tip } from './widgets';
 
-const ROWS: readonly string[] = ['scene.new', 'scene.open', '-', 'scene.save', 'scene.saveCopy', 'scene.revert', '-', 'scene.export'];
+const ROWS: readonly string[] = ['scene.new', 'scene.open', '-', 'scene.save', 'scene.saveCopy', 'scene.revert', '-', 'scene.export', '-', 'scene.resetLayout'];
 
 export function mountFileCluster(ctx: SceneContext, sheet: Sheet): void {
   const { editor, slots } = ctx;

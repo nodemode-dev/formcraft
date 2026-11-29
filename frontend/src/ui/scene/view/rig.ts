@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DEFAULT_FOCAL_MM, type EditorSource, type SceneObject, type SceneSource, type Transform, type ViewPose } from '../../../engine/scene/types';
 import { t } from '../../i18n';
-import { FlyCamera, type Keys } from './fly';
+import { FlyCamera, PITCH_LIMIT as PITCH_LIMIT_VIEW, type Keys } from './fly';
 import { aspectValue, defaultInsets, fitFrame, fovFromFocal, type Insets, type Rect } from './framing';
 import type { Gestures } from './gizmo';
 import type { ObjectSync } from './objects';
@@ -16,6 +16,24 @@ const FRAME_SLACK = 1.05;
 const TWEEN_SECONDS = 0.28;
 const PERSIST_MS = 250;
 const QUIET_SECONDS = 0.3;
+const ORBIT_PER_PIXEL = 0.006;
+const ORBIT_SMOOTH = 0.45;
+const ZOOM_STEP = 0.86;
+const MIN_DIST = 0.05;
+const ROAM = 1200;
+const FIT_SLACK = 1.15;
+const ORTHO_MIN = 0.02;
+const ORTHO_MAX = 600;
+
+function flagOrtho(cam: THREE.PerspectiveCamera, on: boolean, half: number): void {
+  const c = cam as unknown as { isPerspectiveCamera: boolean; isOrthographicCamera: boolean; top: number; bottom: number; left: number; right: number };
+  c.isPerspectiveCamera = !on;
+  c.isOrthographicCamera = on;
+  c.top = half;
+  c.bottom = -half;
+  c.left = -half * cam.aspect;
+  c.right = half * cam.aspect;
+}
 
 export interface RigDeps {
   source: SceneSource;
@@ -74,6 +92,11 @@ export class CameraRig {
   private persistTimer = 0;
   private written = '';
   private lastProject = '';
+  private orbitYaw = 0;
+  private orbitPitch = 0;
+  readonly pivot = new THREE.Vector3(0, 0.5, 0);
+  ortho = false;
+  private orthoHalf = 5;
 
   constructor(private readonly deps: RigDeps) {
     this.camera.layers.enable(0);
@@ -241,21 +264,127 @@ export class CameraRig {
     if (this.inCameraView) return false;
     const target = box ? box.getCenter(new THREE.Vector3()) : fallback;
     if (!target) return false;
-    const forward = this.camera.getWorldDirection(new THREE.Vector3());
-    forward.y = 0;
-    if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
-    forward.normalize();
-    const to = target.clone().addScaledVector(forward, -FOCUS_BACK);
-    to.y += FOCUS_UP;
-    const look = new THREE.Matrix4().lookAt(to, target, new THREE.Vector3(0, 1, 0));
-    this.tween = {
-      from: this.fly.position.clone(),
-      to,
-      fromQ: this.fly.quaternion.clone(),
-      toQ: new THREE.Quaternion().setFromRotationMatrix(look),
-      t: 0,
-    };
+    const radius = box ? Math.max(0.05, box.getSize(new THREE.Vector3()).length() / 2) : FOCUS_BACK / 3;
+    const half = THREE.MathUtils.degToRad(this.camera.fov) / 2;
+    const narrow = Math.min(half, Math.atan(Math.tan(half) * Math.max(0.2, this.camera.aspect)));
+    const dist = (radius / Math.sin(narrow)) * FIT_SLACK;
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.fly.quaternion);
+    this.pivot.copy(target);
+    if (this.ortho) this.orthoHalf = THREE.MathUtils.clamp(radius * FIT_SLACK, ORTHO_MIN, ORTHO_MAX);
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.fly.stop();
+    const q = this.fly.quaternion.clone();
+    this.tween = { from: this.fly.position.clone(), to: target.clone().addScaledVector(forward, -dist), fromQ: q, toQ: q.clone(), t: 0 };
     return true;
+  }
+
+  private distance(): number {
+    return Math.max(MIN_DIST, this.fly.position.distanceTo(this.pivot));
+  }
+
+  setPivot(point: THREE.Vector3): void {
+    if (Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)) this.pivot.copy(point);
+  }
+
+  orbit(dx: number, dy: number, speed: number): void {
+    if (this.inCameraView) {
+      this.look(dx, dy);
+      return;
+    }
+    if (!this.drive()) return;
+    this.orbitYaw -= dx * ORBIT_PER_PIXEL * speed;
+    this.orbitPitch -= dy * ORBIT_PER_PIXEL * speed;
+  }
+
+  private rotateAbout(dYaw: number, dPitch: number): void {
+    const before = this.fly.quaternion.clone();
+    this.fly.setAngles(this.fly.pitch + dPitch, this.fly.yaw + dYaw, this.fly.roll);
+    const turn = this.fly.quaternion.clone().multiply(before.invert());
+    const offset = this.fly.position.clone().sub(this.pivot).applyQuaternion(turn);
+    this.fly.position.copy(this.pivot).add(offset);
+  }
+
+  panPixels(dx: number, dy: number): void {
+    if (this.inCameraView) {
+      this.pan(dx, dy);
+      return;
+    }
+    if (!this.drive()) return;
+    const { height } = this.deps.size();
+    const perPixel = this.ortho ? (2 * this.orthoHalf) / Math.max(1, height) : (2 * this.distance() * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) / Math.max(1, height);
+    const q = this.fly.quaternion;
+    const shift = new THREE.Vector3(1, 0, 0).applyQuaternion(q).multiplyScalar(-dx * perPixel);
+    shift.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(q), dy * perPixel);
+    this.pivot.add(shift);
+    this.fly.push(shift);
+  }
+
+  zoomAt(notches: number, ndcX: number, ndcY: number, reach: number | null): void {
+    if (this.inCameraView) {
+      this.dolly(notches);
+      return;
+    }
+    if (!this.drive() || notches === 0) return;
+    const factor = Math.pow(ZOOM_STEP, notches);
+    const cam = this.camera;
+    if (this.ortho) {
+      const before = this.orthoHalf;
+      this.orthoHalf = THREE.MathUtils.clamp(before * factor, ORTHO_MIN, ORTHO_MAX);
+      const k = 1 - this.orthoHalf / before;
+      const q = this.fly.quaternion;
+      const shift = new THREE.Vector3(1, 0, 0).applyQuaternion(q).multiplyScalar(ndcX * before * cam.aspect * k);
+      shift.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(q), ndcY * before * k);
+      this.fly.position.add(shift);
+      this.pivot.add(shift);
+      this.lastProject = '';
+      return;
+    }
+    cam.updateMatrixWorld();
+    const dir = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(cam).sub(cam.position).normalize();
+    const dist = Math.max(MIN_DIST * 2, reach ?? this.distance());
+    let move = notches > 0 ? dist * (1 - factor) : -dist * (1 / factor - 1);
+    move = Math.min(move, dist - MIN_DIST);
+    this.fly.push(dir.multiplyScalar(move));
+  }
+
+  setFlySpeed(steps: number): number {
+    this.fly.speed = THREE.MathUtils.clamp(this.fly.speed * Math.pow(1.2, steps), 0.05, 20);
+    return this.fly.speed;
+  }
+
+  view(yaw: number, pitch: number, centre: THREE.Vector3 | null): boolean {
+    if (this.inCameraView) return false;
+    if (centre) this.pivot.copy(centre);
+    const dist = this.distance();
+    const p = THREE.MathUtils.clamp(pitch, -PITCH_LIMIT_VIEW, PITCH_LIMIT_VIEW);
+    const toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(p, yaw, 0, 'YXZ'));
+    const to = this.pivot.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(toQ), -dist);
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.fly.stop();
+    this.tween = { from: this.fly.position.clone(), to, fromQ: this.fly.quaternion.clone(), toQ, t: 0 };
+    return true;
+  }
+
+  home(pose: ViewPose): boolean {
+    if (this.inCameraView) return false;
+    const to = new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2]);
+    const toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.rotation[0], pose.rotation[1], pose.rotation[2], 'XYZ'));
+    this.pivot.copy(to).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(toQ), to.length() || 8);
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.fly.stop();
+    this.fly.speed = 1;
+    this.tween = { from: this.fly.position.clone(), to, fromQ: this.fly.quaternion.clone(), toQ, t: 0 };
+    return true;
+  }
+
+  setOrtho(on: boolean): void {
+    if (on === this.ortho) return;
+    if (on) this.orthoHalf = THREE.MathUtils.clamp(this.distance() * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2), ORTHO_MIN, ORTHO_MAX);
+    this.ortho = on;
+    this.lastProject = '';
   }
 
   frameClear(box: THREE.Box3): boolean {
@@ -299,7 +428,23 @@ export class CameraRig {
       const live = enabled && (!this.inCameraView || (!this.deps.editor.playing && !!obj && !obj.locked));
       const drove = this.touched;
       this.touched = false;
-      const moved = this.fly.step(dt, keys, live) || drove;
+      let orbited = false;
+      if (!this.inCameraView && (this.orbitYaw !== 0 || this.orbitPitch !== 0)) {
+        const blend = 1 - Math.pow(1 - ORBIT_SMOOTH, dt * 60);
+        const done = Math.abs(this.orbitYaw) < 1e-5 && Math.abs(this.orbitPitch) < 1e-5;
+        const dy = done ? this.orbitYaw : this.orbitYaw * blend;
+        const dp = done ? this.orbitPitch : this.orbitPitch * blend;
+        this.orbitYaw -= dy;
+        this.orbitPitch -= dp;
+        if (done) this.orbitYaw = this.orbitPitch = 0;
+        this.rotateAbout(dy, dp);
+        orbited = true;
+      }
+      const moved = this.fly.step(dt, keys, live) || drove || orbited;
+      if (!this.inCameraView && this.fly.position.length() > ROAM) {
+        this.fly.position.setLength(ROAM);
+        this.fly.stop();
+      }
       if (this.inCameraView) {
         if (moved && (live || drove)) {
           if (!this.flying) {
@@ -367,18 +512,25 @@ export class CameraRig {
       cam.far = OUT_FAR;
       cam.setViewOffset(rect.width, rect.height, -rect.x, -rect.y, width, height);
     } else {
-      const sig = `f|${width}|${height}`;
+      const sig = `f|${width}|${height}|${this.ortho ? this.orthoHalf : 0}`;
       if (sig === this.lastProject) return;
       this.lastProject = sig;
       this.frame = null;
       this.focal = DEFAULT_FOCAL_MM;
       cam.fov = fovFromFocal(DEFAULT_FOCAL_MM);
       cam.aspect = width / height;
-      cam.near = VIEW_NEAR;
+      cam.near = this.ortho ? -VIEW_FAR / 2 : VIEW_NEAR;
       cam.far = VIEW_FAR;
       cam.clearViewOffset();
     }
     cam.updateProjectionMatrix();
+    const ortho = this.ortho && !this.inCameraView;
+    flagOrtho(cam, ortho, this.orthoHalf);
+    if (ortho) {
+      const h = this.orthoHalf;
+      cam.projectionMatrix.makeOrthographic(-h * cam.aspect, h * cam.aspect, h, -h, cam.near, cam.far);
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
   }
 
   dispose(): void {

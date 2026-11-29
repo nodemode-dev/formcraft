@@ -4,6 +4,7 @@ import type { SceneObject, ShapeKey } from '../../../engine/scene/types';
 import { boundsOf, type ObjectBuilt, once, parseColor } from './common';
 import { advance, createEntrance } from './entrance';
 import { MATTE_METALNESS, MATTE_ROUGHNESS, SHAPE_DEFAULT_COLOR } from './palette';
+import { MaterialBinder } from '../materials/binder';
 
 const GEOMETRY: Record<ShapeKey, () => THREE.BufferGeometry> = {
   cube: () => new THREE.BoxGeometry(1, 1, 1),
@@ -34,6 +35,8 @@ export const shapeBuilder: Builder = {
     let geometry = geometryFor(key);
     const material = new THREE.MeshStandardMaterial();
     paint(material, obj);
+    const binder = new MaterialBinder(env, [material]);
+    binder.apply(obj.material);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -50,6 +53,7 @@ export const shapeBuilder: Builder = {
       localBounds: () => local.clone(),
       update(next, keys) {
         if (keys.has('color') || keys.has('material')) paint(material, next);
+        if (keys.has('material')) binder.apply(next.material);
         if (keys.has('shape') && (next.shape ?? 'cube') !== key) {
           key = next.shape ?? 'cube';
           const old = geometry;
@@ -65,6 +69,7 @@ export const shapeBuilder: Builder = {
         built.tick = undefined;
         mesh.removeFromParent();
         geometry.dispose();
+        binder.dispose();
         material.dispose();
       }),
     };

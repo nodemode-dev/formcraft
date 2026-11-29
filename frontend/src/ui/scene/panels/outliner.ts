@@ -1,9 +1,8 @@
 import type { SceneObject } from '../../../engine/scene/types';
-import { el, patchList, q, setAttr, setHidden, setStyleVar } from '../../dom';
+import { el, patchList, q, setAttr, setHidden, setStyleVar, setText } from '../../dom';
 import { icon } from '../../icons';
 import { PopupMenu } from '../../menu';
 import { t } from '../../i18n';
-import { setInset } from '../chrome/insets';
 import type { SceneContext } from '../context';
 import { openPresets } from '../presets';
 import { RowDrag, type Shown } from './drag';
@@ -12,7 +11,7 @@ import { InlineRename } from './rename';
 import { buildItems, createRow, fillRow, type RowFlags, type RowItem, type RowParts } from './rows';
 
 const WATCHED: ReadonlySet<string> = new Set(['name', 'locked', 'visible', 'role', 'skeleton', 'kind', 'asset']);
-const MENU_ITEMS = ['scene.duplicate', 'scene.delete', '-', 'scene.group', 'scene.ungroup', '-', 'scene.rename'];
+const MENU_ITEMS = ['scene.duplicate', 'scene.delete', '-', 'scene.group', 'scene.ungroup', '-', 'scene.rename', '-', 'scene.displayAsInherit', 'scene.displayAsWire', 'scene.displayAsBounds', 'scene.displayAsNoRender'];
 const HEIGHT_SHARE = 0.45;
 const HEIGHT_FLOOR = 160;
 const HEIGHT_GAP = 64;
@@ -27,14 +26,22 @@ function template(): string {
     `<section class="fc-sp-panel fc-sp-outliner" aria-label="${t('Scene')}" hidden>` +
     '<header class="fc-sp-head">' +
     `<h2 class="fc-sp-title" data-en="Scene">${t('Scene')}</h2>` +
+    '<span class="fc-sp-count" aria-live="polite"></span>' +
     `<button class="fc-sp-add" type="button" data-k="add">${icon('plus', 14)}<span data-en="Add">${t('Add')}</span></button>` +
     `<button class="fc-sp-iconbtn" type="button" data-k="close" data-en-title="Close" title="${t('Close')}" aria-label="${t('Close')}">${icon('close', 14)}</button>` +
     '</header>' +
+    '<div class="fc-sp-find">' +
+    `<input class="fc-sp-search" type="search" spellcheck="false" autocomplete="off" placeholder="${t('Search by name or kind')}" data-en-ph="Search by name or kind" aria-label="${t('Search by name or kind')}" data-en-aria="Search by name or kind">` +
+    `<button class="fc-sp-iconbtn" type="button" data-k="fold-all" data-en-title="Collapse all" title="${t('Collapse all')}" aria-label="${t('Collapse all')}">${icon('chevronUp', 14)}</button>` +
+    `<button class="fc-sp-iconbtn" type="button" data-k="open-all" data-en-title="Expand all" title="${t('Expand all')}" aria-label="${t('Expand all')}">${icon('chevronDown', 14)}</button>` +
+    '</div>' +
     `<div class="fc-sp-scroll" role="tree" aria-label="${t('Objects in the scene')}">` +
     '<div class="fc-sp-list"></div>' +
     '<div class="fc-sp-drop" hidden></div>' +
     '</div>' +
-    `<p class="fc-sp-empty" hidden data-en="Nothing here yet. Choose Add to place your first object.">${t('Nothing here yet. Choose Add to place your first object.')}</p>` +
+    `<div class="fc-sp-empty" hidden><p data-en="Nothing here yet. Choose Add to place your first object.">${t('Nothing here yet. Choose Add to place your first object.')}</p>` +
+    `<div class="fc-empty-acts"><button class="cv-btn cv-btn-primary" type="button" data-sp-empty-add data-en="Add an object">${t('Add an object')}</button>` +
+    `<button class="fc-demo-link" type="button" data-demo-for="scene" data-en="Open the demo">${t('Open the demo')}</button></div></div>` +
     '</section>'
   );
 }
@@ -49,6 +56,8 @@ export function mountOutliner(ctx: SceneContext): Outliner {
   const line = q(root, '.fc-sp-drop');
   const empty = q(root, '.fc-sp-empty');
   const add = q<HTMLButtonElement>(root, '[data-k="add"]');
+  const search = q<HTMLInputElement>(root, '.fc-sp-search');
+  const count = q(root, '.fc-sp-count');
 
   const collapsed = new Set<string>();
   const parts = new WeakMap<HTMLElement, RowParts>();
@@ -98,7 +107,21 @@ export function mountOutliner(ctx: SceneContext): Outliner {
     }
     stale = false;
     for (const id of Array.from(collapsed)) if (!store.has(id)) collapsed.delete(id);
-    items = buildItems(store.objects, collapsed);
+    const needle = search.value.trim().toLowerCase();
+    items = buildItems(store.objects, needle ? new Set<string>() : collapsed);
+    if (needle) {
+      const keep = new Set<string>();
+      for (const i of items) {
+        if (!i.obj.name.toLowerCase().includes(needle) && !i.obj.kind.toLowerCase().includes(needle)) continue;
+        keep.add(i.obj.id);
+        for (const a of store.ancestors(i.obj.id)) keep.add(a.id);
+      }
+      for (const i of items) i.hidden = !keep.has(i.obj.id);
+    }
+    const total = store.objects.length;
+    const visible = items.reduce((n, i) => n + (i.hidden ? 0 : 1), 0);
+    setText(count, needle ? t('{shown} of {total}').replace('{shown}', String(visible)).replace('{total}', String(total)) : String(total));
+    setAttr(count, 'title', t('{n} objects in the scene').replace('{n}', String(total)));
     alignOrder(list, items.map((i) => i.obj.id));
     patchList(list, items, {
       key: (i) => i.obj.id,
@@ -272,6 +295,26 @@ export function mountOutliner(ctx: SceneContext): Outliner {
 
   q(root, '[data-k="close"]').addEventListener('click', () => editor.setOutlinerOpen(false));
   add.addEventListener('click', () => openPresets(ctx));
+  q(root, '[data-sp-empty-add]').addEventListener('click', () => openPresets(ctx));
+  search.addEventListener('input', () => {
+    schedule();
+    if (store.selected) reveal = store.selected;
+  });
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !search.value) return;
+    e.stopPropagation();
+    search.value = '';
+    schedule();
+  });
+  q(root, '[data-k="fold-all"]').addEventListener('click', () => {
+    for (const o of store.objects) if (store.objects.some((c) => c.parent === o.id)) collapsed.add(o.id);
+    schedule();
+  });
+  q(root, '[data-k="open-all"]').addEventListener('click', () => {
+    collapsed.clear();
+    if (store.selected) reveal = store.selected;
+    schedule();
+  });
 
   const visibility = (): void => {
     const next = editor.outlinerOpen && editor.mode === 'build';
@@ -329,12 +372,7 @@ export function mountOutliner(ctx: SceneContext): Outliner {
     if (h <= 0) return;
     setStyleVar(root, '--sp-outliner-h', `${Math.round(Math.max(HEIGHT_FLOOR, Math.min(h * HEIGHT_SHARE, h - HEIGHT_GAP)))}px`);
   };
-  const report = (): void => {
-    const left = root.hidden ? 0 : Math.round(root.getBoundingClientRect().right - ctx.host.getBoundingClientRect().left);
-    setInset(ctx, 'outliner', { left });
-  };
   new ResizeObserver(sizeToHost).observe(ctx.host);
-  new ResizeObserver(report).observe(root);
   sizeToHost();
 
   visibility();

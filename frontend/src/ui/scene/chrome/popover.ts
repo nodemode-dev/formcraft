@@ -1,5 +1,6 @@
 import { el, setAttr } from '../../dom';
-import { clamp, rove } from './widgets';
+import { placeFloating } from '../../position';
+import { rove } from './widgets';
 
 export interface PopoverOptions {
   label: string;
@@ -8,9 +9,6 @@ export interface PopoverOptions {
   sticky?: boolean;
   onClose?: () => void;
 }
-
-const GAP = 6;
-const EDGE = 8;
 
 export class Popover {
   readonly panel: HTMLElement;
@@ -91,20 +89,9 @@ export class Popover {
     if (!trigger) return;
     const area = this.host.getBoundingClientRect();
     const scale = this.host.offsetWidth > 0 ? area.width / this.host.offsetWidth : 1;
-    const at = trigger.getBoundingClientRect();
-    const width = this.panel.offsetWidth;
-    const height = this.panel.offsetHeight;
-    const room = this.host.offsetWidth;
-    const tall = this.host.offsetHeight;
-    const triggerLeft = (at.left - area.left) / scale;
-    const triggerRight = (at.right - area.left) / scale;
-    const triggerTop = (at.top - area.top) / scale;
-    const triggerBottom = (at.bottom - area.top) / scale;
-    const left = clamp(this.align === 'end' ? triggerRight - width : triggerLeft, EDGE, Math.max(EDGE, room - width - EDGE));
-    const below = triggerBottom + GAP;
-    const top = below + height > tall - EDGE ? Math.max(EDGE, triggerTop - GAP - height) : below;
-    this.panel.style.left = `${Math.round(left)}px`;
-    this.panel.style.top = `${Math.round(top)}px`;
+    const placed = placeFloating(this.panel, trigger.getBoundingClientRect(), { side: 'bottom', align: this.align, scale });
+    this.panel.style.left = `${Math.round((placed.left - area.left) / scale)}px`;
+    this.panel.style.top = `${Math.round((placed.top - area.top) / scale)}px`;
   }
 
   private readonly onDown = (e: PointerEvent): void => {
