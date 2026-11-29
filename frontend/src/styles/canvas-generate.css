@@ -36,6 +36,12 @@
 .fc-cg-gen .fc-pb-deck:not(:empty) { padding: var(--space-2) var(--space-3) 0; }
 .fc-cg-gen .fc-pb-toolbar { flex-wrap: wrap; gap: var(--space-1); padding: 0 var(--space-3) var(--space-1); }
 .fc-cg-gen .fc-mp-pill { --fc-mp-w: 10rem; }
+.fc-cv > [data-slot="right"] .fc-cg-hist { width: 100%; flex: 0 1 auto; min-height: 0; border-radius: var(--radius-md); box-shadow: none; }
+.fc-cv > [data-slot="right"] .fc-cg-hist-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+@media (max-height: 800px) {
+  .fc-cg-gen .fc-deck-note { display: none; }
+  .fc-cg-gen .fc-pb-deck:not(:empty) { padding-top: var(--space-1); }
+}
 .fc-cg-note { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.4; }
 .fc-cg-note[hidden] { display: none; }
 

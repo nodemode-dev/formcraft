@@ -37,7 +37,7 @@ function insetsOf(root: HTMLElement, slots: Slots): Insets {
 }
 
 const PARTS = import.meta.glob<Record<string, unknown>>(
-  ['./base/index.ts', './files/index.ts', './generate/index.ts', './model3d/index.ts', './results/index.ts'],
+  ['./base/index.ts', './files/index.ts', './generate/index.ts', './model3d/index.ts', './results/index.ts', './layers/index.ts'],
   { eager: true },
 );
 
@@ -70,7 +70,7 @@ export function startStudio(shell: CanvasShell): CanvasContext {
   };
 
   stage.setMaskVisible(() => ctx.maskCapable());
-  stage.setInsets(() => insetsOf(root, slots));
+  stage.setInsets(() => insetsOf(stageEl, slots));
   tools.bindMask(
     () => ctx.maskCapable(),
     () => toast(t('The mask tool needs a model that can inpaint. Pick one in the prompt box.'), 'info', { key: 'canvas-mask-model' }),

@@ -36,6 +36,24 @@ export function wireInput(
   let suppressMenu = false;
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { dist: number; cx: number; cy: number } | null = null;
+  let spaceHeld = false;
+  const typing = (t: EventTarget | null): boolean =>
+    t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.code !== 'Space' || typing(e.target) || !enabled() || !host.isConnected || host.offsetParent === null) return;
+    const down = e.type === 'keydown';
+    if (down) e.preventDefault();
+    if (spaceHeld === down) return;
+    spaceHeld = down;
+    host.dataset.space = String(down);
+    if (!panning) stage.setCursor(down ? 'grab' : 'default');
+  };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('keyup', onKey);
+  window.addEventListener('blur', () => {
+    spaceHeld = false;
+    host.dataset.space = 'false';
+  });
 
   const off1 = stage.addPainter('top', (g) => select.paintTop(g));
   const off2 = stage.addPainter('clipped', (g, zoom) => draw.paintClipped(g, zoom));
@@ -68,7 +86,8 @@ export function wireInput(
     const s = store.size;
     const inside = insideCanvas(p, s.width, s.height);
     let cursor = 'default';
-    if (tools.tool === 'select') cursor = select.hoverCursor(p);
+    if (spaceHeld) cursor = 'grab';
+    else if (tools.tool === 'select') cursor = select.hoverCursor(p);
     else if (!inside) cursor = 'grab';
     else cursor = tools.tool === 'shape' ? 'crosshair' : 'none';
     stage.setCursor(cursor);
@@ -103,7 +122,7 @@ export function wireInput(
     }
     if (drag || panning) return;
     const p = stage.clientToCanvas(e.clientX, e.clientY);
-    if (e.button === 1) {
+    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
       e.preventDefault();
       view.setPointerCapture(e.pointerId);
       startPan(e);
@@ -236,6 +255,8 @@ export function wireInput(
       off2();
       offTool();
       offChange();
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
       ring.remove();
     },
   };

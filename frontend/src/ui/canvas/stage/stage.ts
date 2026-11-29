@@ -2,7 +2,6 @@ import { Emitter } from '../../../engine/emitter';
 import type { CanvasStore } from '../../../engine/canvas/store';
 import { fitView, type Point } from '../../../engine/canvas/geometry';
 import { MAX_ZOOM, MIN_ZOOM, type CanvasNode, type MaskStroke } from '../../../engine/canvas/types';
-import { isMac } from '../../dom';
 import { ImageCache } from './images';
 import { MASK_ALPHA, MASK_RGB, drawMaskStrokes, drawNodes, hasErase, mediaIds, type Overrides } from './render';
 
@@ -268,8 +267,11 @@ export class CanvasStage {
       this.zoomAt(this.zoom * Math.max(0.1, 1 - dy * 0.2 * 0.01), v.x, v.y);
       return;
     }
-    if (isMac && Math.abs(dy) <= 10) return;
-    this.zoomAt(this.zoom * Math.exp(-dy * 0.0005), v.x, v.y);
+    let dx = e.deltaX;
+    if (e.deltaMode === 1) dx *= 16;
+    else if (e.deltaMode === 2) dx *= 100;
+    if (e.shiftKey && dx === 0) [dx, dy] = [dy, 0];
+    this.panBy(-dx, -dy);
   }
 
   private onScene(): void {

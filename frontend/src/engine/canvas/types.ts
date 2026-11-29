@@ -30,6 +30,8 @@ interface NodeCommon {
   scaleX: number;
   scaleY: number;
   locked: boolean;
+  hidden?: boolean;
+  name?: string;
 }
 
 export interface ImageNode extends NodeCommon {

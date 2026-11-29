@@ -1,6 +1,7 @@
 import { canvasActionOpen, canvasFacts, CANVAS_ACTIONS, type CanvasAction } from '../../../engine/canvas/actions';
 import { commands, type Command } from '../../../engine/commands';
 import type { CanvasContext } from '../context';
+import { copyCanvas, exportCanvas } from './export';
 
 export function registerCanvasCommands(ctx: CanvasContext): () => void {
   const { store, tools, stage } = ctx;
@@ -22,6 +23,10 @@ export function registerCanvasCommands(ctx: CanvasContext): () => void {
     'canvas.undo': () => void store.undo(),
     'canvas.redo': () => void store.redo(),
     'canvas.commit3d': () => ctx.commit3d?.(),
+    'canvas.fit': () => stage.fit(),
+    'canvas.zoom100': () => stage.setZoom(1),
+    'canvas.exportPng': () => void exportCanvas(ctx, 'png'),
+    'canvas.copyImage': () => void copyCanvas(ctx),
   };
   const list: Command[] = CANVAS_ACTIONS.map((a) => {
     const base: Command = { id: a.id, label: a.label, group: a.group, enabled: open(a), run: run[a.id] ?? (() => undefined) };
@@ -54,7 +59,12 @@ export function registerCanvasCommands(ctx: CanvasContext): () => void {
     { id: 'canvas.moveDown', label: 'Send backward', group: 'Edit', enabled: picked, run: () => void store.moveDown() },
     { id: 'canvas.toBack', label: 'Send to back', group: 'Edit', enabled: picked, run: () => void store.toBack() },
     { id: 'canvas.duplicate', label: 'Duplicate', group: 'Edit', enabled: picked, run: () => void store.duplicate() },
-    { id: 'canvas.fit', label: 'Fit canvas to screen', group: 'View', enabled: () => store.base !== null, run: () => stage.fit() },
+    { id: 'canvas.exportJpeg', label: 'Export as JPEG', group: 'Edit', enabled: editor, run: () => void exportCanvas(ctx, 'jpeg') },
+    { id: 'canvas.exportWebp', label: 'Export as WebP', group: 'Edit', enabled: editor, run: () => void exportCanvas(ctx, 'webp') },
+    { id: 'canvas.exportPng2x', label: 'Export as PNG at double size', group: 'Edit', enabled: editor, run: () => void exportCanvas(ctx, 'png', { scale: 2 }) },
+    { id: 'canvas.exportPngHalf', label: 'Export as PNG at half size', group: 'Edit', enabled: editor, run: () => void exportCanvas(ctx, 'png', { scale: 0.5 }) },
+    { id: 'canvas.exportSelection', label: 'Export the selection as PNG', group: 'Edit', enabled: picked, run: () => void exportCanvas(ctx, 'png', { selection: true }) },
+    { id: 'canvas.copySelection', label: 'Copy the selection as a picture', group: 'Edit', enabled: picked, run: () => void copyCanvas(ctx, { selection: true }) },
   );
   const off = commands.register(list);
   const refresh = (): void => commands.refresh();

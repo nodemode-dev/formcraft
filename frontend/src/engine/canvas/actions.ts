@@ -91,6 +91,10 @@ export const CANVAS_ACTIONS: readonly CanvasAction[] = [
   act('undo', 'Undo', 'Edit', ['Mod+KeyZ'], [...EDIT, 'can-undo']),
   act('redo', 'Redo', 'Edit', ['Mod+Shift+KeyZ', 'Mod+KeyY'], [...EDIT, 'can-redo']),
   act('commit3d', 'Commit Edit 3D', 'View', ['Escape'], ['editor', 'edit3d'], { allowWhileTyping: true }),
+  act('fit', 'Fit canvas to screen', 'View', ['Mod+Digit0', 'Mod+Numpad0'], ['editor']),
+  act('zoom100', 'Zoom to 100 percent', 'View', ['Mod+Digit1', 'Mod+Numpad1'], ['editor']),
+  act('exportPng', 'Export as PNG', 'Edit', ['Mod+Shift+KeyE'], EDIT),
+  act('copyImage', 'Copy canvas image', 'Edit', ['Mod+Shift+KeyC'], EDIT),
 ];
 
 const BY_ID = new Map(CANVAS_ACTIONS.map((a) => [a.id, a]));

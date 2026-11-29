@@ -13,7 +13,7 @@ import { nodeBounds, rectsIntersect, type Rect } from './geometry';
 import { newMaskStroke } from './nodes';
 
 export type NodePatch = Partial<{
-  x: number; y: number; rotation: number; scaleX: number; scaleY: number; locked: boolean; width: number; height: number;
+  x: number; y: number; rotation: number; scaleX: number; scaleY: number; locked: boolean; hidden: boolean; name: string; width: number; height: number;
   fill: string; colour: string; size: number; opacity: number; points: number[];
   asset: { $media: string }; model: { $media: string }; render: { $media: string };
   view: { scale: number; yaw: number; pitch: number; fov: number };
@@ -413,6 +413,21 @@ export class CanvasStore {
     });
   }
 
+  moveTo(ids: readonly string[], index: number): boolean {
+    return this.edit('Reorder layers', (s) => {
+      const pick = new Set(ids);
+      const sel = s.nodes.filter((n) => pick.has(n.id));
+      if (!sel.length) return false;
+      const before = s.nodes.map((n) => n.id);
+      const below = s.nodes.slice(0, Math.max(0, Math.min(s.nodes.length, index))).filter((n) => !pick.has(n.id));
+      const above = s.nodes.slice(Math.max(0, Math.min(s.nodes.length, index))).filter((n) => !pick.has(n.id));
+      s.nodes = [...below, ...sel, ...above];
+      const changed = !sameJson(before, s.nodes.map((n) => n.id));
+      if (changed) this.touch();
+      return changed;
+    });
+  }
+
   lock(ids: readonly string[] = this.selected_): number {
     return this.setLocked(ids, true);
   }
@@ -667,7 +682,7 @@ export class CanvasStore {
     if (i < 0) return false;
     const cur = s.nodes[i];
     const merged: Record<string, unknown> = { ...cur };
-    const allowed = new Set(['x', 'y', 'rotation', 'scaleX', 'scaleY', 'locked']);
+    const allowed = new Set(['x', 'y', 'rotation', 'scaleX', 'scaleY', 'locked', 'hidden', 'name']);
     if (cur.kind === 'image') ['width', 'height', 'asset'].forEach((k) => allowed.add(k));
     else if (cur.kind === 'shape') ['width', 'height', 'fill'].forEach((k) => allowed.add(k));
     else if (cur.kind === 'line') ['colour', 'size', 'opacity', 'points'].forEach((k) => allowed.add(k));

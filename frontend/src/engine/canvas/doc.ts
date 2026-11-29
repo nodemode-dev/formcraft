@@ -133,6 +133,8 @@ export function cleanNode(raw: unknown, seen: Set<string>): CanvasNode | null {
     scaleX: scaleOf(raw.scaleX),
     scaleY: scaleOf(raw.scaleY),
     locked: raw.locked === true,
+    ...(raw.hidden === true ? { hidden: true } : {}),
+    ...(typeof raw.name === 'string' && raw.name.trim() ? { name: raw.name.trim().slice(0, 80) } : {}),
   };
   let node: CanvasNode | null = null;
   if (raw.kind === 'image') {

@@ -82,7 +82,7 @@ export function drawNode(g: Surface2D, node: CanvasNode, images: ImageLookup): v
 export function drawNodes(g: Surface2D, nodes: readonly CanvasNode[], images: ImageLookup, over: Overrides | null = null): void {
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  for (const n of nodes) drawNode(g, applied(n, over), images);
+  for (const n of nodes) if (!n.hidden) drawNode(g, applied(n, over), images);
 }
 
 export function hasErase(nodes: readonly CanvasNode[]): boolean {
