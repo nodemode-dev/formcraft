@@ -81,5 +81,4 @@ export const DEFS: Record<CreatePageId, PageDef> = {
 
 export const PROVIDER_NAME: Record<Provider, string> = { fal: 'fal', worldlabs: 'World Labs' };
 
-export const COSTLY_USD = 1;
 export const PLAN_DELAY_MS = 250;

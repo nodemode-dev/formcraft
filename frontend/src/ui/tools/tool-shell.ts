@@ -3,14 +3,14 @@ import { isActive, jobs } from '../../engine/jobs';
 import { models } from '../../engine/models';
 import { ApiError, generate, getMedia, planRequest, type GenerateRequest, type Job, type Media, type MediaKind, type Plan, type WindowModel } from '../../io/api';
 import { CostView } from '../create/cost-view';
-import { COSTLY_USD, PROVIDER_NAME } from '../create/defs';
-import { confirmAction } from '../dialogs';
+import { confirmSpend } from '../create/cost-confirm';
+import { PROVIDER_NAME } from '../create/defs';
 import { el, escapeHtml, patchList, pendingClass, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { onLanguage, relabel, t } from '../i18n';
 import { importMediaFiles } from '../importer';
 import { openLibraryPicker } from '../library/library-modal';
-import { loadPrefs } from '../prefs';
+import { openKeySheet } from '../prompt/key-sheet';
 import { ModelPicker } from '../prompt/model-picker';
 import { PickPop } from '../prompt/pick-pop';
 import { toast } from '../toasts';
@@ -333,9 +333,13 @@ export class PlanLoop {
 export async function runGenerate(model: WindowModel, req: GenerateRequest, known: Plan | null, onError?: (message: string) => void): Promise<Job[] | null> {
   if (!models.configured(model.provider)) {
     const text = t('Add your {provider} key to use {model}.').replace('{provider}', PROVIDER_NAME[model.provider]).replace('{model}', model.label);
+    const near = document.activeElement instanceof Element ? document.activeElement.closest<HTMLElement>('.fc-pb, .fc-shot-bar') : null;
+    const box = near ?? [...document.querySelectorAll<HTMLElement>('.fc-pb')].find((b) => b.getClientRects().length > 0) ?? null;
     toast(text, 'warning', {
       key: 'tool-key',
-      actions: [{ label: t('Open Preferences'), run: () => hooks.openPreferences?.('connections') }],
+      actions: [box
+        ? { label: t('Add key'), run: () => openKeySheet(box, model.provider, { onSaved: () => undefined }) }
+        : { label: t('Open Preferences'), run: () => hooks.openPreferences?.('connections') }],
     });
     void models.refresh();
     onError?.(text);
@@ -349,15 +353,7 @@ export async function runGenerate(model: WindowModel, req: GenerateRequest, know
       return null;
     }
     const usd = plan.cost.usd;
-    if (loadPrefs().confirmCostly && usd !== null && usd >= COSTLY_USD) {
-      const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(usd);
-      const ok = await confirmAction(
-        'Confirm a costly run',
-        `${t('This run is estimated at about {amount}.').replace('{amount}', amount)} ${plan.cost.basis}. ${t('The final charge is set by the provider. You can turn this check off in Preferences, Generation.')}`,
-        'Generate',
-      );
-      if (!ok) return null;
-    }
+    if (!(await confirmSpend(usd, plan.cost.basis))) return null;
     const res = await generate({ ...req, clientRequestId: uuid() });
     window.setTimeout(() => {
       if (res.jobs.some((j) => !jobs.get(j.id))) void jobs.resync();

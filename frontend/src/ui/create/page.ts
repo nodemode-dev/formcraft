@@ -9,7 +9,6 @@ import { studios } from '../../engine/studios';
 import { ApiError, generate, getJob, getMedia, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
 import { characterAvatarUrl, listPrompts } from '../../io/api-characters';
 import { confirmAndDelete } from '../delete-media';
-import { confirmAction } from '../dialogs';
 import { el, escapeHtml, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { onLanguage, t } from '../i18n';
@@ -17,6 +16,7 @@ import { openCharacters } from '../library/characters';
 import { openLightbox } from '../lightbox/lightbox';
 import { inDesktop, invokeHost, loadPrefs, onPrefs } from '../prefs';
 import { saveMedia } from '../save-media';
+import { openKeySheet } from '../prompt/key-sheet';
 import { toast } from '../toasts';
 import { Feed, type FeedAction, type FeedItem } from '../feed/feed';
 import { mentioned } from '../prompt/editor';
@@ -26,7 +26,8 @@ import { OptionsBar } from '../prompt/options-bar';
 import { PromptBox, type HintKind, type Mention } from '../prompt/prompt-box';
 import { ReferenceDeck, type DeckMode } from '../prompt/reference-deck';
 import { CostView } from './cost-view';
-import { COSTLY_USD, DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
+import { confirmSpend, spendAsks } from './cost-confirm';
+import { DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
 import { DockTools } from './dock-tools';
 import { coverJob, sweepCovers } from './covers';
 import { ModeSwitch } from './mode-switch';
@@ -90,6 +91,7 @@ function shell(def: PageDef): string {
     `<h2 class="fc-cr-title" data-en="${title}">${escapeHtml(t(def.title))}</h2>` +
     `<p class="fc-cr-sub" data-en="${sub}">${escapeHtml(t(def.subtitle))}</p>` +
     `<button class="fc-demo-link" type="button" data-demo-for="create" data-en="Open the demo">${escapeHtml(t('Open the demo'))}</button>` +
+    `<button class="fc-demo-link" type="button" data-tour-for="create" data-en="Take the tour">${escapeHtml(t('Take the tour'))}</button>` +
     `<div class="fc-cr-key" hidden><p class="fc-cr-key-t"></p><div class="fc-cr-key-a">` +
     `<button class="cv-btn cv-btn-primary fc-cr-key-add" type="button" data-en="Add key">${escapeHtml(t('Add key'))}</button>` +
     `<a class="cv-btn fc-cr-key-get" href="${KEY_URL.fal}" target="_blank" rel="noopener noreferrer"></a>` +
@@ -160,7 +162,7 @@ export class CreatePage {
       onPreviewMention: (m) => void this.previewMention(m),
       onBlocked: (reason) => this.onBlocked(reason),
       onRecall: () => void this.recall(),
-      onAddKey: () => hooks.openPreferences?.('connections'),
+      onAddKey: () => this.askKey(),
     });
     this.picker = new ModelPicker({ page, onChange: () => undefined });
     this.bar = new OptionsBar({ onChange: (values) => this.onOptions(values) });
@@ -178,7 +180,7 @@ export class CreatePage {
     row.append(new DockTools(page).el);
     this.dock.append(this.box.el, row);
     this.root.prepend(new PageSwitcher().el);
-    q(this.root, '.fc-cr-key-add').addEventListener('click', () => hooks.openPreferences?.('connections'));
+    q(this.root, '.fc-cr-key-add').addEventListener('click', () => this.askKey());
     q(this.root, '.fc-cr-key-demo').addEventListener('click', () => hooks.showHome?.());
     q(this.root, '.fc-cr-key-get').addEventListener('click', (e) => {
       if (!inDesktop()) return;
@@ -682,7 +684,7 @@ export class CreatePage {
 
   private onBlocked(reason: string): void {
     const model = this.model;
-    if (model && !models.configured(model.provider)) this.needKey(model);
+    if (model && !models.configured(model.provider)) this.askKey();
     else toast(reason, 'info', { key: 'prompt-blocked' });
   }
 
@@ -702,11 +704,15 @@ export class CreatePage {
   }
 
   private needKey(model: WindowModel, message?: string): void {
-    const name = PROVIDER_NAME[model.provider];
-    toast(message ?? t('Add your {provider} key to generate with {model}.').replace('{provider}', name).replace('{model}', model.label), 'warning', {
-      key: 'create-key',
-      actions: [{ label: t('Open Preferences'), run: () => hooks.openPreferences?.('connections') }],
-    });
+    if (message) toast(message, 'warning', { key: 'create-key' });
+    openKeySheet(this.box.el, model.provider, { onSaved: () => void this.submit() });
+  }
+
+  /** Opens the key sheet on this page's prompt box; saving it runs the generation that was asked for. */
+  private askKey(): void {
+    const model = this.model;
+    if (!model) return;
+    openKeySheet(this.box.el, model.provider, { onSaved: () => void this.submit() });
   }
 
   private requestId(sig: string): string {
@@ -722,7 +728,7 @@ export class CreatePage {
       return;
     }
     if (!models.configured(model.provider)) {
-      this.needKey(model);
+      this.askKey();
       return;
     }
     const missing = this.bar.missing();
@@ -751,15 +757,9 @@ export class CreatePage {
         return;
       }
       const usd = plan.cost.usd;
-      if (loadPrefs().confirmCostly && usd !== null && usd >= COSTLY_USD) {
+      if (spendAsks(usd)) {
         this.box.setBusy(false);
-        const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(usd);
-        const ok = await confirmAction(
-          'Confirm a costly run',
-          `${t('This run is estimated at about {amount}.').replace('{amount}', amount)} ${plan.cost.basis}. ${t('The final charge is set by the provider. You can turn this check off in Preferences, Generation.')}`,
-          'Generate',
-        );
-        if (!ok) return;
+        if (!(await confirmSpend(usd, plan.cost.basis))) return;
         this.box.setBusy(true);
       }
       const res = await generate({ ...req, clientRequestId: this.requestId(sig) });
@@ -803,6 +803,11 @@ export class CreatePage {
     if (action === 'open' && item.media) this.open(item.media);
     else if (action === 'recreate') void this.recreate(item.job, item.media);
     else if (action === 'make-video' && item.media && item.media.kind === 'image') makeVideo(item.media.id);
+    else if (action === 'add-key') {
+      const asked = item.job?.payload.request as Partial<GenerateRequest> | undefined;
+      const provider = (typeof asked?.model === 'string' ? models.get(asked.model)?.provider : undefined) ?? this.model?.provider ?? 'fal';
+      openKeySheet(this.box.el, provider, { onSaved: () => undefined });
+    }
   }
 
   private async recreate(job?: Job, media?: Media): Promise<void> {

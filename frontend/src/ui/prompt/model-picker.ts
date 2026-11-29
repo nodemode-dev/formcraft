@@ -5,6 +5,7 @@ import type { Provider, WindowModel } from '../../io/api';
 import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setText, setTitle } from '../dom';
 import { onLanguage, t, tn } from '../i18n';
 import { icon } from '../icons';
+import { openKeySheet } from './key-sheet';
 import { PickPop } from './pick-pop';
 import '../../styles/picker.css';
 
@@ -398,7 +399,11 @@ export class ModelPicker {
     if (target.closest('.fc-mp-add')) {
       e.stopPropagation();
       this.pop.close();
-      hooks.openPreferences?.('connections');
+      const id = row.dataset.id;
+      const m = models.get(id);
+      const box = this.el.closest<HTMLElement>('.fc-pb');
+      if (m && box) openKeySheet(box, m.provider, { onSaved: () => this.choose(id) });
+      else hooks.openPreferences?.('connections');
       return;
     }
     this.choose(row.dataset.id);

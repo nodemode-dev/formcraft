@@ -6,13 +6,13 @@ import { onLanguage, t } from '../i18n';
 import { icon } from '../icons';
 import { inDesktop, invokeHost } from '../prefs';
 
-interface KeyDef {
+export interface KeyDef {
   provider: Provider;
   name: string;
   url: string;
 }
 
-const KEYS: readonly KeyDef[] = [
+export const KEYS: readonly KeyDef[] = [
   { provider: 'fal', name: 'fal', url: 'https://fal.ai/dashboard/keys' },
   { provider: 'worldlabs', name: 'World Labs', url: 'https://platform.worldlabs.ai/api-keys' },
 ];
@@ -36,9 +36,9 @@ const GOES_TO: Record<SystemStore, string> = {
   kwallet: 'A key you save goes in KWallet',
 };
 
-interface KeyPlace { store: KeyStore | null; system: SystemStore | null }
+export interface KeyPlace { store: KeyStore | null; system: SystemStore | null }
 
-function placeText(set: boolean, place: KeyPlace): string {
+export function placeText(set: boolean, place: KeyPlace): string {
   if (set) return place.store !== 'file' && place.system ? STORED_IN[place.system] : 'Stored in a file only you can read';
   return place.system ? GOES_TO[place.system] : 'A key you save goes in a file only you can read';
 }

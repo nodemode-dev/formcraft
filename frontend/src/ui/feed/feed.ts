@@ -1042,7 +1042,7 @@ export class Feed {
     } else if (action === 'more') {
       if (media) this.menuFor(slot, null);
     } else if (action === 'add-key') {
-      void import('../../app').then(({ hooks }) => hooks.openPreferences?.('connections'));
+      this.opts.onAction('add-key', { media, job });
     } else if (action === 'delete') {
       if (media) void this.deleteMedia([media.id]);
     } else if (action === 'copy-prompt' && !media) {
