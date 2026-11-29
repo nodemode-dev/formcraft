@@ -7152,6 +7152,12 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **Remember box.** The approval dialog is built once and reused, so with no estimate the label stays in place with `visibility: hidden` and a disabled checkbox, and `finish` ignores a disabled box. Removing the label would shift the dialog.
 - **Source maps (`vite.config.ts`).** Production builds emit none; `npm run dev` still serves them. `setup/freeze_backend` rebuilds a `dist` that still has `.map` files and stops if any remain.
 
+## 2026-11-28 · approvals that are never remembered {#approvals-never-remembered}
+
+- refers-to: src/automation/approvals.ts :: ApprovalDialog; src/io/api-agents.ts :: BridgeApproval
+- **Remember box.** An approval item may carry `rememberable: false` (the engine sends it for replacing a project's document). The dialog then hides and disables the remember box the same way it does for an unpriced generate, so the layout does not move. An item without the field behaves as before.
+- Removed code: none.
+
 ## 2026-11-29 · v0.10.0 the usability round {#usable-v0100}
 
 - **Why Record hung.** `ui/scene/output` tried the window's WebCodecs encoder first. Its `add` waits for a `dequeue` event once four frames are queued and that wait has no time limit; the macOS webview may never send the event, and Stop only set a flag the stuck loop never read. The engine sink is now first, the window sink is the fallback, and every wait has a limit. Reproduced in headless Chrome by dropping `dequeue` events. Not run on a Mac.
@@ -7179,3 +7185,9 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **Tours.** `ui/help/tour.ts` takes Esc only while its card is visible.
 - **Edit open.** `activeProjectId()` must not start a studio; it did, and the Edit opener kept the blank studio.
 - Removed code: `ui/key-setup.ts`, `ui/canvas/generate/extend.ts`, the Media pop-up panel in `ui/panels/media-drawer.ts`, `.fc-ed-dots` and `.fc-ed-ob-actions`.
+
+## 2026-11-29 · main 0.11.0 merged into the agents hardening branch {#agents-hardening-merge}
+
+- refers-to: src/automation/approvals.ts :: ApprovalDialog; src/io/api-agents.ts :: BridgeApproval
+- **Remember box.** The dialog reads main's `keepable` only. The engine now sends `keepable: false` for replacing a project's document (see the backend log, `agents-hardening-merge`), so the box is hidden and disabled for it as the entry of 2026-11-28 above describes; the `rememberable` field that entry names is gone.
+- Removed code: `const offered = item.rememberable !== false && (priced || item.tool !== 'generate');` in `approvals.ts` and `rememberable?: boolean;` in `BridgeApproval`.

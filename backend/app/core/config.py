@@ -76,4 +76,7 @@ def cors_origins() -> list[str]:
 
 def window_origins() -> list[str]:
     preview = FRONTEND_PORT + 1
-    return [*cors_origins(), f"http://localhost:{preview}", f"http://127.0.0.1:{preview}", "tauri://localhost", "http://tauri.localhost"]
+    desktop = ["tauri://localhost", "http://tauri.localhost"]
+    if not is_dev():
+        return desktop
+    return [*cors_origins(), f"http://localhost:{preview}", f"http://127.0.0.1:{preview}", *desktop]

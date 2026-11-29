@@ -38,9 +38,14 @@ def _loopback_client(client) -> bool:
 
 
 class LocalGuard:
-    def __init__(self, app, origins: list[str]) -> None:
+    def __init__(self, app, origins) -> None:
         self.app = app
-        self.allowed = {key for key in (_origin_key(o) for o in origins) if key is not None}
+        self.origins = origins
+
+    @property
+    def allowed(self) -> set:
+        origins = self.origins() if callable(self.origins) else self.origins
+        return {key for key in (_origin_key(o) for o in origins) if key is not None}
 
     def _permitted(self, scope, headers: dict[str, str]) -> bool:
         if not _loopback_client(scope.get("client")):

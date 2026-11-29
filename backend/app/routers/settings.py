@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 
+from app.core import window_key
 from app.services import settings
 
 router = APIRouter()
@@ -10,6 +11,6 @@ def read_settings():
     return settings.get()
 
 
-@router.put("/settings")
+@router.put("/settings", dependencies=[Depends(window_key.require)])
 def write_settings(body: dict = Body(...)):
     return settings.update(body)

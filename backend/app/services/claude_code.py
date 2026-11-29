@@ -2,11 +2,12 @@ import hmac
 import json
 import os
 import secrets
+import subprocess
 import time
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, agents, terminal
+from app.services import agent_lookup, agents, command_script, terminal
 
 KEEP_ENV = agent_lookup.KEEP_ENV
 OVERRIDES = {"claude": ("FORMCRAFT_CLAUDE_BIN",), "codex": ("FORMCRAFT_CODEX_BIN",), "cursor": ("FORMCRAFT_CURSOR_BIN",), "antigravity": ("FORMCRAFT_ANTIGRAVITY_BIN",)}
@@ -41,7 +42,30 @@ def child_env(path: str | None = None, extra: dict | None = None) -> dict:
 
 def located(kind: str, fresh: bool = False) -> agent_lookup.Found:
     found = agent_lookup.find(kind, setting=setting(kind), override_vars=OVERRIDES.get(kind, ()), shell_timeout=SHELL_WAIT, fresh=fresh)
-    return agent_lookup.check(found, child_env(found.path), CHECK_WAIT, fresh)
+    env = child_env(found.path)
+    if found.path and through_interpreter(found.path):
+        return checked_script(found, env)
+    return agent_lookup.check(found, env, CHECK_WAIT, fresh)
+
+
+def checked_script(found: agent_lookup.Found, env: dict, platform: str | None = None) -> agent_lookup.Found:
+    try:
+        out = run([found.path, "--version"], env, CHECK_WAIT, platform)
+    except LookupError as exc:
+        found.state, found.version, found.error = "broken", None, str(exc)
+        return found
+    except subprocess.TimeoutExpired:
+        found.state, found.version, found.error = "broken", None, f"it gave no answer to --version in {CHECK_WAIT:g} seconds"
+        return found
+    except OSError as exc:
+        found.state, found.version, found.error = "broken", None, exc.strerror or str(exc)
+        return found
+    if out.returncode == 0:
+        found.state, found.version, found.error = "runs", agent_lookup._version(out.stdout), ""
+    else:
+        found.state, found.version = "broken", None
+        found.error = agent_lookup._last_line(out.stderr) or agent_lookup._last_line(out.stdout) or f"it ended with code {out.returncode}"
+    return found
 
 
 def usable(kind: str) -> agent_lookup.Found:
@@ -126,13 +150,42 @@ def workdir() -> Path:
     return folder
 
 
-def tab_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None) -> list[str]:
+def through_interpreter(path: str, platform: str | None = None) -> bool:
+    return agent_lookup.windows(platform) and str(path).lower().endswith(command_script.SUFFIXES)
+
+
+def interpreter_safe(words: list) -> bool:
+    return command_script.safe(words)
+
+
+def direct(path: str, env: dict | None = None, platform: str | None = None) -> list[str]:
+    if not through_interpreter(path, platform):
+        return [str(path)]
+    return command_script.resolve(path, env) or [str(path)]
+
+
+def launch_words(cmd: list, env: dict | None = None, platform: str | None = None) -> list:
+    words = direct(cmd[0], env, platform) + list(cmd[1:]) if cmd else []
+    if words and through_interpreter(words[0], platform) and not interpreter_safe(words):
+        raise LookupError(command_script.REFUSED)
+    return words
+
+
+def interpreter_argv(cmd: list, platform: str | None = None, env: dict | None = None) -> list[str]:
+    return agent_lookup.start_argv(launch_words(cmd, env, platform), platform=platform)
+
+
+def run(cmd: list, env: dict, timeout: float = CHECK_WAIT, platform: str | None = None):
+    return agent_lookup.run(launch_words(cmd, env, platform), env, timeout, platform)
+
+
+def tab_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None, platform: str | None = None, env: dict | None = None) -> list[str]:
     cmd = [path, "--mcp-config", mcp_file, "--allowedTools", f"mcp__{TAB_ENTRY}", "--append-system-prompt", NOTE]
     if resume:
         cmd += ["--resume", resume]
-    if prompt:
+    if prompt and not through_interpreter(direct(path, env, platform)[0], platform):
         cmd.append(prompt)
-    return agent_lookup.start_argv(cmd)
+    return interpreter_argv(cmd, platform, env)
 
 
 def status() -> dict:
@@ -156,12 +209,15 @@ def open_tab(prompt: str | None = None, cols: int = 100, rows: int = 30, fresh: 
         raise LookupError(said(found))
     title = "Claude Code (resumed)" if resume else "Claude Code"
     token, mcp_file = issue()
+    env = child_env(found.path)
     try:
-        session = terminal.open_session(str(workdir()), cols, rows, title, tab_argv(found.path, mcp_file, prompt or None, resume), child_env(found.path), "claude")
+        session = terminal.open_session(str(workdir()), cols, rows, title, tab_argv(found.path, mcp_file, prompt or None, resume, env=env), env, "claude")
     except BaseException:
         revoke(token)
         raise
     session.on_close.append(lambda: revoke(token))
+    if prompt and through_interpreter(direct(found.path, env)[0]):
+        terminal.write(session.id, prompt + "\r")
     return session.describe()
 
 

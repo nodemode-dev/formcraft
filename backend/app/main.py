@@ -71,7 +71,7 @@ app = FastAPI(
 errors.install(app)
 if config.is_dev():
     app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
-app.add_middleware(LocalGuard, origins=config.window_origins())
+app.add_middleware(LocalGuard, origins=config.window_origins)
 
 for _router in (system.router, settings_router.router, keys.router, jobs_router.router, events_router.router, media_router.router, costs.router, models_router.router, plan.router, generate.router, folders.router, tags.router, characters_router.router, prompts.router, projects.router, scene.router, pack_router.router, edit_router.router):
     app.include_router(_router, prefix="/api")

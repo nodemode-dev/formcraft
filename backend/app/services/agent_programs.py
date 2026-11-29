@@ -26,9 +26,9 @@ def claude_signed_in(path: str) -> bool | None:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return True
     try:
-        out = agent_lookup.run([path, "auth", "status"], claude_code.child_env(path), claude_code.CHECK_WAIT)
+        out = claude_code.run([path, "auth", "status"], claude_code.child_env(path), claude_code.CHECK_WAIT)
         data = json.loads(out.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError, ValueError, LookupError):
         return None
     return bool(data.get("loggedIn")) if isinstance(data, dict) and "loggedIn" in data else None
 
@@ -143,7 +143,8 @@ def open_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
         if own:
             write_tab_entry(own, token)
         wrote = True if own else write_config(kind, folder)
-        session = terminal.open_session(str(folder), cols, rows, program["title"], agent_lookup.start_argv([found.path]), claude_code.child_env(found.path, {TOKEN_VAR: token}), kind)
+        env = claude_code.child_env(found.path, {TOKEN_VAR: token})
+        session = terminal.open_session(str(folder), cols, rows, program["title"], claude_code.interpreter_argv([found.path], env=env), env, kind)
     except BaseException:
         claude_code.revoke(token)
         if own:

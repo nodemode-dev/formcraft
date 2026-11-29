@@ -566,7 +566,7 @@ async def folders_update(a, ctx):
     return await _t(svc.library.update_folder, a["id"], fields)
 
 
-@tool("folders_delete", "Delete a folder", "Delete a folder; its items stay in the library.", {"id": _s("Folder id.")}, ("id",), hint="D")
+@tool("folders_delete", "Delete a folder", "Delete a folder; its items stay in the library. The owner is asked to approve.", {"id": _s("Folder id.")}, ("id",), hint="D", risky=True)
 async def folders_delete(a, ctx):
     await _t(svc.library.delete_folder, a["id"])
     return {"deleted": True}
@@ -592,7 +592,7 @@ async def tags_rename(a, ctx):
     return await _t(svc.library.rename_tag, a["name"], a["newName"])
 
 
-@tool("tags_delete", "Delete a tag", "Remove a tag from every item.", {"name": _s("Tag name.")}, ("name",), hint="D")
+@tool("tags_delete", "Delete a tag", "Remove a tag from every item. The owner is asked to approve.", {"name": _s("Tag name.")}, ("name",), hint="D", risky=True)
 async def tags_delete(a, ctx):
     await _t(svc.library.delete_tag, a["name"])
     return {"deleted": True}
@@ -621,7 +621,7 @@ async def characters_update(a, ctx):
     return await _t(svc.characters.update, a["id"], fields)
 
 
-@tool("characters_delete", "Delete a character", "Delete a character.", {"id": _s("Character id.")}, ("id",), hint="D")
+@tool("characters_delete", "Delete a character", "Delete a character. The owner is asked to approve.", {"id": _s("Character id.")}, ("id",), hint="D", risky=True)
 async def characters_delete(a, ctx):
     await _t(svc.characters.delete, a["id"])
     return {"deleted": True}
@@ -649,7 +649,7 @@ async def projects_create(a, ctx):
     return await _t(svc.projects.create, a["kind"], a["name"], a["doc"])
 
 
-@tool("projects_update", "Update a project", "Replace a project's document, rename it or set its cover image. A project open in the window reloads.", {"id": _s("Project id."), "name": _s("New name."), "doc": _o("A new document."), "coverId": _null("string", "Cover library id.")}, ("id",), hint="U")
+@tool("projects_update", "Update a project", "Replace a project's document, rename it or set its cover image. A project open in the window reloads. Replacing the document asks the owner to approve.", {"id": _s("Project id."), "name": _s("New name."), "doc": _o("A new document."), "coverId": _null("string", "Cover library id.")}, ("id",), hint="U", risky=lambda a: "doc" in a)
 async def projects_update(a, ctx):
     if "doc" in a:
         name = a.get("name") or (await _t(svc.projects.get_summary, a["id"]))["name"]

@@ -44,18 +44,18 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | `folders_list` | R | `GET /api/folders` | |
 | `folders_create` | W | `POST /api/folders` | |
 | `folders_update` | W | `PATCH /api/folders/{id}` | |
-| `folders_delete` | D | `DELETE /api/folders/{id}` | |
+| `folders_delete` | D | `DELETE /api/folders/{id}` | asks |
 | `folders_add_items` | W | `POST /api/folders/{id}/items` | |
 | `tags_list` | R | `GET /api/tags` | |
 | `tags_apply` | W | `POST /api/tags/apply` | |
 | `tags_rename` | W | `PATCH /api/tags/{name}` | |
-| `tags_delete` | D | `DELETE /api/tags/{name}` | |
+| `tags_delete` | D | `DELETE /api/tags/{name}` | asks |
 | `characters_list`, `characters_get` | R | `GET /api/characters`, `/{id}` | |
 | `characters_create`, `characters_update` | W | `POST`, `PATCH /api/characters` | |
-| `characters_delete` | D | `DELETE /api/characters/{id}` | |
+| `characters_delete` | D | `DELETE /api/characters/{id}` | asks |
 | `prompt_history` | R | `GET /api/prompts` | |
 | `projects_list`, `projects_get` | R | `GET /api/projects`, `/{id}` | kinds storyboard, scene, canvas, board, edit |
-| `projects_create`, `projects_update` | W | `POST`, `PUT`, `PATCH /api/projects` | a project open in the window reloads through its changed-under-it path |
+| `projects_create`, `projects_update` | W | `POST`, `PUT`, `PATCH /api/projects` | a project open in the window reloads through its changed-under-it path; replacing the document asks |
 | `projects_export` | W | `POST /api/projects/{id}/export` | overwriting a file asks |
 | `projects_import` | W | `POST /api/projects/import` | |
 | `projects_delete` | D | `DELETE /api/projects/{id}` | asks |
