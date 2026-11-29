@@ -66,7 +66,7 @@ Needs the window. `scene_state` to read, `scene_add` to place objects, `scene_up
 
 ## Projects
 
-`projects_list` and `projects_get` read; `projects_create` and `projects_update` write; `projects_export` writes a `.fcrft` file; `projects_import` reads one; `projects_delete` asks. A project open in the window reloads when changed under it.
+`projects_list` and `projects_get` read; `projects_create` and `projects_update` write, and replacing a project's document asks; `projects_export` writes a `.fcrft` file; `projects_import` reads one; `projects_delete` asks. `folders_delete`, `tags_delete` and `characters_delete` ask too. A project open in the window reloads when changed under it.
 
 ## Catalogue of commands
 
