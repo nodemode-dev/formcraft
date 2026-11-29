@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Body, Query, Request, Response
+from fastapi import APIRouter, Body, Depends, Query, Request, Response
 from pydantic import BaseModel, StrictBool
 
+from app.core import window_key
 from app.core.errors import ApiError
 from app.services import agents, mcp_tools
 
 router = APIRouter()
+WINDOW = [Depends(window_key.require)]
 
 
 class Decision(BaseModel):
@@ -12,12 +14,12 @@ class Decision(BaseModel):
     remember: StrictBool = False
 
 
-@router.post("/agents/catalogue")
+@router.post("/agents/catalogue", dependencies=WINDOW)
 def post_catalogue(body: dict = Body(...)):
     return agents.catalogue.set(body, mcp_tools.names())
 
 
-@router.get("/agents/bridge/next")
+@router.get("/agents/bridge/next", dependencies=WINDOW)
 async def bridge_next(request: Request, wait: float = Query(25, ge=0, le=30)):
     item = await agents.bridge.next_item(wait, request.is_disconnected)
     if item is None:
@@ -34,40 +36,40 @@ def bridge_bye():
     return Response(status_code=204)
 
 
-@router.post("/agents/bridge/{item_id}/result")
+@router.post("/agents/bridge/{item_id}/result", dependencies=WINDOW)
 def bridge_result(item_id: str, body: dict = Body(...)):
     if not agents.bridge.result(item_id, body):
         raise ApiError(404, "call_not_found", "No pending call with that id.")
     return {"ok": True}
 
 
-@router.post("/agents/approvals/{item_id}")
+@router.post("/agents/approvals/{item_id}", dependencies=WINDOW)
 def approval(item_id: str, body: Decision):
     if not agents.bridge.decide(item_id, body.allow, body.remember):
         raise ApiError(404, "approval_not_found", "No pending approval with that id.")
     return {"ok": True}
 
 
-@router.get("/agents/state")
+@router.get("/agents/state", dependencies=WINDOW)
 def read_state():
     return agents.public_state()
 
 
-@router.put("/agents/state")
+@router.put("/agents/state", dependencies=WINDOW)
 def write_state(body: dict = Body(...)):
     return agents.put_state(body)
 
 
-@router.post("/agents/token/rotate")
+@router.post("/agents/token/rotate", dependencies=WINDOW)
 def rotate_token():
     return {"tokenPath": str(agents.rotate_token())}
 
 
-@router.get("/agents/activity")
+@router.get("/agents/activity", dependencies=WINDOW)
 def read_activity():
     return {"calls": agents.activity.list(), "max": agents.ACTIVITY_MAX}
 
 
-@router.post("/agents/stop")
+@router.post("/agents/stop", dependencies=WINDOW)
 def stop():
     return {"stopped": agents.bridge.stop()}
