@@ -1,0 +1,93 @@
+[
+  {
+    "id": "scifi-corridor-walk",
+    "title": "Scifi Corridor Walk",
+    "blurb": "Two explorers walk a lit scifi corridor while a low dutch-angle camera tracks backward ahead of them.",
+    "studio": "scene",
+    "file": "scifi-corridor-walk.fcrft",
+    "cover": "covers/scifi-corridor-walk.webp",
+    "minutes": 2,
+    "shows": [
+      "keyframes",
+      "cameras",
+      "lights",
+      "groups",
+      "lens"
+    ]
+  },
+  {
+    "id": "product-turntable",
+    "title": "Product Turntable",
+    "blurb": "A bottle spins on a pedestal under a key, fill and rim light while the camera orbits around it.",
+    "studio": "scene",
+    "file": "product-turntable.fcrft",
+    "cover": "covers/product-turntable.webp",
+    "minutes": 2,
+    "shows": [
+      "keyframes",
+      "cameras",
+      "three-point lighting",
+      "materials"
+    ]
+  },
+  {
+    "id": "stage-the-cast",
+    "title": "Stage the Cast",
+    "blurb": "Three built-in mannequins on marks, each playing its own animation clip, with three cameras to cut between.",
+    "studio": "scene",
+    "file": "stage-the-cast.fcrft",
+    "cover": "covers/stage-the-cast.webp",
+    "minutes": 2,
+    "shows": [
+      "mannequins",
+      "animation clips",
+      "cameras"
+    ]
+  },
+  {
+    "id": "night-drive-moodboard",
+    "title": "Night Drive Moodboard",
+    "blurb": "A moodboard with brief notes, a five-colour palette and rated motion references in sections.",
+    "studio": "board",
+    "file": "night-drive-moodboard.fcrft",
+    "cover": "covers/night-drive-moodboard.webp",
+    "minutes": 2,
+    "shows": [
+      "notes",
+      "colours",
+      "sections",
+      "ratings"
+    ]
+  },
+  {
+    "id": "night-horizon-canvas",
+    "title": "Night Horizon Canvas",
+    "blurb": "A layered poster made from shapes and brush strokes, with a painted mask ready for a fill.",
+    "studio": "canvas",
+    "file": "night-horizon-canvas.fcrft",
+    "cover": "covers/night-horizon-canvas.webp",
+    "minutes": 2,
+    "shows": [
+      "layers",
+      "shapes",
+      "brush",
+      "mask"
+    ]
+  },
+  {
+    "id": "night-drive-cut",
+    "title": "Night Drive Cut",
+    "blurb": "A thirteen-second cut with three clips, an animated title, a crossfade, a fade to black and music.",
+    "studio": "edit",
+    "file": "night-drive-cut.fcrft",
+    "cover": "covers/night-drive-cut.webp",
+    "minutes": 2,
+    "shows": [
+      "clips",
+      "titles",
+      "transitions",
+      "keyframes",
+      "audio"
+    ]
+  }
+]
