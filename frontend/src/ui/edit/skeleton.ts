@@ -77,15 +77,6 @@ export function skeleton(): string {
     `<div class="fc-ed-card">${edIcon('desktop', 24)}<h2 class="fc-ed-card-title" ${L('Edit works best in a wider window')}</h2>` +
     `<p ${L('The timeline and panels need at least 1024 pixels across. Make the window wider, or carry on with a tighter layout.')}</p>` +
     `<button type="button" class="cv-btn cv-btn-primary" data-act="gate-continue" ${L('Continue')}</button></div></div>` +
-    '<div class="fc-ed-cover fc-ed-onboard" hidden role="dialog" aria-modal="true" aria-labelledby="fc-ed-ob-title">' +
-    '<div class="fc-ed-card">' +
-    '<div class="fc-ed-dots" aria-hidden="true"><span></span><span></span><span></span></div>' +
-    '<h2 class="fc-ed-card-title" id="fc-ed-ob-title"></h2><p class="fc-ed-ob-text"></p>' +
-    '<div class="fc-ed-ob-actions">' +
-    `<button type="button" class="cv-btn cv-btn-ghost" data-act="ob-skip" ${L('Skip')}</button>` +
-    `<button type="button" class="cv-btn cv-btn-ghost" data-act="ob-back" ${L('Back')}</button>` +
-    `<button type="button" class="cv-btn cv-btn-primary" data-act="ob-next" ${L('Next')}</button>` +
-    '</div></div></div>' +
     '<div class="fc-ed-boot" hidden role="status" aria-live="polite">' +
     `<span class="fc-ed-boot-icon" data-k="wait">${icon('loading', 20)}</span>` +
     `<span class="fc-ed-boot-icon" data-k="fail" hidden>${icon('warning', 20)}</span>` +

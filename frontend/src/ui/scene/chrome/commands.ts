@@ -30,7 +30,7 @@ export function registerChromeCommands(ctx: SceneContext, files: SceneFiles, she
   };
   return registerOnce([
     make('scene.mode', () => void editor.toggleMode(), { checked: () => editor.mode === 'record' }),
-    make('scene.save', () => void files.save(), { enabled: idle }),
+    make('scene.save', () => void ctx.commands.run('save'), { enabled: idle }),
     make('scene.saveCopy', () => void files.saveCopy(), { enabled: idle }),
     own('scene.new', 'New scene', 'File', () => void files.newScene(), { enabled: idle }),
     own('scene.open', 'Open a scene...', 'File', () => void files.openScene(), { enabled: idle }),

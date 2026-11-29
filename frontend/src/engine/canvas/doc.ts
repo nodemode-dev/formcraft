@@ -1,6 +1,6 @@
 import {
-  BLANK_SIZES, CANVAS_FORMAT, SHAPE_COLOUR,
-  type CanvasAspect, type CanvasBase, type CanvasDoc, type CanvasNode, type CanvasScene, type MaskStroke, type ModelView, type ResultBundle, type ShapeKind,
+  BLANK_SIZES, BLEND_MODES, CANVAS_FORMAT, FEATHER_MAX, SHAPE_COLOUR, TEXT_FONTS, TEXT_SIZE,
+  type BlendMode, type CanvasAspect, type CanvasBase, type CanvasDoc, type CanvasFrame, type CanvasNode, type CanvasScene, type MaskStroke, type ModelView, type ResultBundle, type ShapeKind, type TextAlign,
 } from './types';
 import { newId, validId } from '../scene/ids';
 
@@ -27,7 +27,9 @@ export const ASPECT_SIZES: Readonly<Record<CanvasAspect, readonly [number, numbe
 };
 
 const COORD = 1e6;
-const SHAPES: readonly ShapeKind[] = ['rect', 'circle', 'triangle'];
+const SHAPES: readonly ShapeKind[] = ['rect', 'circle', 'triangle', 'polygon'];
+const ALIGNS: readonly TextAlign[] = ['left', 'center', 'right'];
+export const MAX_TEXT = 4000;
 const ASPECTS: readonly CanvasAspect[] = ['3:2', '2:3', '1:1'];
 const STATUSES: readonly ResultBundle['status'][] = ['pending', 'done', 'failed'];
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -133,6 +135,11 @@ export function cleanNode(raw: unknown, seen: Set<string>): CanvasNode | null {
     scaleX: scaleOf(raw.scaleX),
     scaleY: scaleOf(raw.scaleY),
     locked: raw.locked === true,
+    ...(raw.hidden === true ? { hidden: true } : {}),
+    ...(typeof raw.name === 'string' && raw.name.trim() ? { name: raw.name.trim().slice(0, 80) } : {}),
+    ...(typeof raw.alpha === 'number' && Number.isFinite(raw.alpha) && raw.alpha < 1 ? { alpha: num(raw.alpha, 1, 0, 1) } : {}),
+    ...(BLEND_MODES.includes(raw.blend as BlendMode) && raw.blend !== 'normal' ? { blend: raw.blend as BlendMode } : {}),
+    ...(validId(raw.group) ? { group: raw.group } : {}),
   };
   let node: CanvasNode | null = null;
   if (raw.kind === 'image') {
@@ -151,6 +158,27 @@ export function cleanNode(raw: unknown, seen: Set<string>): CanvasNode | null {
       node = {
         ...common, kind: 'shape', shape: raw.shape as ShapeKind, width: num(raw.width, 100, 0, MAX_DIM), height: num(raw.height, 100, 0, MAX_DIM),
         fill: colour(raw.fill, SHAPE_COLOUR),
+      };
+      if (raw.shape === 'polygon') {
+        const points = cleanPoints(raw.points);
+        if (points.length < 6) node = null;
+        else {
+          node.points = points;
+          const feather = num(raw.feather, 0, 0, FEATHER_MAX);
+          if (feather > 0) node.feather = feather;
+          if (raw.invert === true) node.invert = true;
+          if (raw.erase === true) node.erase = true;
+        }
+      }
+    }
+  } else if (raw.kind === 'text') {
+    if (typeof raw.text === 'string') {
+      const font = TEXT_FONTS.includes(raw.font as string) ? (raw.font as string) : TEXT_FONTS[0];
+      node = {
+        ...common, kind: 'text', text: raw.text.slice(0, MAX_TEXT), font, size: num(raw.size, TEXT_SIZE.initial, TEXT_SIZE.min, TEXT_SIZE.max),
+        weight: Math.round(num(raw.weight, 400, 100, 900) / 100) * 100, colour: colour(raw.colour, '#000000'),
+        align: ALIGNS.includes(raw.align as TextAlign) ? (raw.align as TextAlign) : 'left', lineHeight: num(raw.lineHeight, 1.2, 0.5, 4),
+        width: num(raw.width, 1, 0, MAX_DIM), height: num(raw.height, 1, 0, MAX_DIM),
       };
     }
   } else if (raw.kind === 'model') {
@@ -171,7 +199,24 @@ function cleanMaskStroke(raw: unknown, seen: Set<string>): MaskStroke | null {
   let id = validId(raw.id) ? raw.id : newId();
   while (seen.has(id)) id = newId();
   seen.add(id);
-  return { id, points, size: num(raw.size, 30, 1, 100), mode: raw.mode === 'erase' ? 'erase' : 'add' };
+  const out: MaskStroke = { id, points, size: num(raw.size, 30, 1, 100), mode: raw.mode === 'erase' ? 'erase' : 'add' };
+  if (raw.fill === true && points.length >= 6) {
+    out.fill = true;
+    if (raw.invert === true) out.invert = true;
+    const feather = num(raw.feather, 0, 0, FEATHER_MAX);
+    if (feather > 0) out.feather = feather;
+  }
+  return out;
+}
+
+function cleanFrame(raw: unknown): CanvasFrame | undefined {
+  if (!isRecord(raw) || !isRecord(raw.content)) return undefined;
+  const c = raw.content;
+  return {
+    width: dim(raw.width, 1024),
+    height: dim(raw.height, 1024),
+    content: { x: num(c.x, 0), y: num(c.y, 0), width: num(c.width, 1, 1, MAX_DIM), height: num(c.height, 1, 1, MAX_DIM) },
+  };
 }
 
 export function cleanScene(raw: unknown): CanvasScene {
@@ -194,7 +239,18 @@ export function cleanScene(raw: unknown): CanvasScene {
       if (s) mask.push(s);
     }
   }
-  return { nodes, mask };
+  const frame = cleanFrame(r.frame);
+  return frame ? { nodes, mask, frame } : { nodes, mask };
+}
+
+export function sceneSize(base: Readonly<CanvasBase> | null, aspect: CanvasAspect, scene: Readonly<CanvasScene> | undefined): { width: number; height: number } {
+  return scene?.frame ? { width: scene.frame.width, height: scene.frame.height } : canvasSizeOf(base, aspect);
+}
+
+export function sceneContent(base: Readonly<CanvasBase> | null, aspect: CanvasAspect, scene: Readonly<CanvasScene> | undefined): { x: number; y: number; width: number; height: number } {
+  if (scene?.frame) return { ...scene.frame.content };
+  const s = canvasSizeOf(base, aspect);
+  return { x: 0, y: 0, width: s.width, height: s.height };
 }
 
 function cleanBase(raw: unknown): CanvasBase | null {
@@ -238,7 +294,7 @@ function cleanBundle(raw: unknown, seen: Set<string>): ResultBundle | null {
 }
 
 export function sceneIsEmpty(s: Readonly<CanvasScene>): boolean {
-  return s.nodes.length === 0 && s.mask.length === 0;
+  return s.nodes.length === 0 && s.mask.length === 0 && !s.frame;
 }
 
 export function parseCanvas(input: unknown): CanvasDoc {

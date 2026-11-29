@@ -134,7 +134,7 @@ export function hitNode(node: Readonly<CanvasNode>, wx: number, wy: number, tole
 }
 
 export function hitTest(nodes: ReadonlyArray<Readonly<CanvasNode>>, wx: number, wy: number, tolerance = 0): Readonly<CanvasNode> | null {
-  for (let i = nodes.length - 1; i >= 0; i--) if (hitNode(nodes[i], wx, wy, tolerance)) return nodes[i];
+  for (let i = nodes.length - 1; i >= 0; i--) if (!nodes[i].hidden && hitNode(nodes[i], wx, wy, tolerance)) return nodes[i];
   return null;
 }
 

@@ -1,9 +1,10 @@
-import { ASPECTS, MAX_CAMERAS, SCENE_FORMAT, SKYBOXES, isPackSky, type PackSkyId, type AspectId, type SceneDoc, type SceneEnvironment, type SceneObject, type SkyboxId, type Sun, type Vec3, type ViewPose } from './types';
+import { ASPECTS, MAX_CAMERAS, SCENE_FORMAT, SKYBOXES, isPackSky, type PackSkyId, type AspectId, type SceneDoc, type SceneEditorPrefs, type SceneEnvironment, type SceneObject, type SkyboxId, type SnapSteps, type Sun, type Vec3, type ViewPose } from './types';
 import { newId, validId } from './ids';
 import { lookAtEuler } from './matrix';
 import { blankTimeline } from './tl-core';
 import { parseTimeline } from './timeline';
 import { normaliseColor, normaliseObject, newObject } from './objects';
+import { cleanEnvMap } from './env-map';
 
 export const MAX_OBJECTS = 2000;
 export const MAX_PROMPT = 4000;
@@ -177,7 +178,44 @@ function readScene(input: unknown): ParseResult {
     prompt: typeof raw.prompt === 'string' ? raw.prompt.slice(0, MAX_PROMPT) : '',
     environment: cleanEnvironment(raw.environment),
   };
+  const envMap = cleanEnvMap(raw.envMap);
+  if (envMap) doc.envMap = envMap;
+  const prefs = cleanEditorPrefs(raw.editorPrefs);
+  if (prefs) doc.editorPrefs = prefs;
   return { doc, issues };
+}
+
+const clampStep = (v: unknown, lo: number, hi: number, fallback: number): number => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+export const DEFAULT_SNAP: SnapSteps = { move: 0.1, rotate: 5, scale: 0.1, grid: false };
+
+export function cleanSnap(v: unknown): SnapSteps {
+  const r = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  return {
+    move: clampStep(r.move, 0.001, 100, DEFAULT_SNAP.move),
+    rotate: clampStep(r.rotate, 0.1, 180, DEFAULT_SNAP.rotate),
+    scale: clampStep(r.scale, 0.001, 10, DEFAULT_SNAP.scale),
+    grid: r.grid === true,
+  };
+}
+
+export function cleanEditorPrefs(v: unknown): SceneEditorPrefs | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = v as Record<string, unknown>;
+  const out: SceneEditorPrefs = {};
+  if (typeof r.display === 'string' && r.display.length < 32) out.display = r.display;
+  if (typeof r.ortho === 'boolean') out.ortho = r.ortho;
+  if (typeof r.snapping === 'boolean') out.snapping = r.snapping;
+  if (r.overlays && typeof r.overlays === 'object') {
+    const o: Record<string, boolean> = {};
+    for (const [k, val] of Object.entries(r.overlays as Record<string, unknown>).slice(0, 16)) if (typeof val === 'boolean' && k.length < 32) o[k] = val;
+    out.overlays = o;
+  }
+  if (r.snap !== undefined) out.snap = cleanSnap(r.snap);
+  return Object.keys(out).length ? out : null;
 }
 
 export function sceneToPlain(doc: Readonly<SceneDoc>): SceneDoc {
@@ -188,7 +226,11 @@ export function sceneToPlain(doc: Readonly<SceneDoc>): SceneDoc {
   }
   const ids = new Set(objects.map((o) => o.id));
   const camera = objects.find((o) => o.id === doc.activeCamera && o.kind === 'camera') ?? objects.find((o) => o.kind === 'camera');
+  const envMap = cleanEnvMap(doc.envMap);
+  const editorPrefs = cleanEditorPrefs(doc.editorPrefs);
   return {
+    ...(editorPrefs ? { editorPrefs } : {}),
+    ...(envMap ? { envMap } : {}),
     format: SCENE_FORMAT,
     objects,
     activeCamera: camera ? camera.id : doc.activeCamera,
@@ -217,5 +259,6 @@ export function contentSignature(doc: Readonly<SceneDoc>): string {
     doc.timeline,
     doc.prompt,
     doc.environment,
+    doc.envMap ?? null,
   ]);
 }

@@ -1,0 +1,761 @@
+{
+  "id": "polyhaven-models",
+  "name": "3D models (Poly Haven)",
+  "kind": "model",
+  "licence": "CC0-1.0",
+  "author": "Poly Haven (polyhaven.com) artists: Ethan Place, Ethan Simon-Law, Fernando Quinn, Fran Calvente, Gabriel Radi\u0107, James Ray Cock, Jenelle van Heerden, Jorge Camacho, Kirill Sannikov, Kuutti Siitonen, Nazar Borodavka, Oliver Harries, Plat251, Rico Cilliers, Rob Tuytel, Ulan Cabanilla",
+  "source_url": "https://polyhaven.com/models",
+  "source_commit_or_version": "api.polyhaven.com snapshot, 1k glTF packed to single GLB (buffers and JPEG textures embedded byte for byte) plus 512 px JPEG previews rendered by FormCraft tooling from the asset itself (Poly Haven example renders are excluded from CC0 by its ToS 4.2), retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://polyhaven.com/license",
+    "https://polyhaven.com/a/<item id> (per item, see items[].licence_evidence)"
+  ],
+  "items": [
+    {
+      "id": "WetFloorSign_01",
+      "name": "Wet Floor Sign 01",
+      "file": "WetFloorSign_01.glb",
+      "preview": "WetFloorSign_01.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "industrial",
+        "office",
+        "prop",
+        "plastic",
+        "sign",
+        "safety",
+        "caution",
+        "warning",
+        "by:Fran Calvente"
+      ],
+      "bytes": 265468,
+      "source_page": "https://polyhaven.com/a/WetFloorSign_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/WetFloorSign_01"
+      ]
+    },
+    {
+      "id": "brass_vase_04",
+      "name": "Brass Vase 04",
+      "file": "brass_vase_04.glb",
+      "preview": "brass_vase_04.jpg",
+      "category": "containers",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "containers",
+        "props",
+        "vases",
+        "dishes",
+        "vintage",
+        "fancy",
+        "metal",
+        "brass",
+        "copper",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 393412,
+      "source_page": "https://polyhaven.com/a/brass_vase_04",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brass_vase_04"
+      ]
+    },
+    {
+      "id": "hanging_picture_frame_01",
+      "name": "Hanging Picture Frame 01",
+      "file": "hanging_picture_frame_01.glb",
+      "preview": "hanging_picture_frame_01.jpg",
+      "category": "decorative",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "decorative",
+        "wall decoration",
+        "modern",
+        "minimalist",
+        "clean",
+        "frame",
+        "simple",
+        "art",
+        "by:James Ray Cock"
+      ],
+      "bytes": 483420,
+      "source_page": "https://polyhaven.com/a/hanging_picture_frame_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/hanging_picture_frame_01"
+      ]
+    },
+    {
+      "id": "small_wooden_table_01",
+      "name": "Small Wooden Table 01",
+      "file": "small_wooden_table_01.glb",
+      "preview": "small_wooden_table_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "table",
+        "vintage",
+        "wood",
+        "small",
+        "wooden",
+        "by:Ulan Cabanilla"
+      ],
+      "bytes": 413764,
+      "source_page": "https://polyhaven.com/a/small_wooden_table_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/small_wooden_table_01"
+      ]
+    },
+    {
+      "id": "ceramic_vase_01",
+      "name": "Ceramic Vase 01",
+      "file": "ceramic_vase_01.glb",
+      "preview": "ceramic_vase_01.jpg",
+      "category": "vases",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "vases",
+        "containers",
+        "decorative",
+        "pot",
+        "clean",
+        "tall",
+        "modern",
+        "fancy",
+        "decor",
+        "by:James Ray Cock"
+      ],
+      "bytes": 417476,
+      "source_page": "https://polyhaven.com/a/ceramic_vase_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/ceramic_vase_01"
+      ]
+    },
+    {
+      "id": "Barrel_02",
+      "name": "Barrel 02",
+      "file": "Barrel_02.glb",
+      "preview": "Barrel_02.jpg",
+      "category": "industrial",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "industrial",
+        "containers",
+        "barrel",
+        "water",
+        "plastic",
+        "garage",
+        "warehouse",
+        "storage",
+        "drums",
+        "by:Jorge Camacho"
+      ],
+      "bytes": 420564,
+      "source_page": "https://polyhaven.com/a/Barrel_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/Barrel_02"
+      ]
+    },
+    {
+      "id": "SchoolDesk_01",
+      "name": "School Desk 01",
+      "file": "SchoolDesk_01.glb",
+      "preview": "SchoolDesk_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "table",
+        "school",
+        "desk",
+        "wood",
+        "metal",
+        "classroom",
+        "student",
+        "single-seat",
+        "by:Ethan Place"
+      ],
+      "bytes": 420656,
+      "source_page": "https://polyhaven.com/a/SchoolDesk_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/SchoolDesk_01"
+      ]
+    },
+    {
+      "id": "sofa_02",
+      "name": "Sofa 02",
+      "file": "sofa_02.glb",
+      "preview": "sofa_02.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "seating",
+        "wood",
+        "chair",
+        "prop",
+        "couch",
+        "leather",
+        "fabric",
+        "by:Kirill Sannikov"
+      ],
+      "bytes": 425580,
+      "source_page": "https://polyhaven.com/a/sofa_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/sofa_02"
+      ]
+    },
+    {
+      "id": "modern_ceiling_lamp_01",
+      "name": "Modern Ceiling Lamp 01",
+      "file": "modern_ceiling_lamp_01.glb",
+      "preview": "modern_ceiling_lamp_01.jpg",
+      "category": "lighting",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "lighting",
+        "light",
+        "modern",
+        "glass",
+        "round",
+        "hanging",
+        "hanging lamp",
+        "ceiling lamp",
+        "decorative lighting",
+        "by:James Ray Cock"
+      ],
+      "bytes": 433620,
+      "source_page": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/modern_ceiling_lamp_01"
+      ]
+    },
+    {
+      "id": "ClassicNightstand_01",
+      "name": "Classic Nightstand 01",
+      "file": "ClassicNightstand_01.glb",
+      "preview": "ClassicNightstand_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "table",
+        "wood",
+        "vintage",
+        "gothic",
+        "victorian",
+        "decorative",
+        "by:Kirill Sannikov"
+      ],
+      "bytes": 443948,
+      "source_page": "https://polyhaven.com/a/ClassicNightstand_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/ClassicNightstand_01"
+      ]
+    },
+    {
+      "id": "measuring_tape_01",
+      "name": "Measuring Tape 01",
+      "file": "measuring_tape_01.glb",
+      "preview": "measuring_tape_01.jpg",
+      "category": "industrial",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "industrial",
+        "tools",
+        "props",
+        "tape",
+        "ruler",
+        "measure",
+        "tool",
+        "toolbox",
+        "woodwork",
+        "by:Kuutti Siitonen"
+      ],
+      "bytes": 445000,
+      "source_page": "https://polyhaven.com/a/measuring_tape_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/measuring_tape_01"
+      ]
+    },
+    {
+      "id": "magnifying_glass_01",
+      "name": "Magnifying Glass 01",
+      "file": "magnifying_glass_01.glb",
+      "preview": "magnifying_glass_01.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "tools",
+        "eye",
+        "focal",
+        "lense",
+        "magnifier",
+        "magnifying lens",
+        "inspection",
+        "optical tool",
+        "by:Nazar Borodavka"
+      ],
+      "bytes": 486476,
+      "source_page": "https://polyhaven.com/a/magnifying_glass_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/magnifying_glass_01"
+      ]
+    },
+    {
+      "id": "wooden_display_shelves_01",
+      "name": "Wooden Display Shelves 01",
+      "file": "wooden_display_shelves_01.glb",
+      "preview": "wooden_display_shelves_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "shelves",
+        "modern",
+        "wood",
+        "pine",
+        "square",
+        "display",
+        "shelf",
+        "bookshelf",
+        "by:James Ray Cock"
+      ],
+      "bytes": 468428,
+      "source_page": "https://polyhaven.com/a/wooden_display_shelves_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wooden_display_shelves_01"
+      ]
+    },
+    {
+      "id": "food_apple_01",
+      "name": "Food Apple 01",
+      "file": "food_apple_01.glb",
+      "preview": "food_apple_01.jpg",
+      "category": "food",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "food",
+        "nature",
+        "fruit",
+        "apple",
+        "fruitbowl",
+        "red",
+        "ripe",
+        "fresh",
+        "organic",
+        "by:Oliver Harries"
+      ],
+      "bytes": 472828,
+      "source_page": "https://polyhaven.com/a/food_apple_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/food_apple_01"
+      ]
+    },
+    {
+      "id": "SchoolChair_01",
+      "name": "School Chair 01",
+      "file": "SchoolChair_01.glb",
+      "preview": "SchoolChair_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "seating",
+        "prop",
+        "metal",
+        "plastic",
+        "chair",
+        "school",
+        "by:Ethan Place"
+      ],
+      "bytes": 483748,
+      "source_page": "https://polyhaven.com/a/SchoolChair_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/SchoolChair_01"
+      ]
+    },
+    {
+      "id": "painted_wooden_chair_01",
+      "name": "Painted Wooden Chair 01",
+      "file": "painted_wooden_chair_01.glb",
+      "preview": "painted_wooden_chair_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "seating",
+        "chair",
+        "wood",
+        "painted",
+        "farmhouse",
+        "dining",
+        "diner",
+        "american",
+        "by:Kuutti Siitonen"
+      ],
+      "bytes": 491540,
+      "source_page": "https://polyhaven.com/a/painted_wooden_chair_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/painted_wooden_chair_01"
+      ]
+    },
+    {
+      "id": "Drill_01",
+      "name": "Drill 01",
+      "file": "Drill_01.glb",
+      "preview": "Drill_01.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "tools",
+        "electronics",
+        "metal",
+        "plastic",
+        "tool",
+        "drill",
+        "prop",
+        "by:Fernando Quinn"
+      ],
+      "bytes": 500116,
+      "source_page": "https://polyhaven.com/a/Drill_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/Drill_01"
+      ]
+    },
+    {
+      "id": "Television_01",
+      "name": "Television 01",
+      "file": "Television_01.glb",
+      "preview": "Television_01.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "electronics",
+        "vintage",
+        "prop",
+        "furniture",
+        "metal",
+        "wood",
+        "tv",
+        "television",
+        "by:Gabriel Radi\u0107"
+      ],
+      "bytes": 530224,
+      "source_page": "https://polyhaven.com/a/Television_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/Television_01"
+      ]
+    },
+    {
+      "id": "food_avocado_01",
+      "name": "Food Avocado 01",
+      "file": "food_avocado_01.glb",
+      "preview": "food_avocado_01.jpg",
+      "category": "food",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "food",
+        "nature",
+        "fruit",
+        "fruitbowl",
+        "avo",
+        "dark",
+        "ripe",
+        "by:Oliver Harries"
+      ],
+      "bytes": 584180,
+      "source_page": "https://polyhaven.com/a/food_avocado_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/food_avocado_01"
+      ]
+    },
+    {
+      "id": "food_lime_01",
+      "name": "Food Lime 01",
+      "file": "food_lime_01.glb",
+      "preview": "food_lime_01.jpg",
+      "category": "food",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "food",
+        "nature",
+        "fruit",
+        "fruitbowl",
+        "lemon",
+        "lime",
+        "citrus",
+        "green",
+        "fresh",
+        "by:Oliver Harries"
+      ],
+      "bytes": 578324,
+      "source_page": "https://polyhaven.com/a/food_lime_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/food_lime_01"
+      ]
+    },
+    {
+      "id": "food_pomegranate_01",
+      "name": "Food Pomegranate 01",
+      "file": "food_pomegranate_01.glb",
+      "preview": "food_pomegranate_01.jpg",
+      "category": "food",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "food",
+        "nature",
+        "fruit",
+        "fruitbowl",
+        "red",
+        "pomegranite",
+        "produce",
+        "fresh fruit",
+        "ripe",
+        "by:Oliver Harries"
+      ],
+      "bytes": 609840,
+      "source_page": "https://polyhaven.com/a/food_pomegranate_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/food_pomegranate_01"
+      ]
+    },
+    {
+      "id": "rubber_duck_toy",
+      "name": "Rubber Duck Toy",
+      "file": "rubber_duck_toy.glb",
+      "preview": "rubber_duck_toy.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "decorative",
+        "shed",
+        "toy",
+        "bathroom",
+        "child",
+        "home",
+        "fun",
+        "kids",
+        "by:Plat251"
+      ],
+      "bytes": 733900,
+      "source_page": "https://polyhaven.com/a/rubber_duck_toy",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rubber_duck_toy"
+      ]
+    },
+    {
+      "id": "ArmChair_01",
+      "name": "Arm Chair 01",
+      "file": "ArmChair_01.glb",
+      "preview": "ArmChair_01.jpg",
+      "category": "furniture",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "furniture",
+        "seating",
+        "gothic",
+        "vintage",
+        "chair",
+        "victorian",
+        "couch",
+        "wood",
+        "varnished",
+        "by:Kirill Sannikov"
+      ],
+      "bytes": 768184,
+      "source_page": "https://polyhaven.com/a/ArmChair_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/ArmChair_01"
+      ]
+    },
+    {
+      "id": "Megaphone_01",
+      "name": "Megaphone 01",
+      "file": "Megaphone_01.glb",
+      "preview": "Megaphone_01.jpg",
+      "category": "props",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "props",
+        "electronics",
+        "tools",
+        "plastic",
+        "megaphone",
+        "device",
+        "audio",
+        "amplifier",
+        "loudspeaker",
+        "by:Ethan Simon-Law"
+      ],
+      "bytes": 775196,
+      "source_page": "https://polyhaven.com/a/Megaphone_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/Megaphone_01"
+      ]
+    },
+    {
+      "id": "grass_medium_02",
+      "name": "Grass Medium 02",
+      "file": "grass_medium_02.glb",
+      "preview": "grass_medium_02.jpg",
+      "category": "nature",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "nature",
+        "ground cover",
+        "grass",
+        "plants",
+        "field",
+        "meadow",
+        "shrub",
+        "small",
+        "green",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 797904,
+      "source_page": "https://polyhaven.com/a/grass_medium_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grass_medium_02"
+      ]
+    },
+    {
+      "id": "flower_empodium",
+      "name": "Flower Empodium",
+      "file": "flower_empodium.glb",
+      "preview": "flower_empodium.jpg",
+      "category": "nature",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "nature",
+        "plants",
+        "flowers",
+        "ground cover",
+        "karoo",
+        "field",
+        "yellow",
+        "floral",
+        "wildflower",
+        "by:Jenelle van Heerden",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 894656,
+      "source_page": "https://polyhaven.com/a/flower_empodium",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/flower_empodium"
+      ]
+    },
+    {
+      "id": "moss_01",
+      "name": "Moss 01",
+      "file": "moss_01.glb",
+      "preview": "moss_01.jpg",
+      "category": "nature",
+      "tags": [
+        "glb",
+        "pbr",
+        "1k",
+        "nature",
+        "plants",
+        "ground cover",
+        "moss",
+        "forest",
+        "woodland",
+        "foliage",
+        "plant",
+        "natural",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 913380,
+      "source_page": "https://polyhaven.com/a/moss_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/moss_01"
+      ]
+    }
+  ]
+}

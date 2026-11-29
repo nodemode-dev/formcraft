@@ -5,6 +5,7 @@ import { DocTabs } from './doc-tabs';
 import { MenuBar } from './menu';
 import { buildMenus, registerEditCommands, registerMenusInWindow } from './menus';
 import { NativeMenus, wantsNativeMenus } from './native-menu';
+import { SaveLabel } from './save-label';
 import { TitleTools } from './titlebar-tools';
 import '../styles/menu.css';
 import '../styles/titlebar.css';
@@ -26,6 +27,8 @@ export function mountTitleBar(m: ShellMounts): TitleBarHandle {
   new CaptionButtons(m.titlebar);
   const tools = new TitleTools(m.titleTools);
   const tabs = new DocTabs(m.tabs, m.docTitle);
+  const saved = new SaveLabel();
+  m.docTitle.after(saved.el);
   new MenuBar(m.menubar, buildMenus());
   let native: NativeMenus | null = null;
   if (wantsNativeMenus()) {
@@ -38,7 +41,10 @@ export function mountTitleBar(m: ShellMounts): TitleBarHandle {
       tools.refresh();
       native?.refresh();
     },
-    setDocument: (name, modified) => tabs.setDocument(name, modified),
+    setDocument: (name, modified) => {
+      tabs.setDocument(name, modified);
+      saved.setDirty(modified);
+    },
     setRenamer: (fn) => tabs.setRenamer(fn),
   };
   return mounted;

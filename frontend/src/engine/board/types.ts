@@ -35,7 +35,7 @@ export interface Section {
   collapsed: boolean;
 }
 
-export type NodeKind = 'image' | 'video' | 'text' | 'group';
+export type NodeKind = 'image' | 'video' | 'text' | 'group' | 'arrow';
 
 export interface BoardNode {
   id: string;
@@ -48,6 +48,9 @@ export interface BoardNode {
   height: number;
   rotation: number;
   parent: string | null;
+  locked?: boolean;
+  from?: string;
+  to?: string;
 }
 
 export interface Viewport {

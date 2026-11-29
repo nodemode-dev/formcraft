@@ -1,18 +1,23 @@
 import '../../../styles/edit-timeline.css';
 import { TICKS_PER_SECOND, type Tick } from '../../../engine/edit/types';
-import { mountOnce, setClass, setHidden, setStyleVar } from '../../dom';
+import { mountOnce, setClass, setHidden, setStyleVar, setText } from '../../dom';
+import { t } from '../../i18n';
 import type { SlotMount } from '../context';
 import { createActions } from './actions';
+import { openAddMenu } from './add';
 import { createBookmarks } from './bookmarks';
 import { Clips } from './clips';
-import { closePopover, type Core } from './core';
+import { closePopover, trackPointer, type Core } from './core';
+import { syncCuts } from './cuts';
+import { setTrack } from './ops';
+import { setDissolveOp } from '../../../engine/edit/transitions';
 import { attachDrops, dropTimeAt } from './drops';
 import { attachGestures } from './gestures';
 import { openGraph } from './graph';
 import { attachKeys } from './keys';
 import { Lanes } from './lanes';
-import { closeMenu, openMenu } from './menu';
-import { BOOK_H, Geo, PX_PER_SEC, RULER_H, SCROLL_DEBOUNCE, buildRows, clamp, zoomBounds, zoomToSlider } from './model';
+import { closeMenu, openList, openMenu } from './menu';
+import { BOOK_H, Geo, LANE_MAX, LANE_MIN, PX_PER_SEC, RULER_H, SCROLL_DEBOUNCE, buildRows, clamp, formatClock, zoomBounds, zoomToSlider } from './model';
 import { createRuler } from './ruler';
 import { openSpeed } from './speed';
 import { createToolbar } from './toolbar';
@@ -23,9 +28,10 @@ const TEMPLATE = `<div class="fc-etl" tabindex="-1">
 <div class="fc-etl-bar"></div>
 <div class="fc-etl-body">
 <div class="fc-etl-corner"></div>
-<div class="fc-etl-top"><canvas class="fc-etl-ruler"></canvas><div class="fc-etl-bm-row"></div></div>
+<div class="fc-etl-top"><canvas class="fc-etl-ruler"></canvas><i class="fc-etl-range" hidden></i><div class="fc-etl-bm-row"></div></div>
 <div class="fc-etl-labels"><div class="fc-etl-labels-in"></div></div>
 <div class="fc-etl-scroll" tabindex="0"><div class="fc-etl-canvas"></div></div>
+<div class="fc-etl-empty" hidden><p data-en="Drop video, images or sound here, or add them from your files.">Drop video, images or sound here, or add them from your files.</p><button class="cv-btn cv-btn-primary" type="button" data-act="add-media" data-en="Add media...">Add media...</button><button class="fc-demo-link" type="button" data-demo-for="edit" data-en="Open the demo">Open the demo</button><button class="fc-demo-link" type="button" data-tour-for="edit" data-en="Take the tour">Take the tour</button></div>
 <div class="fc-etl-over"><div class="fc-etl-head"><i></i></div><i class="fc-etl-snap" hidden></i><i class="fc-etl-drop" hidden></i></div>
 </div>
 </div>`;
@@ -55,6 +61,8 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
   const head = q('.fc-etl-head');
   const snapLine = q('.fc-etl-snap');
   const dropLine = q('.fc-etl-drop');
+  const rangeBand = q('.fc-etl-range');
+  const empty = q('.fc-etl-empty');
   const { store } = ctx;
   const geo = new Geo();
   geo.set(store.doc.view.zoom || 1);
@@ -166,7 +174,36 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     setStyleVar(head, 'transform', `translateX(${x}px)`);
   }
 
+  let held = '';
+  function paintHint(): void {
+    const node = bar.querySelector('.fc-etl-hint');
+    const { in: a, out: b } = ctx.transport.range;
+    let text: string;
+    if (held === 'alt') text = t('Alt: drag inside a clip to slip its footage. Add Shift to slide the clip between its neighbours.');
+    else if (held === 'shift') text = t('Shift: snapping is off while you drag. Shift-click adds to the selection.');
+    else if (held === 'mod') text = t('Ctrl or Cmd: click adds to the selection, the wheel zooms around the pointer.');
+    else text = t('Drag clips to move, drag their edges to trim, Alt-drag to slip. Hold Shift to skip snapping. Drag on empty space to box-select.');
+    if (a !== null || b !== null) text = `${t('In')} ${a === null ? '-' : formatClock(a / TICKS_PER_SECOND)}  ${t('Out')} ${b === null ? '-' : formatClock(b / TICKS_PER_SECOND)}${ctx.transport.looping ? `  ${t('Looping')}` : ''}  ·  ${text}`;
+    setText(node, text);
+  }
+
+  function paintRange(): void {
+    const { in: a, out: b } = ctx.transport.range;
+    if (a === null && b === null) {
+      setHidden(rangeBand, true);
+      return;
+    }
+    const sx = scroll.scrollLeft;
+    const x0 = Math.round(geo.x(a ?? 0) - sx);
+    const x1 = Math.round(geo.x(b ?? store.duration()) - sx);
+    setHidden(rangeBand, false);
+    setStyleVar(rangeBand, 'transform', `translateX(${x0}px)`);
+    setStyleVar(rangeBand, 'width', `${Math.max(2, x1 - x0)}px`);
+  }
+
   function paintOver(): void {
+    paintRange();
+    setHidden(empty, store.scene.tracks.some((tr) => tr.elements.length > 0));
     const sx = scroll.scrollLeft;
     const sy = scroll.scrollTop;
     const header = RULER_H + BOOK_H;
@@ -200,6 +237,7 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
       const x0 = sx - 300;
       const x1 = sx + vw + 300;
       clips.sync(built.rows, lanes.lanes, x0, x1, selected, keySel, { geo: geo.version, keys: selStamp }, core.keep);
+      syncCuts(core, built.rows, lanes.lanes, x0, x1);
       lanes.keyRows(built.rows, x0, x1, keySel);
       const key = `${sx}|${vw}|${geo.zoom}|${store.doc.fps.num}/${store.doc.fps.den}`;
       if (key !== rulerKey) {
@@ -248,6 +286,7 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     if (Math.abs(scroll.scrollLeft - v.scrollX) > 1) scroll.scrollLeft = v.scrollX;
     if (Math.abs(scroll.scrollTop - v.scrollY) > 1) scroll.scrollTop = v.scrollY;
     sync();
+    paintHint();
   };
 
   const offs = [
@@ -258,7 +297,35 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     }),
     store.on('view', applyView),
     store.on('history', () => toolbar.paint()),
+    ctx.transport.onState(() => {
+      paintRange();
+      paintHint();
+      toolbar.paint();
+    }),
   ];
+  const modKeys = (e: KeyboardEvent): void => {
+    const next = e.altKey ? 'alt' : e.shiftKey ? 'shift' : e.ctrlKey || e.metaKey ? 'mod' : '';
+    if (next === held) return;
+    held = next;
+    paintHint();
+  };
+  const blurKeys = (): void => {
+    if (!held) return;
+    held = '';
+    paintHint();
+  };
+  window.addEventListener('keydown', modKeys);
+  window.addEventListener('keyup', modKeys);
+  window.addEventListener('blur', blurKeys);
+  offs.push(() => {
+    window.removeEventListener('keydown', modKeys);
+    window.removeEventListener('keyup', modKeys);
+    window.removeEventListener('blur', blurKeys);
+  });
+  empty.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-act="add-media"]')) openAddMenu(core, e.target as HTMLElement);
+  });
+  paintHint();
   let lastBar = 0;
   offs.push(ctx.transport.onTick(() => {
     paintPlayhead();
@@ -297,9 +364,56 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
       sync();
     } else if (b.dataset.act === 'mute') actions.trackFlag(id, 'muted');
     else if (b.dataset.act === 'hide') actions.trackFlag(id, 'hidden');
+    else if (b.dataset.act === 'solo') actions.trackFlag(id, 'solo');
+    else if (b.dataset.act === 'lock') actions.trackFlag(id, 'locked');
+  });
+
+  labels.addEventListener('pointerdown', (e) => {
+    const grip = (e.target as HTMLElement).closest<HTMLElement>('.fc-etl-lgrip');
+    const label = grip?.closest<HTMLElement>('.fc-etl-label');
+    const row = label ? core.rows.find((r) => r.id === label.dataset.track) : null;
+    if (e.button !== 0 || !grip || !row) return;
+    e.preventDefault();
+    const id = row.id;
+    const y0 = e.clientY;
+    const h0 = row.base;
+    const lo = LANE_MIN[row.track.type];
+    const g = store.begin('Track height');
+    let h = h0;
+    trackPointer(core, e, {
+      move(ev) {
+        h = Math.round(clamp(h0 + ev.clientY - y0, lo, LANE_MAX));
+        g.preview((d) => setTrack(d, id, { height: h }));
+      },
+      end() {
+        g.abort();
+        if (h !== h0) store.transact('Track height', (d) => setTrack(d, id, { height: h }));
+      },
+      cancel() {
+        g.abort();
+      },
+    }, false);
   });
 
   scroll.addEventListener('contextmenu', (e) => {
+    const xd = (e.target as HTMLElement).closest<HTMLElement>('.fc-etl-xd.is-on');
+    if (xd) {
+      e.preventDefault();
+      const id = xd.dataset.id as string;
+      const set = (len: Tick | undefined) => (): void => store.transact(len === undefined ? 'Remove cross dissolve' : 'Cross dissolve length', (d) => setDissolveOp(d, id, len));
+      openList(
+        [
+          { label: t('Half a second'), run: set(TICKS_PER_SECOND / 2) },
+          { label: t('One second'), run: set(TICKS_PER_SECOND) },
+          { label: t('Two seconds'), run: set(2 * TICKS_PER_SECOND) },
+          '-',
+          { label: t('Remove cross dissolve'), danger: true, run: set(undefined) },
+        ],
+        e.clientX,
+        e.clientY,
+      );
+      return;
+    }
     const clip = (e.target as HTMLElement).closest<HTMLElement>('.fc-etl-clip');
     if (!clip) return;
     e.preventDefault();

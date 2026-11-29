@@ -1,10 +1,9 @@
 import { Emitter } from '../../../engine/emitter';
 import { contentSignature, blankCanvas } from '../../../engine/canvas/doc';
 import { studios } from '../../../engine/studios';
-import { ApiError, getSettings, type Media } from '../../../io/api';
+import { ApiError, type Media } from '../../../io/api';
 import {
   createProject,
-  exportProject,
   getProject,
   listProjects,
   patchProject,
@@ -16,9 +15,8 @@ import {
 } from '../../../io/api-projects';
 import { confirmAction, promptName } from '../../dialogs';
 import { t } from '../../i18n';
-import { inDesktop } from '../../prefs';
+import { writeProjectFile } from '../../projects/disk';
 import { projectStore } from '../../projects/store';
-import { pickSavePath } from '../../save-media';
 import { setBaseMedia } from '../base/base-image';
 import { downscale } from '../base/util';
 import type { CanvasContext } from '../context';
@@ -32,7 +30,6 @@ const COPY_TRIES = 9999;
 const COVER_EDGE = 512;
 
 const reasonOf = (err: unknown, fallback: string): string => (err instanceof ApiError && err.message ? err.message : fallback);
-const fileSafe = (name: string): string => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || 'canvas';
 
 export function copyName(name: string, taken: ReadonlySet<string>): string {
   const match = /^(.*?)(?: \((\d+)\))?$/.exec(name.trim());
@@ -240,22 +237,7 @@ export class CanvasFiles {
     if ((this.id === null || this.ctx.store.dirty) && !(await this.save())) return false;
     const id = this.id;
     if (id === null) return false;
-    return this.track(async () => {
-      try {
-        let path: string | null = null;
-        const settings = await getSettings().catch(() => null);
-        if (settings?.askLocation === true && inDesktop()) {
-          path = await pickSavePath(t('Export canvas'), `${fileSafe(this.name)}.fcrft`);
-          if (!path) return false;
-        }
-        const written = await exportProject(id, path, path !== null);
-        this.ctx.toast(t('Exported to {path}').replace('{path}', () => written.path), 'success', { key: 'canvas-export' });
-        return true;
-      } catch (err) {
-        this.ctx.toast(reasonOf(err, t('The canvas could not be exported.')), 'error', { key: 'canvas-export' });
-        return false;
-      }
-    });
+    return this.track(async () => (await writeProjectFile(id, this.name, 'copy')) !== null);
   }
 
   async rename(raw: string): Promise<boolean> {

@@ -4,8 +4,8 @@ import { t } from '../../i18n';
 import { openPopover, type Core } from './core';
 import { clamp, isMedia } from './model';
 
-const MIN = 0.01;
-const MAX = 5;
+const MIN = 0.25;
+const MAX = 4;
 
 export function openSpeed(core: Core, id: string, at: { x: number; y: number }): void {
   const found = core.store.elementById(id);

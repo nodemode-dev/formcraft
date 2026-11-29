@@ -1,0 +1,631 @@
+{
+  "id": "images-cleveland-photos-cc0",
+  "name": "Reference photographs (Cleveland Museum of Art Open Access)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "The Cleveland Museum of Art (public-domain photographs; CC0 per item, photographer and accession in tags)",
+  "source_url": "https://www.clevelandart.org/open-access",
+  "source_commit_or_version": "openaccess-api.clevelandart.org artworks, cc0 filter, type Photograph, print JPEG resized to max 1400 px, retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://www.clevelandart.org/open-access",
+    "https://openaccess-api.clevelandart.org/api/artworks/?cc0&type=Photograph (per item: share_license_status=CC0, copyright=null; record URL in source_page)"
+  ],
+  "items": [
+    {
+      "id": "cma-ph-1992-12",
+      "name": "Bridal Veil, Yosemite",
+      "file": "landscape_1992_12.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:1992.12",
+        "artist:Carleton E. Watkins (American, 1829–1916)",
+        "date:1865–66"
+      ],
+      "bytes": 241184,
+      "source_page": "https://clevelandart.org/art/1992.12"
+    },
+    {
+      "id": "cma-ph-1985-94",
+      "name": "Mount Maudit, Savoy",
+      "file": "landscape_1985_94.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:1985.94",
+        "artist:Auguste-Rosalie Bisson (French, 1826–1900)",
+        "date:1860"
+      ],
+      "bytes": 192415,
+      "source_page": "https://clevelandart.org/art/1985.94"
+    },
+    {
+      "id": "cma-ph-1995-27",
+      "name": "Gorge at Eaux Chaudes, Pyrenees",
+      "file": "landscape_1995_27.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:1995.27",
+        "artist:Jean-Jacques Heilmann (French, 1822–1859)",
+        "date:c. 1855"
+      ],
+      "bytes": 181510,
+      "source_page": "https://clevelandart.org/art/1995.27"
+    },
+    {
+      "id": "cma-ph-2002-45",
+      "name": "Sand Dunes, Carson Desert, Nevada",
+      "file": "landscape_2002_45.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:2002.45",
+        "artist:Timothy H. O'Sullivan (American, 1840–1882)",
+        "date:1867"
+      ],
+      "bytes": 195050,
+      "source_page": "https://clevelandart.org/art/2002.45"
+    },
+    {
+      "id": "cma-ph-1992-238",
+      "name": "East Humboldt Mountains, Utah",
+      "file": "landscape_1992_238.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:1992.238",
+        "artist:Timothy H. O'Sullivan (American, 1840–1882)",
+        "date:1868"
+      ],
+      "bytes": 246420,
+      "source_page": "https://clevelandart.org/art/1992.238"
+    },
+    {
+      "id": "cma-ph-1992-242",
+      "name": "Hell's Half Acre, Prismatic Springs",
+      "file": "nature_1992_242.jpg",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "photograph",
+        "accession:1992.242",
+        "artist:Frank Jay Haynes (American, 1853–1921)",
+        "date:c. late 1880s"
+      ],
+      "bytes": 207556,
+      "source_page": "https://clevelandart.org/art/1992.242"
+    },
+    {
+      "id": "cma-ph-2024-5-22",
+      "name": "The Upper Himmalayahs. View in the Buspa Valley from Sangla",
+      "file": "landscape_2024_5_22.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:2024.5.22",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 248651,
+      "source_page": "https://clevelandart.org/art/2024.5.22"
+    },
+    {
+      "id": "cma-ph-2024-5-24",
+      "name": "The Upper Himmalayahs. View of the Mountain of Bunderpoonch with the Jumnootri Peak, 20,458 above the Level of the Sea",
+      "file": "landscape_2024_5_24.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:2024.5.24",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 246955,
+      "source_page": "https://clevelandart.org/art/2024.5.24"
+    },
+    {
+      "id": "cma-ph-2024-5-25",
+      "name": "The Upper Himmalayahs. The Dodee Tal in Lake",
+      "file": "water_2024_5_25.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:2024.5.25",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 285786,
+      "source_page": "https://clevelandart.org/art/2024.5.25"
+    },
+    {
+      "id": "cma-ph-2024-132",
+      "name": "Great Dismal Swamp, Virginia",
+      "file": "plants_2024_132.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:2024.132",
+        "artist:Israel Cook Russell (American, 1852–1906)",
+        "date:c. 1872–90"
+      ],
+      "bytes": 276027,
+      "source_page": "https://clevelandart.org/art/2024.132"
+    },
+    {
+      "id": "cma-ph-1988-88",
+      "name": "Bear Lake, LVRR",
+      "file": "water_1988_88.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:1988.88",
+        "artist:William H. Rau (American, 1855–1920)",
+        "date:c. 1898–99"
+      ],
+      "bytes": 233567,
+      "source_page": "https://clevelandart.org/art/1988.88"
+    },
+    {
+      "id": "cma-ph-1993-217",
+      "name": "Cinnabar Mountain, Devil Slide",
+      "file": "landscape_1993_217.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:1993.217",
+        "artist:Frank Jay Haynes (American, 1853–1921)",
+        "date:1880s"
+      ],
+      "bytes": 225599,
+      "source_page": "https://clevelandart.org/art/1993.217"
+    },
+    {
+      "id": "cma-ph-2024-6-gg",
+      "name": "The River Gorge",
+      "file": "water_2024_6_gg.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:2024.6.gg",
+        "artist:John Burke (Irish, 1845–1915)",
+        "date:1878–80"
+      ],
+      "bytes": 245956,
+      "source_page": "https://clevelandart.org/art/2024.6.gg"
+    },
+    {
+      "id": "cma-ph-1988-191",
+      "name": "Sky Study, Paris",
+      "file": "sky_1988_191.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "photograph",
+        "accession:1988.191",
+        "artist:Charles Marville (French, 1813–1879)",
+        "date:1856–57"
+      ],
+      "bytes": 243524,
+      "source_page": "https://clevelandart.org/art/1988.191"
+    },
+    {
+      "id": "cma-ph-2025-17",
+      "name": "A Winter's Sunrise",
+      "file": "sky_2025_17.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "photograph",
+        "accession:2025.17",
+        "artist:Peter Henry Emerson (British, 1856–1936)",
+        "date:before 1891, published 1895"
+      ],
+      "bytes": 200376,
+      "source_page": "https://clevelandart.org/art/2025.17"
+    },
+    {
+      "id": "cma-ph-2022-35",
+      "name": "View of Ste-Adrese Beach with the Dumont Baths",
+      "file": "water_2022_35.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:2022.35",
+        "artist:Gustave Le Gray (French, 1820–1884)",
+        "date:1856"
+      ],
+      "bytes": 233713,
+      "source_page": "https://clevelandart.org/art/2022.35"
+    },
+    {
+      "id": "cma-ph-2026-62",
+      "name": "Yuen Fu Rapids",
+      "file": "water_2026_62.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:2026.62",
+        "artist:John Thomson (Scottish, 1837–1921)",
+        "date:1873"
+      ],
+      "bytes": 199252,
+      "source_page": "https://clevelandart.org/art/2026.62"
+    },
+    {
+      "id": "cma-ph-2025-16",
+      "name": "Marsh Weeds",
+      "file": "plants_2025_16.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:2025.16",
+        "artist:Peter Henry Emerson (British, 1856–1936)",
+        "date:before 1891, published 1895"
+      ],
+      "bytes": 202943,
+      "source_page": "https://clevelandart.org/art/2025.16"
+    },
+    {
+      "id": "cma-ph-2024-5-15",
+      "name": "Hyree Lake. South End of the Lake",
+      "file": "water_2024_5_15.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "photograph",
+        "accession:2024.5.15",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 252750,
+      "source_page": "https://clevelandart.org/art/2024.5.15"
+    },
+    {
+      "id": "cma-ph-1989-29",
+      "name": "Road in the Forest",
+      "file": "plants_1989_29.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:1989.29",
+        "artist:Eugène Cuvelier (French, 1837–1900)",
+        "date:1860–1863"
+      ],
+      "bytes": 235605,
+      "source_page": "https://clevelandart.org/art/1989.29"
+    },
+    {
+      "id": "cma-ph-1988-64",
+      "name": "Pathway in the Forest of Fontainebleau",
+      "file": "plants_1988_64.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:1988.64",
+        "artist:Gustave Le Gray (French, 1820–1884)",
+        "date:1849–52"
+      ],
+      "bytes": 234048,
+      "source_page": "https://clevelandart.org/art/1988.64"
+    },
+    {
+      "id": "cma-ph-2006-4",
+      "name": "Winter Trees Reflected in a Pond",
+      "file": "plants_2006_4.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:2006.4",
+        "artist:William Henry Fox Talbot (British, 1800–1877)",
+        "date:1841–42"
+      ],
+      "bytes": 239424,
+      "source_page": "https://clevelandart.org/art/2006.4"
+    },
+    {
+      "id": "cma-ph-1988-239",
+      "name": "Scotch Firs, Hawkhurst",
+      "file": "plants_1988_239.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:1988.239",
+        "artist:Benjamin Brecknell Turner (British, 1815–1894)",
+        "date:1853"
+      ],
+      "bytes": 237353,
+      "source_page": "https://clevelandart.org/art/1988.239"
+    },
+    {
+      "id": "cma-ph-1994-93",
+      "name": "Study of a Birch Tree, Barbizon",
+      "file": "plants_1994_93.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:1994.93",
+        "artist:Constant Alexandre Famin (French, 1827–1888)",
+        "date:1860s-1870s"
+      ],
+      "bytes": 240304,
+      "source_page": "https://clevelandart.org/art/1994.93"
+    },
+    {
+      "id": "cma-ph-1988-86",
+      "name": "Floral Still Life (Bleeding Hearts)",
+      "file": "plants_1988_86.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "photograph",
+        "accession:1988.86",
+        "artist:Charles Aubry (French, 1811–1877)",
+        "date:c. 1865"
+      ],
+      "bytes": 210321,
+      "source_page": "https://clevelandart.org/art/1988.86"
+    },
+    {
+      "id": "cma-ph-1991-35",
+      "name": "Notre-Dame, Paris",
+      "file": "architecture_1991_35.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:1991.35",
+        "artist:Édouard Baldus (French, 1813–1889)",
+        "date:1852–53"
+      ],
+      "bytes": 187070,
+      "source_page": "https://clevelandart.org/art/1991.35"
+    },
+    {
+      "id": "cma-ph-2021-56",
+      "name": "The Parthenon",
+      "file": "architecture_2021_56.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:2021.56",
+        "artist:Frédéric Boissonnas (Swiss, 1858–1944)",
+        "date:c. 1907–20"
+      ],
+      "bytes": 219257,
+      "source_page": "https://clevelandart.org/art/2021.56"
+    },
+    {
+      "id": "cma-ph-2022-33",
+      "name": "Lyon. Viaduc du Rhône",
+      "file": "architecture_2022_33.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:2022.33",
+        "artist:Édouard Baldus (French, 1813–1889)",
+        "date:c. 1860"
+      ],
+      "bytes": 171744,
+      "source_page": "https://clevelandart.org/art/2022.33"
+    },
+    {
+      "id": "cma-ph-2021-55",
+      "name": "Chemin de fer de Toulouse à Bayonne. Pont de l'Aran (en trois arches de 17m d'ouverture chacune). Situation des travaux au 21 juillet 1861",
+      "file": "architecture_2021_55.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:2021.55",
+        "artist:Édouard Baldus (French, 1813–1889)",
+        "date:1861"
+      ],
+      "bytes": 168733,
+      "source_page": "https://clevelandart.org/art/2021.55"
+    },
+    {
+      "id": "cma-ph-2024-5-40",
+      "name": "Agra. View of the Taj from the Garden",
+      "file": "architecture_2024_5_40.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:2024.5.40",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 271624,
+      "source_page": "https://clevelandart.org/art/2024.5.40"
+    },
+    {
+      "id": "cma-ph-1991-160",
+      "name": "Pavilion Richelieu, Louvre, Paris",
+      "file": "architecture_1991_160.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:1991.160",
+        "artist:Édouard Baldus (French, 1813–1889)",
+        "date:1856–57"
+      ],
+      "bytes": 247582,
+      "source_page": "https://clevelandart.org/art/1991.160"
+    },
+    {
+      "id": "cma-ph-1992-120",
+      "name": "Church at Auvers",
+      "file": "architecture_1992_120.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:1992.120",
+        "artist:Édouard Baldus (French, 1813–1889)",
+        "date:1855"
+      ],
+      "bytes": 224512,
+      "source_page": "https://clevelandart.org/art/1992.120"
+    },
+    {
+      "id": "cma-ph-1987-26",
+      "name": "Chateau Montesquieu",
+      "file": "architecture_1987_26.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:1987.26",
+        "artist:Frederick H. Evans (British, 1853–1943)",
+        "date:c. 1900"
+      ],
+      "bytes": 154228,
+      "source_page": "https://clevelandart.org/art/1987.26"
+    },
+    {
+      "id": "cma-ph-2024-5-36",
+      "name": "Lucknow. The Great Emambara and Mosque",
+      "file": "architecture_2024_5_36.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:2024.5.36",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 230075,
+      "source_page": "https://clevelandart.org/art/2024.5.36"
+    },
+    {
+      "id": "cma-ph-1992-234",
+      "name": "Large Speos - View taken from the Sand Slope (Temple of Ramesses II), Abu Simbel",
+      "file": "architecture_1992_234.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "photograph",
+        "accession:1992.234",
+        "artist:Félix Teynard (French, 1817–1892)",
+        "date:1851–52"
+      ],
+      "bytes": 185449,
+      "source_page": "https://clevelandart.org/art/1992.234"
+    },
+    {
+      "id": "cma-ph-2024-5-28",
+      "name": "Delhi. The Emperor's Palace. Interior of Dewani in Private Hall",
+      "file": "interior_2024_5_28.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "photograph",
+        "accession:2024.5.28",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 248617,
+      "source_page": "https://clevelandart.org/art/2024.5.28"
+    },
+    {
+      "id": "cma-ph-1992-121",
+      "name": "Articles of Glass",
+      "file": "object_1992_121.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "photograph",
+        "accession:1992.121",
+        "artist:William Henry Fox Talbot (British, 1800–1877)",
+        "date:1844"
+      ],
+      "bytes": 228620,
+      "source_page": "https://clevelandart.org/art/1992.121"
+    },
+    {
+      "id": "cma-ph-1990-116",
+      "name": "Ornamental Scupture",
+      "file": "object_1990_116.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "photograph",
+        "accession:1990.116",
+        "artist:Louis-Émile Durandelle (French, 1839–1917)",
+        "date:c. 1865–72"
+      ],
+      "bytes": 242712,
+      "source_page": "https://clevelandart.org/art/1990.116"
+    },
+    {
+      "id": "cma-ph-2021-53",
+      "name": "Monkey on Branch",
+      "file": "animals_2021_53.jpg",
+      "category": "animals",
+      "tags": [
+        "animals",
+        "photograph",
+        "accession:2021.53",
+        "artist:Louis Jules Duboscq-Soleil (French, 1817–1886)",
+        "date:c. 1855"
+      ],
+      "bytes": 177159,
+      "source_page": "https://clevelandart.org/art/2021.53"
+    },
+    {
+      "id": "cma-ph-2023-121-22",
+      "name": "Lord William Beresford's horses",
+      "file": "animals_2023_121_22.jpg",
+      "category": "animals",
+      "tags": [
+        "animals",
+        "photograph",
+        "accession:2023.121.22",
+        "artist:Raja Deen Dayal (Indian, 1844–1905)",
+        "date:c. 1882–87"
+      ],
+      "bytes": 227295,
+      "source_page": "https://clevelandart.org/art/2023.121.22"
+    },
+    {
+      "id": "cma-ph-2024-5-49",
+      "name": "Calcutta. The Custom House Landing Place. Shipping in the River Hoogly",
+      "file": "vehicle_2024_5_49.jpg",
+      "category": "vehicle",
+      "tags": [
+        "vehicle",
+        "photograph",
+        "accession:2024.5.49",
+        "artist:Samuel Bourne (British, 1834–1912)",
+        "date:1863–70"
+      ],
+      "bytes": 243876,
+      "source_page": "https://clevelandart.org/art/2024.5.49"
+    }
+  ]
+}

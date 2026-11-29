@@ -169,7 +169,7 @@ def validate(schema: dict, value, path: str = "arguments") -> str | None:
                 if problem:
                     return problem
             elif schema.get("additionalProperties") is False:
-                return f"{path}.{key} is not a known argument."
+                return f"{path}.{key} is not a known argument. The arguments are: {', '.join(props) or 'none'}."
     return None
 
 
@@ -219,6 +219,10 @@ async def precheck(name: str, args: dict, ctx=None) -> None:
     elif name == "projects_export":
         _check_write(args.get("path"), ctx)
     elif name == "projects_import":
+        _check_read([args["path"]], ctx)
+    elif name in ("scene_save", "scene_export"):
+        _check_write(args.get("path"), ctx)
+    elif name == "scene_open" and isinstance(args.get("path"), str):
         _check_read([args["path"]], ctx)
 
 
@@ -661,7 +665,7 @@ async def projects_update(a, ctx):
     return await _t(svc.projects.update, a["id"], changes)
 
 
-@tool("projects_export", "Export a project", "Write a project and its media to a .fcrft file. Replacing an existing file asks the owner.", {"id": _s("Project id."), "path": _s("Full file path; default the download folder."), "overwrite": _b("Replace an existing file.")}, ("id",), hint="A", risky=lambda a: bool(a.get("overwrite")))
+@tool("projects_export", "Export a project", "Write a project and its media to a .fcrft file. Replacing an existing file asks the owner.", {"id": _s("Project id."), "path": _s("Full file path; default beside the saved file, or the app's projects folder."), "overwrite": _b("Replace an existing file.")}, ("id",), hint="A", risky=lambda a: bool(a.get("overwrite")))
 async def projects_export(a, ctx):
     _check_write(a.get("path"), ctx)
     return await _t(svc.projects.export, a["id"], a.get("path"), bool(a.get("overwrite")))

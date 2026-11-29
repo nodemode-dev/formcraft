@@ -1,6 +1,5 @@
 .fc-sp-panel { display: flex; flex-direction: column; min-height: 0; color: var(--text-primary); font-size: var(--fs-12); background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
 .fc-sp-panel[hidden] { display: none; }
-.fc-sc > .fc-sc-slot[data-slot="bottom-right"] { max-height: var(--sc-br-room, none); translate: 0 calc(var(--sc-br-lift, 0px) * -1); transition: translate var(--transition-normal); }
 .fc-sp-panel[inert] { opacity: 0.6; }
 .fc-sp-panel button, .fc-sp-panel input { font: inherit; }
 .fc-sp-panel button { color: inherit; }
@@ -16,6 +15,12 @@
 .fc-sp-iconbtn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--ctl-sm); height: var(--ctl-sm); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); cursor: pointer; }
 .fc-sp-iconbtn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
+.fc-sp-count { flex: none; min-width: 3ch; font-size: var(--fs-11); font-variant-numeric: tabular-nums; color: var(--text-muted); text-align: right; }
+.fc-sp-count:empty { display: none; }
+.fc-sp-find { display: flex; flex: none; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line-1); }
+.fc-sp-search { flex: 1 1 auto; min-width: 0; height: var(--ctl-sm); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-primary); font-size: var(--fs-12); outline: none; }
+.fc-sp-search::placeholder { color: var(--text-muted); }
+.fc-sp-search:focus { border-color: var(--accent-color); }
 .fc-sp-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); }
 .fc-sp-scroll.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .fc-sp-list { display: block; }
@@ -114,5 +119,5 @@
 .fc-sp-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 16%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
-  .fc-sp-switch-track, .fc-sp-switch-track::after, .fc-sc > .fc-sc-slot[data-slot="bottom-right"] { transition: none; }
+  .fc-sp-switch-track, .fc-sp-switch-track::after { transition: none; }
 }

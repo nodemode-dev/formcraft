@@ -1,0 +1,16 @@
+Source: archive.org items Djt002-Graphite412FoleyAndProductionTools, Djt003-Graphite412FoleyAndProductionTools2, Djt005-Graphite412Samplepack03
+Fetched: 2026-11-29
+
+https://archive.org/metadata/Djt002-Graphite412FoleyAndProductionTools  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools  uploader's description says:
+  djt002- graphite412: foley and production tools These foley and production files include various sounds and ambient noises that have been personally recorded by graphite412. Many of these sounds have been used in his tracks to create soundscapes and textures and have been a major part of his ambient works. Feel free to use these samples royalty free in your own music or dj sets. Many of these files are in mono, but stereo files are also included. License- Creative Common CC0 1.0 Universal
+
+https://archive.org/metadata/Djt003-Graphite412FoleyAndProductionTools2  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2  uploader's description says:
+  This is the second set of samples offered by graphite412. These files include various sounds and ambient noises. There are also a number of percussive and scraping noises as well. The highlights include natural soundscapes and long textures created by using granular synthesis on recorded .wav files. Most of these files are in mono but stereo files are also included. License- Creative Common CC0 1.0 Universal
+
+https://archive.org/metadata/Djt005-Graphite412Samplepack03  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/Djt005-Graphite412Samplepack03  uploader's description says:
+  This is my third samplepack that I'm releasing for free. This samplepack is recorded and edited by myself and is created from original recordings. It contains percussive hits, soundscapes, and a variety of other sounds. It could be useful for IDM, ambient music, or any genre using unusual samples from soundscapes. I am putting these files into the public domain under a CC0 1.0 Universal license.
+
+CC0 1.0 Universal legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode

@@ -38,7 +38,7 @@
 .fc-mp-plus { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-sm); height: var(--ctl-sm); border: 0; border-radius: var(--radius-pill); background: var(--cta-bg); color: var(--cta-text); cursor: pointer; opacity: 0; transition: opacity var(--transition-fast); }
 .fc-mp[data-view="grid"] .fc-mp-plus { position: absolute; right: var(--space-2); top: var(--space-2); }
 .fc-mp-item:hover .fc-mp-plus, .fc-mp-item.is-selected .fc-mp-plus, .fc-mp-plus:focus-visible { opacity: 1; }
-.fc-mp-note { padding: var(--space-6) var(--space-3); text-align: center; color: var(--text-muted); }
+.fc-mp-note { padding: var(--space-3); text-align: center; color: var(--text-muted); line-height: 1.4; }
 .fc-mp-note[hidden], .fc-mp-retry[hidden] { display: none; }
 .fc-mp-foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--ctl-md); padding: 0 var(--space-3); border-top: 1px solid var(--line-1); color: var(--text-muted); font-size: var(--fs-11); }
 .fc-mp-retry { height: var(--ctl-sm); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; cursor: pointer; }
@@ -53,3 +53,11 @@
 .fc-md-panel { display: flex; flex-direction: column; width: 300px; height: min(520px, calc(100vh - 220px)); min-height: 240px; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); overflow: hidden; }
 .fc-md-panel[hidden] { display: none; }
 .fc-md.is-drop-target .fc-md-panel { box-shadow: 0 0 0 2px var(--accent-color); }
+.fc-md[data-dock] { position: relative; right: auto; bottom: auto; z-index: auto; }
+.fc-md[data-dock] > .fc-md-toggle { height: var(--ctl-md); border-color: var(--line-2); border-radius: var(--radius-md); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fc-md[data-dock] > .fc-md-toggle:hover { background: var(--bg-hover); }
+.fc-md[data-dock="board"] { flex: none; }
+.fc-md[data-dock="board"] > .fc-md-panel { position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: var(--z-menu); }
+.fc-md[data-dock="canvas"] { order: 99; flex: none; margin-top: auto; align-items: stretch; }
+.fc-md[data-dock="canvas"] > .fc-md-toggle { justify-content: center; }
+.fc-md[data-dock="canvas"] > .fc-md-panel { width: 100%; height: min(420px, 50vh); background: var(--surface-1); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

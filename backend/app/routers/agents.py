@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Body, Depends, Query, Request, Response
 from pydantic import BaseModel, StrictBool
 
@@ -12,6 +14,8 @@ WINDOW = [Depends(window_key.require)]
 class Decision(BaseModel):
     allow: StrictBool
     remember: StrictBool = False
+    scope: Literal["once", "session", "project", "allow"] = "once"
+    project: str | None = None
 
 
 @router.post("/agents/catalogue", dependencies=WINDOW)
@@ -20,7 +24,9 @@ def post_catalogue(body: dict = Body(...)):
 
 
 @router.get("/agents/bridge/next", dependencies=WINDOW)
-async def bridge_next(request: Request, wait: float = Query(25, ge=0, le=30)):
+async def bridge_next(request: Request, wait: float = Query(25, ge=0, le=30), project: str | None = Query(None, max_length=200)):
+    if project is not None:
+        agents.set_window_project(project)
     item = await agents.bridge.next_item(wait, request.is_disconnected)
     if item is None:
         return Response(status_code=204)
@@ -45,7 +51,9 @@ def bridge_result(item_id: str, body: dict = Body(...)):
 
 @router.post("/agents/approvals/{item_id}", dependencies=WINDOW)
 def approval(item_id: str, body: Decision):
-    if not agents.bridge.decide(item_id, body.allow, body.remember):
+    if body.project is not None:
+        agents.set_window_project(body.project)
+    if not agents.bridge.decide(item_id, body.allow, body.remember, body.scope):
         raise ApiError(404, "approval_not_found", "No pending approval with that id.")
     return {"ok": True}
 

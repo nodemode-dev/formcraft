@@ -10,7 +10,7 @@ const MAC_GLYPHS: Record<string, string> = { Mod: '⌘', Ctrl: '⌃', Alt: '⌥'
 
 const SURFACE_TEXT: Record<Surface, { title: string; note: string }> = {
   global: { title: 'Everywhere', note: 'Works in every studio.' },
-  create: { title: 'Create', note: 'The image, video, audio, 3D object and world pages.' },
+  create: { title: 'Create', note: 'The image, video, audio, 3D model and world pages.' },
   canvas: { title: 'Canvas', note: 'The 2D canvas.' },
   scene: { title: 'Scene', note: 'The 3D scene stage.' },
   board: { title: 'Board', note: 'The moodboard.' },

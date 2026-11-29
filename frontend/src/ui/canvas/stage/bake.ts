@@ -1,5 +1,5 @@
 import type { CanvasStore } from '../../../engine/canvas/store';
-import { drawMaskStrokes, drawNodes, mediaIds } from './render';
+import { composeNodes, drawMaskStrokes, drawOutpaint, fontsReady, mediaIds } from './render';
 import type { ImageCache } from './images';
 
 export const BAKE_DELAY_MS = 300;
@@ -127,14 +127,17 @@ export class Baker {
     const base = store.base;
     if (!base) return null;
     const { width, height } = store.size;
+    const content = store.content;
+    const extended = store.extended;
     const nodes = store.nodes.slice();
     const strokes = store.mask.slice();
     const fill = store.background;
     const want = mediaIds(nodes);
     if (base.kind === 'media') want.push(base.$media);
-    await this.images.ready(want);
+    await Promise.all([this.images.ready(want), fontsReady(nodes)]);
     if (version !== this.version) return null;
     const surfaces: HTMLCanvasElement[] = [];
+    const area = { width, height };
     try {
       const out = make(width, height);
       surfaces.push(out.c);
@@ -143,20 +146,23 @@ export class Baker {
       g.imageSmoothingQuality = 'high';
       if (base.kind === 'media') {
         const img = this.images.image(base.$media);
-        if (img) g.drawImage(img, 0, 0, width, height);
+        if (img) g.drawImage(img, content.x, content.y, content.width, content.height);
       } else {
         g.fillStyle = HONOUR_BACKGROUND_ON_BLANK ? fill : '#ffffff';
-        g.fillRect(0, 0, width, height);
+        g.fillRect(content.x, content.y, content.width, content.height);
       }
       const draw = make(width, height);
       surfaces.push(draw.c);
-      drawNodes(draw.g, nodes, this.images, null);
-      g.drawImage(draw.c, 0, 0);
+      composeNodes(g, {
+        g: draw.g,
+        flush: () => g.drawImage(draw.c, 0, 0),
+        clear: () => draw.g.clearRect(0, 0, width, height),
+      }, nodes, this.images, null, area);
       release(draw.c);
       const composite = await blobOf(out.c);
       release(out.c);
       let mask: Blob | null = null;
-      if (strokes.length) {
+      if (strokes.length || extended) {
         const m = make(width, height);
         surfaces.push(m.c);
         const ink = edit === 'white' ? '#ffffff' : '#000000';
@@ -165,7 +171,8 @@ export class Baker {
         m.g.fillRect(0, 0, width, height);
         const strokeLayer = make(width, height);
         surfaces.push(strokeLayer.c);
-        drawMaskStrokes(strokeLayer.g, strokes, ink);
+        if (extended) drawOutpaint(strokeLayer.g, area, content, ink);
+        drawMaskStrokes(strokeLayer.g, strokes, ink, area);
         m.g.drawImage(strokeLayer.c, 0, 0);
         release(strokeLayer.c);
         mask = await blobOf(m.c);

@@ -7,7 +7,8 @@ import { canvasLoaded, canvasUnsaved } from '../ui/canvas/base/bridge';
 import { editLoaded, editUnsaved } from '../ui/edit/bridge';
 import { sceneLoaded, sceneUnsaved } from '../ui/scene/bridge';
 import { showProject } from '../ui/projects';
-import { mounted } from './access';
+import { gateFacts, gateOpen, sceneAction } from '../engine/scene/actions';
+import { mounted, sceneHandle } from './access';
 import { CHANGES, READ_ONLY, ToolError, bool, defineTools, int, json, obj, oneOf, str, type Args } from './tool';
 
 function describeCommand(id: string): Record<string, unknown> {
@@ -38,6 +39,66 @@ function disabledHint(studio: string): string {
   const open = studios.activeRoot === root || studios.active === root;
   if (root !== 'storyboard' && root in { edit: 1, scene: 1, canvas: 1, board: 1 } && !mounted(root as 'edit')) return `The ${root} studio is not open yet. Call studio_open with studio "${root}" first.`;
   return open ? 'Its conditions are not met right now (nothing selected, a busy state, or a tool already active).' : `The ${root} studio is not the active studio. Call studio_open with studio "${root}", then try again.`;
+}
+
+const GATE_WORDS: Record<string, string> = {
+  build: 'the Scene studio is in Record mode and this needs Build mode',
+  record: 'this needs Record mode',
+  selection: 'nothing is selected',
+  'timeline-open': 'the timeline panel is closed',
+  'timeline-selection': 'no key or clip is picked on the timeline',
+  'not-busy': 'a capture or recording is running',
+  busy: 'nothing is rendering',
+  'playback-context': 'the timeline is closed and nothing is playing',
+  pose: 'pose mode is off',
+  'camera-view': 'the view is not looking through the camera',
+  '!timeline-open': 'the timeline panel is open',
+  '!pose': 'pose mode is on',
+  '!camera-view': 'the view is looking through the camera',
+  '!playback-context': 'the timeline is open or playing',
+  '!timeline-selection': 'a key or clip is picked on the timeline',
+};
+
+const INSTEAD: Record<string, string> = {
+  'scene.keyframe': 'scene_keys_set (keys any object at any time; no mode, selection or open timeline needed)',
+  'scene.timelineDelete': 'scene_keys_delete',
+  'scene.record': 'scene_record_start (switches to Record mode by itself)',
+  'scene.capture': 'scene_capture',
+  'scene.cancelOutput': 'scene_record_stop',
+  'scene.mode': 'scene_mode (keeps the selection)',
+  'scene.save': 'scene_save',
+  'scene.delete': 'scene_delete',
+  'scene.group': 'scene_group',
+  'scene.ungroup': 'scene_ungroup',
+  'scene.duplicate': 'scene_add_many',
+  'scene.deselect': 'scene_select with id null',
+  'scene.cameraView': 'scene_camera',
+  'scene.timelineStart': 'scene_timeline_set with playheadSec 0',
+  'scene.timelineEnd': 'scene_timeline_set with playheadSec',
+  'scene.stepBack': 'scene_timeline_set with playheadFrame',
+  'scene.stepForward': 'scene_timeline_set with playheadFrame',
+};
+
+async function sceneReason(id: string): Promise<string | null> {
+  if (!id.startsWith('scene.') || !mounted('scene')) return null;
+  const ctx = await sceneHandle();
+  const def = sceneAction(id);
+  const facts = gateFacts(ctx.store, ctx.editor);
+  const failing = def ? def.gate.filter((term) => !gateOpen(term, facts)).map((term) => GATE_WORDS[term] ?? term) : [];
+  return failing.length ? `It cannot run because ${failing.join(', and ')}.` : 'Its own condition is not met (the recorder is not ready, or there is nothing to act on).';
+}
+
+async function describeFull(id: string): Promise<Record<string, unknown>> {
+  const info = describeCommand(id);
+  if (!info.enabled) {
+    const why = await sceneReason(id);
+    if (why) info.disabledBecause = why;
+  }
+  if (INSTEAD[id]) {
+    info.preferTool = INSTEAD[id];
+    if (!info.enabled) info.disabledBecause = `${String(info.disabledBecause ?? '')} Call ${INSTEAD[id]} instead.`.trim();
+  }
+  return info;
 }
 
 function listCommands(args: Args): Record<string, unknown> {
@@ -124,7 +185,7 @@ export function registerCoreTools(): void {
       inputSchema: obj({ id: str('The command id from commands_list.') }, ['id']),
       annotations: READ_ONLY,
       studio: 'core',
-      run: async (args) => json(describeCommand(String(args.id))),
+      run: async (args) => json(await describeFull(String(args.id))),
     },
     {
       name: 'command_run',
@@ -136,7 +197,7 @@ export function registerCoreTools(): void {
       studio: 'core',
       run: async (args) => {
         const id = String(args.id);
-        const info = describeCommand(id);
+        const info = await describeFull(id);
         if (!info.enabled) throw new ToolError('command_disabled', `Command "${id}" cannot run right now. ${String(info.disabledBecause ?? '')}`.trim());
         let failure: unknown = null;
         const off = commands.on('error', (failed, err) => {

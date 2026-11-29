@@ -105,12 +105,28 @@ fn suggested_name(raw: &str) -> String {
 }
 
 #[tauri::command]
-pub async fn pick_save_path(app: tauri::AppHandle, window: WebviewWindow, title: String, default_name: String) -> Result<Option<String>, String> {
+pub async fn pick_save_path(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    title: String,
+    default_name: String,
+    default_dir: Option<String>,
+    filters: Option<Vec<OpenFilter>>,
+) -> Result<Option<String>, String> {
     let title = dialog_title(&title);
     let title = if title == TITLE_DEFAULT { SAVE_TITLE_DEFAULT.to_string() } else { title };
     let name = suggested_name(&default_name);
+    let folder = default_dir.map(std::path::PathBuf::from).filter(|dir| dir.is_absolute() && dir.is_dir());
+    let filters = clean_filters(filters.unwrap_or_default());
     tauri::async_runtime::spawn_blocking(move || {
         let mut dialog = app.dialog().file().set_title(title).set_parent(&window).set_can_create_directories(true);
+        if let Some(folder) = folder {
+            dialog = dialog.set_directory(folder);
+        }
+        for (label, extensions) in &filters {
+            let list: Vec<&str> = extensions.iter().map(String::as_str).collect();
+            dialog = dialog.add_filter(label.as_str(), &list);
+        }
         if !name.is_empty() {
             dialog = dialog.set_file_name(name);
         }

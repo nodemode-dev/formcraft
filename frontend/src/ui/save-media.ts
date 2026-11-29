@@ -1,9 +1,10 @@
 import { commands } from '../engine/commands';
 import { jobs } from '../engine/jobs';
-import { ApiError, downloadBatch, downloadMedia, getMedia, getSettings, mediaFileUrl, type FailedFile, type Media, type SavedFile, type Settings } from '../io/api';
+import { ApiError, deleteMedia, downloadBatch, downloadMedia, getMedia, getSettings, mediaFileUrl, previewFileName, type FailedFile, type Media, type SavedFile, type Settings } from '../io/api';
 import { t, tn } from './i18n';
 import { jobToastKey } from './job-toasts';
-import { inDesktop, invokeHost } from './prefs';
+import { browserSave, currentProject, folderOf, importForSave, pickOutputFolder, pickSavePath, revealAction } from './output-files';
+import { inDesktop } from './prefs';
 import { toast } from './toasts';
 
 const SAVE_KEY = 'media-save';
@@ -68,25 +69,26 @@ export function joinPath(folder: string, name: string): string {
   return folder.endsWith('/') || folder.endsWith('\\') ? `${folder}${name}` : `${folder}${sep}${name}`;
 }
 
-const folderOf = (path: string): string => path.replace(/[\\/][^\\/]*$/, '') || path;
+export { pickSavePath };
 
-export async function pickSavePath(title: string, defaultName: string): Promise<string | null> {
-  const picked = await invokeHost<string | null>('pick_save_path', { title, defaultName });
-  return typeof picked === 'string' && picked ? picked : null;
-}
-
-async function pickFolder(title: string): Promise<string | null> {
-  const picked = await invokeHost<string | null>('pick_folder', { title });
-  return typeof picked === 'string' && picked ? picked : null;
-}
-
-function suggestedName(media: Media, scheme: string): string {
+async function suggestedName(media: Media, scheme: string): Promise<string> {
   const dot = media.name.lastIndexOf('.');
   const ext = dot > 0 ? media.name.slice(dot + 1) : media.mime.split('/')[1] || 'bin';
-  const stem = dot > 0 ? media.name.slice(0, dot) : media.name;
-  const model = media.jobId ? jobs.get(media.jobId)?.model ?? null : null;
-  return exampleName(scheme, { model, name: stem, ext });
+  try {
+    const made = await previewFileName('', ext, media.id, currentProject());
+    if (made.ok && made.name) return made.name;
+  } catch {
+    const stem = dot > 0 ? media.name.slice(0, dot) : media.name;
+    const model = media.jobId ? jobs.get(media.jobId)?.model ?? null : null;
+    return exampleName(scheme, { model, name: stem, ext });
+  }
+  return media.name;
 }
+
+const withProject = (): { project: string } | Record<string, never> => {
+  const project = currentProject();
+  return project ? { project } : {};
+};
 
 interface Busy { end(): Promise<void>; drop(): void }
 
@@ -115,13 +117,7 @@ function busy(text: string): Busy {
 const reason = (err: unknown): string => (err instanceof ApiError ? err.message : err instanceof Error && err.message ? err.message : t('The file could not be saved.'));
 
 function startBrowserDownload(id: string): void {
-  const link = document.createElement('a');
-  link.href = mediaFileUrl(id);
-  link.download = '';
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
+  browserSave(mediaFileUrl(id), '');
   toast(t('Your browser is downloading the file.'), 'info', { key: SAVE_KEY });
 }
 
@@ -135,7 +131,7 @@ async function saveOne(id: string, settings: Settings | null): Promise<void> {
   if (ask && settings) {
     try {
       const media = await getMedia(id);
-      path = await pickSavePath(t('Save file'), suggestedName(media, settings.namingScheme));
+      path = await pickSavePath(t('Save file'), await suggestedName(media, settings.namingScheme));
     } catch (err) {
       toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
       return;
@@ -144,9 +140,9 @@ async function saveOne(id: string, settings: Settings | null): Promise<void> {
   }
   const wait = busy(t('Saving...'));
   try {
-    const res = await downloadMedia(id, path ? { path, overwrite: true } : {});
+    const res = await downloadMedia(id, path ? { path, overwrite: true } : withProject());
     await wait.end();
-    toast(t('Saved to {path}').replace('{path}', res.path), 'success', { key: SAVE_KEY });
+    toast(t('Saved to {path}').replace('{path}', res.path), 'success', { key: SAVE_KEY, actions: revealAction(res.path) });
   } catch (err) {
     await wait.end();
     toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
@@ -165,7 +161,7 @@ async function summarize(saved: SavedFile[], failed: FailedFile[]): Promise<void
   if (!failed.length) {
     const folder = saved.length ? folderOf(saved[0].path) : '';
     const text = folder ? tn(saved.length, 'Saved {n} file to {folder}', 'Saved {n} files to {folder}').replace('{folder}', folder) : tn(saved.length, 'Saved {n} file.', 'Saved {n} files.');
-    toast(text, 'success', { key: SAVE_KEY });
+    toast(text, 'success', { key: SAVE_KEY, actions: revealAction(folder) });
     return;
   }
   const listed = failed.slice(0, LISTED_FAILURES);
@@ -181,7 +177,7 @@ async function saveMany(ids: string[], settings: Settings | null): Promise<void>
   let dir: string | null = null;
   if (settings?.askLocation === true && inDesktop()) {
     try {
-      dir = await pickFolder(t('Choose where to save the files'));
+      dir = await pickOutputFolder(t('Choose where to save the files'));
     } catch (err) {
       toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
       return;
@@ -190,7 +186,8 @@ async function saveMany(ids: string[], settings: Settings | null): Promise<void>
   }
   const wait = busy(tn(ids.length, 'Saving {n} file...', 'Saving {n} files...'));
   try {
-    const res = await downloadBatch(ids, dir);
+    const project = currentProject();
+    const res = project ? await downloadBatch(ids, dir, project) : await downloadBatch(ids, dir);
     if (res.jobId !== undefined) {
       wait.drop();
       const state = jobs.get(res.jobId)?.status;
@@ -228,5 +225,44 @@ export async function saveMedia(ids: string[]): Promise<void> {
     else await saveMany(unique, settings);
   } finally {
     saving = false;
+  }
+}
+
+export async function saveBlob(blob: Blob, name: string, title: string): Promise<string | null> {
+  if (!inDesktop()) {
+    const url = URL.createObjectURL(blob);
+    browserSave(url, name);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(t('Your browser is downloading {name}').replace('{name}', name), 'info', { key: SAVE_KEY });
+    return null;
+  }
+  let settings: Settings | null = null;
+  try {
+    settings = await getSettings();
+  } catch {
+    settings = null;
+  }
+  let picked: string | null = null;
+  if (settings?.askLocation === true) {
+    try {
+      picked = await pickSavePath(t(title), name);
+    } catch (err) {
+      toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
+      return null;
+    }
+    if (!picked) return null;
+  }
+  let made: Media | null = null;
+  try {
+    made = await importForSave(blob, name);
+    if (!made) throw new Error(t('The file could not be saved.'));
+    const res = await downloadMedia(made.id, picked ? { path: picked, overwrite: true } : { name, project: currentProject() });
+    toast(t('Saved to {path}').replace('{path}', res.path), 'success', { key: SAVE_KEY, actions: revealAction(res.path) });
+    return res.path;
+  } catch (err) {
+    toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
+    return null;
+  } finally {
+    if (made) await deleteMedia(made.id).catch(() => undefined);
   }
 }

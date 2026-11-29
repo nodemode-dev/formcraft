@@ -1,3 +1,6 @@
+import type { ObjectMaterial } from './material';
+import type { SceneEnvMap } from './env-map';
+
 export type Vec3 = [number, number, number];
 export type Quat = [number, number, number, number];
 export type Bezier = [number, number, number, number];
@@ -66,7 +69,7 @@ export interface SceneObject {
   light?: { intensity: number; distance: number };
   plane?: PlaneOptions;
   camera?: { focal: number };
-  material?: { metalness: number; roughness: number };
+  material?: ObjectMaterial;
   data?: Record<string, unknown>;
 }
 
@@ -139,7 +142,23 @@ export interface SceneEnvironment {
   name: string;
 }
 
+export interface SnapSteps {
+  move: number;
+  rotate: number;
+  scale: number;
+  grid: boolean;
+}
+
+export interface SceneEditorPrefs {
+  display?: string;
+  ortho?: boolean;
+  overlays?: Record<string, boolean>;
+  snapping?: boolean;
+  snap?: SnapSteps;
+}
+
 export interface SceneDoc {
+  editorPrefs?: SceneEditorPrefs;
   format: typeof SCENE_FORMAT;
   objects: SceneObject[];
   activeCamera: string;
@@ -150,10 +169,11 @@ export interface SceneDoc {
   timeline: Timeline;
   prompt: string;
   environment: SceneEnvironment | null;
+  envMap?: SceneEnvMap | null;
 }
 
 export type ChangeReason = 'user' | 'undo' | 'redo' | 'load' | 'timeline' | 'paste';
-export type EnvKey = 'aspect' | 'skybox' | 'sun' | 'view' | 'activeCamera' | 'prompt' | 'environment';
+export type EnvKey = 'aspect' | 'skybox' | 'sun' | 'view' | 'activeCamera' | 'prompt' | 'environment' | 'envMap';
 
 export type SceneEvents = {
   reset: [];

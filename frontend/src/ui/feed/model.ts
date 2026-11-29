@@ -119,22 +119,39 @@ export function slotCount(job: Job, siblings: readonly Job[]): number {
 }
 
 const FAILURES: Record<string, string> = {
-  auth: 'Key not accepted',
-  billing: 'Balance too low',
-  invalid_input: 'Input not accepted',
-  content_policy: 'Blocked by content policy',
-  rate_limited: 'Too many requests',
-  unavailable: 'Provider unavailable',
-  network: 'Connection problem',
-  timeout: 'Timed out',
-  interrupted: 'Interrupted',
-  cancelled: 'Cancelled',
-  provider: 'Generation failed',
+  auth: 'The provider did not accept your key.',
+  provider_not_configured: 'There is no key for this provider yet.',
+  billing: 'Your account at the provider is out of credit.',
+  invalid_input: 'The provider did not accept one of the inputs.',
+  content_policy: 'The provider blocked this under its content policy.',
+  rate_limited: 'The provider is busy with too many requests. Try again in a minute.',
+  unavailable: 'The provider is not available right now.',
+  network: 'The connection to the provider was lost.',
+  timeout: 'This took too long and was stopped.',
+  interrupted: 'This stopped when formcraft closed.',
+  cancelled: 'This was cancelled.',
+  provider: 'The provider could not make this.',
 };
 
 export function failureLabel(job: Job): string {
   if (job.status === 'timed_out') return t(FAILURES.timeout);
-  return t(FAILURES[job.error?.category ?? ''] ?? 'Generation failed');
+  return t(FAILURES[job.error?.category ?? ''] ?? 'The provider could not make this.');
+}
+
+export function needsKey(job: Job): boolean {
+  const c = job.error?.category ?? '';
+  return c === 'auth' || c === 'provider_not_configured';
+}
+
+export function jobCost(job: Job): string {
+  const remote = rec(job.payload.remote);
+  const usd = rec(remote.cost).usd;
+  const of = typeof remote.of === 'number' && remote.of > 0 ? remote.of : 1;
+  if (typeof usd !== 'number' || !Number.isFinite(usd)) return '';
+  if (usd <= 0) return t('Free');
+  const each = usd / of;
+  const text = each < 0.01 ? '< $0.01' : `$${each.toFixed(each < 1 ? 3 : 2).replace(/0$/, '')}`;
+  return t('about {price}').replace('{price}', text);
 }
 
 export function failureMessage(job: Job): string {

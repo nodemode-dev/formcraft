@@ -20,6 +20,10 @@ export type NewItem = Partial<Item> & { kind: ItemKind };
 
 const same = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => a.size === b.size && Array.from(a).every((x) => b.has(x));
 
+interface Snap { nodes?: BoardNode[]; items?: Item[]; sections?: Section[] }
+type Part = keyof Snap;
+const deep = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
 export class BoardStore {
   private doc_: BoardDoc;
   private index = new Map<string, Item>();
@@ -29,8 +33,8 @@ export class BoardStore {
   private hay = new WeakMap<Item, string>();
   private visible_: Item[] | null = null;
   private tags_: string[] | null = null;
-  private past: BoardNode[][] = [];
-  private future: BoardNode[][] = [];
+  private past: Snap[] = [];
+  private future: Snap[] = [];
   private gesture: BoardNode[] | null = null;
   private rev_ = 0;
   private dirty_ = false;
@@ -135,6 +139,49 @@ export class BoardStore {
     }
   }
 
+  private snap(parts: readonly Part[]): Snap {
+    const s: Snap = {};
+    for (const p of parts) (s as Record<Part, unknown>)[p] = deep(this.doc_[p]);
+    return s;
+  }
+
+  private remember(s: Snap): void {
+    this.past.push(s);
+    if (this.past.length > BOARD_HISTORY_LIMIT) this.past.splice(0, this.past.length - BOARD_HISTORY_LIMIT);
+    this.future = [];
+    this.emitter.emit('history');
+  }
+
+  private restore(s: Snap): Snap {
+    const inverse = this.snap(Object.keys(s) as Part[]);
+    if (s.nodes) this.doc_.nodes = s.nodes;
+    if (s.sections) this.doc_.sections = s.sections;
+    if (s.items) {
+      for (const i of s.items) {
+        const now = this.index.get(i.id);
+        if (now?.asset && !i.asset) {
+          i.asset = now.asset;
+          i.aspect = now.aspect;
+        }
+      }
+      this.doc_.items = s.items;
+      this.reindex();
+      const kept = new Set(Array.from(this.selected_).filter((id) => this.index.has(id)));
+      if (kept.size !== this.selected_.size) {
+        this.selected_ = kept;
+        this.emitter.emit('selection');
+      }
+    }
+    this.touch();
+    if (s.nodes) {
+      this.pruneNodeSelection();
+      this.emitter.emit('nodes');
+    }
+    if (s.sections) this.emitter.emit('sections');
+    if (s.items || s.sections) this.emitter.emit('items');
+    return inverse;
+  }
+
   markSaved(rev: number): void {
     if (rev !== this.rev_ || !this.dirty_) return;
     this.dirty_ = false;
@@ -169,6 +216,7 @@ export class BoardStore {
   addItems(list: readonly NewItem[], silent = false): Item[] {
     const made = list.map((init) => newItem(init.kind, init));
     if (!made.length) return made;
+    this.remember(this.snap(['items']));
     this.doc_.items.push(...made);
     for (const i of made) this.index.set(i.id, i);
     this.visible_ = null;
@@ -185,11 +233,14 @@ export class BoardStore {
   updateItem(id: string, patch: Partial<Omit<Item, 'id' | 'kind'>>): boolean {
     const item = this.index.get(id);
     if (!item) return false;
+    const before = this.snap(['items']);
     let changed = false;
+    let meaningful = false;
     const set = <K extends keyof Item>(k: K, v: Item[K]): void => {
       if (JSON.stringify(item[k]) !== JSON.stringify(v)) {
         item[k] = v;
         changed = true;
+        if (k !== 'asset' && k !== 'aspect') meaningful = true;
       }
     };
     if (patch.text !== undefined) set('text', patch.text.slice(0, 20000));
@@ -203,6 +254,7 @@ export class BoardStore {
     if (patch.aspect !== undefined && patch.aspect > 0 && Number.isFinite(patch.aspect)) set('aspect', Math.min(patch.aspect, 20));
     if (patch.tags !== undefined) set('tags', Array.from(new Set(patch.tags.map(cleanTag).filter(Boolean))));
     if (!changed) return false;
+    if (meaningful) this.remember(before);
     this.hay.delete(item);
     this.visible_ = null;
     this.tags_ = null;
@@ -214,6 +266,7 @@ export class BoardStore {
   removeItems(ids: Iterable<string>): number {
     const gone = new Set(Array.from(ids).filter((id) => this.index.has(id)));
     if (!gone.size) return 0;
+    this.remember(this.snap(['items']));
     this.doc_.items = this.doc_.items.filter((i) => !gone.has(i.id));
     this.reindex();
     let sel = false;
@@ -226,6 +279,7 @@ export class BoardStore {
 
   setRating(ids: Iterable<string>, rating: number): number {
     const r = clampRating(rating);
+    const before = this.snap(['items']);
     let n = 0;
     let any = false;
     for (const id of ids) {
@@ -238,6 +292,7 @@ export class BoardStore {
       }
     }
     if (any) {
+      this.remember(before);
       this.visible_ = null;
       this.touch();
       this.emitter.emit('items');
@@ -260,6 +315,7 @@ export class BoardStore {
 
   addSection(name: string = DEFAULT_SECTION): Section {
     const s: Section = { id: newId(), name: name.trim().slice(0, NAME_MAX) || DEFAULT_SECTION, collapsed: false };
+    this.remember(this.snap(['sections']));
     this.doc_.sections.push(s);
     this.touch();
     this.emitter.emit('sections');
@@ -271,6 +327,7 @@ export class BoardStore {
     const s = this.section(id);
     const next = name.trim().slice(0, NAME_MAX);
     if (!s || !next || s.name === next) return false;
+    this.remember(this.snap(['sections']));
     s.name = next;
     this.touch();
     this.emitter.emit('sections');
@@ -288,6 +345,7 @@ export class BoardStore {
 
   removeSection(id: string): boolean {
     if (!this.section(id)) return false;
+    this.remember(this.snap(['sections', 'items']));
     this.doc_.sections = this.doc_.sections.filter((s) => s.id !== id);
     for (const i of this.doc_.items) if (i.section === id) i.section = null;
     this.visible_ = null;
@@ -299,19 +357,50 @@ export class BoardStore {
 
   moveToSection(ids: Iterable<string>, section: string | null): number {
     if (section !== null && !this.section(section)) return 0;
+    const before = this.snap(['items']);
     let n = 0;
+    let moved = false;
     for (const id of ids) {
       const item = this.index.get(id);
       if (!item) continue;
       n++;
+      moved = moved || item.section !== section;
       item.section = section;
     }
+    if (moved) this.remember(before);
     if (n) {
       this.visible_ = null;
       this.touch();
       this.emitter.emit('items');
     }
     return n;
+  }
+
+  reorderItems(ids: Iterable<string>, before: string | null, section: string | null): boolean {
+    if (section !== null && !this.section(section)) return false;
+    const want = new Set(Array.from(ids).filter((id) => this.index.has(id)));
+    if (!want.size || (before !== null && want.has(before))) return false;
+    const snap = this.snap(['items']);
+    const moving = this.doc_.items.filter((i) => want.has(i.id));
+    const rest = this.doc_.items.filter((i) => !want.has(i.id));
+    let at = before === null ? -1 : rest.findIndex((i) => i.id === before);
+    if (at < 0) {
+      at = rest.length;
+      for (let k = rest.length - 1; k >= 0; k--) if (rest[k].section === section) {
+        at = k + 1;
+        break;
+      }
+    }
+    const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+    const changed = next.some((i, k) => i !== this.doc_.items[k]) || moving.some((i) => i.section !== section);
+    if (!changed) return false;
+    this.remember(snap);
+    for (const i of moving) i.section = section;
+    this.doc_.items = next;
+    this.visible_ = null;
+    this.touch();
+    this.emitter.emit('items');
+    return true;
   }
 
   setView(view: BoardView): void {
@@ -418,15 +507,10 @@ export class BoardStore {
 
   private commitNodes(next: BoardNode[], before: BoardNode[], history: boolean): void {
     this.doc_.nodes = next;
-    if (history) {
-      this.past.push(before);
-      if (this.past.length > BOARD_HISTORY_LIMIT) this.past.splice(0, this.past.length - BOARD_HISTORY_LIMIT);
-      this.future = [];
-    }
+    if (history) this.remember({ nodes: before });
     this.touch();
     this.pruneNodeSelection();
     this.emitter.emit('nodes');
-    if (history) this.emitter.emit('history');
   }
 
   private pruneNodeSelection(): void {
@@ -465,11 +549,8 @@ export class BoardStore {
     const before = this.gesture;
     this.gesture = null;
     if (!before || sameNodes(before, this.doc_.nodes)) return false;
-    this.past.push(before);
-    if (this.past.length > BOARD_HISTORY_LIMIT) this.past.splice(0, this.past.length - BOARD_HISTORY_LIMIT);
-    this.future = [];
     this.touch();
-    this.emitter.emit('history');
+    this.remember({ nodes: before });
     return true;
   }
 
@@ -486,11 +567,7 @@ export class BoardStore {
     this.commitGesture();
     const prev = this.past.pop();
     if (!prev) return false;
-    this.future.push(cloneNodes(this.doc_.nodes));
-    this.doc_.nodes = prev;
-    this.touch();
-    this.pruneNodeSelection();
-    this.emitter.emit('nodes');
+    this.future.push(this.restore(prev));
     this.emitter.emit('history');
     return true;
   }
@@ -498,11 +575,7 @@ export class BoardStore {
   redo(): boolean {
     const next = this.future.pop();
     if (!next) return false;
-    this.past.push(cloneNodes(this.doc_.nodes));
-    this.doc_.nodes = next;
-    this.touch();
-    this.pruneNodeSelection();
-    this.emitter.emit('nodes');
+    this.past.push(this.restore(next));
     this.emitter.emit('history');
     return true;
   }

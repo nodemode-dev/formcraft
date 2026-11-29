@@ -1,4 +1,5 @@
 import { el } from '../../dom';
+import { placeFloating } from '../../position';
 
 export interface PopoverOptions {
   className?: string;
@@ -53,14 +54,7 @@ export class Popover {
     if (!a) return;
     const r = a.getBoundingClientRect();
     const p = this.panel;
-    const w = p.offsetWidth;
-    const h = p.offsetHeight;
-    let left = this.align === 'end' ? r.right - w : r.left;
-    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
-    let top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-    p.style.left = `${left}px`;
-    p.style.top = `${top}px`;
+    placeFloating(p, r, { side: 'bottom', align: this.align });
   }
 
   close(): void {

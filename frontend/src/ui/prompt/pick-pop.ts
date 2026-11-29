@@ -1,5 +1,6 @@
 import { el, setAttr, setHidden } from '../dom';
 import { relabel, t } from '../i18n';
+import { safeArea } from '../position';
 import '../../styles/picker.css';
 
 const MARGIN = 8;
@@ -113,8 +114,9 @@ export class PickPop {
     const own = this.el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const above = anchor.top - GAP * z - MARGIN * z;
-    const below = vh - anchor.bottom - GAP * z - MARGIN * z;
+    const area = safeArea(0);
+    const above = anchor.top - Math.max(area.top, MARGIN * z) - GAP * z;
+    const below = Math.min(area.bottom, vh - MARGIN * z) - anchor.bottom - GAP * z;
     const need = Math.min(own.height, 260 * z);
     const up = this.cfg.prefer === 'down' ? !(below >= need || below >= above) : above >= need || above >= below;
     const left = Math.min(Math.max(this.cfg.align === 'end' ? anchor.right - own.width : anchor.left, MARGIN * z), Math.max(MARGIN * z, vw - own.width - MARGIN * z));

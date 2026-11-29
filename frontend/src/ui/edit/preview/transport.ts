@@ -75,6 +75,44 @@ export class PlayTransport implements Transport {
     return this.dur;
   }
 
+  private loopOn = false;
+
+  private get span(): { in: Tick | null; out: Tick | null } {
+    const v = this.store.doc.view;
+    return { in: v.markIn ?? null, out: v.markOut ?? null };
+  }
+
+  get range(): { in: Tick | null; out: Tick | null } {
+    return this.span;
+  }
+
+  get looping(): boolean {
+    return this.loopOn;
+  }
+
+  setRange(inPoint: Tick | null, outPoint: Tick | null): void {
+    let a = inPoint === null ? null : this.clamp(inPoint);
+    let b = outPoint === null ? null : this.clamp(outPoint);
+    if (a !== null && b !== null && b <= a) {
+      if (inPoint !== this.span.in) b = null;
+      else a = null;
+    }
+    this.store.setView({ markIn: a ?? -1, markOut: b ?? -1 });
+    this.notifyState();
+  }
+
+  setLoop(on: boolean): void {
+    if (this.loopOn === on) return;
+    this.loopOn = on;
+    this.notifyState();
+  }
+
+  private bounds(): { start: Tick; end: Tick } {
+    const start = this.span.in ?? 0;
+    const end = this.span.out !== null && this.span.out > start ? Math.min(this.span.out, this.dur) : this.dur;
+    return { start, end };
+  }
+
   renderTime(): Tick {
     const fps = this.store.doc.fps;
     const last = frameStart(Math.max(0, frameCount(this.dur, fps) - 1), fps);
@@ -118,9 +156,11 @@ export class PlayTransport implements Transport {
     this.dur = this.store.duration();
     if (this.dur <= 0) return;
     const fps = this.store.doc.fps;
-    const last = frameStart(Math.max(0, frameCount(this.dur, fps) - 1), fps);
-    if (this.head >= last) {
-      this.head = 0;
+    const { start, end } = this.bounds();
+    const last = frameStart(Math.max(0, frameCount(end, fps) - 1), fps);
+    const ranged = this.span.in !== null || this.span.out !== null;
+    if (this.head >= last || (ranged && this.head < start)) {
+      this.head = start;
       this.commitHead();
       this.notify();
     }
@@ -168,8 +208,18 @@ export class PlayTransport implements Transport {
     if (!this.on) return;
     const fps = this.store.doc.fps;
     const cand = this.exactTime();
-    if (cand >= this.dur) {
-      this.head = this.dur;
+    const { start, end } = this.bounds();
+    if (cand >= end && this.loopOn && end > start) {
+      this.head = start;
+      this.anchorWall = performance.now();
+      this.anchorTick = start;
+      this.audio.start(start);
+      this.notify();
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
+    if (cand >= end) {
+      this.head = end;
       this.on = false;
       this.audio.stop();
       this.commitHead();

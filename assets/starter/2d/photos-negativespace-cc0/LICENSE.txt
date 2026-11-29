@@ -1,0 +1,15 @@
+Source: https://negativespace.co/license/
+Fetched: 2026-11-29
+
+Statement 1 (site-wide licence page, "CC0 License"):
+"all the photographs (and their raw image files) are made available under the Creative Commons CC0 license."
+The CC0 license grants users the right to download any photo, use, copy, edit or share it, use it for personal or commercial purposes, and to do so without purchase, permission, or giving attribution to the creator of the work.
+The page adds: "It is your responsibility to check the validity and safety of using any photos downloaded from this site."
+
+Statement 2 (each item page, listed as source_page per item in pack.json):
+the page description reads "Download the free ... photo '<title>' with a CC0 license and use the image however and wherever you like." and the page carries the licence link http://creativecommons.org/licenses/publicdomain/
+
+No restriction on the files was found on the site (no terms page; licence, about and privacy pages only). robots.txt allows general access.
+
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Files here are resized and recompressed copies of the originals.

@@ -128,8 +128,8 @@ export function mountEdit(host: HTMLElement): void {
   registerProjectOpener('edit', async (summary) => {
     claimed++;
     try {
-      if (!pending) {
-        const project = await getProject<unknown>(summary.id);
+      const project = pending ? null : await getProject<unknown>(summary.id);
+      if (project && !pending) {
         await load(project);
       } else {
         const studio = await editApi();

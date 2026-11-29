@@ -11,13 +11,13 @@
 
 ## Rules
 
-There are 44 engine-direct tools (always available) and 30 window tools (available while the window is open), 74 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 44 engine-direct tools (always available) and 49 window tools (available while the window is open), 93 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 
 `agentsAllowed` (engine setting, off by default) is checked before any tool runs. The server is stateless JSON at `POST /mcp`, dual era: `2026-07-28` (`server/discover`, version in `_meta`) and `2025-11-25` (`initialize`, `notifications/initialized`, `ping`). Tools only, plus a few resources (`formcraft://models/{page}`, `library/{id}`, `project/{id}`, `jobs`) and prompts (`shot_workflow`, `edit_workflow`, `generate_safely`).
 
-Tool failures answer `isError` with the engine `error.code`. A window tool with no window answers `window_required` within a few seconds after the window closes (bridge timeout 90 s, 900 s for `edit_export`, 180 s for `scene_capture`). Secrets never appear in results, resources, logs or errors.
+Tool failures answer `isError` with the engine `error.code`. A window tool with no window answers `window_required` within a few seconds after the window closes (bridge timeout 90 s; 900 s for `edit_export` and `scene_export`; 180 s for `scene_capture`, `scene_save` and `scene_open`; 120 s for `scene_record_start`). Every failure says what was wrong and which tool to call instead. Secrets never appear in results, resources, logs or errors.
 
 ## Engine-direct tools
 
@@ -92,10 +92,28 @@ These go through the bridge to the open window and are listed only when the wind
 | `edit_settings` | W | `setFps`, `setCanvas`, `setBackground` | |
 | `edit_undo`, `edit_redo` | W | `undo`, `redo` | |
 | `edit_export` | W | export through `ui/edit/export` | renders; 600 s timeout; overwriting asks |
-| `scene_state` | R | `SceneStore` summary | |
-| `scene_add` | W | `SceneStore.add` | |
-| `scene_update` | W | `update`, `setTransform`, `setPose`, `setSkybox`, `setSun`, `setEnvironment`, `setActiveCamera`, `setPrompt` | |
-| `scene_capture` | R | shot capture through `ui/scene/shot` | image block |
+| `scene_state` | R | `SceneStore` summary | rotation in degrees |
+| `scene_list_objects` | R | `SceneStore.doc.objects` | ids, kinds, parents, transforms, group children |
+| `scene_add` | W | `SceneStore.create` | transform, colour, material, light, lens, parent in one call |
+| `scene_add_many` | W | `newObject`, `SceneStore.add` | up to 500 in one undo step; `ref` lets later items parent to an earlier group |
+| `scene_update` | W | `update`, `reparent`, `setAspect`, `setSkybox`, `setSun`, `setActiveCamera`, `setPrompt` | |
+| `scene_delete` | D | `SceneStore.remove` | |
+| `scene_select` | W | `SceneStore.select` | no other tool needs a selection |
+| `scene_group`, `scene_ungroup` | W, D | `group`, `ungroup` | |
+| `scene_camera` | W | `update`, `setActiveCamera`, `lookAtEuler` | active, lens, position, look-at |
+| `scene_mode` | W | `EditorState.setMode` | keeps the selection |
+| `scene_timeline_get` | R | `doc.timeline` | keys with ids, times, transforms, eases |
+| `scene_keys_set` | W | `engine/scene/tl-batch.addKeys`, `commitTimeline` | batch, one undo step, any mode, no selection |
+| `scene_keys_delete` | D | `tl-batch.removeKeys` | by key id, time range or all |
+| `scene_timeline_set` | W | `setDuration`, `tl-batch.setRate`, `EditorState.setPlayhead` | duration, fps, playhead |
+| `scene_capture` | W | `ui/scene/generate/frame.captureFrame` | keeps the still in the library unless `save` is false; image block |
+| `scene_record_start` | W | command `scene.record` (`ui/scene/output/controller`) | switches to Record mode itself |
+| `scene_record_status` | R | `EditorState.busy`, newest library video | `waitSec` up to 80 |
+| `scene_record_stop` | W | command `scene.cancelOutput` | |
+| `scene_save` | W | `SceneFiles.save`, `createProject` | `name` for a first save; `path` also exports |
+| `scene_export` | W | `exportProject` | `.fcrft`; path checked against the write roots |
+| `scene_open` | D | `SceneFiles.openId`, `importProjectPath` | `saveFirst` or `discardChanges` when unsaved |
+| `scene_schema` | R | static | scene, object, key and `.fcrft` formats |
 | `canvas_state` | R | `CanvasStore` summary | |
 | `canvas_add_image` | W | `CanvasStore` node add | no raw strokes |
 | `board_state` | R | `BoardStore` summary | |

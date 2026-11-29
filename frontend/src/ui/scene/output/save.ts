@@ -30,7 +30,7 @@ export function announce(ctx: SceneContext, media: Media): void {
 async function saveExtras(ctx: SceneContext, artifact: Artifact): Promise<void> {
   let failed = false;
   for (const extra of [artifact.depth, artifact.mask]) {
-    if (!extra || extra.media) continue;
+    if (!extra || extra.media || !extra.blob) continue;
     try {
       extra.media = await upload(extra.blob, extra.name);
     } catch (err) {

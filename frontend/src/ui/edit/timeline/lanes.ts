@@ -6,10 +6,10 @@ import { tlIcon } from './icons';
 import { patchKeyed } from './keyed';
 import { DIAMOND, KEY_ROW_H, type Row } from './model';
 
-const LANE = '<div class="fc-etl-lane"><div class="fc-etl-krows"></div></div>';
+const LANE = '<div class="fc-etl-lane"><div class="fc-etl-krows"></div><div class="fc-etl-cuts"></div></div>';
 
 const LABEL = (): string =>
-  `<div class="fc-etl-label"><button type="button" class="fc-etl-lbtn fc-etl-expand" data-act="expand" aria-label="${t('Show keyframe rows')}">${tlIcon('chevron', 12)}</button><span class="fc-etl-lname"></span><button type="button" class="fc-etl-lbtn" data-act="mute"><span class="on">${tlIcon('mute', 14)}</span><span class="off">${tlIcon('volume', 14)}</span></button><button type="button" class="fc-etl-lbtn" data-act="hide"><span class="on">${tlIcon('eyeOff', 14)}</span><span class="off">${tlIcon('eye', 14)}</span></button></div>`;
+  `<div class="fc-etl-label"><button type="button" class="fc-etl-lbtn fc-etl-expand" data-act="expand" aria-label="${t('Show keyframe rows')}">${tlIcon('chevron', 12)}</button><span class="fc-etl-lname"></span><button type="button" class="fc-etl-lbtn" data-act="mute"><span class="on">${tlIcon('mute', 14)}</span><span class="off">${tlIcon('volume', 14)}</span></button><button type="button" class="fc-etl-lbtn fc-etl-solo" data-act="solo"><span class="on">${tlIcon('solo', 14)}</span><span class="off">${tlIcon('solo', 14)}</span></button><button type="button" class="fc-etl-lbtn" data-act="hide"><span class="on">${tlIcon('eyeOff', 14)}</span><span class="off">${tlIcon('eye', 14)}</span></button><button type="button" class="fc-etl-lbtn" data-act="lock"><span class="on">${tlIcon('lock', 14)}</span><span class="off">${tlIcon('unlock', 14)}</span></button><i class="fc-etl-lgrip" data-grip="height" title="${t('Drag to change the track height')}"></i></div>`;
 
 interface Dia {
   element: string;
@@ -81,12 +81,21 @@ export class Lanes {
     const mute = label.querySelector('[data-act="mute"]') as HTMLElement;
     const hide = label.querySelector('[data-act="hide"]') as HTMLElement;
     const expand = label.querySelector('[data-act="expand"]') as HTMLElement;
+    const solo = label.querySelector('[data-act="solo"]') as HTMLElement;
+    const lock = label.querySelector('[data-act="lock"]') as HTMLElement;
     setHidden(mute, !(audio || tr.type === 'video'));
+    setHidden(solo, !(audio || tr.type === 'video'));
     setHidden(hide, audio);
     setClass(mute, 'is-on', tr.muted);
+    setClass(solo, 'is-on', !!tr.solo);
     setClass(hide, 'is-on', tr.hidden);
+    setClass(lock, 'is-on', !!tr.locked);
     setTitle(mute, tr.muted ? t('Unmute track') : t('Mute track'));
+    setTitle(solo, tr.solo ? t('Stop solo') : t('Solo: hear only this track'));
     setTitle(hide, tr.hidden ? t('Show track') : t('Hide track'));
+    setTitle(lock, tr.locked ? t('Unlock track') : t('Lock track'));
+    setClass(lane, 'is-locked', !!tr.locked);
+    setAttr(label, 'data-tall', String(row.base >= 46));
     setHidden(expand, row.props.length === 0);
     setClass(expand, 'is-open', row.open);
     setAttr(expand, 'aria-expanded', String(row.open));

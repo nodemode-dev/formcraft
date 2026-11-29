@@ -208,6 +208,12 @@ export class LibraryActions {
     await saveMedia(Array.from(ids));
   }
 
+  async encode(m: Media): Promise<void> {
+    if (m.kind !== 'video' && m.kind !== 'audio') return;
+    const { sendToFormEncoder } = await import('../rendering');
+    await sendToFormEncoder(m.id);
+  }
+
   async reveal(m: Media): Promise<void> {
     if (!inDesktop()) return;
     try {

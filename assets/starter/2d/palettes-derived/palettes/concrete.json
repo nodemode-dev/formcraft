@@ -1,0 +1,60 @@
+{
+ "name": "Concrete palettes",
+ "palettes": [
+  {
+   "name": "Concrete007",
+   "source": "ambientCG concrete007",
+   "colors": [
+    "#79797a",
+    "#7b7b7d",
+    "#7f8183",
+    "#7d7d7f",
+    "#757575"
+   ]
+  },
+  {
+   "name": "Concrete034",
+   "source": "ambientCG concrete034",
+   "colors": [
+    "#b8b8b8",
+    "#b7b7b7",
+    "#bebebe",
+    "#b3b3b3",
+    "#bababa"
+   ]
+  },
+  {
+   "name": "Concrete019",
+   "source": "ambientCG concrete019",
+   "colors": [
+    "#7a807c",
+    "#89908b",
+    "#6d746f",
+    "#656b66",
+    "#727874"
+   ]
+  },
+  {
+   "name": "Asphalt004",
+   "source": "ambientCG asphalt004",
+   "colors": [
+    "#808080",
+    "#7d7d7d",
+    "#7e7e7e",
+    "#7c7c7c",
+    "#7b7b7b"
+   ]
+  },
+  {
+   "name": "Plaster001",
+   "source": "ambientCG plaster001",
+   "colors": [
+    "#dad7d3",
+    "#d5d1ce",
+    "#d8d4d1",
+    "#d4d0cd",
+    "#d4cfcc"
+   ]
+  }
+ ]
+}

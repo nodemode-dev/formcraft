@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import NamedTuple
 
-from app.services import ffmpeg_fetch
+from app.services import binaries, ffmpeg_fetch
 
 log = logging.getLogger("formcraft.encode")
 
@@ -113,7 +113,7 @@ def _probe(found: ffmpeg_fetch.Found) -> Profile | None:
 
 
 def selected() -> tuple[ffmpeg_fetch.Found, Profile] | None:
-    found = ffmpeg_fetch.locate()
+    found = binaries.locate()
     if found is None:
         return None
     key = _key(found)

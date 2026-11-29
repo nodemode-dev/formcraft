@@ -1,3 +1,6 @@
+import { patchElementOp, trimOp } from '../../../engine/edit/ops-clip';
+import { slideOp, slideRange, slipOp, slipRange } from '../../../engine/edit/ops-time';
+import { DISSOLVE_DEFAULT, setDissolveOp } from '../../../engine/edit/transitions';
 import { frameTicks, snapToFrame } from '../../../engine/edit/time';
 import { currentScene, trackAccepts } from '../../../engine/edit/tracks';
 import type { EditElement, Tick } from '../../../engine/edit/types';
@@ -48,8 +51,10 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
     return out;
   };
 
+  const unlocked = (): string[] => store.selection.clips.filter((x) => !store.elementById(x)?.track.locked);
+
   const move = (e: PointerEvent, primaryId: string): void => {
-    const ids = store.selection.clips.slice();
+    const ids = unlocked();
     const items = infoOf(ids);
     const primary = items.find((i) => i.el.id === primaryId);
     if (!primary) return;
@@ -84,7 +89,7 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
       const map = new Map<string, Place>();
       for (const i of items) {
         const target = rows0[i.index + dTrack]?.track;
-        map.set(i.el.id, { start: Math.max(0, i.el.start + dt), trackId: target && trackAccepts(target, i.el) ? target.id : undefined });
+        map.set(i.el.id, { start: Math.max(0, i.el.start + dt), trackId: target && !target.locked && trackAccepts(target, i.el) ? target.id : undefined });
       }
       g?.preview((d) => placeAbsolute(d, map));
     };
@@ -113,9 +118,38 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
     });
   };
 
+  const fade = (e: PointerEvent, id: string, key: 'fadeIn' | 'fadeOut'): void => {
+    const found = store.elementById(id);
+    if (!found) return;
+    const el = found.el;
+    const base = el[key] ?? 0;
+    const x0 = e.clientX;
+    const g = store.begin(key === 'fadeIn' ? 'Fade in' : 'Fade out');
+    core.keep.add(id);
+    let next = base;
+    trackPointer(core, e, {
+      move(ev) {
+        const raw = ((ev.clientX - x0) / core.geo.ppt) * (key === 'fadeIn' ? 1 : -1);
+        next = clamp(snapToFrame(base + raw, store.doc.fps), 0, el.duration);
+        g.preview((d) => patchElementOp(d, id, { [key]: next > 0 ? next : undefined }));
+      },
+      end() {
+        core.keep.delete(id);
+        g.abort();
+        if (next !== base) store.patchElement(id, { [key]: next > 0 ? next : undefined });
+        core.sync();
+      },
+      cancel() {
+        core.keep.delete(id);
+        g.abort();
+        core.sync();
+      },
+    }, false);
+  };
+
   const trim = (e: PointerEvent, id: string, edge: 'start' | 'end'): void => {
     if (!store.selection.clips.includes(id)) store.select([id], 'replace');
-    const ids = store.selection.clips.slice();
+    const ids = unlocked();
     const items = infoOf(ids);
     const primary = items.find((i) => i.el.id === id);
     if (!primary) return;
@@ -126,14 +160,16 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
     const pos = (el: EditElement): Tick => (edge === 'start' ? el.start : el.start + el.duration);
     let lo = -Infinity;
     let hi = Infinity;
+    const ripple = store.doc.view.ripple;
     for (const { el } of items) {
       const sp = isMedia(el) ? el.speed : 1;
+      const room = (atStart: boolean): number => (isMedia(el) ? Math.floor((atStart !== !!el.reverse ? el.trimStart : el.trimEnd) / sp) : Infinity);
       if (edge === 'start') {
         hi = Math.min(hi, el.duration - frame);
-        lo = Math.max(lo, -el.start, isMedia(el) ? -Math.floor(el.trimStart / sp) : -Infinity);
+        lo = Math.max(lo, ripple ? -Infinity : -el.start, -room(true));
       } else {
         lo = Math.max(lo, -(el.duration - frame));
-        hi = Math.min(hi, isMedia(el) ? Math.floor(el.trimEnd / sp) : Infinity);
+        hi = Math.min(hi, room(false));
       }
     }
     const g = store.begin('Trim clips');
@@ -157,14 +193,7 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
         }
         dt = clamp(dt, lo, hi);
         core.showSnap(at);
-        const map = new Map<string, Place>();
-        for (const { el } of items) {
-          const sp = isMedia(el) ? el.speed : 1;
-          const src = Math.round(dt * sp);
-          if (edge === 'start') map.set(el.id, { start: el.start + dt, duration: el.duration - dt, trimStart: isMedia(el) ? el.trimStart + src : undefined });
-          else map.set(el.id, { duration: el.duration + dt, trimEnd: isMedia(el) ? el.trimEnd - src : undefined });
-        }
-        g.preview((d) => placeAbsolute(d, map));
+        g.preview((d) => trimOp(d, ids, edge, dt));
       },
       end() {
         finish();
@@ -174,6 +203,81 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
       },
       cancel() {
         finish();
+        g.abort();
+        core.sync();
+      },
+    });
+  };
+
+  const dissolveDrag = (e: PointerEvent, id: string, cut: Tick): void => {
+    const g = store.begin('Cross dissolve length');
+    let len = store.elementById(id)?.el.dissolveIn ?? 0;
+    const base = len;
+    trackPointer(core, e, {
+      move(ev) {
+        len = Math.round(2 * Math.abs(core.geo.t(core.point(ev).x) - cut));
+        g.preview((d) => setDissolveOp(d, id, len));
+      },
+      end() {
+        g.abort();
+        if (len !== base) store.transact('Cross dissolve length', (d) => setDissolveOp(d, id, len));
+        core.sync();
+      },
+      cancel() {
+        g.abort();
+        core.sync();
+      },
+    }, false);
+  };
+
+  const slip = (e: PointerEvent, id: string): void => {
+    const found = store.elementById(id);
+    if (!found || !isMedia(found.el) || !slipRange(found.el)) return;
+    const el = found.el;
+    const x0 = e.clientX;
+    const g = store.begin('Slip clip');
+    core.keep.add(id);
+    let src = 0;
+    trackPointer(core, e, {
+      move(ev) {
+        src = Math.round(((x0 - ev.clientX) / core.geo.ppt) * el.speed);
+        src = snapToFrame(src, store.doc.fps);
+        g.preview((d) => slipOp(d, id, src));
+      },
+      end() {
+        core.keep.delete(id);
+        g.abort();
+        if (src !== 0) store.transact('Slip clip', (d) => slipOp(d, id, src));
+        core.sync();
+      },
+      cancel() {
+        core.keep.delete(id);
+        g.abort();
+        core.sync();
+      },
+    }, false);
+  };
+
+  const slide = (e: PointerEvent, id: string): void => {
+    if (!slideRange(store.doc, id)) return;
+    const x0 = e.clientX;
+    const origin = core.scrollX();
+    const g = store.begin('Slide clip');
+    core.keep.add(id);
+    let dt = 0;
+    trackPointer(core, e, {
+      move(ev) {
+        dt = snapToFrame((ev.clientX - x0 + (core.scrollX() - origin)) / core.geo.ppt, store.doc.fps);
+        g.preview((d) => slideOp(d, id, dt));
+      },
+      end() {
+        core.keep.delete(id);
+        g.abort();
+        if (dt !== 0) store.transact('Slide clip', (d) => slideOp(d, id, dt));
+        core.sync();
+      },
+      cancel() {
+        core.keep.delete(id);
         g.abort();
         core.sync();
       },
@@ -316,6 +420,35 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
       e.preventDefault();
       if (clip && dia.parentElement?.classList.contains('fc-etl-keys')) dragKeys(e, keysAt(clip.dataset.id as string, Number(dia.dataset.t)));
       else if (dia.dataset.element) dragKeys(e, [{ element: dia.dataset.element, prop: dia.dataset.prop as string, key: dia.dataset.kid as string }]);
+      return;
+    }
+    const xd = target.closest<HTMLElement>('.fc-etl-xd');
+    if (xd) {
+      e.preventDefault();
+      const part = target.closest<HTMLElement>('[data-xd]')?.dataset.xd;
+      if (part === 'add') store.transact('Add cross dissolve', (d) => setDissolveOp(d, xd.dataset.id as string, DISSOLVE_DEFAULT));
+      else if (part === 'grip') dissolveDrag(e, xd.dataset.id as string, Number(xd.dataset.at));
+      return;
+    }
+    const lockedClip = clip ? !!store.elementById(clip.dataset.id as string)?.track.locked : false;
+    if (clip && lockedClip) {
+      e.preventDefault();
+      const id = clip.dataset.id as string;
+      store.select([id], additive(e) ? 'toggle' : 'replace');
+      return;
+    }
+    if (clip && e.altKey && !handle && !target.closest('.fc-etl-fade')) {
+      e.preventDefault();
+      const id = clip.dataset.id as string;
+      if (!store.selection.clips.includes(id)) store.select([id], 'replace');
+      if (e.shiftKey) slide(e, id);
+      else slip(e, id);
+      return;
+    }
+    const fadeGrip = target.closest<HTMLElement>('.fc-etl-fade');
+    if (clip && fadeGrip) {
+      e.preventDefault();
+      fade(e, clip.dataset.id as string, fadeGrip.dataset.fade === 'in' ? 'fadeIn' : 'fadeOut');
       return;
     }
     if (clip && handle) {

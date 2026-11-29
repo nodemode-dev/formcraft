@@ -1,0 +1,1588 @@
+{
+  "id": "graphite412-foley-cc0",
+  "name": "graphite412 Foley and Field Recordings (CC0)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "graphite412 (Electronica 4 God netlabel)",
+  "source_url": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools",
+  "source_commit_or_version": "archive.org item originals as of 2026-11-29; encoded to OGG Vorbis q5 (ffmpeg libvorbis), metadata stripped; long files are excerpts from the start with a 2 s fade",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://archive.org/metadata/Djt002-Graphite412FoleyAndProductionTools",
+    "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools",
+    "https://archive.org/metadata/Djt003-Graphite412FoleyAndProductionTools2",
+    "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2",
+    "https://archive.org/metadata/Djt005-Graphite412Samplepack03",
+    "https://archive.org/details/Djt005-Graphite412Samplepack03"
+  ],
+  "items": [
+    {
+      "id": "g412-car-start01",
+      "name": "Car start01",
+      "file": "city/car-start01.ogg",
+      "category": "city",
+      "tags": [
+        "car",
+        "city",
+        "field-recording",
+        "graphite412",
+        "start01"
+      ],
+      "bytes": 73463,
+      "seconds": 6.22,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-city-night",
+      "name": "City night (excerpt)",
+      "file": "city/city-night.ogg",
+      "category": "city",
+      "tags": [
+        "city",
+        "field-recording",
+        "graphite412",
+        "night"
+      ],
+      "bytes": 187158,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-city-soundscape-night-01",
+      "name": "City soundscape night 01 (excerpt)",
+      "file": "city/city-soundscape-night-01.ogg",
+      "category": "city",
+      "tags": [
+        "city",
+        "field-recording",
+        "graphite412",
+        "night",
+        "soundscape"
+      ],
+      "bytes": 173463,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-city-soundscape-night-04",
+      "name": "City soundscape night 04 (excerpt)",
+      "file": "city/city-soundscape-night-04.ogg",
+      "category": "city",
+      "tags": [
+        "city",
+        "field-recording",
+        "graphite412",
+        "night",
+        "soundscape"
+      ],
+      "bytes": 173933,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-train01",
+      "name": "Train01 (excerpt)",
+      "file": "city/train01.ogg",
+      "category": "city",
+      "tags": [
+        "city",
+        "field-recording",
+        "graphite412",
+        "train01"
+      ],
+      "bytes": 131609,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door01",
+      "name": "Door01",
+      "file": "doors/door01.ogg",
+      "category": "doors",
+      "tags": [
+        "door01",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 10934,
+      "seconds": 0.67,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door02",
+      "name": "Door02",
+      "file": "doors/door02.ogg",
+      "category": "doors",
+      "tags": [
+        "door02",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 21331,
+      "seconds": 1.68,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door03",
+      "name": "Door03",
+      "file": "doors/door03.ogg",
+      "category": "doors",
+      "tags": [
+        "door03",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 70951,
+      "seconds": 5.98,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door04",
+      "name": "Door04",
+      "file": "doors/door04.ogg",
+      "category": "doors",
+      "tags": [
+        "door04",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 28516,
+      "seconds": 2.43,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door05",
+      "name": "Door05",
+      "file": "doors/door05.ogg",
+      "category": "doors",
+      "tags": [
+        "door05",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 109118,
+      "seconds": 10.33,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door06",
+      "name": "Door06",
+      "file": "doors/door06.ogg",
+      "category": "doors",
+      "tags": [
+        "door06",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 130094,
+      "seconds": 12.23,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door07",
+      "name": "Door07",
+      "file": "doors/door07.ogg",
+      "category": "doors",
+      "tags": [
+        "door07",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 96775,
+      "seconds": 8.76,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door08",
+      "name": "Door08",
+      "file": "doors/door08.ogg",
+      "category": "doors",
+      "tags": [
+        "door08",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 155710,
+      "seconds": 14.53,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door09",
+      "name": "Door09",
+      "file": "doors/door09.ogg",
+      "category": "doors",
+      "tags": [
+        "door09",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 144954,
+      "seconds": 13.22,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-door10",
+      "name": "Door10",
+      "file": "doors/door10.ogg",
+      "category": "doors",
+      "tags": [
+        "door10",
+        "doors",
+        "field-recording",
+        "graphite412"
+      ],
+      "bytes": 86156,
+      "seconds": 8.04,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-knock01",
+      "name": "Knock01",
+      "file": "doors/knock01.ogg",
+      "category": "doors",
+      "tags": [
+        "doors",
+        "field-recording",
+        "graphite412",
+        "knock01"
+      ],
+      "bytes": 7199,
+      "seconds": 0.41,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-small-guard-door",
+      "name": "Small guard door (excerpt)",
+      "file": "doors/small-guard-door.ogg",
+      "category": "doors",
+      "tags": [
+        "door",
+        "doors",
+        "field-recording",
+        "graphite412",
+        "guard",
+        "small"
+      ],
+      "bytes": 203250,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-analysis-wrapper-1",
+      "name": "Analysis Wrapper 1",
+      "file": "foley/analysis-wrapper-1.ogg",
+      "category": "foley",
+      "tags": [
+        "1",
+        "analysis",
+        "field-recording",
+        "foley",
+        "graphite412",
+        "wrapper"
+      ],
+      "bytes": 22794,
+      "seconds": 1.9,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-lat-inhale",
+      "name": "LAT inhale",
+      "file": "foley/lat-inhale.ogg",
+      "category": "foley",
+      "tags": [
+        "field-recording",
+        "foley",
+        "graphite412",
+        "inhale",
+        "lat"
+      ],
+      "bytes": 35938,
+      "seconds": 3.18,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-pages01",
+      "name": "Pages01 (excerpt)",
+      "file": "foley/pages01.ogg",
+      "category": "foley",
+      "tags": [
+        "field-recording",
+        "foley",
+        "graphite412",
+        "pages01"
+      ],
+      "bytes": 168851,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-squeak-chair-01",
+      "name": "Squeak chair 01",
+      "file": "foley/squeak-chair-01.ogg",
+      "category": "foley",
+      "tags": [
+        "01",
+        "chair",
+        "field-recording",
+        "foley",
+        "graphite412",
+        "squeak"
+      ],
+      "bytes": 129697,
+      "seconds": 13.48,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-crunch01",
+      "name": "Crunch01",
+      "file": "footsteps/crunch01.ogg",
+      "category": "footsteps",
+      "tags": [
+        "crunch01",
+        "field-recording",
+        "footsteps",
+        "graphite412"
+      ],
+      "bytes": 12714,
+      "seconds": 0.4,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-walking-on-concrete",
+      "name": "Walking on concrete",
+      "file": "footsteps/walking-on-concrete.ogg",
+      "category": "footsteps",
+      "tags": [
+        "concrete",
+        "field-recording",
+        "footsteps",
+        "graphite412",
+        "on",
+        "walking"
+      ],
+      "bytes": 95364,
+      "seconds": 8.25,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-walking-on-gravel01",
+      "name": "Walking on gravel01 (excerpt)",
+      "file": "footsteps/walking-on-gravel01.ogg",
+      "category": "footsteps",
+      "tags": [
+        "field-recording",
+        "footsteps",
+        "graphite412",
+        "gravel01",
+        "on",
+        "walking"
+      ],
+      "bytes": 220762,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-walking-on-gravel02",
+      "name": "Walking on gravel02",
+      "file": "footsteps/walking-on-gravel02.ogg",
+      "category": "footsteps",
+      "tags": [
+        "field-recording",
+        "footsteps",
+        "graphite412",
+        "gravel02",
+        "on",
+        "walking"
+      ],
+      "bytes": 87989,
+      "seconds": 7.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-walking-on-gravel03",
+      "name": "Walking on gravel03 (excerpt)",
+      "file": "footsteps/walking-on-gravel03.ogg",
+      "category": "footsteps",
+      "tags": [
+        "field-recording",
+        "footsteps",
+        "graphite412",
+        "gravel03",
+        "on",
+        "walking"
+      ],
+      "bytes": 222738,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-walking-on-snow",
+      "name": "Walking on snow (excerpt)",
+      "file": "footsteps/walking-on-snow.ogg",
+      "category": "footsteps",
+      "tags": [
+        "field-recording",
+        "footsteps",
+        "graphite412",
+        "on",
+        "snow",
+        "walking"
+      ],
+      "bytes": 208072,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-ambient-crash",
+      "name": "Ambient crash",
+      "file": "impacts-and-textures/ambient-crash.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "ambient",
+        "crash",
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures"
+      ],
+      "bytes": 43179,
+      "seconds": 4.14,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-ambient-reverse-crash",
+      "name": "Ambient reverse crash",
+      "file": "impacts-and-textures/ambient-reverse-crash.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "ambient",
+        "crash",
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "reverse"
+      ],
+      "bytes": 31726,
+      "seconds": 2.42,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-glass-ringing-01",
+      "name": "Glass ringing 01",
+      "file": "impacts-and-textures/glass-ringing-01.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "01",
+        "field-recording",
+        "glass",
+        "graphite412",
+        "impacts-and-textures",
+        "ringing"
+      ],
+      "bytes": 24624,
+      "seconds": 2.59,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-low-g-harmonic2",
+      "name": "Low g harmonic2",
+      "file": "impacts-and-textures/low-g-harmonic2.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "g",
+        "graphite412",
+        "harmonic2",
+        "impacts-and-textures",
+        "low"
+      ],
+      "bytes": 54097,
+      "seconds": 5.58,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-low-rumble01",
+      "name": "Low rumble01",
+      "file": "impacts-and-textures/low-rumble01.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "low",
+        "rumble01"
+      ],
+      "bytes": 76089,
+      "seconds": 17.82,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-noise01",
+      "name": "Noise01",
+      "file": "impacts-and-textures/noise01.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "noise01"
+      ],
+      "bytes": 56345,
+      "seconds": 4.69,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape-time-frequency-stretch",
+      "name": "Scrape time frequency stretch",
+      "file": "impacts-and-textures/scrape-time-frequency-stretch.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "frequency",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape",
+        "time"
+      ],
+      "bytes": 10992,
+      "seconds": 0.68,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-scrape01",
+      "name": "Scrape01",
+      "file": "impacts-and-textures/scrape01.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape01"
+      ],
+      "bytes": 6146,
+      "seconds": 0.15,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape02",
+      "name": "Scrape02",
+      "file": "impacts-and-textures/scrape02.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape02"
+      ],
+      "bytes": 20239,
+      "seconds": 1.5,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape03",
+      "name": "Scrape03",
+      "file": "impacts-and-textures/scrape03.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape03"
+      ],
+      "bytes": 47741,
+      "seconds": 3.92,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape04",
+      "name": "Scrape04",
+      "file": "impacts-and-textures/scrape04.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape04"
+      ],
+      "bytes": 13121,
+      "seconds": 0.82,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape05",
+      "name": "Scrape05",
+      "file": "impacts-and-textures/scrape05.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape05"
+      ],
+      "bytes": 17983,
+      "seconds": 1.28,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape06",
+      "name": "Scrape06",
+      "file": "impacts-and-textures/scrape06.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape06"
+      ],
+      "bytes": 29832,
+      "seconds": 2.34,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape07",
+      "name": "Scrape07",
+      "file": "impacts-and-textures/scrape07.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape07"
+      ],
+      "bytes": 12174,
+      "seconds": 0.75,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape08",
+      "name": "Scrape08",
+      "file": "impacts-and-textures/scrape08.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape08"
+      ],
+      "bytes": 13288,
+      "seconds": 0.84,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape09",
+      "name": "Scrape09",
+      "file": "impacts-and-textures/scrape09.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape09"
+      ],
+      "bytes": 39396,
+      "seconds": 3.28,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape10",
+      "name": "Scrape10",
+      "file": "impacts-and-textures/scrape10.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape10"
+      ],
+      "bytes": 13897,
+      "seconds": 0.89,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape11",
+      "name": "Scrape11",
+      "file": "impacts-and-textures/scrape11.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape11"
+      ],
+      "bytes": 7692,
+      "seconds": 0.23,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape12",
+      "name": "Scrape12",
+      "file": "impacts-and-textures/scrape12.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape12"
+      ],
+      "bytes": 5133,
+      "seconds": 0.07,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape13",
+      "name": "Scrape13",
+      "file": "impacts-and-textures/scrape13.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape13"
+      ],
+      "bytes": 156033,
+      "seconds": 13.18,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape14",
+      "name": "Scrape14",
+      "file": "impacts-and-textures/scrape14.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape14"
+      ],
+      "bytes": 40254,
+      "seconds": 3.25,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-scrape15",
+      "name": "Scrape15",
+      "file": "impacts-and-textures/scrape15.ogg",
+      "category": "impacts-and-textures",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "impacts-and-textures",
+        "scrape15"
+      ],
+      "bytes": 17035,
+      "seconds": 1.2,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-clock01",
+      "name": "Clock01",
+      "file": "mechanical/clock01.ogg",
+      "category": "mechanical",
+      "tags": [
+        "clock01",
+        "field-recording",
+        "graphite412",
+        "mechanical"
+      ],
+      "bytes": 152338,
+      "seconds": 13.59,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-light01",
+      "name": "Light01",
+      "file": "mechanical/light01.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "light01",
+        "mechanical"
+      ],
+      "bytes": 78092,
+      "seconds": 6.36,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-mechanical03",
+      "name": "Mechanical03",
+      "file": "mechanical/mechanical03.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "mechanical03"
+      ],
+      "bytes": 44965,
+      "seconds": 4.06,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-tape-hiss-dbb-portable",
+      "name": "Tape hiss dbb portable (excerpt)",
+      "file": "mechanical/tape-hiss-dbb-portable.ogg",
+      "category": "mechanical",
+      "tags": [
+        "dbb",
+        "field-recording",
+        "graphite412",
+        "hiss",
+        "mechanical",
+        "tape"
+      ],
+      "bytes": 362535,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-taps01",
+      "name": "Taps01",
+      "file": "mechanical/taps01.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "taps01"
+      ],
+      "bytes": 35879,
+      "seconds": 3.03,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-taps02",
+      "name": "Taps02",
+      "file": "mechanical/taps02.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "taps02"
+      ],
+      "bytes": 37576,
+      "seconds": 3.2,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-taps03",
+      "name": "Taps03",
+      "file": "mechanical/taps03.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "taps03"
+      ],
+      "bytes": 21809,
+      "seconds": 1.57,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-taps04",
+      "name": "Taps04",
+      "file": "mechanical/taps04.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "taps04"
+      ],
+      "bytes": 119708,
+      "seconds": 10.5,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-taps05",
+      "name": "Taps05",
+      "file": "mechanical/taps05.ogg",
+      "category": "mechanical",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "mechanical",
+        "taps05"
+      ],
+      "bytes": 61670,
+      "seconds": 5.42,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-bird-calls01",
+      "name": "Bird calls01 (excerpt)",
+      "file": "nature/bird-calls01.ogg",
+      "category": "nature",
+      "tags": [
+        "bird",
+        "calls01",
+        "field-recording",
+        "graphite412",
+        "nature"
+      ],
+      "bytes": 207525,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-cicada-wings-08",
+      "name": "Cicada wings 08",
+      "file": "nature/cicada-wings-08.ogg",
+      "category": "nature",
+      "tags": [
+        "08",
+        "cicada",
+        "field-recording",
+        "graphite412",
+        "nature",
+        "wings"
+      ],
+      "bytes": 80529,
+      "seconds": 7.03,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-cicada01",
+      "name": "Cicada01",
+      "file": "nature/cicada01.ogg",
+      "category": "nature",
+      "tags": [
+        "cicada01",
+        "field-recording",
+        "graphite412",
+        "nature"
+      ],
+      "bytes": 41014,
+      "seconds": 2.66,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-geese02",
+      "name": "Geese02",
+      "file": "nature/geese02.ogg",
+      "category": "nature",
+      "tags": [
+        "field-recording",
+        "geese02",
+        "graphite412",
+        "nature"
+      ],
+      "bytes": 135164,
+      "seconds": 11.89,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-insect-noises-1",
+      "name": "Insect Noises 1",
+      "file": "nature/insect-noises-1.ogg",
+      "category": "nature",
+      "tags": [
+        "1",
+        "field-recording",
+        "graphite412",
+        "insect",
+        "nature",
+        "noises"
+      ],
+      "bytes": 152340,
+      "seconds": 14.24,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-nature-sounds01",
+      "name": "Nature sounds01 (excerpt)",
+      "file": "nature/nature-sounds01.ogg",
+      "category": "nature",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "nature",
+        "sounds01"
+      ],
+      "bytes": 217357,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-nature-sounds04",
+      "name": "Nature sounds04 (excerpt)",
+      "file": "nature/nature-sounds04.ogg",
+      "category": "nature",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "nature",
+        "sounds04"
+      ],
+      "bytes": 205860,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-owl-call",
+      "name": "Owl call",
+      "file": "nature/owl-call.ogg",
+      "category": "nature",
+      "tags": [
+        "call",
+        "field-recording",
+        "graphite412",
+        "nature",
+        "owl"
+      ],
+      "bytes": 16143,
+      "seconds": 1.18,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-thunder1",
+      "name": "Thunder1",
+      "file": "nature/thunder1.ogg",
+      "category": "nature",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "nature",
+        "thunder1"
+      ],
+      "bytes": 62299,
+      "seconds": 6.42,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-windchime-bamboo-02",
+      "name": "Windchime bamboo 02",
+      "file": "nature/windchime-bamboo-02.ogg",
+      "category": "nature",
+      "tags": [
+        "02",
+        "bamboo",
+        "field-recording",
+        "graphite412",
+        "nature",
+        "windchime"
+      ],
+      "bytes": 130668,
+      "seconds": 16.51,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-windchime-metal-01",
+      "name": "Windchime metal 01 (excerpt)",
+      "file": "nature/windchime-metal-01.ogg",
+      "category": "nature",
+      "tags": [
+        "01",
+        "field-recording",
+        "graphite412",
+        "metal",
+        "nature",
+        "windchime"
+      ],
+      "bytes": 206975,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-clap-01",
+      "name": "Clap 01",
+      "file": "ui-and-hits/clap-01.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "01",
+        "clap",
+        "field-recording",
+        "graphite412",
+        "ui-and-hits"
+      ],
+      "bytes": 6249,
+      "seconds": 0.26,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-clap-05",
+      "name": "Clap 05",
+      "file": "ui-and-hits/clap-05.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "05",
+        "clap",
+        "field-recording",
+        "graphite412",
+        "ui-and-hits"
+      ],
+      "bytes": 6389,
+      "seconds": 0.26,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-clap-11",
+      "name": "Clap 11",
+      "file": "ui-and-hits/clap-11.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "11",
+        "clap",
+        "field-recording",
+        "graphite412",
+        "ui-and-hits"
+      ],
+      "bytes": 5999,
+      "seconds": 0.21,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-efx02",
+      "name": "EFX02",
+      "file": "ui-and-hits/efx02.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "efx02",
+        "field-recording",
+        "graphite412",
+        "ui-and-hits"
+      ],
+      "bytes": 7189,
+      "seconds": 0.42,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-handdrum-01",
+      "name": "Handdrum 01",
+      "file": "ui-and-hits/handdrum-01.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "01",
+        "field-recording",
+        "graphite412",
+        "handdrum",
+        "ui-and-hits"
+      ],
+      "bytes": 9381,
+      "seconds": 0.68,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-ping01",
+      "name": "Ping01",
+      "file": "ui-and-hits/ping01.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "ping01",
+        "ui-and-hits"
+      ],
+      "bytes": 7901,
+      "seconds": 0.37,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-ping02",
+      "name": "Ping02",
+      "file": "ui-and-hits/ping02.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "ping02",
+        "ui-and-hits"
+      ],
+      "bytes": 24760,
+      "seconds": 2.15,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-snap-03",
+      "name": "Snap 03",
+      "file": "ui-and-hits/snap-03.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "03",
+        "field-recording",
+        "graphite412",
+        "snap",
+        "ui-and-hits"
+      ],
+      "bytes": 7738,
+      "seconds": 0.31,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-snap-04",
+      "name": "Snap 04",
+      "file": "ui-and-hits/snap-04.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "04",
+        "field-recording",
+        "graphite412",
+        "snap",
+        "ui-and-hits"
+      ],
+      "bytes": 7007,
+      "seconds": 0.29,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-snap-07",
+      "name": "Snap 07",
+      "file": "ui-and-hits/snap-07.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "07",
+        "field-recording",
+        "graphite412",
+        "snap",
+        "ui-and-hits"
+      ],
+      "bytes": 7215,
+      "seconds": 0.31,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-tump-04",
+      "name": "Tump 04",
+      "file": "ui-and-hits/tump-04.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "04",
+        "field-recording",
+        "graphite412",
+        "tump",
+        "ui-and-hits"
+      ],
+      "bytes": 6237,
+      "seconds": 0.24,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-tump-08",
+      "name": "Tump 08",
+      "file": "ui-and-hits/tump-08.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "08",
+        "field-recording",
+        "graphite412",
+        "tump",
+        "ui-and-hits"
+      ],
+      "bytes": 6066,
+      "seconds": 0.24,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-tump-14",
+      "name": "Tump 14",
+      "file": "ui-and-hits/tump-14.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "14",
+        "field-recording",
+        "graphite412",
+        "tump",
+        "ui-and-hits"
+      ],
+      "bytes": 6304,
+      "seconds": 0.26,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-tump-22",
+      "name": "Tump 22",
+      "file": "ui-and-hits/tump-22.ogg",
+      "category": "ui-and-hits",
+      "tags": [
+        "22",
+        "field-recording",
+        "graphite412",
+        "tump",
+        "ui-and-hits"
+      ],
+      "bytes": 5983,
+      "seconds": 0.21,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-bailer",
+      "name": "Bailer (excerpt)",
+      "file": "water/bailer.ogg",
+      "category": "water",
+      "tags": [
+        "bailer",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 220621,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt002-Graphite412FoleyAndProductionTools"
+    },
+    {
+      "id": "g412-creek01",
+      "name": "Creek01",
+      "file": "water/creek01.ogg",
+      "category": "water",
+      "tags": [
+        "creek01",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 12468,
+      "seconds": 0.77,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek02",
+      "name": "Creek02",
+      "file": "water/creek02.ogg",
+      "category": "water",
+      "tags": [
+        "creek02",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 21765,
+      "seconds": 1.59,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek03",
+      "name": "Creek03",
+      "file": "water/creek03.ogg",
+      "category": "water",
+      "tags": [
+        "creek03",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 24704,
+      "seconds": 1.82,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek04",
+      "name": "Creek04",
+      "file": "water/creek04.ogg",
+      "category": "water",
+      "tags": [
+        "creek04",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 23555,
+      "seconds": 1.76,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek05",
+      "name": "Creek05",
+      "file": "water/creek05.ogg",
+      "category": "water",
+      "tags": [
+        "creek05",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 45698,
+      "seconds": 3.56,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek06",
+      "name": "Creek06",
+      "file": "water/creek06.ogg",
+      "category": "water",
+      "tags": [
+        "creek06",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 20530,
+      "seconds": 1.36,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek07",
+      "name": "Creek07",
+      "file": "water/creek07.ogg",
+      "category": "water",
+      "tags": [
+        "creek07",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 18473,
+      "seconds": 1.22,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek08",
+      "name": "Creek08",
+      "file": "water/creek08.ogg",
+      "category": "water",
+      "tags": [
+        "creek08",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 12298,
+      "seconds": 0.72,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek09",
+      "name": "Creek09",
+      "file": "water/creek09.ogg",
+      "category": "water",
+      "tags": [
+        "creek09",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 13051,
+      "seconds": 0.73,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek10",
+      "name": "Creek10",
+      "file": "water/creek10.ogg",
+      "category": "water",
+      "tags": [
+        "creek10",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 25170,
+      "seconds": 1.85,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek11",
+      "name": "Creek11",
+      "file": "water/creek11.ogg",
+      "category": "water",
+      "tags": [
+        "creek11",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 13034,
+      "seconds": 0.77,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek12",
+      "name": "Creek12",
+      "file": "water/creek12.ogg",
+      "category": "water",
+      "tags": [
+        "creek12",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 11642,
+      "seconds": 0.63,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-creek13",
+      "name": "Creek13",
+      "file": "water/creek13.ogg",
+      "category": "water",
+      "tags": [
+        "creek13",
+        "field-recording",
+        "graphite412",
+        "water"
+      ],
+      "bytes": 12880,
+      "seconds": 0.83,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-rain01",
+      "name": "Rain01",
+      "file": "water/rain01.ogg",
+      "category": "water",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "rain01",
+        "water"
+      ],
+      "bytes": 42836,
+      "seconds": 2.99,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    },
+    {
+      "id": "g412-rain02",
+      "name": "Rain02 (excerpt)",
+      "file": "water/rain02.ogg",
+      "category": "water",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "rain02",
+        "water"
+      ],
+      "bytes": 232793,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-rain04",
+      "name": "Rain04 (excerpt)",
+      "file": "water/rain04.ogg",
+      "category": "water",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "rain04",
+        "water"
+      ],
+      "bytes": 186048,
+      "seconds": 20.0,
+      "source_page": "https://archive.org/details/Djt005-Graphite412Samplepack03"
+    },
+    {
+      "id": "g412-stream02",
+      "name": "Stream02",
+      "file": "water/stream02.ogg",
+      "category": "water",
+      "tags": [
+        "field-recording",
+        "graphite412",
+        "stream02",
+        "water"
+      ],
+      "bytes": 291119,
+      "seconds": 15.63,
+      "source_page": "https://archive.org/details/Djt003-Graphite412FoleyAndProductionTools2"
+    }
+  ]
+}

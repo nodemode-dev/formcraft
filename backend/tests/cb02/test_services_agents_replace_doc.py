@@ -50,11 +50,11 @@ def _asked(args: dict) -> tuple[dict, bool]:
 
 def test_the_window_is_told_a_document_replacement_cannot_be_remembered(data_dir):
     item, kept = _asked(REPLACE)
-    assert item["rememberable"] is False
+    assert item["keepable"] is False
     assert not kept
 
 
 def test_an_ordinary_update_can_still_be_remembered(data_dir):
     item, kept = _asked(RENAME)
-    assert item["rememberable"] is True
+    assert item["keepable"] is True
     assert kept

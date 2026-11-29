@@ -1,6 +1,7 @@
 import { TICKS_PER_SECOND, type EditElement, type EditTrack, type Tick } from '../../../engine/edit/types';
 import { mediaThumbUrl } from '../../../io/api';
 import { el as html, setClass, setStyleVar, setText } from '../../dom';
+import { t } from '../../i18n';
 import type { Core } from './core';
 import { patchKeyed } from './keyed';
 import { DIAMOND, MIN_KEY_CLIP_W, isMedia, type Row } from './model';
@@ -33,7 +34,7 @@ export interface Stamp {
 const TEMPLATE = (kind: string): string =>
   `<div class="fc-etl-clip" data-kind="${kind}"><div class="fc-etl-clip-body"><div class="fc-etl-thumb"></div>${
     kind === 'audio' ? '<canvas class="fc-etl-wave"></canvas>' : ''
-  }<span class="fc-etl-clip-label"></span></div><div class="fc-etl-keys"></div><i class="fc-etl-handle is-start" data-edge="start"></i><i class="fc-etl-handle is-end" data-edge="end"></i></div>`;
+  }<span class="fc-etl-clip-label"></span><i class="fc-etl-fadeband is-in"></i><i class="fc-etl-fadeband is-out"></i></div><div class="fc-etl-keys"></div><i class="fc-etl-fade is-in" data-fade="in" title="Drag to fade in"></i><i class="fc-etl-fade is-out" data-fade="out" title="Drag to fade out"></i><i class="fc-etl-handle is-start" data-edge="start"></i><i class="fc-etl-handle is-end" data-edge="end"></i></div>`;
 
 function labelOf(el: EditElement): string {
   return el.kind === 'text' ? el.text.content || el.name : el.name;
@@ -91,9 +92,12 @@ export class Clips {
       if (view.width !== width) setStyleVar(view.node, 'width', `${width}px`);
       view.left = left;
       view.width = width;
-      const lbl = labelOf(el) + (isMedia(el) && el.speed !== 1 ? `  ${+el.speed.toFixed(2)}x` : '');
+      const frozen = el.kind === 'video' && !!el.freeze;
+      const lbl = labelOf(el) + (isMedia(el) && el.speed !== 1 && !frozen ? `  ${+el.speed.toFixed(2)}x` : '') + (isMedia(el) && el.reverse ? `  ${t('backwards')}` : '');
       setText(view.label, lbl);
       setClass(view.node, 'is-narrow', width < 24);
+      setStyleVar(view.node, '--fi', `${Math.min(width, Math.round((el.fadeIn ?? 0) * geo.ppt))}px`);
+      setStyleVar(view.node, '--fo', `${Math.min(width, Math.round((el.fadeOut ?? 0) * geo.ppt))}px`);
     }
     setClass(view.node, 'is-selected', selected);
     setClass(view.node, 'is-off', off);

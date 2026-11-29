@@ -1,0 +1,60 @@
+{
+ "name": "Stone palettes",
+ "palettes": [
+  {
+   "name": "Rock030",
+   "source": "ambientCG rock030",
+   "colors": [
+    "#4c4941",
+    "#504e46",
+    "#535149",
+    "#46433c",
+    "#595750"
+   ]
+  },
+  {
+   "name": "Rock035",
+   "source": "ambientCG rock035",
+   "colors": [
+    "#0c1619",
+    "#101b1f",
+    "#081013",
+    "#152124",
+    "#1e2a2d"
+   ]
+  },
+  {
+   "name": "Marble006",
+   "source": "ambientCG marble006",
+   "colors": [
+    "#131414",
+    "#0c0d0e",
+    "#1a1a1a",
+    "#222221",
+    "#32312f"
+   ]
+  },
+  {
+   "name": "Bricks059",
+   "source": "ambientCG bricks059",
+   "colors": [
+    "#89543f",
+    "#a37e64",
+    "#956349",
+    "#af8b72",
+    "#c0a087"
+   ]
+  },
+  {
+   "name": "Travertine001",
+   "source": "ambientCG travertine001",
+   "colors": [
+    "#a1957d",
+    "#aa9d86",
+    "#afa48e",
+    "#93876f",
+    "#b8ac96"
+   ]
+  }
+ ]
+}

@@ -6,7 +6,8 @@ import type { Adder } from '../grid/add';
 import type { GridView } from '../grid/grid';
 import type { Inspector } from '../inspector/inspector';
 import type { Present } from '../present/present';
-import { useAsReference } from './reference';
+import { makePrompt, useAsReference } from './reference';
+import { allMedia, exportAllMedia, extractPalettes, selectedMedia, sendTo } from './send';
 
 export interface CommandParts {
   ctx: BoardContext;
@@ -15,6 +16,7 @@ export interface CommandParts {
   inspector: Inspector;
   present: Present;
   active(): boolean;
+  name(): string;
 }
 
 export function registerBoardCommands(p: CommandParts): () => void {
@@ -29,6 +31,10 @@ export function registerBoardCommands(p: CommandParts): () => void {
     return c;
   };
   const targets = (): string[] => grid.targets();
+  const hasImage = (): boolean =>
+    s.view === 'canvas'
+      ? s.nodes.some((n) => n.kind === 'image' && s.nodeSelection.has(n.id))
+      : Array.from(s.selection).some((id) => s.item(id)?.kind === 'image');
   const list: Command[] = [
     make(
       'board.escape',
@@ -55,6 +61,14 @@ export function registerBoardCommands(p: CommandParts): () => void {
       () => useAsReference(targets().map((id) => s.item(id)).filter((x): x is NonNullable<typeof x> => !!x)),
       () => inGrid() && targets().length > 0,
     ),
+    make('board.undo', () => void s.undo(), () => inGrid() && !grid.editing && s.canUndo),
+    make('board.redo', () => void s.redo(), () => inGrid() && !grid.editing && s.canRedo),
+    make('board.makePrompt', () => makePrompt(s), () => p.active() && !viewer()),
+    make('board.extractPalette', () => void extractPalettes(s), () => p.active() && !viewer() && hasImage()),
+    make('board.sendCanvas', () => void sendTo(s, 'canvas'), () => p.active() && !viewer() && selectedMedia(s).length > 0),
+    make('board.sendScene', () => void sendTo(s, 'scene'), () => p.active() && !viewer() && selectedMedia(s).length > 0),
+    make('board.sendEdit', () => void sendTo(s, 'edit'), () => p.active() && !viewer() && selectedMedia(s).length > 0),
+    make('board.exportMedia', () => void exportAllMedia(s, p.name()), () => p.active() && !viewer() && allMedia(s).length > 0),
   ];
   for (let n = 0; n <= 5; n++) list.push(make(`board.rate${n}`, () => void s.setRating(targets(), n), () => inGrid() && targets().length > 0));
   return commands.register(list);

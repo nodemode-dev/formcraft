@@ -41,7 +41,7 @@
 .fc-so-passes { display: grid; grid-template-columns: repeat(2, minmax(0, 11rem)); justify-content: start; gap: var(--space-3); min-width: 0; }
 .fc-so-passes[hidden] { display: none; }
 .fc-so-pass { display: grid; gap: var(--space-1); min-width: 0; margin: 0; }
-.fc-so-pass img { display: block; width: 100%; aspect-ratio: var(--fc-so-ratio, 1.7778); object-fit: contain; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--canvas-bg); }
+.fc-so-pass img, .fc-so-pass video { display: block; width: 100%; aspect-ratio: var(--fc-so-ratio, 1.7778); object-fit: contain; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--canvas-bg); }
 .fc-so-pass figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-height: 1.3em; font-size: var(--fs-12); color: var(--text-muted); }
 .fc-so-pass-name { color: var(--text-secondary); font-weight: 600; }
 .fc-so-pass-state { font-variant-numeric: tabular-nums; }

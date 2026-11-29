@@ -1,0 +1,60 @@
+{
+ "name": "Tiles palettes",
+ "palettes": [
+  {
+   "name": "Tiles074",
+   "source": "ambientCG tiles074",
+   "colors": [
+    "#0a0b0c",
+    "#9a8675",
+    "#21201f",
+    "#9e8b7a",
+    "#897767"
+   ]
+  },
+  {
+   "name": "Tiles107",
+   "source": "ambientCG tiles107",
+   "colors": [
+    "#fcfbfc",
+    "#f2f2f1",
+    "#fdfcfd",
+    "#f7f7f7",
+    "#fefdfe"
+   ]
+  },
+  {
+   "name": "Terrazzo003",
+   "source": "ambientCG terrazzo003",
+   "colors": [
+    "#3b3b3c",
+    "#3e3f42",
+    "#373637",
+    "#47484b",
+    "#6b6a6f"
+   ]
+  },
+  {
+   "name": "Roofingtiles003",
+   "source": "ambientCG roofingtiles003",
+   "colors": [
+    "#30322f",
+    "#353835",
+    "#292a29",
+    "#3b3e3b",
+    "#434643"
+   ]
+  },
+  {
+   "name": "Pavingstones070",
+   "source": "ambientCG pavingstones070",
+   "colors": [
+    "#9e9c9b",
+    "#918f88",
+    "#79786a",
+    "#8a857d",
+    "#818272"
+   ]
+  }
+ ]
+}

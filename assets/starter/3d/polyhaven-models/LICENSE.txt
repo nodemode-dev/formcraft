@@ -1,0 +1,11 @@
+Source: https://polyhaven.com/license
+Fetched: 2026-11-29
+
+Asset License All assets ( HDRIs , textures and 3D models ) on this site are the original work of Poly Haven staff, or artists who willingly and directly donate/sell their work to Poly Haven. Our assets are all licensed as CC0 , which is effectively Public Domain even in jurisdictions that do not support the Public Domain. Here's an excerpt from the CC0 FAQ page to clarify: Once the creator or a subsequent owner of a work applies CC0 to a work, the work is no longer his or hers in any meaningful sense under copyright law. Anyone can then use the work in any way and for any purpose, including commercial purposes [...] Think of CC0 as the "no rights reserved" option. CC0 is a useful tool for clarifying that you do not claim copyright in a work anywhere in the world. In other words: You can use our assets for any purpose , including commercial work. You do not need to give credit or attribution when using them (although it is appreciated). You can redistribute them , share them around, include them when sharing your own work, or even in a product you sell. More info: CC0 summary , CC0 wiki , CC0 FAQ .
+
+[...]
+
+4. Intellectual Property 4.1. All content on this website, excluding the CC0 assets themselves, is protected by intellectual property laws. You may not reproduce, distribute, or otherwise use this content without prior written permission from the website or intellectual property owner. 4.2. Examples of such content includes but is not limited to: Logos User avatar images Asset example renders User submitted renders Text and copy
+
+Per-item confirmation: each asset page https://polyhaven.com/a/<id> names the licence CC0 (schema.org license http://creativecommons.org/publicdomain/zero/1.0/, "CC0 1.0 Universal - public domain dedication, no attribution required").
+Previews (<id>.jpg) are rendered by FormCraft tooling from the CC0 asset files; no Poly Haven example renders are included.

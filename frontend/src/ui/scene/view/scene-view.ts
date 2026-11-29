@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { SparkRenderer } from '@sparkjsdev/spark';
+import { commands } from '../../../engine/commands';
 import { Emitter } from '../../../engine/emitter';
+import { defaultViewPose } from '../../../engine/scene/doc';
+import { VIEW_PRESETS, type ViewPreset } from '../../../engine/scene/viewport';
+import { shortcuts } from '../../../engine/shortcuts';
 import { studios } from '../../../engine/studios';
 import type { EditorState } from '../../../engine/scene/editor-state';
 import { OUTPUT_SIZES, isPackSky, type SceneObject, type SceneSource } from '../../../engine/scene/types';
@@ -9,9 +13,11 @@ import { el } from '../../dom';
 import { t } from '../../i18n';
 import { toast } from '../../toasts';
 import { rootZoom } from '../../viewers/stage';
-import { type Built, type Builder, type KitApi } from '../contract';
+import { EDITOR_LAYER, type Built, type Builder, type KitApi } from '../contract';
 import { MESSAGES, SELECTION_ONLY, isAbort } from '../objects/common';
 import { ContactShadows } from './contact';
+import { Display } from './display';
+import { NavUi } from './navui';
 import { Environment, configureRenderer } from './environment';
 import { Floor } from './floor';
 import { FrameOverlay } from './frame-overlay';
@@ -59,9 +65,15 @@ const IDLE_GAP_MS = 250;
 const MAX_NOTCHES = 3;
 const LINE_PX = 16;
 
+const PINCH_PER_DELTA = 0.035;
+const FRONT_REACH = 8;
+
+type PressKind = 'orbit' | 'pan' | 'look' | 'zoom' | 'box';
+
 interface Press {
   id: number;
   button: number;
+  kind: PressKind;
   x: number;
   y: number;
   startX: number;
@@ -114,6 +126,11 @@ export class SceneView {
   private readonly picker: Picker;
   private readonly keys: Keys;
   private readonly frameBox: FrameOverlay;
+  private readonly display: Display;
+  readonly nav: NavUi;
+  private hover = false;
+  private spaceHeld = false;
+  private spaceDragged = false;
   private readonly watchers: ResizeObserver[] = [];
   private readonly offs: Array<() => void> = [];
   private readonly holds = new Set<symbol>();
@@ -163,6 +180,7 @@ export class SceneView {
     this.floor = new Floor(this.scene);
     this.frameBox = new FrameOverlay(opts.frame);
     this.stats = new Stats(opts.overlay);
+    opts.overlay.append(this.marquee);
 
     this.sync = new ObjectSync({
       source: this.source,
@@ -176,6 +194,8 @@ export class SceneView {
     });
     this.scene.add(this.sync.content);
     this.contact = new ContactShadows(this.scene, this.renderer, this.sync, this.source, () => this.worldSplats, (x, y, z) => this.picker.floorBelow(x, y, z)?.y ?? null);
+    this.display = new Display(this.scene, this.sync, this.source, this.editor.viewport);
+    this.display.setTheme(this.theme);
 
     this.rig = new CameraRig({
       source: this.source,
@@ -186,6 +206,12 @@ export class SceneView {
       size: () => ({ width: this.stage.clientWidth, height: this.stage.clientHeight }),
     });
     this.rig.loadView(this.source.doc.view);
+    this.nav = new NavUi(opts.overlay, {
+      viewport: this.editor.viewport,
+      grid: () => this.editor.grid,
+      selected: () => this.source.selected,
+      ortho: () => this.rig.ortho,
+    });
 
     this.keys = new Keys(
       {
@@ -252,7 +278,12 @@ export class SceneView {
     canvas.addEventListener('dblclick', this.onDouble);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this.onMenu);
+    canvas.addEventListener('pointerenter', this.onEnter);
+    canvas.addEventListener('pointerleave', this.onLeave);
     window.addEventListener('pointermove', this.onTrack, true);
+    window.addEventListener('keydown', this.onSpaceDown, true);
+    window.addEventListener('keyup', this.onSpaceUp, true);
+    window.addEventListener('blur', this.onSpaceReset);
 
     const size = new ResizeObserver(() => this.resize());
     size.observe(this.stage);
@@ -271,7 +302,15 @@ export class SceneView {
       source.on('order', () => this.requestRender()),
       editor.on('cameraView', (on) => this.applyCameraView(on)),
       editor.on('mode', (mode) => this.onMode(mode)),
-      editor.on('grid', () => this.paintLook()),
+      editor.on('grid', () => {
+        this.paintLook();
+        this.nav.paintState();
+      }),
+      editor.viewport.on('display', () => {
+        this.rig.setOrtho(editor.viewport.ortho);
+        this.nav.paintState();
+        this.requestRender();
+      }),
       editor.on('gizmo', () => {
         this.syncGizmo();
         this.refreshGizmo();
@@ -294,6 +333,7 @@ export class SceneView {
       this.theme = next;
       this.outline.pale.copy(next.outline);
       this.outline.deep.copy(next.outlineDeep);
+      this.display.setTheme(next);
       this.paintLook();
     });
     this.offs.push(theme);
@@ -313,8 +353,11 @@ export class SceneView {
   private reserveTop(): void {
     const top = this.top;
     if (!top) return;
-    const used = top.offsetHeight > 0 ? top.offsetTop + top.offsetHeight + TOP_GAP : 0;
+    const bar = top.getBoundingClientRect();
+    const overlap = top.offsetHeight > 0 ? bar.bottom - this.stage.getBoundingClientRect().top : 0;
+    const used = overlap > 0 ? overlap + TOP_GAP : 0;
     this.rig.reserve({ top: used });
+    this.nav.setTop(used);
     this.requestRender();
   }
 
@@ -425,20 +468,28 @@ export class SceneView {
     this.frameBox.setRecord(this.editor.mode === 'record');
     this.frameBox.show(rig.inCameraView ? rig.frame : null, rig.focal);
     this.contact.update();
-    this.renderer.render(this.scene, rig.camera);
-    if (!this.revealed) {
-      this.revealed = true;
-      this.stage.classList.add('is-ready');
+    const shaded = this.editor.mode === 'build';
+    if (shaded) this.display.begin(this.editor.grid);
+    try {
+      this.renderer.render(this.scene, rig.camera);
+      if (shaded && this.display.wantsWirePass) this.display.wirePass(this.renderer, () => this.renderer.render(this.scene, rig.camera));
+      if (!this.revealed) {
+        this.revealed = true;
+        this.stage.classList.add('is-ready');
+      }
+      const id = this.source.selected;
+      const marked = !!id && !rig.inCameraView && shaded && this.editor.viewport.overlay('outline') && this.outlined(id);
+      this.pulsing = marked;
+      if (marked && id) {
+        const seconds = this.still?.matches ? 0 : performance.now() / 1000;
+        this.outline.render(this.renderer, this.scene, rig.camera, this.sync.rootOf(id), this.sync.content, this.sync.version, seconds);
+      } else {
+        this.outline.release();
+      }
+    } finally {
+      if (shaded) this.display.end();
     }
-    const id = this.source.selected;
-    const marked = !!id && !rig.inCameraView && this.editor.mode === 'build' && this.outlined(id);
-    this.pulsing = marked;
-    if (marked && id) {
-      const seconds = this.still?.matches ? 0 : performance.now() / 1000;
-      this.outline.render(this.renderer, this.scene, rig.camera, this.sync.rootOf(id), this.sync.content, this.sync.version, seconds);
-    } else {
-      this.outline.release();
-    }
+    this.nav.orient(rig.camera.quaternion);
   }
 
   private armPulse(): void {
@@ -474,6 +525,7 @@ export class SceneView {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.rig.project();
+    this.nav.setRoom(this.stage.clientHeight - this.rig.insets().top - 2 * TOP_GAP);
     this.events.emit('size', this.stage.clientWidth, this.stage.clientHeight);
     if (this.paused === 0 && !this.disposed) {
       this.paint();
@@ -505,9 +557,83 @@ export class SceneView {
       this.canvas.focus({ preventScroll: true });
     }
     if (!this.canMouse() || this.gizmo.dragging || this.press) return;
-    if (this.gizmo.hovering && e.button === 0) return;
-    this.press = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, travel: 0 };
+    if (this.gizmo.hovering && e.button === 0 && !e.altKey && !this.spaceHeld) return;
+    if (e.button > 2) return;
+    let kind: PressKind;
+    if (e.button === 2) kind = 'look';
+    else if (e.button === 0 && e.shiftKey && !this.spaceHeld && this.editor.mode === 'build' && !this.rig.inCameraView) kind = 'box';
+    else if (this.spaceHeld || (e.button === 1 && e.shiftKey)) kind = 'pan';
+    else if (e.button === 1 && (e.ctrlKey || e.metaKey)) kind = 'zoom';
+    else kind = 'orbit';
+    if (this.spaceHeld) this.spaceDragged = true;
+    if (e.button === 1) e.preventDefault();
+    if (kind === 'orbit' || kind === 'pan' || kind === 'zoom') this.rig.setPivot(this.pivotAt(e.clientX, e.clientY));
+    this.press = { id: e.pointerId, button: e.button, kind, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, travel: 0 };
     capture(this.canvas, e.pointerId, true);
+  };
+
+  private pivotAt(clientX: number, clientY: number): THREE.Vector3 {
+    this.rig.project();
+    const hit = this.picker.hitAt(clientX, clientY);
+    if (hit.kind === 'object') return hit.point.clone();
+    const sel = this.source.selected;
+    const box = sel ? this.sync.boundsOf(sel) : null;
+    if (box) return box.getCenter(new THREE.Vector3());
+    if (hit.kind === 'ground' && hit.distance < FRONT_REACH * 12) return hit.point.clone();
+    return this.picker.lookPoint(Math.max(1, this.rig.camera.position.distanceTo(this.rig.pivot) || FRONT_REACH));
+  }
+
+  private ndc(clientX: number, clientY: number): [number, number] {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return [0, 0];
+    return [((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1];
+  }
+
+  private reachAt(clientX: number, clientY: number): number | null {
+    this.rig.project();
+    const hit = this.picker.hitAt(clientX, clientY);
+    return hit.kind === 'origin' || !Number.isFinite(hit.distance) ? null : hit.distance;
+  }
+
+  private readonly onEnter = (): void => {
+    this.hover = true;
+  };
+
+  private readonly onLeave = (): void => {
+    this.hover = false;
+  };
+
+  private readonly onSpaceDown = (e: KeyboardEvent): void => {
+    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (this.spaceHeld) {
+      e.preventDefault();
+      return;
+    }
+    if (e.repeat || e.isComposing || !this.hover || !this.canMouse() || typing(e.target) || anyDialogOpen()) return;
+    this.spaceHeld = true;
+    this.spaceDragged = !!this.press;
+    this.canvas.classList.add('is-pan-ready');
+    e.preventDefault();
+  };
+
+  private readonly onSpaceUp = (e: KeyboardEvent): void => {
+    if (e.code !== 'Space' || !this.spaceHeld) return;
+    const dragged = this.spaceDragged;
+    this.onSpaceReset();
+    if (dragged) return;
+    const action = shortcuts.resolve(e, 'scene', {
+      enabled: (id) => {
+        const c = commands.get(id);
+        return !!c && commands.enabled(c);
+      },
+    });
+    if (action) void commands.run(action);
+  };
+
+  private readonly onSpaceReset = (): void => {
+    this.spaceHeld = false;
+    this.spaceDragged = false;
+    this.canvas.classList.remove('is-pan-ready');
   };
 
   private readonly onMove = (e: PointerEvent): void => {
@@ -522,12 +648,17 @@ export class SceneView {
     press.y = e.clientY;
     press.travel = Math.hypot(e.clientX - press.startX, e.clientY - press.startY);
     if (press.travel < CLICK_PX && press.button !== 2) return;
-    this.canvas.classList.add('is-drag');
-    if (press.button === 2) {
-      this.rig.pan(dx, dy);
-    } else if (press.button === 0 || press.button === 1) {
-      this.rig.look(dx, dy);
+    if (press.kind === 'box') {
+      this.drawMarquee(press.startX, press.startY, e.clientX, e.clientY);
+      return;
     }
+    this.canvas.classList.add('is-drag');
+    if (press.kind === 'look') this.rig.look(dx, dy);
+    else if (press.kind === 'pan') this.rig.panPixels(dx, dy);
+    else if (press.kind === 'zoom') {
+      const [nx, ny] = this.ndc(press.startX, press.startY);
+      this.rig.zoomAt((-dy / WHEEL_UNIT) * 4 * (this.editor.viewport.prefs.invertZoom ? -1 : 1), nx, ny, null);
+    } else this.rig.orbit(dx, dy, this.editor.viewport.prefs.orbitSpeed);
     this.requestRender();
   };
 
@@ -537,14 +668,68 @@ export class SceneView {
     this.press = null;
     this.canvas.classList.remove('is-drag');
     capture(this.canvas, e.pointerId, false);
+    this.marquee.hidden = true;
+    if (press.kind === 'box' && press.travel >= CLICK_PX) {
+      this.boxSelect(press.startX, press.startY, e.clientX, e.clientY);
+      return;
+    }
     if (press.button !== 0 || press.travel >= CLICK_PX) return;
     if (this.rig.inCameraView || this.editor.mode !== 'build') return;
     const id = this.picker.pick(e.clientX, e.clientY);
-    if (id !== this.source.selected) this.port.select(id);
+    const now = this.picked();
+    if ((e.shiftKey || e.metaKey || e.ctrlKey) && this.port.setSelection) {
+      if (!id) return;
+      this.port.setSelection(now.includes(id) ? now.filter((x) => x !== id) : [...now, id], now.includes(id) ? null : id);
+      return;
+    }
+    if (id !== this.source.selected || now.length > 1) this.port.select(id);
   };
+
+  private readonly marquee: HTMLElement = el('<div class="fc-sc-marquee" hidden aria-hidden="true"></div>');
+
+  private drawMarquee(x0: number, y0: number, x1: number, y1: number): void {
+    const host = this.marquee.parentElement;
+    if (!host) return;
+    const r = host.getBoundingClientRect();
+    const s = this.marquee.style;
+    s.left = `${Math.min(x0, x1) - r.left}px`;
+    s.top = `${Math.min(y0, y1) - r.top}px`;
+    s.width = `${Math.abs(x1 - x0)}px`;
+    s.height = `${Math.abs(y1 - y0)}px`;
+    this.marquee.hidden = false;
+  }
+
+  private boxSelect(x0: number, y0: number, x1: number, y1: number): void {
+    if (!this.port.setSelection) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const minX = Math.min(x0, x1);
+    const maxX = Math.max(x0, x1);
+    const minY = Math.min(y0, y1);
+    const maxY = Math.max(y0, y1);
+    this.rig.project();
+    const cam = this.rig.camera;
+    const at = new THREE.Vector3();
+    const hits: string[] = [];
+    for (const o of this.source.doc.objects) {
+      if (o.parent || !o.visible) continue;
+      const box = this.sync.boundsOf(o.id);
+      const root = this.sync.rootOf(o.id);
+      if (box && !box.isEmpty()) box.getCenter(at);
+      else if (root) root.getWorldPosition(at);
+      else continue;
+      at.project(cam);
+      if (at.z < -1 || at.z > 1) continue;
+      const sx = rect.left + ((at.x + 1) / 2) * rect.width;
+      const sy = rect.top + ((1 - at.y) / 2) * rect.height;
+      if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) hits.push(o.id);
+    }
+    const now = this.picked();
+    this.port.setSelection([...now, ...hits.filter((h) => !now.includes(h))], hits[hits.length - 1] ?? this.source.selected);
+  }
 
   private readonly onCancel = (e: PointerEvent): void => {
     if (this.press && this.press.id === e.pointerId) this.press = null;
+    this.marquee.hidden = true;
     this.canvas.classList.remove('is-drag');
   };
 
@@ -567,11 +752,28 @@ export class SceneView {
 
   private readonly onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    if (!this.canMouse() || this.press) return;
+    if (!this.canMouse()) return;
     const unit = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? 400 : 1;
-    const notches = Math.max(-MAX_NOTCHES, Math.min(MAX_NOTCHES, (-e.deltaY * unit) / WHEEL_UNIT));
-    if (notches === 0) return;
-    this.rig.dolly(notches);
+    if (this.press) {
+      if (this.press.kind === 'look' && e.deltaY !== 0) this.rig.setFlySpeed(e.deltaY < 0 ? 1 : -1);
+      return;
+    }
+    const prefs = this.editor.viewport.prefs;
+    const sign = prefs.invertZoom ? -1 : 1;
+    const [nx, ny] = this.ndc(e.clientX, e.clientY);
+    if (e.ctrlKey) {
+      const notches = Math.max(-MAX_NOTCHES, Math.min(MAX_NOTCHES, -e.deltaY * unit * PINCH_PER_DELTA)) * sign;
+      if (notches !== 0) this.rig.zoomAt(notches, nx, ny, this.reachAt(e.clientX, e.clientY));
+    } else if (prefs.trackpad && e.deltaMode === 0 && !(e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50)) {
+      if (e.altKey) {
+        this.rig.setPivot(this.pivotAt(e.clientX, e.clientY));
+        this.rig.orbit(-e.deltaX, -e.deltaY, prefs.orbitSpeed);
+      } else this.rig.panPixels(-e.deltaX, -e.deltaY);
+    } else {
+      const notches = Math.max(-MAX_NOTCHES, Math.min(MAX_NOTCHES, (-e.deltaY * unit) / WHEEL_UNIT)) * sign;
+      if (notches === 0) return;
+      this.rig.zoomAt(notches, nx, ny, this.reachAt(e.clientX, e.clientY));
+    }
     this.requestRender();
   };
 
@@ -612,8 +814,36 @@ export class SceneView {
     if (this.source.selected === id) this.refreshGizmo();
   }
 
+  private readonly boxes = new Map<string, THREE.BoxHelper>();
+
+  private paintExtras(): void {
+    const all = this.picked();
+    const want = new Set(all.length > 1 ? all.filter((id) => id !== this.source.selected) : []);
+    for (const [id, box] of this.boxes) {
+      if (want.has(id)) continue;
+      box.removeFromParent();
+      box.dispose();
+      this.boxes.delete(id);
+    }
+    for (const id of want) {
+      const root = this.sync.rootOf(id);
+      if (!root) continue;
+      let box = this.boxes.get(id);
+      if (!box) {
+        box = new THREE.BoxHelper(root, this.outline.pale.getHex());
+        box.layers.set(EDITOR_LAYER);
+        box.name = 'selection-box';
+        this.scene.add(box);
+        this.boxes.set(id, box);
+      }
+      box.setFromObject(root);
+    }
+  }
+
   private onSelection(): void {
+    this.paintExtras();
     this.paintSelection(this.source.selected);
+    this.nav.paintState();
     this.refreshGizmo();
     this.requestRender();
   }
@@ -633,6 +863,10 @@ export class SceneView {
 
   private onChanged(id: string, keys: readonly (keyof SceneObject)[]): void {
     if (this.source.selected === id && keys.some((k) => k === 'locked' || k === 'visible' || k === 'parent')) this.refreshGizmo();
+    else if (!this.gizmo.dragging && this.picked().length > 1 && this.picked().includes(id)) this.refreshGizmo();
+    const box = this.boxes.get(id);
+    const root = box ? this.sync.rootOf(id) : null;
+    if (box && root) box.setFromObject(root);
     if (id === this.source.doc.activeCamera && keys.some((k) => k === 'camera' || k === 'transform')) this.rig.reserve({});
     this.requestRender();
   }
@@ -673,13 +907,50 @@ export class SceneView {
 
   private syncGizmo(): void {
     this.gizmo.setMode(this.editor.gizmoMode, this.editor.gizmoSpace);
-    this.gizmo.setSnapping(this.editor.snapping);
+    this.gizmo.setSnapping(this.editor.snapping, this.editor.snapSteps);
+  }
+
+  private picked(): readonly string[] {
+    return this.port.selection?.() ?? (this.source.selected ? [this.source.selected] : []);
   }
 
   private refreshGizmo(): void {
     const id = this.source.selected;
     const obj = id ? this.source.object(id) : undefined;
     const node = id ? this.sync.rootOf(id) : null;
+    const free =
+      this.editor.mode === 'build' &&
+      !this.rig.inCameraView &&
+      !this.grabber.running &&
+      this.editor.poseTarget === null &&
+      !this.editor.busy;
+    const all = this.picked();
+    if (id && all.length > 1 && free) {
+      const ids = new Set(all);
+      const movable: Array<{ id: string; node: THREE.Object3D }> = [];
+      for (const each of all) {
+        const o = this.source.object(each);
+        const n = this.sync.rootOf(each);
+        let up = o?.parent ?? null;
+        let nested = false;
+        while (up) {
+          if (ids.has(up)) nested = true;
+          up = this.source.object(up)?.parent ?? null;
+        }
+        if (!o || !n || nested || !o.visible || o.locked || (o.kind === 'camera' && this.editor.gizmoMode === 'scale')) continue;
+        movable.push({ id: each, node: n });
+      }
+      if (movable.length > 1) {
+        this.gizmo.attachMany(id, movable, this.scene);
+        this.requestRender();
+        return;
+      }
+      if (movable.length === 1) {
+        this.gizmo.attach(movable[0].id, movable[0].node);
+        this.requestRender();
+        return;
+      }
+    }
     const ok =
       !!id &&
       !!obj &&
@@ -718,7 +989,7 @@ export class SceneView {
       }
       this.gizmo.detach();
       const cam = this.source.doc.activeCamera;
-      if (this.source.selected !== cam) {
+      if (this.editor.mode === 'build' && this.source.selected !== cam) {
         this.lookFrom = { id: this.source.selected, cam };
         this.port.select(cam);
       }
@@ -742,6 +1013,23 @@ export class SceneView {
     if (this.editor.cameraView && this.editor.mode !== 'record') this.port.cameraView(false);
   }
 
+  alignCameraToView(): boolean {
+    const cam = this.source.doc.activeCamera;
+    if (!cam || this.rig.inCameraView || this.editor.mode !== 'build' || this.source.object(cam)?.kind !== 'camera') return false;
+    this.rig.project();
+    const c = this.rig.camera;
+    c.updateMatrixWorld(true);
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    c.getWorldPosition(p);
+    c.getWorldQuaternion(q);
+    const e = new THREE.Euler().setFromQuaternion(q);
+    this.port.begin(t('Align camera to view'));
+    this.port.preview(cam, { position: [p.x, p.y, p.z], rotation: [e.x, e.y, e.z], scale: [1, 1, 1] });
+    this.port.commit();
+    return true;
+  }
+
   toggleCameraView(): void {
     if (this.editor.cameraView) this.exitCameraView();
     else this.enterCameraView();
@@ -760,6 +1048,46 @@ export class SceneView {
     const ok = this.rig.focus(box, at);
     if (ok) this.requestRender();
     return ok;
+  }
+
+  frameAll(): boolean {
+    if (this.editor.mode === 'record' || this.rig.inCameraView) return false;
+    const all = new THREE.Box3();
+    for (const obj of this.source.doc.objects) {
+      if (!obj.visible || obj.kind === 'camera' || obj.kind === 'light') continue;
+      const box = this.sync.boundsOf(obj.id);
+      if (box && box.max.distanceTo(box.min) < 2000) all.union(box);
+    }
+    const ok = all.isEmpty() ? this.rig.home(defaultViewPose()) : this.rig.focus(all, null);
+    if (ok) this.requestRender();
+    return ok;
+  }
+
+  viewPreset(name: ViewPreset): boolean {
+    const preset = VIEW_PRESETS[name];
+    if (!preset || this.editor.mode === 'record') return false;
+    const sel = this.source.selected;
+    const box = sel ? this.sync.boundsOf(sel) : null;
+    const ok = this.rig.view(preset.yaw, preset.pitch, box ? box.getCenter(new THREE.Vector3()) : null);
+    if (ok) this.requestRender();
+    return ok;
+  }
+
+  resetView(): boolean {
+    if (this.editor.mode === 'record') return false;
+    this.editor.viewport.setOrtho(false);
+    const ok = this.rig.home(defaultViewPose());
+    if (ok) this.requestRender();
+    return ok;
+  }
+
+  toggleOrtho(): boolean {
+    if (this.rig.inCameraView) return false;
+    const sel = this.source.selected;
+    const box = sel ? this.sync.boundsOf(sel) : null;
+    if (box && !this.editor.viewport.ortho) this.rig.setPivot(box.getCenter(new THREE.Vector3()));
+    this.editor.viewport.setOrtho(!this.editor.viewport.ortho);
+    return this.editor.viewport.ortho;
   }
 
   frameClear(id: string): boolean {
@@ -947,9 +1275,11 @@ export class SceneView {
         this.floor.grid.visible = false;
         this.gizmo.helper.visible = false;
         this.env.setEditorLook(false, this.theme.lightSky);
+        const unhide = this.display.hideForRender();
         try {
           draw();
         } finally {
+          unhide();
           this.floor.grid.visible = grid;
           this.gizmo.helper.visible = gizmoShown;
           this.env.setEditorLook(this.lookLight(), this.theme.lightSky);
@@ -1077,6 +1407,13 @@ export class SceneView {
     canvas.removeEventListener('dblclick', this.onDouble);
     canvas.removeEventListener('wheel', this.onWheel);
     canvas.removeEventListener('contextmenu', this.onMenu);
+    canvas.removeEventListener('pointerenter', this.onEnter);
+    canvas.removeEventListener('pointerleave', this.onLeave);
+    window.removeEventListener('keydown', this.onSpaceDown, true);
+    window.removeEventListener('keyup', this.onSpaceUp, true);
+    window.removeEventListener('blur', this.onSpaceReset);
+    this.display.dispose();
+    this.nav.dispose();
     canvas.removeEventListener('webglcontextlost', this.onLost);
     canvas.removeEventListener('webglcontextrestored', this.onRestored);
     window.removeEventListener('pointermove', this.onTrack, true);

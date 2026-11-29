@@ -1,10 +1,8 @@
 import { models } from '../../../engine/models';
 import { ApiError, generate, getMedia, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type WindowModel } from '../../../io/api';
 import { importModelFile, patchMediaMeta, type MetaMedia } from '../../../io/api-media-meta';
-import { COSTLY_USD } from '../../create/defs';
-import { confirmAction } from '../../dialogs';
+import { confirmSpend } from '../../create/cost-confirm';
 import { t } from '../../i18n';
-import { loadPrefs } from '../../prefs';
 import { toast } from '../../toasts';
 import { fbxToGlb } from '../../viewers/fbx-convert';
 import { needKey } from '../generate/run';
@@ -71,15 +69,7 @@ export async function submit(model: WindowModel, page: string, prompt: string, m
       return null;
     }
     const usd = plan.cost.usd;
-    if (loadPrefs().confirmCostly && usd !== null && usd >= COSTLY_USD) {
-      const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(usd);
-      const ok = await confirmAction(
-        'Confirm a costly run',
-        `${t('This run is estimated at about {amount}.').replace('{amount}', amount)} ${plan.cost.basis}. ${t('The final charge is set by the provider. You can turn this check off in Preferences, Generation.')}`,
-        'Generate',
-      );
-      if (!ok) return null;
-    }
+    if (!(await confirmSpend(usd, plan.cost.basis))) return null;
     const res = await generate({ ...req, clientRequestId: uuid() });
     const job = res.jobs[0];
     if (!job) {

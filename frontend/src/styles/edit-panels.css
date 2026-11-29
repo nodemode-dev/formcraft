@@ -167,6 +167,9 @@ textarea.fc-ep-text { width: 100%; }
 .fc-ea-sample { width: 100%; height: 100%; background: linear-gradient(135deg, var(--fc-mn-image-1), var(--fc-mn-image-4) 55%, var(--fc-mn-video-3)); }
 .fc-ea-sample::after { content: ''; display: block; width: 46%; height: 46%; margin: 27% auto 0; border: 3px solid var(--text-primary); border-radius: 50%; }
 .fc-ea-textart { padding: var(--space-1); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-14); line-height: 1.1; }
+.fc-ea-tpl[data-tpl="lower-third"] { place-items: end start; padding: 0 0 12% 8%; }
+.fc-ea-tpl[data-tpl="lower-third"] .fc-ea-textart { font-size: var(--fs-11); }
+.fc-ea-tpl[data-tpl="end-card"] .fc-ea-textart { font-size: var(--fs-12); }
 .fc-ea-block { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) 0; }
 .fc-ea-block .fc-ea-chip { height: var(--ctl-sm); }
 

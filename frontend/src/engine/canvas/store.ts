@@ -2,21 +2,23 @@ import { Emitter, type Unsubscribe } from '../emitter';
 import { newId } from '../scene/ids';
 import {
   CANVAS_FORMAT, PASTE_OFFSET_PX,
-  type CanvasAspect, type CanvasBase, type CanvasDoc, type CanvasEvents, type CanvasNode, type CanvasScene, type MaskStroke, type ResultBundle,
+  type BlendMode, type CanvasAspect, type CanvasBase, type CanvasDoc, type CanvasEvents, type CanvasFrame, type CanvasNode, type CanvasRect, type CanvasScene, type MaskStroke, type ResultBundle, type TextAlign,
 } from './types';
 import {
   MAX_BUNDLES, MAX_MASK_STROKES, MAX_NODES, MAX_PROMPT, NO_BASE_KEY,
-  baseKey, blankCanvas, canvasSize, cleanNode, cloneNode, cloneScene, colour, contentSignature, emptyScene, parseCanvas, sceneIsEmpty, serializeCanvas,
+  baseKey, blankCanvas, cleanNode, sceneContent, sceneSize, cloneNode, cloneScene, colour, contentSignature, emptyScene, parseCanvas, sceneIsEmpty, serializeCanvas,
 } from './doc';
 import { SnapshotHistory } from './history';
 import { nodeBounds, rectsIntersect, type Rect } from './geometry';
 import { newMaskStroke } from './nodes';
 
 export type NodePatch = Partial<{
-  x: number; y: number; rotation: number; scaleX: number; scaleY: number; locked: boolean; width: number; height: number;
+  x: number; y: number; rotation: number; scaleX: number; scaleY: number; locked: boolean; hidden: boolean; name: string; width: number; height: number;
   fill: string; colour: string; size: number; opacity: number; points: number[];
   asset: { $media: string }; model: { $media: string }; render: { $media: string };
   view: { scale: number; yaw: number; pitch: number; fov: number };
+  text: string; font: string; weight: number; align: TextAlign; lineHeight: number;
+  alpha: number; blend: BlendMode; group: string; feather: number; invert: boolean;
 }>;
 
 export type TransformPatch = { id: string } & Partial<Pick<NodePatch, 'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY' | 'width' | 'height'>>;
@@ -66,7 +68,22 @@ export class CanvasStore {
   }
 
   get size(): { width: number; height: number } {
-    return canvasSize(this.doc_);
+    return sceneSize(this.doc_.base, this.doc_.aspect, this.doc_.scenes[this.baseKey]);
+  }
+
+  get content(): CanvasRect {
+    return sceneContent(this.doc_.base, this.doc_.aspect, this.doc_.scenes[this.baseKey]);
+  }
+
+  get extended(): boolean {
+    const s = this.size;
+    const c = this.content;
+    return c.x > 0 || c.y > 0 || c.x + c.width < s.width || c.y + c.height < s.height;
+  }
+
+  groupMembers(id: string): string[] {
+    const g = this.node(id)?.group;
+    return g ? this.liveScene().nodes.filter((n) => n.group === g).map((n) => n.id) : [id];
   }
 
   get background(): string {
@@ -413,6 +430,21 @@ export class CanvasStore {
     });
   }
 
+  moveTo(ids: readonly string[], index: number): boolean {
+    return this.edit('Reorder layers', (s) => {
+      const pick = new Set(ids);
+      const sel = s.nodes.filter((n) => pick.has(n.id));
+      if (!sel.length) return false;
+      const before = s.nodes.map((n) => n.id);
+      const below = s.nodes.slice(0, Math.max(0, Math.min(s.nodes.length, index))).filter((n) => !pick.has(n.id));
+      const above = s.nodes.slice(Math.max(0, Math.min(s.nodes.length, index))).filter((n) => !pick.has(n.id));
+      s.nodes = [...below, ...sel, ...above];
+      const changed = !sameJson(before, s.nodes.map((n) => n.id));
+      if (changed) this.touch();
+      return changed;
+    });
+  }
+
   lock(ids: readonly string[] = this.selected_): number {
     return this.setLocked(ids, true);
   }
@@ -479,12 +511,109 @@ export class CanvasStore {
     });
   }
 
+  groupNodes(ids: readonly string[] = this.selected_): string | null {
+    const gid = newId();
+    const done = this.edit('Group', (s) => {
+      const pick = new Set(ids);
+      const sel = s.nodes.filter((n) => pick.has(n.id));
+      if (sel.length < 2) return false;
+      const top = s.nodes.findIndex((n) => n.id === sel[sel.length - 1].id);
+      const below = s.nodes.slice(0, top + 1).filter((n) => !pick.has(n.id));
+      const above = s.nodes.slice(top + 1).filter((n) => !pick.has(n.id));
+      for (const n of sel) n.group = gid;
+      s.nodes = [...below, ...sel, ...above];
+      this.touch();
+      return true;
+    });
+    return done ? gid : null;
+  }
+
+  ungroup(ids: readonly string[] = this.selected_): number {
+    return this.edit('Ungroup', (s) => {
+      const pick = new Set(ids);
+      const groups = new Set(s.nodes.filter((n) => pick.has(n.id) && n.group).map((n) => n.group));
+      let n = 0;
+      for (const node of s.nodes) {
+        if (node.group && groups.has(node.group)) {
+          delete node.group;
+          n++;
+        }
+      }
+      if (n) this.touch();
+      return n;
+    });
+  }
+
+  flip(axis: 'x' | 'y', ids: readonly string[] = this.selected_): number {
+    const nodes = this.liveScene().nodes.filter((n) => ids.includes(n.id) && !n.locked);
+    if (!nodes.length) return 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const n of nodes) {
+      const b = nodeBounds(n);
+      lo = Math.min(lo, axis === 'x' ? b.x : b.y);
+      hi = Math.max(hi, axis === 'x' ? b.x + b.width : b.y + b.height);
+    }
+    const mid = lo + hi;
+    return this.updateNodes(
+      nodes.map((n) => ({
+        id: n.id,
+        patch: axis === 'x' ? { x: mid - n.x, rotation: -n.rotation, scaleX: -n.scaleX } : { y: mid - n.y, rotation: -n.rotation, scaleY: -n.scaleY },
+      })),
+      axis === 'x' ? 'Flip horizontal' : 'Flip vertical',
+    );
+  }
+
+  replaceNodes(ids: readonly string[], node: CanvasNode, label: string): CanvasNode | null {
+    const out = this.edit(label, (s) => {
+      const pick = new Set(ids);
+      const at = s.nodes.findIndex((n) => pick.has(n.id));
+      if (at < 0) return null;
+      const keep = s.nodes.filter((n) => !pick.has(n.id));
+      const seen = new Set(keep.map((n) => n.id));
+      const clean = cleanNode(node, seen);
+      if (!clean) return null;
+      const index = s.nodes.slice(0, at).filter((n) => !pick.has(n.id)).length;
+      keep.splice(index, 0, clean);
+      s.nodes = keep;
+      this.touch();
+      return clean;
+    });
+    if (out) this.setSelection([out.id]);
+    return out;
+  }
+
+  setFrame(rect: CanvasRect, label = 'Crop'): boolean {
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    if (!this.doc_.base || w < 1 || h < 1 || w > 16384 || h > 16384) return false;
+    const dx = Math.round(rect.x);
+    const dy = Math.round(rect.y);
+    const was = this.content;
+    const cur = this.size;
+    if (!dx && !dy && w === cur.width && h === cur.height) return false;
+    return this.edit(label, (s) => {
+      for (const n of s.nodes) {
+        n.x -= dx;
+        n.y -= dy;
+      }
+      for (const m of s.mask) for (let i = 0; i + 1 < m.points.length; i += 2) {
+        m.points[i] -= dx;
+        m.points[i + 1] -= dy;
+      }
+      const frame: CanvasFrame = { width: w, height: h, content: { x: was.x - dx, y: was.y - dy, width: was.width, height: was.height } };
+      s.frame = frame;
+      this.touch();
+      return true;
+    });
+  }
+
   // ---- mask
 
   addMaskStroke(stroke: Omit<MaskStroke, 'id'> & { id?: string }): MaskStroke | null {
     return this.edit('Mask', (s) => {
       if (s.mask.length >= MAX_MASK_STROKES) return null;
-      const cleaned = parseCanvas({ scenes: { k: { mask: [{ ...newMaskStroke(stroke.points, stroke.size, stroke.mode), ...(stroke.id ? { id: stroke.id } : {}) }] } } }).scenes.k.mask[0];
+      const cleaned = parseCanvas({ scenes: { k: { mask: [{ ...newMaskStroke(stroke.points, stroke.size, stroke.mode), fill: stroke.fill, invert: stroke.invert, feather: stroke.feather, ...(stroke.id ? { id: stroke.id } : {}) }] } } }).scenes.k.mask[0];
       if (!cleaned) return null;
       if (s.mask.some((m) => m.id === cleaned.id)) cleaned.id = newId();
       s.mask.push(cleaned);
@@ -524,6 +653,7 @@ export class CanvasStore {
       if (sceneIsEmpty(s)) return false;
       s.nodes = [];
       s.mask = [];
+      delete s.frame;
       this.touch();
       return true;
     });
@@ -667,9 +797,10 @@ export class CanvasStore {
     if (i < 0) return false;
     const cur = s.nodes[i];
     const merged: Record<string, unknown> = { ...cur };
-    const allowed = new Set(['x', 'y', 'rotation', 'scaleX', 'scaleY', 'locked']);
+    const allowed = new Set(['x', 'y', 'rotation', 'scaleX', 'scaleY', 'locked', 'hidden', 'name', 'alpha', 'blend', 'group']);
     if (cur.kind === 'image') ['width', 'height', 'asset'].forEach((k) => allowed.add(k));
-    else if (cur.kind === 'shape') ['width', 'height', 'fill'].forEach((k) => allowed.add(k));
+    else if (cur.kind === 'shape') ['width', 'height', 'fill', 'points', 'feather', 'invert'].forEach((k) => allowed.add(k));
+    else if (cur.kind === 'text') ['width', 'height', 'text', 'font', 'size', 'weight', 'colour', 'align', 'lineHeight'].forEach((k) => allowed.add(k));
     else if (cur.kind === 'line') ['colour', 'size', 'opacity', 'points'].forEach((k) => allowed.add(k));
     else ['width', 'height', 'model', 'render', 'view'].forEach((k) => allowed.add(k));
     for (const [k, v] of Object.entries(patch)) if (allowed.has(k) && v !== undefined) merged[k] = v;

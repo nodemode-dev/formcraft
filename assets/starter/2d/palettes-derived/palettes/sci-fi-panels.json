@@ -1,0 +1,60 @@
+{
+ "name": "Sci-fi panels palettes",
+ "palettes": [
+  {
+   "name": "Metalplates001",
+   "source": "ambientCG metalplates001",
+   "colors": [
+    "#858b91",
+    "#828a91",
+    "#707478",
+    "#81878e",
+    "#848a91"
+   ]
+  },
+  {
+   "name": "Metalplates006",
+   "source": "ambientCG metalplates006",
+   "colors": [
+    "#42484b",
+    "#494c4a",
+    "#4a4d4a",
+    "#414547",
+    "#454a4b"
+   ]
+  },
+  {
+   "name": "Metalwalkway001",
+   "source": "ambientCG metalwalkway001",
+   "colors": [
+    "#515053",
+    "#393939",
+    "#5f5d61",
+    "#504c4c",
+    "#434243"
+   ]
+  },
+  {
+   "name": "Sheetmetal001",
+   "source": "ambientCG sheetmetal001",
+   "colors": [
+    "#1d1c21",
+    "#201f24",
+    "#2b2a2f",
+    "#1c1b20",
+    "#1c1c20"
+   ]
+  },
+  {
+   "name": "Solarpanel001",
+   "source": "ambientCG solarpanel001",
+   "colors": [
+    "#33516a",
+    "#2d4761",
+    "#385971",
+    "#3d6179",
+    "#617b8b"
+   ]
+  }
+ ]
+}

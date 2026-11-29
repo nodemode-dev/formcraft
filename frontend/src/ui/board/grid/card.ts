@@ -69,7 +69,7 @@ export function rebind(node: CardNode, id: string): CardNode {
   node.focused = false;
   node.editing = false;
   node.face.replaceChildren();
-  node.el.classList.remove('is-selected', 'is-editing', 'is-loaded', 'is-broken', 'is-rated');
+  node.el.classList.remove('is-selected', 'is-editing', 'is-loaded', 'is-broken', 'is-rated', 'is-dragging');
   node.el.setAttribute('aria-selected', 'false');
   return node;
 }
@@ -85,7 +85,7 @@ function buildFace(item: Item, width: number): string {
         `<span class="fc-bg-badge">${icon('video', 12)}</span>`
       );
     case 'note':
-      return '<div class="fc-bg-note"><p class="fc-bg-note-text"></p></div>';
+      return `<div class="fc-bg-note"><p class="fc-bg-note-text" data-placeholder="${t('Empty note. Double-click to write.')}"></p></div>`;
     case 'link':
       return `<div class="fc-bg-link"><span class="fc-bg-link-glyph">${icon('bdLink', 22)}</span><span class="fc-bg-link-host"></span><span class="fc-bg-link-url"></span></div>`;
     case 'colour':

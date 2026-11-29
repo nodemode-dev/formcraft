@@ -9,8 +9,9 @@ const MIN_ROW_WIDTH = ROW_HEIGHT * 2;
 
 export function pickTargets(nodes: readonly BoardNode[], selected: ReadonlySet<string>): string[] {
   const tree = new Tree(nodes);
-  const chosen = tree.top.filter((n) => selected.has(n.id));
-  return (chosen.length >= 2 ? chosen : tree.top).map((n) => n.id);
+  const free = tree.top.filter((n) => !n.locked);
+  const chosen = free.filter((n) => selected.has(n.id));
+  return (chosen.length >= 2 ? chosen : free).map((n) => n.id);
 }
 
 export function packCollage(nodes: readonly BoardNode[], targets: readonly string[]): BoardNode[] | null {

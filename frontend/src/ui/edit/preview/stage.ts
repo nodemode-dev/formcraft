@@ -1,4 +1,5 @@
-import { renderFrame } from '../../../engine/edit/render/frame';
+import { renderFrame, sourceTickOf } from '../../../engine/edit/render/frame';
+import { shownAt } from '../../../engine/edit/transitions';
 import type { EditStore } from '../../../engine/edit/store';
 import type { RenderSurface } from '../../../engine/edit/types';
 import { el, q, setClass, setHidden, setText } from '../../dom';
@@ -15,6 +16,19 @@ const PAD = 16;
 const KEEP_VISIBLE = 48;
 
 export const evenSize = (n: number): number => Math.max(2, Math.round(n / 2) * 2);
+
+export type PreviewQuality = 1 | 0.5 | 0.25;
+
+const QUALITY_KEY = 'formcraft.edit.previewQuality';
+
+function readQuality(): PreviewQuality {
+  try {
+    const v = Number(localStorage.getItem(QUALITY_KEY));
+    return v === 0.5 || v === 0.25 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
 
 class Surface implements RenderSurface {
   constructor(
@@ -92,6 +106,7 @@ export class Stage {
   private broken = false;
   private panning = false;
   private lastTransform = '';
+  private q = readQuality();
   private viewFns = new Set<() => void>();
   private renderFns = new Set<() => void>();
   private offs: Array<() => void> = [];
@@ -296,11 +311,13 @@ export class Stage {
     const doc = this.store.doc;
     const w = evenSize(doc.canvas.width);
     const h = evenSize(doc.canvas.height);
-    if (w === this.cw && h === this.ch && this.canvas.width === w && this.canvas.height === h) return false;
+    const pw = evenSize(w * this.q);
+    const ph = evenSize(h * this.q);
+    if (w === this.cw && h === this.ch && this.canvas.width === pw && this.canvas.height === ph) return false;
     this.cw = w;
     this.ch = h;
-    this.canvas.width = w;
-    this.canvas.height = h;
+    this.canvas.width = pw;
+    this.canvas.height = ph;
     this.board.style.width = `${w}px`;
     this.board.style.height = `${h}px`;
     this.surface = null;
@@ -393,15 +410,38 @@ export class Stage {
     for (const track of scene.tracks) {
       if (track.hidden) continue;
       for (const e of track.elements) {
-        if (e.hidden || t < e.start || t >= e.start + e.duration) continue;
-        if (e.kind === 'video') waits.push(this.media.frameAsync(e.media.$media, e.trimStart + (t - e.start) * e.speed));
+        if (e.hidden || !shownAt(track, e, t)) continue;
+        if (e.kind === 'video') waits.push(this.media.frameAsync(e.media.$media, sourceTickOf(e, t)));
         else if (e.kind === 'image') waits.push(this.media.imageAsync(e.media.$media));
       }
     }
     await Promise.all(waits);
-    await this.renderNow();
-    if (this.broken) return null;
-    return new Promise<Blob | null>((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
+    const keep = this.q;
+    this.q = 1;
+    try {
+      await this.renderNow();
+      if (this.broken) return null;
+      return await new Promise<Blob | null>((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
+    } finally {
+      this.q = keep;
+      if (keep !== 1) this.request();
+    }
+  }
+
+  get quality(): PreviewQuality {
+    return this.q;
+  }
+
+  setQuality(q: PreviewQuality): void {
+    if (q === this.q) return;
+    this.q = q;
+    try {
+      localStorage.setItem(QUALITY_KEY, String(q));
+    } catch {
+      void 0;
+    }
+    this.request();
+    this.emitView();
   }
 
   dispose(): void {

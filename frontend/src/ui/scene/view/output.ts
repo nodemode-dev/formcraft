@@ -288,7 +288,18 @@ export class OutputSession {
     return [lo, Math.min(Math.max(hi, lo + 0.001), far)];
   }
 
+  async passFrames(): Promise<{ depth: Uint8ClampedArray<ArrayBuffer>; mask: Uint8ClampedArray<ArrayBuffer> }> {
+    if (this.done) throw new Error('The output session has ended.');
+    const pass = this.passTargets();
+    this.drawPass(pass);
+    return { depth: this.flatRgba(pass, 'depth'), mask: this.flatRgba(pass, 'mask') };
+  }
+
   private async flatten(pass: PassTargets, kind: PassKind): Promise<Blob> {
+    return await this.encode(this.flatRgba(pass, kind));
+  }
+
+  private flatRgba(pass: PassTargets, kind: PassKind): Uint8ClampedArray<ArrayBuffer> {
     const { renderer } = this.host;
     const [lo, hi] = this.depthRange();
     const u = pass.material.uniforms;
@@ -311,7 +322,7 @@ export class OutputSession {
     for (let y = 0; y < this.height; y++) {
       grey.set(raw.subarray((this.height - 1 - y) * row, (this.height - y) * row), y * row);
     }
-    return await this.encode(grey);
+    return grey;
   }
 
   private async encode(rgba: Uint8ClampedArray<ArrayBuffer>): Promise<Blob> {

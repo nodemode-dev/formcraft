@@ -1,10 +1,11 @@
+import '../../styles/media-panel.css';
 import { getMedia, type Media, type MediaKind } from '../../io/api';
-import { el, q, setHidden } from '../dom';
+import { el, q } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
 import { DROP_MIME } from '../canvas/base/place';
-import { createMediaPanel } from './media-panel';
+import { libraryWindow, onLibraryWindow, registerLibraryWindow } from '../library/library-window';
 
 export type DrawerHost = 'canvas' | 'board' | 'scene';
 
@@ -86,27 +87,15 @@ async function resolve(raw: string): Promise<Media[]> {
 }
 
 export function mountMediaDrawer(root: HTMLElement, host: DrawerHost): void {
-  if (root.querySelector(':scope > .fc-md')) return;
+  if (root.querySelector('.fc-md')) return;
   const wiring = WIRING[host];
+  registerLibraryWindow();
   const drawer = el<HTMLElement>(
-    `<div class="fc-md"><div class="fc-md-panel" hidden></div>` +
-      `<button class="fc-md-toggle" type="button" aria-expanded="false">${icon('library', 14)}<span>${t('Media')}</span></button></div>`,
+    `<div class="fc-md"><button class="fc-md-toggle" type="button" aria-expanded="false" data-en-title="Show Library" title="${t('Show Library')}">${icon('library', 14)}<span>${t('Media')}</span></button></div>`,
   );
-  const holder = q(drawer, '.fc-md-panel');
   const toggle = q<HTMLButtonElement>(drawer, '.fc-md-toggle');
-  const panel = createMediaPanel({
-    kinds: wiring.kinds,
-    storeKey: 'shared',
-    addLabel: t('Add to the page'),
-    onAdd: (items) => void wiring.add(items, root).catch((err) => console.error('[media-drawer] add', err)),
-  });
-  holder.appendChild(panel.el);
-  toggle.addEventListener('click', () => {
-    const open = toggle.getAttribute('aria-expanded') !== 'true';
-    toggle.setAttribute('aria-expanded', String(open));
-    setHidden(holder, !open);
-    if (open) panel.activate();
-  });
+  onLibraryWindow((open) => toggle.setAttribute('aria-expanded', String(open)));
+  toggle.addEventListener('click', () => libraryWindow().toggle());
   if (wiring.drop) {
     const drop = wiring.drop;
     root.addEventListener('dragover', (e) => {
@@ -123,5 +112,11 @@ export function mountMediaDrawer(root: HTMLElement, host: DrawerHost): void {
       void resolve(raw).then((items) => (items.length ? drop(items, clientX, clientY) : undefined)).catch((err) => console.error('[media-drawer] drop', err));
     });
   }
-  root.appendChild(drawer);
+  const dock = host === 'canvas' ? root.querySelector<HTMLElement>(':scope > [data-slot="right"]') : host === 'board' ? root.querySelector<HTMLElement>('.fc-bd-top') : null;
+  if (!dock) {
+    root.appendChild(drawer);
+    return;
+  }
+  drawer.dataset.dock = host;
+  dock.insertBefore(drawer, dock.querySelector('.fc-bd-present'));
 }

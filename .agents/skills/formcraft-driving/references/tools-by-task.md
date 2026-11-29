@@ -58,7 +58,17 @@ Time is in ticks (120000 per second) or seconds as each tool description states;
 
 ## Scene
 
-Needs the window. `scene_state` to read, `scene_add` to place objects, `scene_update` for transforms, pose, sky, sun, environment, active camera and prompt, `scene_capture` to return a shot as an image. To turn a shot into media, use `command_run` with the scene's generate-from-camera command found through `commands_list`.
+Needs the window. No scene tool depends on a selection, an open panel or Build or Record mode; do not drive the scene through `command_run` shortcuts. Positions are metres, rotations degrees, times seconds.
+
+1. `scene_schema` once for the object, keyframe and `.fcrft` formats. Never read the app's code or edit an exported file to change a scene.
+2. Read: `scene_list_objects` (ids, kinds, parents, transforms), `scene_state` (setup), `scene_timeline_get` (tracks and keys).
+3. Build: `scene_add_many` for a whole set in one call (give a group a `ref`, then use that ref as `parent` of later items), `scene_add` for one object, `scene_update` to change one (including `parent`), `scene_delete`, `scene_group`, `scene_ungroup`, `scene_select`.
+4. Cameras: `scene_camera` makes a camera active and sets its lens, position and look-at point or object.
+5. Animate: `scene_keys_set` with a list of `{ objectId, time, position, rotation, scale, ease }` (one call for every key; `extendDuration` lengthens the timeline), `scene_keys_delete`, `scene_timeline_set` for duration, fps and playhead.
+6. Output: `scene_capture` for a still; `scene_record_start` (switches to Record mode itself, options aspect, cameraId, durationSec), then `scene_record_status` with `waitSec` until `running` is false and `result.mediaId` is set; `scene_record_stop` to stop.
+7. Keep it: `scene_save` (a name for the first save, `path` to also write a `.fcrft`), `scene_export`, `scene_open` (`saveFirst` or `discardChanges` when there are unsaved changes).
+
+To turn a shot into media, use `command_run` with the scene's generate-from-camera command found through `commands_list`.
 
 ## Canvas and board
 

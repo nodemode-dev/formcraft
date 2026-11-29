@@ -12,12 +12,13 @@ import uuid
 from typing import AsyncIterator
 
 from app.core.errors import ApiError
-from app.services import encoders, ffmpeg_fetch, ffmpeg_run, media
+from app.services import binaries, encoders, ffmpeg_fetch, ffmpeg_run, media
 
 log = logging.getLogger("formcraft.encode")
 
-MAX_SESSIONS = 2
+MAX_SESSIONS = 6
 IDLE_SECONDS = 600.0
+STALE_SECONDS = 90.0
 SWEEP_SECONDS = 15.0
 FINISH_SECONDS = 300
 MIN_EDGE = 64
@@ -178,12 +179,21 @@ def open_session(width: int, height: int, fps: int, frames: int, name: str | Non
         raise ApiError(400, "invalid_frames", f"frames must be a whole number from 1 to {MAX_FRAMES}.")
     choice = encoders.selected()
     if choice is None:
-        why = "formcraft has no ffmpeg to encode with yet." if ffmpeg_fetch.locate() is None else "The ffmpeg formcraft found has no H.264 encoder that works on this computer."
+        why = "formcraft has no ffmpeg to encode with yet." if binaries.locate() is None else "The ffmpeg formcraft found has no H.264 encoder that works on this computer."
         raise ApiError(409, "no_video_encoder", f"{why} Video recording from the engine is not available.")
     found, profile = choice
     with _lock:
+        now = time.monotonic()
+        stale = [s for s in _sessions.values() if now - s.touched > STALE_SECONDS and not s._busy]
+        for old in stale:
+            _sessions.pop(old.id, None)
+    for old in stale:
+        old.reason = "expired"
+        old.kill()
+        log.info("recording session %s closed: no frames for %.0f s and a new recording started", old.id, STALE_SECONDS)
+    with _lock:
         if len(_sessions) >= MAX_SESSIONS:
-            raise ApiError(429, "encode_busy", f"{MAX_SESSIONS} recordings are already being encoded. Finish or cancel one first.")
+            raise ApiError(429, "encode_busy", "Too many recordings are being encoded at once. Finish or cancel one first.")
         try:
             session = Session("enc_" + uuid.uuid4().hex[:16], width, height, fps, frames, _title(name), found, profile)
         except OSError as exc:
@@ -246,7 +256,7 @@ async def feed(session_id: str, declared: str | None, chunks: AsyncIterator[byte
 
 
 def _verify(session: Session) -> None:
-    found = ffmpeg_fetch.locate()
+    found = binaries.locate()
     if found is None or found.ffprobe is None:
         if session.part.stat().st_size == 0:
             raise ApiError(500, "encode_failed", "The encoder wrote an empty file.")
@@ -288,7 +298,7 @@ def finish(session_id: str) -> dict:
             raise ApiError(500, "encode_failed", session.failure("The encoder stopped before it finished"))
         _verify(session)
         with open(session.part, "rb") as stream:
-            item, _ = media.ingest(stream, session.name)
+            item, _ = media.ingest(stream, session.name, salt=session.id)
         return media.fresh(item["id"])
     except ApiError:
         raise

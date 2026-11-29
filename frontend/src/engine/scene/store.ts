@@ -1,9 +1,10 @@
 import {
   ASPECTS, MAX_CAMERAS, MAX_FOCAL_MM, MIN_FOCAL_MM, PASTE_OFFSET, SKYBOXES, isPackSky, type PackSkyId,
-  type AspectId, type ChangeReason, type ObjectKind, type SceneDoc, type SceneEnvironment, type SceneObject, type SkyboxId, type Sun, type Timeline, type Transform, type ViewPose,
+  type AspectId, type ChangeReason, type ObjectKind, type SceneDoc, type SceneEditorPrefs, type SceneEnvironment, type SceneObject, type SkyboxId, type Sun, type Timeline, type Transform, type ViewPose,
 } from './types';
-import { cleanEnvironment, cleanSun, cleanView, sceneToPlain, serializeScene } from './doc';
+import { cleanEditorPrefs, cleanEnvironment, cleanSun, cleanView, sceneToPlain, serializeScene } from './doc';
 import { newId } from './ids';
+import { cleanEnvMap } from './env-map';
 import { invertAffine, pointThrough, reframe } from './matrix';
 import {
   applyPatch, assignObject, changedKeys, cloneObject, newObject, normaliseColor, normaliseObject, uniqueName,
@@ -34,7 +35,9 @@ const sameVec = (a: readonly number[], b: readonly number[]): boolean => a[0] ==
 
 export class SceneStore extends StoreBase implements TimelineHost {
   readonly tl: TimelineEditor;
-  private clip: SceneObject[] | null = null;
+  private clip: SceneObject[][] | null = null;
+  private multi_: string[] = [];
+  private multiFor_: string | null = null;
 
   constructor(initial?: unknown) {
     super(initial);
@@ -74,7 +77,51 @@ export class SceneStore extends StoreBase implements TimelineHost {
   }
 
   canCopy(id: string): boolean {
-    return this.canRemove(id);
+    const o = this.index.get(id);
+    return !!o && (o.kind !== 'camera' || this.cameras.length < MAX_CAMERAS);
+  }
+
+  get selection(): string[] {
+    const p = this.selected_;
+    if (!p) return [];
+    if (this.multiFor_ !== p) return [p];
+    const out = this.multi_.filter((id) => this.index.has(id));
+    return out.includes(p) ? out : [p];
+  }
+
+  setSelection(ids: readonly string[], primary?: string | null): boolean {
+    const list = [...new Set(ids.filter((id) => this.index.has(id)))];
+    const main = primary && list.includes(primary) ? primary : (list[list.length - 1] ?? null);
+    const before = this.selection.join('|');
+    this.multi_ = list;
+    this.multiFor_ = main;
+    const moved = main !== this.selected_;
+    this.selected_ = main;
+    if (!moved && before === this.selection.join('|')) return false;
+    this.emit('selection', main);
+    return true;
+  }
+
+  toggleSelected(id: string): boolean {
+    const now = this.selection;
+    return now.includes(id) ? this.setSelection(now.filter((x) => x !== id)) : this.setSelection([...now, id], id);
+  }
+
+  selectAll(): boolean {
+    return this.setSelection(this.doc_.objects.filter((o) => !o.parent).map((o) => o.id), this.selected_);
+  }
+
+  invertSelection(): boolean {
+    const now = new Set(this.selection);
+    return this.setSelection(this.doc_.objects.filter((o) => !o.parent && !now.has(o.id)).map((o) => o.id));
+  }
+
+  setEditorPrefs(next: SceneEditorPrefs): boolean {
+    const clean = cleanEditorPrefs({ ...(this.doc_.editorPrefs ?? {}), ...next });
+    if (JSON.stringify(clean) === JSON.stringify(this.doc_.editorPrefs ?? null)) return false;
+    if (clean) this.doc_.editorPrefs = clean;
+    else delete this.doc_.editorPrefs;
+    return true;
   }
 
   names(): string[] {
@@ -142,7 +189,7 @@ export class SceneStore extends StoreBase implements TimelineHost {
   }
 
   remove(input?: string | readonly string[]): string[] {
-    const asked = input === undefined ? (this.selected_ ? [this.selected_] : []) : typeof input === 'string' ? [input] : input;
+    const asked = input === undefined ? this.selection : typeof input === 'string' ? [input] : input;
     const first = this.firstCameraId;
     const set = new Set<string>();
     for (const id of asked) {
@@ -178,7 +225,10 @@ export class SceneStore extends StoreBase implements TimelineHost {
 
   select(id: string | null): boolean {
     const next = id && this.index.has(id) ? id : null;
-    if (next === this.selected_) return false;
+    const wasMany = this.selection.length > 1;
+    this.multi_ = [];
+    this.multiFor_ = null;
+    if (next === this.selected_ && !wasMany) return false;
     this.selected_ = next;
     this.emit('selection', next);
     return true;
@@ -236,6 +286,17 @@ export class SceneStore extends StoreBase implements TimelineHost {
 
   autoKey(objectId: string, time: number): boolean {
     return this.tl.autoKey(objectId, time).ok;
+  }
+
+  autoKeyMany(ids: readonly string[], time: number): boolean {
+    let next = this.doc_.timeline;
+    for (const id of ids) {
+      const o = this.index.get(id);
+      if (!o || !hasKeys(next, id)) continue;
+      const r = autoKey(next, id, cleanTransform(o.transform), time);
+      if (r.ok) next = r.timeline;
+    }
+    return this.commitTimeline('Update keyframe', next);
   }
 
   setTransform(id: string, transform: Partial<Transform>, opts: UpdateOptions = {}): boolean {
@@ -302,6 +363,16 @@ export class SceneStore extends StoreBase implements TimelineHost {
     if (JSON.stringify(clean) === JSON.stringify(this.doc_.environment)) return false;
     this.doc_.environment = clean;
     this.emit('env', ['environment']);
+    this.checkDirty();
+    return true;
+  }
+
+  setEnvMap(next: unknown): boolean {
+    const clean = cleanEnvMap(next);
+    if (JSON.stringify(clean) === JSON.stringify(this.doc_.envMap ?? null)) return false;
+    if (clean) this.doc_.envMap = clean;
+    else delete this.doc_.envMap;
+    this.emit('env', ['envMap']);
     this.checkDirty();
     return true;
   }
@@ -425,7 +496,7 @@ export class SceneStore extends StoreBase implements TimelineHost {
   }
 
   group(ids?: readonly string[]): string | null {
-    const want = ids ?? (this.selected_ ? [this.selected_] : []);
+    const want = ids ?? this.selection;
     const usable = topMost(this.doc_.objects, want.filter((id) => (this.index.get(id)?.kind ?? 'camera') !== 'camera'));
     const members = this.doc_.objects.filter((o) => usable.includes(o.id));
     if (!members.length) return null;
@@ -492,10 +563,15 @@ export class SceneStore extends StoreBase implements TimelineHost {
     return [cloneObject(root), ...descendantsOf(this.doc_.objects, id).map((o) => cloneObject(o))];
   }
 
+  private copyRoots(id?: string): string[] {
+    const asked = id ? [id] : this.selection;
+    return topMost(this.doc_.objects, asked.filter((x) => this.index.has(x)));
+  }
+
   copy(id?: string): boolean {
-    const target = id ?? this.selected_;
-    if (!target || !this.canCopy(target)) return false;
-    this.clip = this.subtree(target);
+    const roots = this.copyRoots(id).filter((r) => this.canCopy(r) || this.index.get(r)?.kind === 'camera');
+    if (!roots.length) return false;
+    this.clip = roots.map((r) => this.subtree(r));
     return true;
   }
 
@@ -503,36 +579,51 @@ export class SceneStore extends StoreBase implements TimelineHost {
     if (!this.clip) return null;
     const root = this.insertCopy(this.clip, 'Paste');
     if (root) {
-      const p = this.clip[0].transform.position;
-      this.clip[0].transform.position = [p[0] + PASTE_OFFSET[0], p[1] + PASTE_OFFSET[1], p[2] + PASTE_OFFSET[2]];
+      for (const tree of this.clip) {
+        const p = tree[0].transform.position;
+        tree[0].transform.position = [p[0] + PASTE_OFFSET[0], p[1] + PASTE_OFFSET[1], p[2] + PASTE_OFFSET[2]];
+      }
     }
     return root;
   }
 
   duplicate(id?: string): string | null {
-    const target = id ?? this.selected_;
-    if (!target || !this.canCopy(target)) return null;
-    return this.insertCopy(this.subtree(target), 'Duplicate');
+    const roots = this.copyRoots(id).filter((r) => this.canCopy(r));
+    if (!roots.length) return null;
+    return this.insertCopy(roots.map((r) => this.subtree(r)), 'Duplicate');
   }
 
-  private insertCopy(src: readonly SceneObject[], verb: string): string | null {
-    const root = src[0];
-    if (root.kind === 'camera' && this.cameras.length >= MAX_CAMERAS) return null;
-    const ids = new Map(src.map((o) => [o.id, newId()]));
+  private insertCopy(trees: readonly (readonly SceneObject[])[], verb: string): string | null {
+    let room = MAX_CAMERAS - this.cameras.length;
     const taken = new Set(this.names());
-    const copies = src.map((o, i) => {
-      const c = cloneObject(o);
-      c.id = ids.get(o.id) as string;
-      c.name = uniqueName(o.name, taken);
-      taken.add(c.name);
-      if (i === 0) {
-        c.parent = root.parent && this.index.get(root.parent)?.kind === 'group' ? root.parent : null;
-        c.transform.position = [o.transform.position[0] + PASTE_OFFSET[0], o.transform.position[1] + PASTE_OFFSET[1], o.transform.position[2] + PASTE_OFFSET[2]];
-      } else c.parent = (o.parent && ids.get(o.parent)) || null;
-      return c;
-    });
-    const added = this.add(copies, 'paste', { select: copies[0].id, label: `${verb} ${copies[0].name}` });
-    return added.length ? added[0] : null;
+    const copies: SceneObject[] = [];
+    const roots: string[] = [];
+    for (const src of trees) {
+      const root = src[0];
+      if (root.kind === 'camera') {
+        if (room <= 0) continue;
+        room--;
+      }
+      const ids = new Map(src.map((o) => [o.id, newId()]));
+      src.forEach((o, i) => {
+        const c = cloneObject(o);
+        c.id = ids.get(o.id) as string;
+        c.name = uniqueName(o.name, taken);
+        taken.add(c.name);
+        if (i === 0) {
+          c.parent = root.parent && this.index.get(root.parent)?.kind === 'group' ? root.parent : null;
+          c.transform.position = [o.transform.position[0] + PASTE_OFFSET[0], o.transform.position[1] + PASTE_OFFSET[1], o.transform.position[2] + PASTE_OFFSET[2]];
+          roots.push(c.id);
+        } else c.parent = (o.parent && ids.get(o.parent)) || null;
+        copies.push(c);
+      });
+    }
+    if (!copies.length) return null;
+    const label = roots.length === 1 ? `${verb} ${copies[0].name}` : `${verb} ${roots.length} objects`;
+    const added = this.add(copies, 'paste', { select: roots[0], label });
+    if (!added.length) return null;
+    if (roots.length > 1) this.setSelection(roots, roots[0]);
+    return added[0];
   }
 
   applyTimeline(time: number): string[] {

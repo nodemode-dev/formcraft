@@ -1,4 +1,5 @@
 import { ASPECTS, DEFAULT_FOCAL_MM, OUTPUT_SIZES, type AspectId } from '../../../engine/scene/types';
+import { commands } from '../../../engine/commands';
 import { shortcuts } from '../../../engine/shortcuts';
 import { el, patchList, setAttr, setHidden, setText, setTitle } from '../../dom';
 import { onLanguage, relabel, t } from '../../i18n';
@@ -74,6 +75,12 @@ export function mountCamera(ctx: SceneContext): void {
   const focalPop = new Popover(modal, { label: t('Focal length'), role: 'dialog', align: 'end', onClose: () => focalPanel.settle() });
   focalPop.panel.classList.add('fc-scc-focalpop');
   focalPop.panel.append(focalPanel.node);
+  const align = el<HTMLButtonElement>(`<button class="fc-scc-item" type="button"><span class="fc-scc-item-check">${icon('scCamera', 14)}</span><span class="fc-scc-item-label" data-en="Align camera to view">${t('Align camera to view')}</span><span class="fc-scc-item-keys"></span></button>`);
+  focalPop.panel.append(align);
+  align.addEventListener('click', () => {
+    void commands.run('scene.alignCamera');
+    focalPop.close(true);
+  });
 
   const active = () => store.object(store.doc.activeCamera);
 

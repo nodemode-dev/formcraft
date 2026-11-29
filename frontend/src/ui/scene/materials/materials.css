@@ -1,0 +1,23 @@
+.fc-mt { padding-top: var(--space-2); border-top: 1px solid var(--line-1); }
+.fc-mt-more { padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--fs-11); cursor: pointer; }
+.fc-mt-more:hover:not(:disabled) { color: var(--text-primary); text-decoration: underline; }
+.fc-mt-more:disabled { opacity: 0.5; cursor: default; }
+.fc-mt-presets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-1); min-height: var(--ctl-md); }
+.fc-mt-presets.is-empty { display: none; }
+.fc-mt-preset { aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-field); cursor: pointer; }
+.fc-mt-preset:hover:not(:disabled) { border-color: var(--accent-color); }
+.fc-mt-preset:disabled { opacity: 0.5; cursor: default; }
+.fc-mt-preset img, .fc-mt-map img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fc-mt-maps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.fc-mt-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; }
+.fc-mt-map { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: calc(var(--ctl-md) * 2); padding: 0; overflow: hidden; border: 1px dashed var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-muted); cursor: pointer; }
+.fc-mt-map:hover:not(:disabled) { border-color: var(--accent-color); color: var(--text-primary); }
+.fc-mt-map:disabled { opacity: 0.5; cursor: default; }
+.fc-mt-map img[hidden], .fc-mt-none[hidden] { display: none; }
+.fc-mt-none { display: grid; place-items: center; }
+.fc-mt-clear { position: absolute; top: var(--space-1); right: var(--space-1); display: grid; place-items: center; width: var(--space-5); height: var(--space-5); padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; }
+.fc-mt-clear:hover:not(:disabled) { color: var(--text-primary); }
+.fc-mt-clear.is-void { visibility: hidden; }
+.fc-mt-cap { font-size: var(--fs-10); color: var(--text-muted); }
+.fc-mt-envname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-11); color: var(--text-primary); }
+.fc-mt-note { margin: 0; min-height: calc(var(--fs-11) * 3); font-size: var(--fs-11); line-height: 1.4; color: var(--text-muted); }

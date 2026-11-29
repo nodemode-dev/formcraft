@@ -1,3 +1,4 @@
+import { placeFloating } from '../../position';
 import type { SceneContext } from '../context';
 
 export interface Pop {
@@ -24,14 +25,10 @@ export function openPop(ctx: SceneContext, node: HTMLElement, anchor: HTMLElemen
   host.append(node);
   const place = (): void => {
     const hostRect = host.getBoundingClientRect();
-    const at = anchor.getBoundingClientRect();
-    const w = node.offsetWidth;
-    const h = node.offsetHeight;
-    const left = Math.min(Math.max(at.left + at.width / 2 - w / 2, hostRect.left + EDGE), hostRect.right - w - EDGE);
-    const above = at.top - h - EDGE;
-    const top = above >= hostRect.top + EDGE ? above : Math.min(at.bottom + EDGE, hostRect.bottom - h - EDGE);
-    node.style.left = `${Math.round(left - hostRect.left)}px`;
-    node.style.top = `${Math.round(top - hostRect.top)}px`;
+    const scale = host.offsetWidth > 0 ? hostRect.width / host.offsetWidth : 1;
+    const placed = placeFloating(node, anchor.getBoundingClientRect(), { side: 'top', align: 'center', gap: EDGE, scale });
+    node.style.left = `${Math.round((placed.left - hostRect.left) / scale)}px`;
+    node.style.top = `${Math.round((placed.top - hostRect.top) / scale)}px`;
     node.style.visibility = '';
   };
   place();

@@ -46,8 +46,9 @@ export class Tree {
   private readonly mats = new Map<string, Mat>();
 
   constructor(readonly nodes: readonly BoardNode[]) {
-    for (const n of nodes) this.byId.set(n.id, n);
+    for (const n of nodes) if (n.kind !== 'arrow') this.byId.set(n.id, n);
     for (const n of nodes) {
+      if (n.kind === 'arrow') continue;
       const parent = n.parent && this.byId.has(n.parent) ? n.parent : null;
       const list = this.kids.get(parent);
       if (list) list.push(n);

@@ -2,9 +2,8 @@ import { Emitter } from '../../../engine/emitter';
 import type { CanvasStore } from '../../../engine/canvas/store';
 import { fitView, type Point } from '../../../engine/canvas/geometry';
 import { MAX_ZOOM, MIN_ZOOM, type CanvasNode, type MaskStroke } from '../../../engine/canvas/types';
-import { isMac } from '../../dom';
 import { ImageCache } from './images';
-import { MASK_ALPHA, MASK_RGB, drawMaskStrokes, drawNodes, hasErase, mediaIds, type Overrides } from './render';
+import { MASK_ALPHA, MASK_RGB, composeNodes, drawMaskStrokes, drawOutpaint, fontsOf, fontsReady, mediaIds, type Overrides } from './render';
 
 export interface Insets {
   left: number;
@@ -19,6 +18,7 @@ export interface Palette {
   handle: string;
   handleLine: string;
   guide: string;
+  scrim: string;
 }
 
 export type ClippedPainter = (g: CanvasRenderingContext2D, zoom: number) => void;
@@ -111,6 +111,14 @@ export class CanvasStage {
     this.invalidate();
   }
 
+  private skipId: string | null = null;
+
+  setSkip(id: string | null): void {
+    if (id === this.skipId) return;
+    this.skipId = id;
+    this.invalidate();
+  }
+
   setOverrides(over: Overrides | null): void {
     this.overrides = over;
     this.invalidate();
@@ -164,6 +172,7 @@ export class CanvasStage {
       handle: pick('--text-primary', '#f7f7f7'),
       handleLine: pick('--accent-color', '#7a64f2'),
       guide: pick('--text-secondary', '#a4a4a4'),
+      scrim: pick('--bg-scrim', 'rgba(0, 0, 0, 0.6)'),
     };
     return this.colours;
   }
@@ -268,8 +277,11 @@ export class CanvasStage {
       this.zoomAt(this.zoom * Math.max(0.1, 1 - dy * 0.2 * 0.01), v.x, v.y);
       return;
     }
-    if (isMac && Math.abs(dy) <= 10) return;
-    this.zoomAt(this.zoom * Math.exp(-dy * 0.0005), v.x, v.y);
+    let dx = e.deltaX;
+    if (e.deltaMode === 1) dx *= 16;
+    else if (e.deltaMode === 2) dx *= 100;
+    if (e.shiftKey && dx === 0) [dx, dy] = [dy, 0];
+    this.panBy(-dx, -dy);
   }
 
   private onScene(): void {
@@ -282,6 +294,29 @@ export class CanvasStage {
     }
     this.prune();
     this.invalidate();
+    const fonts = fontsOf(this.store.nodes);
+    if (fonts.some((f) => !this.fontsSeen.has(f))) {
+      for (const f of fonts) this.fontsSeen.add(f);
+      void fontsReady(this.store.nodes).then(() => this.invalidate());
+    }
+  }
+
+  private readonly fontsSeen = new Set<string>();
+  private checkerOf: { colour: string; pattern: CanvasPattern | null } | null = null;
+
+  private checker(g: CanvasRenderingContext2D, colour: string): CanvasPattern | string {
+    if (this.checkerOf?.colour === colour && this.checkerOf.pattern) return this.checkerOf.pattern;
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    const t = c.getContext('2d');
+    if (!t) return colour;
+    t.fillStyle = colour;
+    t.fillRect(0, 0, 8, 8);
+    t.fillRect(8, 8, 8, 8);
+    const pattern = g.createPattern(c, 'repeat');
+    this.checkerOf = { colour, pattern };
+    return pattern ?? colour;
   }
 
   private requestFit(): void {
@@ -347,41 +382,49 @@ export class CanvasStage {
     if (!this.store.base) return;
     const { width, height } = this.store.size;
     const base = this.store.base;
-    const nodes = this.preview?.node ? [...this.store.nodes, this.preview.node] : this.store.nodes;
+    const live = this.skipId ? this.store.nodes.filter((n) => n.id !== this.skipId) : this.store.nodes;
+    const nodes = this.preview?.node ? [...live, this.preview.node] : live;
     const strokes = this.preview?.mask ? [...this.store.mask, this.preview.mask] : this.store.mask;
     g.save();
     g.setTransform(k, 0, 0, k, this.panX * dpr, this.panY * dpr);
     g.beginPath();
     g.rect(0, 0, width, height);
     g.clip();
+    const content = this.store.content;
+    const area = { width, height };
+    if (this.store.extended) {
+      g.fillStyle = this.checker(g, pal.edge);
+      g.fillRect(0, 0, width, height);
+    }
     g.fillStyle = this.store.background;
-    g.fillRect(0, 0, width, height);
+    g.fillRect(content.x, content.y, content.width, content.height);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
     if (base.kind === 'media') {
       const img = this.images.image(base.$media);
-      if (img) g.drawImage(img, 0, 0, width, height);
+      if (img) g.drawImage(img, content.x, content.y, content.width, content.height);
     }
-    if (hasErase(nodes)) {
-      const lg = this.lg;
+    const lg = this.lg;
+    const clearLayer = (): void => {
       lg.setTransform(1, 0, 0, 1, 0, 0);
       lg.clearRect(0, 0, this.layer.width, this.layer.height);
       lg.setTransform(k, 0, 0, k, this.panX * dpr, this.panY * dpr);
-      drawNodes(lg, nodes, this.images, this.overrides);
-      lg.setTransform(1, 0, 0, 1, 0, 0);
-      const keep = g.getTransform();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(this.layer, 0, 0);
-      g.setTransform(keep);
-    } else {
-      drawNodes(g, nodes, this.images, this.overrides);
-    }
-    if ((this.maskVisible() || this.preview?.mask) && strokes.length) {
-      const lg = this.lg;
-      lg.setTransform(1, 0, 0, 1, 0, 0);
-      lg.clearRect(0, 0, this.layer.width, this.layer.height);
-      lg.setTransform(k, 0, 0, k, this.panX * dpr, this.panY * dpr);
-      drawMaskStrokes(lg, strokes, `rgb(${MASK_RGB})`);
+    };
+    clearLayer();
+    composeNodes(g, {
+      g: lg,
+      clear: clearLayer,
+      flush: () => {
+        const keep = g.getTransform();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(this.layer, 0, 0);
+        g.setTransform(keep);
+      },
+    }, nodes, this.images, this.overrides, area);
+    if ((this.maskVisible() || this.preview?.mask) && (strokes.length || this.store.extended)) {
+      clearLayer();
+      if (this.store.extended) drawOutpaint(lg, area, content, `rgb(${MASK_RGB})`);
+      drawMaskStrokes(lg, strokes, `rgb(${MASK_RGB})`, area);
       lg.setTransform(1, 0, 0, 1, 0, 0);
       const keep = g.getTransform();
       g.setTransform(1, 0, 0, 1, 0, 0);

@@ -1,0 +1,8 @@
+Source: archive.org items winaaa-bgm-cc0
+Fetched: 2026-11-29
+
+https://archive.org/metadata/winaaa-bgm-cc0  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/winaaa-bgm-cc0  uploader's description says:
+  Background music to sit under a speaking voice — explainers, reviews, vlogs, talk, game commentary — in any language. Every file is a seamless loop. CC0 1.0 (public domain dedication): free for any use including monetised YouTube videos and commercial work, no credit required , edit and remix freely. Not registered with Content ID; please do not register these tracks (or videos that only add them) either. How to use: loop to any length; put the music 12–20 LU below the voice (about 15–20 dB quieter). WAV 44.1 kHz stereo and MP3 of the same audio. Tracks (18): calm 1 — Calm piano and pad, no drums (84 BPM, B minor) calm 2 — Slow fingerpicked guitar and soft pad, no drums (76 BPM, F# minor) ca
+
+CC0 1.0 Universal legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode

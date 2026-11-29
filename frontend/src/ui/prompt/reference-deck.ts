@@ -287,7 +287,7 @@ const slotWord = (g: GroupId): string =>
 const pickTitle = (g: GroupId): string =>
   g === 'first' ? 'Choose the first frame' : g === 'last' ? 'Choose the last frame' : g === 'images' ? 'Choose reference images' : g === 'videos' ? 'Choose reference videos' : 'Choose reference audio';
 
-interface MenuHooks { upload(): void; library(): void }
+interface MenuHooks { upload(): void; library(): void; starter(): void }
 
 class AddMenu {
   private readonly root: HTMLElement;
@@ -307,7 +307,8 @@ class AddMenu {
     this.root = el(
       `<div class="fc-deck-menu" role="menu" hidden>` +
         `<button class="fc-deck-mi" type="button" role="menuitem" data-act="upload">${icon('upload', 16)}<span data-en="Upload"></span></button>` +
-        `<button class="fc-deck-mi" type="button" role="menuitem" data-act="library">${icon('library', 16)}<span data-en="From library"></span></button></div>`,
+        `<button class="fc-deck-mi" type="button" role="menuitem" data-act="library">${icon('library', 16)}<span data-en="From library"></span></button>` +
+        `<button class="fc-deck-mi" type="button" role="menuitem" data-act="starter">${icon('spShapes', 16)}<span data-en="From starter library..."></span></button></div>`,
     );
     (document.getElementById('overlay-root') ?? document.body).appendChild(this.root);
     this.root.addEventListener('click', (e) => {
@@ -316,6 +317,7 @@ class AddMenu {
       const hooks = this.hooks;
       this.close(false);
       if (hit.dataset.act === 'upload') hooks?.upload();
+      else if (hit.dataset.act === 'starter') hooks?.starter();
       else hooks?.library();
     });
     this.root.addEventListener('keydown', (e) => this.onKey(e));
@@ -1172,7 +1174,7 @@ export class ReferenceDeck {
         this.say(this.fullMsg(g));
         return;
       }
-      menu().open(add, { upload: () => this.pickFiles(g), library: () => void this.fromLibrary(g) });
+      menu().open(add, { upload: () => this.pickFiles(g), library: () => void this.fromLibrary(g), starter: () => void this.fromLibrary(g, true) });
       return;
     }
     const node = target.closest<HTMLElement>('.fc-deck-card');
@@ -1228,7 +1230,7 @@ export class ReferenceDeck {
     this.input.click();
   }
 
-  private async fromLibrary(g: GroupId): Promise<void> {
+  private async fromLibrary(g: GroupId, starter = false): Promise<void> {
     const cap = this.caps[g];
     if (!cap || this.picking) return;
     const room = cap.max - this.lists[g].length;
@@ -1239,7 +1241,9 @@ export class ReferenceDeck {
     this.picking = true;
     try {
       const exclude = this.lists[g].filter((it) => it.mediaId).map((it) => it.mediaId);
-      const picked = await openLibraryPicker({ kinds: [KIND_OF[g]], max: room, exclude, title: pickTitle(g) });
+      const picked = starter
+        ? await import('../library/starter/starter-picker').then((m) => m.openStarterPicker({ kinds: KIND_OF[g] === 'image' ? ['image', 'texture', 'sprite'] : [KIND_OF[g]], pick: true, max: room, title: pickTitle(g) }))
+        : await openLibraryPicker({ kinds: [KIND_OF[g]], max: room, exclude, title: pickTitle(g) });
       if (picked.length && !this.gone) this.admitMedia(picked, g);
     } finally {
       this.picking = false;

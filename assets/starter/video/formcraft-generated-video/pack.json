@@ -1,0 +1,450 @@
+{
+  "id": "formcraft-generated-video",
+  "name": "FormCraft Generated Video (original)",
+  "kind": "video",
+  "licence": "CC0-1.0",
+  "author": "NodeAgentc, Inc. (FormCraft)",
+  "source_url": "generated",
+  "source_commit_or_version": "gen_video.py, numpy + ffmpeg libx264, seed 20261128",
+  "retrieved": "2026-11-28",
+  "licence_evidence": [
+    "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+  ],
+  "items": [
+    {
+      "id": "formcraft-gen-gradient-ocean",
+      "name": "Gradient Ocean Drift",
+      "file": "backgrounds/gradient-ocean.mp4",
+      "category": "backgrounds",
+      "tags": [
+        "blue",
+        "calm",
+        "generated",
+        "gradient",
+        "loop"
+      ],
+      "bytes": 282893,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-gradient-sunset",
+      "name": "Gradient Sunset Drift",
+      "file": "backgrounds/gradient-sunset.mp4",
+      "category": "backgrounds",
+      "tags": [
+        "generated",
+        "gradient",
+        "loop",
+        "orange",
+        "warm"
+      ],
+      "bytes": 284976,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-gradient-mono",
+      "name": "Gradient Slate Drift",
+      "file": "backgrounds/gradient-mono.mp4",
+      "category": "backgrounds",
+      "tags": [
+        "generated",
+        "gradient",
+        "grey",
+        "loop",
+        "neutral"
+      ],
+      "bytes": 214245,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-aurora",
+      "name": "Aurora Bands",
+      "file": "backgrounds/aurora.mp4",
+      "category": "backgrounds",
+      "tags": [
+        "aurora",
+        "generated",
+        "green",
+        "loop",
+        "night"
+      ],
+      "bytes": 321873,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-plasma-cool",
+      "name": "Plasma Cool",
+      "file": "abstract/plasma-cool.mp4",
+      "category": "abstract",
+      "tags": [
+        "blue",
+        "generated",
+        "loop",
+        "plasma",
+        "teal"
+      ],
+      "bytes": 342245,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-plasma-hot",
+      "name": "Plasma Hot",
+      "file": "abstract/plasma-hot.mp4",
+      "category": "abstract",
+      "tags": [
+        "generated",
+        "loop",
+        "magenta",
+        "orange",
+        "plasma"
+      ],
+      "bytes": 335067,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-lava-blobs",
+      "name": "Lava Blobs",
+      "file": "abstract/lava-blobs.mp4",
+      "category": "abstract",
+      "tags": [
+        "blobs",
+        "generated",
+        "loop",
+        "organic",
+        "warm"
+      ],
+      "bytes": 381495,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-wave-lines",
+      "name": "Wave Lines",
+      "file": "abstract/wave-lines.mp4",
+      "category": "abstract",
+      "tags": [
+        "generated",
+        "lines",
+        "loop",
+        "neon",
+        "waves"
+      ],
+      "bytes": 940777,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-iris-rings",
+      "name": "Iris Rings",
+      "file": "abstract/iris-rings.mp4",
+      "category": "abstract",
+      "tags": [
+        "generated",
+        "hypnotic",
+        "loop",
+        "rings",
+        "teal"
+      ],
+      "bytes": 604373,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-spectrum-bars",
+      "name": "Spectrum Bars",
+      "file": "abstract/spectrum-bars.mp4",
+      "category": "abstract",
+      "tags": [
+        "audio",
+        "bars",
+        "generated",
+        "loop",
+        "neon"
+      ],
+      "bytes": 245065,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-checker-motion",
+      "name": "Checker Motion",
+      "file": "abstract/checker-motion.mp4",
+      "category": "abstract",
+      "tags": [
+        "checker",
+        "generated",
+        "geometric",
+        "green",
+        "loop"
+      ],
+      "bytes": 874318,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-radial-burst",
+      "name": "Radial Burst",
+      "file": "abstract/radial-burst.mp4",
+      "category": "abstract",
+      "tags": [
+        "burst",
+        "generated",
+        "loop",
+        "pink",
+        "rays"
+      ],
+      "bytes": 361281,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-retro-grid",
+      "name": "Retro Grid Run",
+      "file": "abstract/retro-grid.mp4",
+      "category": "abstract",
+      "tags": [
+        "generated",
+        "grid",
+        "loop",
+        "perspective",
+        "synthwave"
+      ],
+      "bytes": 230696,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-tunnel",
+      "name": "Tunnel Flight",
+      "file": "abstract/tunnel.mp4",
+      "category": "abstract",
+      "tags": [
+        "blue",
+        "depth",
+        "generated",
+        "loop",
+        "tunnel"
+      ],
+      "bytes": 567287,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-dust-motes",
+      "name": "Dust Motes Rising",
+      "file": "particles/dust-motes.mp4",
+      "category": "particles",
+      "tags": [
+        "dust",
+        "generated",
+        "loop",
+        "particles",
+        "warm"
+      ],
+      "bytes": 440816,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-snow-fall",
+      "name": "Snow Fall",
+      "file": "particles/snow-fall.mp4",
+      "category": "particles",
+      "tags": [
+        "generated",
+        "loop",
+        "particles",
+        "snow",
+        "winter"
+      ],
+      "bytes": 489092,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-embers-rise",
+      "name": "Embers Rising",
+      "file": "particles/embers-rise.mp4",
+      "category": "particles",
+      "tags": [
+        "embers",
+        "fire",
+        "generated",
+        "loop",
+        "particles"
+      ],
+      "bytes": 441413,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-starfield-flight",
+      "name": "Starfield Flight",
+      "file": "particles/starfield-flight.mp4",
+      "category": "particles",
+      "tags": [
+        "forward",
+        "generated",
+        "loop",
+        "space",
+        "stars"
+      ],
+      "bytes": 467774,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-rain-streaks",
+      "name": "Rain Streaks",
+      "file": "particles/rain-streaks.mp4",
+      "category": "particles",
+      "tags": [
+        "generated",
+        "loop",
+        "night",
+        "rain",
+        "weather"
+      ],
+      "bytes": 778278,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-fog-clouds",
+      "name": "Fog and Clouds",
+      "file": "textures/fog-clouds.mp4",
+      "category": "textures",
+      "tags": [
+        "clouds",
+        "fog",
+        "generated",
+        "loop",
+        "soft"
+      ],
+      "bytes": 376212,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-smoke-flow",
+      "name": "Smoke Flow",
+      "file": "textures/smoke-flow.mp4",
+      "category": "textures",
+      "tags": [
+        "dark",
+        "flow",
+        "generated",
+        "loop",
+        "smoke"
+      ],
+      "bytes": 341879,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-bokeh-lights",
+      "name": "Bokeh Lights",
+      "file": "overlays/bokeh-lights.mp4",
+      "category": "overlays",
+      "tags": [
+        "bokeh",
+        "generated",
+        "lights",
+        "loop",
+        "soft"
+      ],
+      "bytes": 314464,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-light-leak-amber",
+      "name": "Light Leak Amber",
+      "file": "overlays/light-leak-amber.mp4",
+      "category": "overlays",
+      "tags": [
+        "amber",
+        "film",
+        "generated",
+        "light-leak",
+        "loop"
+      ],
+      "bytes": 240106,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-gen-light-leak-magenta",
+      "name": "Light Leak Magenta",
+      "file": "overlays/light-leak-magenta.mp4",
+      "category": "overlays",
+      "tags": [
+        "film",
+        "generated",
+        "light-leak",
+        "loop",
+        "magenta"
+      ],
+      "bytes": 235740,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-gen-film-grain",
+      "name": "Film Grain Dark",
+      "file": "overlays/film-grain.mp4",
+      "category": "overlays",
+      "tags": [
+        "film",
+        "generated",
+        "grain",
+        "loop",
+        "texture"
+      ],
+      "bytes": 164677,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-gen-vignette-pulse",
+      "name": "Vignette Pulse",
+      "file": "overlays/vignette-pulse.mp4",
+      "category": "overlays",
+      "tags": [
+        "generated",
+        "grey",
+        "loop",
+        "pulse",
+        "vignette"
+      ],
+      "bytes": 88416,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-gen-vhs-slate",
+      "name": "VHS Slate Noise",
+      "file": "overlays/vhs-slate.mp4",
+      "category": "overlays",
+      "tags": [
+        "generated",
+        "loop",
+        "noise",
+        "retro",
+        "vhs"
+      ],
+      "bytes": 191071,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-gen-countdown-leader",
+      "name": "Countdown Leader 8 to 1",
+      "file": "leaders/countdown-leader.mp4",
+      "category": "leaders",
+      "tags": [
+        "countdown",
+        "film",
+        "generated",
+        "leader"
+      ],
+      "bytes": 257651,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-gen-colour-bars",
+      "name": "Colour Bars",
+      "file": "leaders/colour-bars.mp4",
+      "category": "leaders",
+      "tags": [
+        "bars",
+        "generated",
+        "loop",
+        "smpte-style",
+        "test"
+      ],
+      "bytes": 37082,
+      "seconds": 6.0
+    }
+  ]
+}

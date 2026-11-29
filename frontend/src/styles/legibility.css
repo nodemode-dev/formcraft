@@ -1,0 +1,13 @@
+:root .fc-cr-sub, :root .fc-deck-addtext, :root .fc-deck-note, :root .fc-ed-ph, :root .fc-pill-pre, :root .fc-pb-count, :root .fc-pb-clear,
+:root .fc-pb-clear.is-disabled:hover, :root .fc-cg-hist-empty, :root .fc-bg-chips-hint, :root .fc-bg-empty-text, :root .fc-bd-boot-note,
+:root .fc-etl-hint, :root .fc-mp-note, :root .fc-mp-count, :root .fc-ep-hint,
+:root .fc-sw-sub, :root .fc-sp-sub, :root .fc-sp-empty, :root .fc-sw-env.is-empty .fc-sw-kind, :root .fc-sw-env.is-empty .fc-sw-name,
+:root .fc-scc-unit, :root .fc-scc-sheet-meta, :root .fc-scc-sheet-gt, :root .fc-scc-item-keys, :root .fc-scp-when,
+:root .fc-so-meta, :root .fc-so-pass figcaption,
+:root .fc-gen-deck-note, :root .fc-gen-foot-note, :root .fc-gen-cam-focal, :root .fc-gen-cam-foot, :root .fc-gen-mp-note,
+:root .fc-tl-of, :root .fc-tl-mark b, :root .fc-tl-name.is-sub, :root .fc-tl-hint, :root .fc-tl-empty, :root .fc-tl-tip, :root .fc-tl-pop-note, :root .fc-tl-pick-len,
+:root .fc-sc-hint, :root .fc-shot-an-note, :root .fc-sc-boot-note, :root .cv-jobs-note { color: var(--text-secondary); }
+:root .fc-ed-ph, :root .fc-shot-prompt::placeholder { color: var(--text-secondary); }
+:root .fc-pb-count.is-over { color: var(--danger); }
+:root .fc-sw.is-active { color: var(--text-primary); }
+:root .fc-so-opt { color: var(--text-primary); }

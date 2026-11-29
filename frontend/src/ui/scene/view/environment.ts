@@ -208,7 +208,7 @@ export class Environment {
         this.scene.environment = null;
         this.hemisphere.visible = true;
       }
-      this.scene.environmentIntensity = 1;
+      this.scene.environmentIntensity = typeof this.scene.userData.envIntensity === 'number' ? this.scene.userData.envIntensity : 1;
       return;
     }
     const look = id === 'empty' ? STUDIO : id === 'black' ? null : { ...LOOKS[id as 'day'], glowSize: 0, stars: 0, clouds: 0 };

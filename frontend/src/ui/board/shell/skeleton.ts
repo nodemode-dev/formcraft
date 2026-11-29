@@ -9,7 +9,7 @@ export const boardSkeleton = (): string =>
   `<button class="fc-bd-pick" type="button" aria-haspopup="true" aria-expanded="false" data-en-title="Boards" title="${t('Boards')}">${icon('board', 16)}<span class="fc-bd-pick-name"></span>${icon('chevronDown', 14)}</button>` +
   `<div class="fc-bd-switch" role="group" aria-label="${t('View')}">` +
   `<button class="fc-bd-sw" type="button" data-view="grid">${icon('viewGrid', 14)}<span data-en="Grid">${t('Grid')}</span></button>` +
-  `<button class="fc-bd-sw" type="button" data-view="canvas">${icon('canvas', 14)}<span data-en="Canvas">${t('Canvas')}</span></button></div>` +
+  `<button class="fc-bd-sw" type="button" data-view="canvas">${icon('canvas', 14)}<span data-en="Freeform">${t('Freeform')}</span></button></div>` +
   `<span class="fc-bd-spacer"></span><span class="fc-bd-saved" aria-live="polite"></span>` +
   `<button class="fc-bg-btn fc-bd-present" type="button">${icon('bdPresent', 14)}<span data-en="Present">${t('Present')}</span></button></div>` +
   `<div class="fc-bd-slot fc-bd-view" data-slot="view"><div class="fc-bd-gridhost"></div><div class="fc-bd-canvashost" hidden></div></div>` +

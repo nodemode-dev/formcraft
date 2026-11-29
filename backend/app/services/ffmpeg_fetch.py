@@ -156,6 +156,12 @@ def _family_folders() -> list[Path]:
 
 
 def locate() -> Found | None:
+    from app.services import binaries
+
+    return binaries.locate()
+
+
+def _locate_family() -> Found | None:
     for folder in _family_folders():
         found = _in_folder(folder)
         if found:
@@ -303,7 +309,9 @@ def _tell(ready: Callable[[], None] | None) -> None:
 def _run(ready: Callable[[], None] | None) -> None:
     done = False
     try:
-        where = fetch()
+        from app.services import binaries
+
+        where = binaries.fetch()
         log.info("ffmpeg %s ready in %s", RELEASE, where)
         done = True
     except Exception as error:

@@ -57,7 +57,7 @@ export class Controls {
     this.recordKey = q(this.record, 'kbd');
     this.passes = q(this.root, '[data-opt="passes"]');
     setAttr(this.passes, 'aria-checked', this.passesOn ? 'true' : 'false');
-    setTitle(this.passes, t('With a still, also save a grey depth image and a black and white mask to the library'));
+    setTitle(this.passes, t('Also save a grey depth pass and a black and white mask to the library: images with a still, videos with a recording'));
     this.passes.addEventListener('click', () => {
       this.passesOn = !this.passesOn;
       setAttr(this.passes, 'aria-checked', this.passesOn ? 'true' : 'false');
