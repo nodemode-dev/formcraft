@@ -146,6 +146,7 @@ export class FlyCamera {
   yaw = 0;
   pitch = 0;
   roll = 0;
+  speed = 1;
 
   private readonly velocity = new THREE.Vector3();
   private readonly glide = new THREE.Vector3();
@@ -193,6 +194,10 @@ export class FlyCamera {
     this.glide.addScaledVector(scratch.set(0, 0, -1).applyQuaternion(this.quaternion), notches * BASE_SPEED * scale);
   }
 
+  push(delta: THREE.Vector3): void {
+    this.glide.add(delta);
+  }
+
   get gliding(): boolean {
     return this.glide.lengthSq() > 1e-8;
   }
@@ -202,7 +207,7 @@ export class FlyCamera {
   }
 
   step(dt: number, keys: Keys, enabled: boolean): boolean {
-    const mul = (keys.shift ? FAST : 1) * (keys.alt ? SLOW : 1);
+    const mul = (keys.shift ? FAST : 1) * (keys.alt ? SLOW : 1) * this.speed;
     const blend = 1 - Math.pow(1 - SMOOTHING, dt * 60);
     const before = this.moving;
     let acted = false;

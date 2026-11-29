@@ -1,5 +1,6 @@
 import type { EditStore } from '../../../engine/edit/store';
 import type { EditElement, Tick } from '../../../engine/edit/types';
+import { placeFloating } from '../../position';
 import type { EditContext } from '../context';
 import type { Geo, Row } from './model';
 
@@ -117,15 +118,7 @@ export function openPopover(node: HTMLElement, anchor: Anchor, onClose: () => vo
   node.classList.add('fc-etl-pop');
   node.style.visibility = 'hidden';
   (document.getElementById('overlay-root') ?? document.body).appendChild(node);
-  const w = node.offsetWidth;
-  const h = node.offsetHeight;
-  const ax = anchor.x;
-  const ay = anchor.y;
-  const below = anchor.bottom !== undefined ? anchor.bottom + 6 : ay;
-  const above = ay - h - 6;
-  const top = below + h <= window.innerHeight - 4 ? below : Math.max(4, above);
-  node.style.left = `${Math.round(Math.max(4, Math.min(ax, window.innerWidth - w - 4)))}px`;
-  node.style.top = `${Math.round(Math.max(4, top))}px`;
+  placeFloating(node, { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.bottom ?? anchor.y }, { side: 'bottom', align: 'start' });
   node.style.visibility = '';
   let closed = false;
   const down = (e: PointerEvent): void => {

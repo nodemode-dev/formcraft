@@ -1,7 +1,4 @@
 import '../../styles/lightbox.css';
-import { queueForEdit } from '../../engine/edit-handoff';
-import { makeObject, makeWorld, toRemoveBackground } from '../../engine/handoff';
-import { studios } from '../../engine/studios';
 import { jobs } from '../../engine/jobs';
 import { getJob, mediaFileUrl, mediaThumbUrl, type Job, type Media } from '../../io/api';
 import { onLibrary } from '../../io/events';
@@ -9,14 +6,13 @@ import { delayedIndicator, el, escapeHtml, patchList, q, setAttr, setClass, setH
 import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
 import { AudioPlayer, clockText, trackPlayback } from '../media/audio-player';
-import { editInCanvas } from '../canvas/base/bridge';
-import { openInScene } from '../scene/bridge';
+import { LEAVES, openResultMenu, primaryActions, RESULT_ACTIONS, runResultAction, type ResultAction } from '../feed/result-actions';
 import { toast } from '../toasts';
 import { FavouriteToggle, TagsEditor } from './tags-editor';
 import { previewable } from '../viewers/kinds';
 import { ThreeView } from '../viewers/lightbox-views';
 
-export type LightboxAction = 'recreate' | 'make-video' | 'remove-background' | 'edit-image' | 'make-object' | 'make-world' | 'open-scene' | 'add-to-edit' | 'download' | 'delete' | 'copy-prompt' | 'reveal';
+export type LightboxAction = ResultAction;
 export interface LightboxOptions { actions: LightboxAction[]; onAction(action: string, media: Media): void }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -545,54 +541,12 @@ class CardView implements Viewer {
   }
 }
 
-const ACTIONS: ReadonlyArray<{ id: LightboxAction; text: string; icon: string; kind: string; note?: string }> = [
-  { id: 'recreate', text: 'Recreate', icon: 'refresh', kind: '' },
-  { id: 'make-video', text: 'Make video', icon: 'video', kind: '' },
-  { id: 'remove-background', text: 'Remove background', icon: 'removeBackground', kind: '' },
-  { id: 'edit-image', text: 'Edit image', icon: 'canvas', kind: '' },
-  { id: 'make-object', text: 'Make 3D object', icon: 'cube', kind: '' },
-  { id: 'make-world', text: 'Make 3D world', icon: 'globe', kind: '' },
-  { id: 'open-scene', text: 'Open in Scene', icon: 'scene', kind: '' },
-  { id: 'add-to-edit', text: 'Add to edit', icon: 'edit', kind: '' },
-  { id: 'download', text: 'Download', icon: 'download', kind: '' },
-  { id: 'reveal', text: 'Show in folder', icon: 'folderOpen', kind: '' },
-  { id: 'delete', text: 'Delete', icon: 'trash', kind: ' cv-btn-danger' },
+const ACTIONS: ReadonlyArray<{ id: LightboxAction | 'more'; text: string; icon: string; kind: string; note?: string }> = [
+  ...RESULT_ACTIONS.map((a) => ({ id: a.id, text: a.text, icon: a.icon, kind: a.danger ? ' cv-btn-danger' : '' })),
+  { id: 'more', text: 'More', icon: 'more', kind: '' },
 ];
 
-const HAND_OFFS: ReadonlyArray<LightboxAction> = ['remove-background', 'edit-image', 'make-object', 'make-world', 'open-scene', 'add-to-edit'];
-
-const TAKE: Partial<Record<LightboxAction, (m: Media) => boolean>> = {
-  'remove-background': (m) => toRemoveBackground(m),
-  'edit-image': (m) => {
-    void editInCanvas(m);
-    return true;
-  },
-  'make-object': (m) => {
-    makeObject(m.id);
-    return true;
-  },
-  'make-world': (m) => {
-    makeWorld(m.id);
-    return true;
-  },
-  'open-scene': (m) => {
-    void openInScene(m);
-    return true;
-  },
-  'add-to-edit': (m) => {
-    queueForEdit([m.id]);
-    studios.activate('edit');
-    return true;
-  },
-};
-
-function applicable(id: LightboxAction, m: Media): boolean {
-  if (id === 'recreate') return m.source === 'generated' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'model' || m.kind === 'splat');
-  if (id === 'make-video' || id === 'remove-background' || id === 'edit-image' || id === 'make-object' || id === 'make-world') return m.kind === 'image';
-  if (id === 'add-to-edit') return m.kind === 'image' || m.kind === 'video' || m.kind === 'audio';
-  if (id === 'open-scene') return m.kind === 'model' || m.kind === 'splat' || m.kind === 'image' || m.kind === 'video';
-  return true;
-}
+const CALLER_RUNS: ReadonlySet<string> = new Set(['delete']);
 
 const ROWS: ReadonlyArray<readonly [string, string]> = [
   ['model', 'Model'],
@@ -625,7 +579,7 @@ class Lightbox {
   private readonly tags = new TagsEditor();
   private readonly fav = new FavouriteToggle();
   private readonly actionsBar: HTMLElement;
-  private readonly actionBtns = new Map<LightboxAction, HTMLElement>();
+  private readonly actionBtns = new Map<LightboxAction | 'more', HTMLElement>();
   private readonly image = new ImageView();
   private readonly video = new VideoView();
   private readonly audio = new AudioView();
@@ -905,7 +859,7 @@ class Lightbox {
         if (at >= 0 && at !== this.index) this.select(at);
         return;
       }
-      const act = target.closest<HTMLElement>('[data-act]')?.dataset.act as LightboxAction | undefined;
+      const act = target.closest<HTMLElement>('[data-act]')?.dataset.act as LightboxAction | 'more' | undefined;
       if (act) {
         this.fire(act);
         return;
@@ -1031,20 +985,25 @@ class Lightbox {
     this.render();
   }
 
-  private fire(action: LightboxAction): void {
+  private fire(action: LightboxAction | 'more'): void {
     const m = this.items[this.index];
     if (!m || this.actionBtns.get(action)?.hasAttribute('disabled')) return;
-    const take = TAKE[action];
-    if (take) {
-      if (take(m)) this.close();
+    if (action === 'more') {
+      const btn = this.actionBtns.get('more');
+      const r = btn?.getBoundingClientRect();
+      openResultMenu(m, r ? r.left : 0, r ? r.top - 4 : 0, { skip: primaryActions(m), returnTo: btn ?? null, run: (id) => this.fire(id) });
       return;
     }
-    try {
-      this.config.onAction(action, m);
-    } catch (err) {
-      console.error('[lightbox]', err);
+    if (CALLER_RUNS.has(action) && this.config.actions.includes(action)) {
+      try {
+        this.config.onAction(action, m);
+      } catch (err) {
+        console.error('[lightbox]', err);
+      }
+      return;
     }
-    if (action === 'recreate' || action === 'make-video') this.close();
+    if (LEAVES.has(action)) this.close();
+    void runResultAction(action, m);
   }
 
   private copyPrompt(): void {
@@ -1238,14 +1197,10 @@ class Lightbox {
   }
 
   private renderActions(m: Media): void {
-    let any = false;
-    for (const [id, btn] of this.actionBtns) {
-      const offered = HAND_OFFS.includes(id) ? this.config.actions.length > 0 : this.config.actions.includes(id);
-      const show = offered && applicable(id, m);
-      setHidden(btn, !show);
-      if (show) any = true;
-    }
-    setHidden(this.actionsBar, !any);
+    const offered = this.config.actions.length > 0;
+    const primary = offered ? primaryActions(m) : [];
+    for (const [id, btn] of this.actionBtns) setHidden(btn, id === 'more' ? !offered : !primary.includes(id));
+    setHidden(this.actionsBar, !offered);
   }
 }
 

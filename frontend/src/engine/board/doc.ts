@@ -21,7 +21,7 @@ export const RATING_MAX = 5;
 export const NAME_MAX = 80;
 
 const ITEM_KINDS: readonly ItemKind[] = ['image', 'video', 'note', 'link', 'colour'];
-const NODE_KINDS: readonly NodeKind[] = ['image', 'video', 'text', 'group'];
+const NODE_KINDS: readonly NodeKind[] = ['image', 'video', 'text', 'group', 'arrow'];
 const VIEWS: readonly BoardView[] = ['grid', 'canvas'];
 const DENSITIES: readonly Density[] = ['compact', 'cozy', 'comfortable'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -133,7 +133,7 @@ function parseNodes(raw: unknown, issues: string[]): BoardNode[] {
     let id = validId(o.id) ? o.id : newId();
     if (seen.has(id)) id = newId();
     seen.add(id);
-    out.push({
+    const node: BoardNode = {
       id,
       kind,
       asset,
@@ -143,8 +143,20 @@ function parseNodes(raw: unknown, issues: string[]): BoardNode[] {
       width: Math.max(1, num(o.width, 200)),
       height: Math.max(1, num(o.height, 200)),
       rotation: num(o.rotation, 0),
-      parent: typeof o.parent === 'string' ? o.parent : null,
-    });
+      parent: kind === 'arrow' ? null : typeof o.parent === 'string' ? o.parent : null,
+    };
+    if (o.locked === true) node.locked = true;
+    if (kind === 'arrow') {
+      if (!validId(o.from) || !validId(o.to) || o.from === o.to) continue;
+      node.from = o.from;
+      node.to = o.to;
+    }
+    out.push(node);
+  }
+  const ends = new Set(out.filter((n) => n.kind !== 'arrow').map((n) => n.id));
+  for (let i = out.length - 1; i >= 0; i--) {
+    const n = out[i];
+    if (n.kind === 'arrow' && !(ends.has(n.from ?? '') && ends.has(n.to ?? ''))) out.splice(i, 1);
   }
   const groups = new Set(out.filter((n) => n.kind === 'group').map((n) => n.id));
   const byId = new Map(out.map((n) => [n.id, n]));
@@ -214,7 +226,8 @@ export function sameNodes(a: readonly BoardNode[], b: readonly BoardNode[]): boo
     const y = b[i];
     if (
       x.id !== y.id || x.kind !== y.kind || x.text !== y.text || x.x !== y.x || x.y !== y.y || x.width !== y.width ||
-      x.height !== y.height || x.rotation !== y.rotation || x.parent !== y.parent || (x.asset?.$media ?? null) !== (y.asset?.$media ?? null)
+      x.height !== y.height || x.rotation !== y.rotation || x.parent !== y.parent || (x.asset?.$media ?? null) !== (y.asset?.$media ?? null) ||
+      !!x.locked !== !!y.locked || x.from !== y.from || x.to !== y.to
     ) {
       return false;
     }

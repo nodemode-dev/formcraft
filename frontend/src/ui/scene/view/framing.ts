@@ -14,10 +14,10 @@ export function aspectValue(id: AspectId): number {
   return w > 0 && h > 0 ? w / h : 16 / 9;
 }
 
-export function defaultInsets(record: boolean): Insets {
-  return record
-    ? { top: 76, right: SIDE_RESERVE, bottom: 152, left: SIDE_RESERVE }
-    : { top: 124, right: SIDE_RESERVE, bottom: 88, left: SIDE_RESERVE };
+export const FRAME_MARGIN = 16;
+
+export function defaultInsets(_record: boolean): Insets {
+  return { top: FRAME_MARGIN, right: FRAME_MARGIN, bottom: FRAME_MARGIN, left: FRAME_MARGIN };
 }
 
 export function fitFrame(aspect: number, width: number, height: number, insets: Insets): Rect {

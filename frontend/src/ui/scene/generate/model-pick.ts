@@ -34,7 +34,7 @@ export class ModelPick {
   private picked = '';
   private query = '';
 
-  constructor(private readonly opts: { modelId: string; onChange(model: WindowModel): void }) {
+  constructor(private readonly opts: { modelId: string; onChange(model: WindowModel): void; onAddKey?(model: WindowModel): void }) {
     this.wanted = opts.modelId;
     this.el = el<HTMLButtonElement>(
       `<button class="fc-pill fc-mp-pill fc-gen-model" type="button" aria-haspopup="listbox" aria-expanded="false" data-en-title="Model">` +
@@ -251,7 +251,9 @@ export class ModelPick {
     if (target.closest('.fc-mp-add')) {
       e.stopPropagation();
       this.pop.close();
-      hooks.openPreferences?.('connections');
+      const m = models.get(row.dataset.id);
+      if (m && this.opts.onAddKey) this.opts.onAddKey(m);
+      else hooks.openPreferences?.('connections');
       return;
     }
     this.choose(row.dataset.id);

@@ -2,7 +2,7 @@ import '../../../styles/scene-panels.css';
 import { shortcuts } from '../../../engine/shortcuts';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
-import { mountColumn } from './column';
+import { mountDock } from './dock';
 import { mountInspector, type Inspector } from './inspector';
 import { mountOutliner, type Outliner } from './outliner';
 
@@ -26,6 +26,6 @@ function registerRename(ctx: SceneContext, outliner: Outliner, inspector: Inspec
 export function mountPanels(ctx: SceneContext): void {
   const outliner = mountOutliner(ctx);
   const inspector = mountInspector(ctx);
-  mountColumn(ctx);
+  mountDock(ctx);
   registerRename(ctx, outliner, inspector);
 }

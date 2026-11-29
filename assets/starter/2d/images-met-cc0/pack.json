@@ -1,0 +1,511 @@
+{
+  "id": "images-met-cc0",
+  "name": "Reference photographs and objects (The Met Open Access)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "The Metropolitan Museum of Art (public-domain works; CC0 per item, artist and accession in tags)",
+  "source_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+  "source_commit_or_version": "collectionapi.metmuseum.org v1 objects, isPublicDomain=true, primaryImage JPEG resized to max 1400 px, retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+    "https://metmuseum.github.io/"
+  ],
+  "items": [
+    {
+      "id": "met-267087",
+      "name": "Landscape",
+      "file": "landscape_267087.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "Photographs",
+        "accession:1994.417",
+        "artist:Marie-Charles-Isidore Choiselat",
+        "date:1844"
+      ],
+      "bytes": 232256,
+      "source_page": "https://www.metmuseum.org/art/collection/search/267087"
+    },
+    {
+      "id": "met-283336",
+      "name": "Wisconsin Landscape",
+      "file": "landscape_283336.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "Photographs",
+        "accession:1999.367.5",
+        "artist:Henry Hamilton Bennett",
+        "date:1889"
+      ],
+      "bytes": 238161,
+      "source_page": "https://www.metmuseum.org/art/collection/search/283336"
+    },
+    {
+      "id": "met-285787",
+      "name": "Volcanic Ridge, Trinity Mountains, Nevada",
+      "file": "landscape_285787.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "Photographs",
+        "accession:2005.100.635",
+        "artist:Timothy H. O'Sullivan",
+        "date:1867"
+      ],
+      "bytes": 248421,
+      "source_page": "https://www.metmuseum.org/art/collection/search/285787"
+    },
+    {
+      "id": "met-700108",
+      "name": "American Fork Canyon",
+      "file": "landscape_700108.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "Photographs",
+        "accession:2015.778.32",
+        "artist:Charles Roscoe Savage",
+        "date:ca. 1875"
+      ],
+      "bytes": 182064,
+      "source_page": "https://www.metmuseum.org/art/collection/search/700108"
+    },
+    {
+      "id": "met-282040",
+      "name": "Landscape with Clouds",
+      "file": "sky_282040.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "Photographs",
+        "accession:1997.382.35",
+        "artist:Roger Fenton",
+        "date:probably 1856"
+      ],
+      "bytes": 179212,
+      "source_page": "https://www.metmuseum.org/art/collection/search/282040"
+    },
+    {
+      "id": "met-264530",
+      "name": "Darjeeling",
+      "file": "landscape_264530.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "Photographs",
+        "accession:1985.1168.21",
+        "artist:Unknown",
+        "date:1860s–70s"
+      ],
+      "bytes": 176957,
+      "source_page": "https://www.metmuseum.org/art/collection/search/264530"
+    },
+    {
+      "id": "met-261809",
+      "name": "Béni-Haçan, Architecture Hypogéene - Tombeau d'Amoneï",
+      "file": "architecture_261809.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:1976.607.13",
+        "artist:Félix Teynard",
+        "date:1851–52, printed 1853–54"
+      ],
+      "bytes": 230036,
+      "source_page": "https://www.metmuseum.org/art/collection/search/261809"
+    },
+    {
+      "id": "met-285983",
+      "name": "Chartres Cathedral",
+      "file": "architecture_285983.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:2005.100.815",
+        "artist:Pierre Emile Joseph Pécarrère",
+        "date:1850–52"
+      ],
+      "bytes": 230503,
+      "source_page": "https://www.metmuseum.org/art/collection/search/285983"
+    },
+    {
+      "id": "met-283069",
+      "name": "Hungerford Suspension Bridge",
+      "file": "architecture_283069.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:2005.100.608",
+        "artist:William Henry Fox Talbot",
+        "date:ca. 1845"
+      ],
+      "bytes": 241838,
+      "source_page": "https://www.metmuseum.org/art/collection/search/283069"
+    },
+    {
+      "id": "met-302645",
+      "name": "Amerapoora: Wooden Bridge",
+      "file": "architecture_302645.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:2012.323.15",
+        "artist:Linnaeus Tripe",
+        "date:September 1–October 21, 1855"
+      ],
+      "bytes": 222412,
+      "source_page": "https://www.metmuseum.org/art/collection/search/302645"
+    },
+    {
+      "id": "met-285452",
+      "name": "Nîmes, Tour Magne",
+      "file": "architecture_285452.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:2005.100.364.41",
+        "artist:Edouard Baldus",
+        "date:1853"
+      ],
+      "bytes": 238789,
+      "source_page": "https://www.metmuseum.org/art/collection/search/285452"
+    },
+    {
+      "id": "met-728358",
+      "name": "Temple Ruins",
+      "file": "architecture_728358.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "Photographs",
+        "accession:2005.100.583 (108a)",
+        "artist:John Thomson",
+        "date:1865"
+      ],
+      "bytes": 228288,
+      "source_page": "https://www.metmuseum.org/art/collection/search/728358"
+    },
+    {
+      "id": "met-290473",
+      "name": "Interior, Tintern",
+      "file": "interior_290473.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "Photographs",
+        "accession:2009.460.5",
+        "artist:Alfred Capel Cure",
+        "date:1857"
+      ],
+      "bytes": 236111,
+      "source_page": "https://www.metmuseum.org/art/collection/search/290473"
+    },
+    {
+      "id": "met-289717",
+      "name": "Factory Interior",
+      "file": "interior_289717.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "Photographs",
+        "accession:2008.558.1",
+        "artist:Louis Lafon",
+        "date:ca. 1880"
+      ],
+      "bytes": 231579,
+      "source_page": "https://www.metmuseum.org/art/collection/search/289717"
+    },
+    {
+      "id": "met-264540",
+      "name": "Interior of Taj Mahal, Agra",
+      "file": "interior_264540.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "Photographs",
+        "accession:1985.1168.30",
+        "artist:Unknown",
+        "date:1860s–70s"
+      ],
+      "bytes": 249380,
+      "source_page": "https://www.metmuseum.org/art/collection/search/264540"
+    },
+    {
+      "id": "met-286248",
+      "name": "Still Life",
+      "file": "object_286248.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "Negatives",
+        "accession:2005.100.877",
+        "artist:Louis-Rémy Robert",
+        "date:1850"
+      ],
+      "bytes": 247926,
+      "source_page": "https://www.metmuseum.org/art/collection/search/286248"
+    },
+    {
+      "id": "met-283087",
+      "name": "Still Life with Fruit",
+      "file": "object_283087.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "Photographs",
+        "accession:2005.100.15",
+        "artist:Roger Fenton",
+        "date:1860"
+      ],
+      "bytes": 169721,
+      "source_page": "https://www.metmuseum.org/art/collection/search/283087"
+    },
+    {
+      "id": "met-265916",
+      "name": "Articles of Glass",
+      "file": "object_265916.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "Photographs",
+        "accession:1988.1047",
+        "artist:William Henry Fox Talbot",
+        "date:before June 1844"
+      ],
+      "bytes": 185609,
+      "source_page": "https://www.metmuseum.org/art/collection/search/265916"
+    },
+    {
+      "id": "met-283089",
+      "name": "Tree",
+      "file": "plants_283089.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "Photographs",
+        "accession:2005.100.17",
+        "artist:Horatio Ross",
+        "date:ca. 1858"
+      ],
+      "bytes": 245831,
+      "source_page": "https://www.metmuseum.org/art/collection/search/283089"
+    },
+    {
+      "id": "met-287851",
+      "name": "Banian Tree",
+      "file": "plants_287851.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "Photographs",
+        "accession:2005.100.948.2 (34)",
+        "artist:Captain R. B. Hill",
+        "date:1850s"
+      ],
+      "bytes": 241536,
+      "source_page": "https://www.metmuseum.org/art/collection/search/287851"
+    },
+    {
+      "id": "met-269560",
+      "name": "Tree Study",
+      "file": "plants_269560.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "Photographs",
+        "accession:51.611.502",
+        "artist:Unknown",
+        "date:1880s–90s"
+      ],
+      "bytes": 233043,
+      "source_page": "https://www.metmuseum.org/art/collection/search/269560"
+    },
+    {
+      "id": "met-286677",
+      "name": "Water-Lilies",
+      "file": "water_286677.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "Photographs",
+        "accession:2005.100.744",
+        "artist:Peter Henry Emerson",
+        "date:1886"
+      ],
+      "bytes": 188376,
+      "source_page": "https://www.metmuseum.org/art/collection/search/286677"
+    },
+    {
+      "id": "met-283124",
+      "name": "Mediterranean Sea - Sète",
+      "file": "water_283124.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "Photographs",
+        "accession:2005.100.48",
+        "artist:Gustave Le Gray",
+        "date:1857"
+      ],
+      "bytes": 224377,
+      "source_page": "https://www.metmuseum.org/art/collection/search/283124"
+    },
+    {
+      "id": "met-260060",
+      "name": "Rhyl, from the Sea",
+      "file": "water_260060.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "Photographs",
+        "accession:1972.567.13",
+        "artist:Francis Bedford",
+        "date:1870s"
+      ],
+      "bytes": 204605,
+      "source_page": "https://www.metmuseum.org/art/collection/search/260060"
+    },
+    {
+      "id": "met-264925",
+      "name": "Merced River",
+      "file": "water_264925.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "Photographs",
+        "accession:1986.1189.34",
+        "artist:Carleton E. Watkins",
+        "date:ca. 1872, printed ca. 1876"
+      ],
+      "bytes": 233031,
+      "source_page": "https://www.metmuseum.org/art/collection/search/264925"
+    },
+    {
+      "id": "met-282603",
+      "name": "Study of Clouds and Rooftops",
+      "file": "sky_282603.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "Photographs",
+        "accession:1998.339",
+        "artist:Franck-François-Genès Chauvassaignes",
+        "date:1856–59"
+      ],
+      "bytes": 156713,
+      "source_page": "https://www.metmuseum.org/art/collection/search/282603"
+    },
+    {
+      "id": "met-268079",
+      "name": "Locomotive #133, U.S.M.R.R.",
+      "file": "vehicle_268079.jpg",
+      "category": "vehicle",
+      "tags": [
+        "vehicle",
+        "Photographs",
+        "accession:33.65.280",
+        "artist:Andrew Joseph Russell",
+        "date:1861–65"
+      ],
+      "bytes": 232551,
+      "source_page": "https://www.metmuseum.org/art/collection/search/268079"
+    },
+    {
+      "id": "met-285681",
+      "name": "Model of a P.L.M. Locomotive",
+      "file": "vehicle_285681.jpg",
+      "category": "vehicle",
+      "tags": [
+        "vehicle",
+        "Negatives",
+        "accession:2005.100.892",
+        "artist:Dominique Roman",
+        "date:ca. 1855"
+      ],
+      "bytes": 211111,
+      "source_page": "https://www.metmuseum.org/art/collection/search/285681"
+    },
+    {
+      "id": "met-266656",
+      "name": "Horse",
+      "file": "animals_266656.jpg",
+      "category": "animals",
+      "tags": [
+        "animals",
+        "Photographs",
+        "accession:1992.5013",
+        "artist:Ottomar Anschütz",
+        "date:1884"
+      ],
+      "bytes": 215258,
+      "source_page": "https://www.metmuseum.org/art/collection/search/266656"
+    },
+    {
+      "id": "met-264901",
+      "name": "Seal Rocks",
+      "file": "nature_264901.jpg",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "Photographs",
+        "accession:1986.1189.12",
+        "artist:Carleton E. Watkins",
+        "date:1868–69, printed ca. 1876"
+      ],
+      "bytes": 238560,
+      "source_page": "https://www.metmuseum.org/art/collection/search/264901"
+    },
+    {
+      "id": "met-264912",
+      "name": "Cathedral Rocks, Yosemite",
+      "file": "nature_264912.jpg",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "Photographs",
+        "accession:1986.1189.22",
+        "artist:Carleton E. Watkins",
+        "date:ca. 1872, printed ca. 1876"
+      ],
+      "bytes": 226721,
+      "source_page": "https://www.metmuseum.org/art/collection/search/264912"
+    },
+    {
+      "id": "met-265967",
+      "name": "Rocks in the Auvergne",
+      "file": "nature_265967.jpg",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "Photographs",
+        "accession:1988.1112.1",
+        "artist:Edouard Baldus",
+        "date:1854, printed 1979"
+      ],
+      "bytes": 232947,
+      "source_page": "https://www.metmuseum.org/art/collection/search/265967"
+    },
+    {
+      "id": "met-631211",
+      "name": "Camera Obscura",
+      "file": "tools_631211.jpg",
+      "category": "tools",
+      "tags": [
+        "tools",
+        "Photographic Equipment",
+        "accession:1989.1045.1",
+        "artist:Unknown",
+        "date:19th century"
+      ],
+      "bytes": 165873,
+      "source_page": "https://www.metmuseum.org/art/collection/search/631211"
+    }
+  ]
+}

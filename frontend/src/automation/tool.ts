@@ -139,7 +139,7 @@ export function validate(schema: Schema, value: unknown, path = 'arguments'): st
       if (v === undefined) continue;
       const sub = props[key];
       if (!sub) {
-        if (schema.additionalProperties === false) return `${path}.${key} is not a known field.`;
+        if (schema.additionalProperties === false) return `${path}.${key} is not a known field. The fields are: ${Object.keys(props).join(', ') || 'none'}.`;
         continue;
       }
       const bad = validate(sub, v, `${path}.${key}`);

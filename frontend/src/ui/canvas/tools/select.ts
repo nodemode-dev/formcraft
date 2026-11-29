@@ -53,12 +53,14 @@ export class SelectController {
     const additive = e.ctrlKey || e.metaKey || e.shiftKey;
     const hit = hitTest(this.store.nodes, p.x, p.y, HIT_TOLERANCE_PX / zoom);
     if (hit) {
+      const members = e.altKey ? [hit.id] : this.store.groupMembers(hit.id);
       if (additive) {
         const was = this.store.isSelected(hit.id);
-        this.store.toggleSelection(hit.id);
+        if (was) this.store.select(this.store.selected.filter((id) => !members.includes(id)));
+        else this.store.addToSelection(members);
         if (was) return this.idle();
       } else if (!this.store.isSelected(hit.id)) {
-        this.store.select([hit.id]);
+        this.store.select(members);
       }
       return this.move(p, additive ? null : hit.id);
     }
@@ -117,7 +119,7 @@ export class SelectController {
           this.clear();
           return;
         }
-        if (collapseTo && this.store.selected.length > 1) this.store.select([collapseTo]);
+        if (collapseTo && this.store.selected.length > 1) this.store.select(this.store.groupMembers(collapseTo));
       },
       cancel: () => {
         dead = true;
@@ -140,7 +142,7 @@ export class SelectController {
         if (handle === 'rot') last = rotateGesture(nodes, frame, start, p, ev.shiftKey);
         else {
           const lock = free ? false : single ? !ev.shiftKey : true;
-          last = scaleGesture(nodes, frame, handle, p, lock);
+          last = scaleGesture(nodes, frame, handle, p, lock, ev.altKey);
         }
         this.live(last);
       },

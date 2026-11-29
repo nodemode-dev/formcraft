@@ -1,0 +1,60 @@
+{
+ "name": "Ground palettes",
+ "palettes": [
+  {
+   "name": "Ground037",
+   "source": "ambientCG ground037",
+   "colors": [
+    "#97984d",
+    "#a09761",
+    "#918759",
+    "#969057",
+    "#a39f5c"
+   ]
+  },
+  {
+   "name": "Gravel021",
+   "source": "ambientCG gravel021",
+   "colors": [
+    "#2e2e27",
+    "#373730",
+    "#222119",
+    "#3f3f38",
+    "#4b4b44"
+   ]
+  },
+  {
+   "name": "Grass004",
+   "source": "ambientCG grass004",
+   "colors": [
+    "#5e6a2f",
+    "#626e31",
+    "#59642b",
+    "#657233",
+    "#687736"
+   ]
+  },
+  {
+   "name": "Snow006",
+   "source": "ambientCG snow006",
+   "colors": [
+    "#c6c8c8",
+    "#cbcdcd",
+    "#c8c9c9",
+    "#c9caca",
+    "#c4c5c5"
+   ]
+  },
+  {
+   "name": "Moss001",
+   "source": "ambientCG moss001",
+   "colors": [
+    "#727453",
+    "#827a5e",
+    "#85855e",
+    "#8b8d62",
+    "#95996a"
+   ]
+  }
+ ]
+}

@@ -1,10 +1,9 @@
 import { hooks } from '../../../app';
 import { models } from '../../../engine/models';
 import { ApiError, generate, planRequest, type GenerateRequest, type Job, type Media, type WindowModel } from '../../../io/api';
-import { COSTLY_USD, PROVIDER_NAME } from '../../create/defs';
-import { confirmAction } from '../../dialogs';
+import { confirmSpend } from '../../create/cost-confirm';
+import { PROVIDER_NAME } from '../../create/defs';
 import { t } from '../../i18n';
-import { loadPrefs } from '../../prefs';
 import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
 import { importFrame } from './frame';
@@ -78,15 +77,7 @@ export async function sendPlanned(model: WindowModel, req: GenerateRequest): Pro
       return null;
     }
     const usd = plan.cost.usd;
-    if (loadPrefs().confirmCostly && usd !== null && usd >= COSTLY_USD) {
-      const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(usd);
-      const ok = await confirmAction(
-        'Confirm a costly run',
-        `${t('This run is estimated at about {amount}.').replace('{amount}', amount)} ${plan.cost.basis}. ${t('The final charge is set by the provider. You can turn this check off in Preferences, Generation.')}`,
-        'Generate',
-      );
-      if (!ok) return null;
-    }
+    if (!(await confirmSpend(usd, plan.cost.basis))) return null;
     const res = await generate({ ...req, clientRequestId: uuid() });
     const extra = res.warnings.filter((w) => !plan.warnings.includes(w));
     if (extra.length) toast(extra.join(' '), 'info', { key: 'scene-gen-warn' });

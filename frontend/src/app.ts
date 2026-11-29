@@ -1,5 +1,5 @@
 import { Dock } from './dock/dock';
-import { formcraftDock, reserveDock } from './dock-adapter';
+import { AGENTS_ID, formcraftDock, reserveDock } from './dock-adapter';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -19,6 +19,7 @@ import { loadPrefs } from './ui/prefs';
 import { mountPreferences } from './ui/prefs-dialog';
 import { wireSounds } from './ui/sounds';
 import { mountStatusBar } from './ui/status';
+import { installTooltips } from './ui/tooltip';
 import { applyTheme, isLightTheme, readChoice, setTheme } from './ui/themes';
 import { mountTitleBar } from './ui/titlebar';
 import { mountCreatePages } from './ui/create';
@@ -40,6 +41,7 @@ import { canvasReadyToClose } from './ui/canvas/base/bridge';
 import { dropFilesInScene, sceneReadyToClose } from './ui/scene/bridge';
 import { openUploadDialog } from './ui/upload/upload-dialog';
 import { toast } from './ui/toasts';
+import './ui/library/starter/starter-picker';
 import { APP_NAME } from './version';
 
 const STUDIO_KEY = 'formcraft.studio';
@@ -49,7 +51,7 @@ const STUDIO_LIST: Studio[] = [
   { id: 'image', label: 'Image', icon: 'image', kind: 'studio', parent: 'create' },
   { id: 'video', label: 'Video', icon: 'video', kind: 'studio', parent: 'create' },
   { id: 'audio', label: 'Audio', icon: 'audio', kind: 'studio', parent: 'create' },
-  { id: 'object', label: '3D object', icon: 'cube', kind: 'studio', parent: 'create' },
+  { id: 'object', label: '3D model', icon: 'cube', kind: 'studio', parent: 'create' },
   { id: 'world', label: 'World', icon: 'globe', kind: 'studio', parent: 'create' },
   { id: 'canvas', label: 'Canvas', icon: 'canvas', kind: 'studio' },
   { id: 'scene', label: 'Scene', icon: 'scene', kind: 'studio' },
@@ -154,7 +156,7 @@ function shellHtml(): string {
     `</header>` +
     `<div class="cv-main">` +
     `<div class="cv-doc-tabs">` +
-    `<div class="cv-brand" role="button" tabindex="0" data-en-title="Home" title="${escapeHtml(t('Home'))}" aria-label="${escapeHtml(t('Home'))}">${icon('brand', 20)}</div>` +
+    `<div class="cv-brand" role="button" tabindex="0" data-en-title="Home" title="${escapeHtml(t('Home'))}" aria-label="${escapeHtml(t('Home'))}"><img class="cv-brand-mark" src="${import.meta.env.BASE_URL}brand-32.png" srcset="${import.meta.env.BASE_URL}brand-32.png 1x, ${import.meta.env.BASE_URL}brand-64.png 2x" width="20" height="20" alt="" decoding="async" draggable="false"></div>` +
     `<div class="cv-tabs"><div class="cv-tab-strip" role="tablist" data-mount="tabs"></div></div>` +
     `<nav class="fc-switcher" aria-label="Studios" data-mount="studio-switcher">${switcherHtml()}</nav>` +
     `</div>` +
@@ -356,6 +358,7 @@ async function guardClose(): Promise<void> {
       let ready = true;
       try {
         ready = (await sceneReadyToClose()) && (await canvasReadyToClose()) && (await boardReadyToClose()) && (await editReadyToClose());
+        if (ready) await (await import('./ui/projects/autosave')).clearAutosaves();
       } catch {
         ready = true;
       }
@@ -402,6 +405,7 @@ export function startApp(): void {
 
   mountTitleBar(m);
   mountStatusBar(m);
+  installTooltips();
   const home = mountHome(m);
   const prefs = mountPreferences();
   hooks.showHome = () => home.show();
@@ -414,9 +418,22 @@ export function startApp(): void {
     firstRun: () => !homeOpen() && !anyDialogOpen(),
   }));
   dock.onChange = () => commands.refresh();
+  dock.onTab = () => commands.refresh();
   dock.mount(m.root, m.status);
+  const PANELS_KEY = 'formcraft.panels';
+  const panelsShown = (): boolean => document.documentElement.getAttribute('data-fc-panels') !== 'hidden';
+  const showPanels = (on: boolean): void => {
+    if (on) document.documentElement.removeAttribute('data-fc-panels');
+    else document.documentElement.setAttribute('data-fc-panels', 'hidden');
+    commands.refresh();
+    try { localStorage.setItem(PANELS_KEY, on ? 'shown' : 'hidden'); } catch { return; }
+  };
+  const savedPanels = ((): string | null => { try { return localStorage.getItem(PANELS_KEY); } catch { return null; } })();
+  if (savedPanels === 'hidden') document.documentElement.setAttribute('data-fc-panels', 'hidden');
   commands.register([
-    { id: 'view-terminal', label: 'Terminal', group: 'View', keys: ['Mod+Backquote'], checked: () => dock.isOpen(), run: () => dock.toggle() },
+    { id: AGENTS_ID, label: 'Show Agents', group: 'View', keys: ['Mod+Backquote'], checked: () => dock.isOpen(), run: () => dock.toggle() },
+    { id: 'view-terminal', label: 'Show Terminal', group: 'View', checked: () => dock.isShowing('shell'), run: () => void dock.toggleKind('shell') },
+    { id: 'view-panels', label: 'Show Panels', group: 'View', keys: ['Mod+Backslash'], enabled: () => studios.activeRoot === 'scene', checked: () => panelsShown(), run: () => showPanels(!panelsShown()) },
     { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
   ]);
@@ -451,11 +468,11 @@ export function startApp(): void {
     if (!c.keys?.length && !shortcuts.has(c.id)) shortcuts.define({ action: c.id, keys: [], group: c.group });
   }
 
-  m.brand.addEventListener('click', () => void commands.run('home'));
+  m.brand.addEventListener('click', () => void commands.run('tool-menu'));
   m.brand.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    void commands.run('home');
+    void commands.run('tool-menu');
   });
   m.studioSwitcher.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('.fc-sw');

@@ -1,9 +1,11 @@
 import { ApiError } from '../io/api';
 import { answerBridge, nextBridge, type BridgeAnswer, type BridgeCall, type BridgeItem } from '../io/api-agents';
+import { activeProjectId } from '../ui/projects/file-commands';
 import { handleApproval, withdrawApproval } from './approvals';
 import { ToolError, asArgs, getTool, validate } from './tool';
 
 const WAIT_SECONDS = 25;
+const PROJECT_CHECK_MS = 1000;
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 15000];
 const TEXT_MAX = 200000;
 
@@ -76,7 +78,8 @@ export function startBridge(): () => void {
     while (!stopped && gen === generation) {
       ctrl = new AbortController();
       try {
-        const item = await nextBridge(WAIT_SECONDS, { signal: ctrl.signal });
+        sent = await activeProjectId();
+        const item = await nextBridge(WAIT_SECONDS, { signal: ctrl.signal }, sent);
         failures = 0;
         if (item && !stopped && gen === generation) dispatch(item);
       } catch (err) {
@@ -86,6 +89,15 @@ export function startBridge(): () => void {
       }
     }
   };
+
+  let sent: string | null = null;
+  const watch = window.setInterval(() => {
+    if (stopped || !ctrl) return;
+    const polling = ctrl;
+    void activeProjectId().then((id) => {
+      if (id !== sent && polling === ctrl) polling.abort();
+    });
+  }, PROJECT_CHECK_MS);
 
   const start = (): void => {
     stopped = false;
@@ -112,6 +124,7 @@ export function startBridge(): () => void {
   return () => {
     window.removeEventListener('pagehide', leave);
     window.removeEventListener('pageshow', back);
+    window.clearInterval(watch);
     stop();
   };
 }

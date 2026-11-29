@@ -2246,3 +2246,24 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Tool list check (`setup/agents.py`).** `WINDOW_TOOL_NAMES` is read from `services/agents.py` with `ast`, as `mcp_tools.py` already was, so the engine is never imported.
 - **CI.** The `install` job runs `./formcraft install` and the self-check. `install-desktop`, the freeze and the desktop build still run in no job.
 - Removed code: none.
+
+## 2026-11-29 · v0.10.0 the usability round {#usable-v0100}
+
+- **Binaries (`services/binaries.py`).** One resolver for ffmpeg and ffprobe that follows the formai-binaries record; `ffmpeg_fetch.locate()`, `encoders.selected()` and `encode_sessions.py` go through it. The old formcut-binaries address stays as the fallback, and the shared install folder keeps its name. Adapted from formcut `backend/app/tools.py` and `ffmpeg_fetch.py` and formencoder `backend/app/ffmpeg_fetch.py` (Apache-2.0).
+- **Render (`services/render.py`, `routers/render.py`).** Image sequences and joined clips to MP4 or WebM as a cancellable job with progress read from ffmpeg and a hard time limit. The Scene recorder still uses `encode_sessions.py`; up to six sessions so a recording with depth and mask fits.
+- **FormEncoder (`services/formencoder.py`).** Detection and the hand-off call follow formencoder `core/discovery.py` and `engine/family.py`. Tested against a stand-in server only.
+- **Approvals (`services/agents.py`).** A remembered Allow was stored under the tool plus the exact command id, so each new command asked again. Grants are per risk class now; waiting requests of the same class clear when one is allowed. Project grants are stored with the project id in `agents.json`, not inside the `.fcrft`. A client set to "allow" before 0.10.0 is asked before generating.
+- **Projects.** An export with no path went to `media.resolve_dir(None)`, the Downloads folder. It now goes beside the saved file or into the app's projects folder. Uploading a cover no longer bumps `updated_at`, and the engine accepts its own saved path on a second save.
+- **Keys (`services/secrets.py`).** Keys in the fallback file move into the keyring at start-up. Keys are still read from the keyring at start-up; formvis avoids that read with a last-four index, which is open here.
+- **Starter and demos (`services/starter.py`, `services/demos.py`).** Read-only catalogues over `assets/starter` and `assets/demos`, found from source and from the packaged app (Tauri resources `starter/` and `demos/`). The packaged lookup is written but no desktop build was run.
+- **Names (`services/naming.py`).** A second copy gets `_1`, `_2`, not `(1)`; names that look executable are refused.
+- Removed code: none.
+
+## 2026-11-29 · v0.11.0 keys, library ids and the starter rules {#parity-v0110}
+
+- **Key index (`services/secrets.py`).** `settings/key-index.json` holds provider names and last four characters, never a key. Status and the key list read it; the keyring is read only for a run or a test. A key saved before 0.11 with no index entry is found by one ask per session at the run gate. Adapted from formvis `backend/app/services/secrets.py` (Apache-2.0).
+- **Library ids (`services/media.py`).** Ids are content hashes, so identical recordings and generated results merged. Those ids are now salted with the job or recording session id; a retry of the same job still lands on one item, and plain imports still dedupe.
+- **Agent grants.** A project grant stores the id and looks the name up when listed.
+- **Starter (`services/starter.py`).** `licence_evidence` may be a string or a list; licences accepted are CC0-1.0 and the public-domain labels; packs carry `material` and `map`, `rigged` and `animations`, `source_page`.
+- **Starter sourcing rule.** Files come from the publisher's own website, two licence statements read there, and never from a site or path whose robots.txt closes it to AI agents (OpenGameArt, Free Nature Stock, itch.io download links). The older scene pack in `app/pack` (KayKit pieces from GitHub, 0.6.0) is not covered by this round and is left as it was.
+- Removed code: none.

@@ -159,6 +159,9 @@ export interface ElementBase {
   anim: AnimMap;
   effects: EffectInstance[];
   mask: Mask | null;
+  fadeIn?: Tick;
+  fadeOut?: Tick;
+  dissolveIn?: Tick;
 }
 
 export interface MediaElementFields {
@@ -171,12 +174,14 @@ export interface MediaElementFields {
   volumeDb: number;
   width: number;
   height: number;
+  reverse?: boolean;
 }
 
 export interface VideoElement extends ElementBase, MediaElementFields {
   kind: 'video';
   hasAudio: boolean;
   audioExtracted: boolean;
+  freeze?: boolean;
 }
 
 export interface ImageElement extends ElementBase {
@@ -230,6 +235,9 @@ export interface EditTrack {
   name: string;
   muted: boolean;
   hidden: boolean;
+  locked?: boolean;
+  solo?: boolean;
+  height?: number;
   elements: EditElement[];
 }
 
@@ -283,6 +291,8 @@ export interface TimelineView {
   snapping: boolean;
   ripple: boolean;
   playhead: Tick;
+  markIn?: Tick;
+  markOut?: Tick;
 }
 
 export interface EditDoc {

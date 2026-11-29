@@ -5,9 +5,14 @@ export interface SceneTheme {
   outline: THREE.Color;
   outlineDeep: THREE.Color;
   lightSky: THREE.Color;
+  axisX: THREE.Color;
+  axisY: THREE.Color;
+  axisZ: THREE.Color;
+  solid: THREE.Color;
+  wire: THREE.Color;
 }
 
-const FALLBACK = { outline: 0xfdba74, outlineDeep: 0xc2410c, lightSky: 0xf5f6f8 };
+const FALLBACK = { outline: 0xfdba74, outlineDeep: 0xc2410c, lightSky: 0xf5f6f8, axisX: 0xf05a6a, axisY: 0x8bd450, axisZ: 0x4f9cf7, solid: 0xb8bcc4, wire: 0xe6e8ec };
 
 let probe: CanvasRenderingContext2D | null | undefined;
 
@@ -33,6 +38,11 @@ export function readTheme(node: HTMLElement): SceneTheme {
     outline: pick('--scene-outline', FALLBACK.outline),
     outlineDeep: pick('--scene-outline-deep', FALLBACK.outlineDeep),
     lightSky: pick('--scene-light-sky', FALLBACK.lightSky),
+    axisX: pick('--scene-axis-x', FALLBACK.axisX),
+    axisY: pick('--scene-axis-y', FALLBACK.axisY),
+    axisZ: pick('--scene-axis-z', FALLBACK.axisZ),
+    solid: pick('--scene-solid', FALLBACK.solid),
+    wire: pick('--scene-wire', FALLBACK.wire),
   };
 }
 

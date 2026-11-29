@@ -13,6 +13,28 @@ const FULL = [
   '-',
   'canvas.duplicate',
   'canvas.delete',
+  '-',
+  'canvas.group',
+  'canvas.ungroup',
+  'canvas.mergeDown',
+  'canvas.flipH',
+  'canvas.flipV',
+  '-',
+  'canvas.exportSelection',
+  'canvas.copySelection',
+];
+
+export const EXPORT_ITEMS = [
+  'canvas.exportPng',
+  'canvas.exportJpeg',
+  'canvas.exportWebp',
+  '-',
+  'canvas.exportPngHalf',
+  'canvas.exportPng2x',
+  'canvas.exportSelection',
+  '-',
+  'canvas.copyImage',
+  'canvas.copySelection',
 ];
 
 export function createContextMenu(ctx: CanvasContext): (x: number, y: number) => void {

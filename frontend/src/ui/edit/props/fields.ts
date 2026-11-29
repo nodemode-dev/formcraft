@@ -26,6 +26,14 @@ export interface Writer<T> {
   commit(v: T): void;
 }
 
+let lastProp: { id: string; prop: string } | null = null;
+
+export const lastKeyProp = (): { id: string; prop: string } | null => lastProp;
+
+const noteProp = (id: string | null, prop: string): void => {
+  if (id) lastProp = { id, prop };
+};
+
 export function paramWriter(env: Env, prop: string): Writer<number | string> {
   return {
     preview(g, v) {
@@ -34,6 +42,7 @@ export function paramWriter(env: Env, prop: string): Writer<number | string> {
     },
     commit(v) {
       const id = env.id();
+      noteProp(id, prop);
       const kv = keyValueOf(v);
       if (id && kv !== null) env.store.setParam(id, prop, kv, env.playhead());
     },
@@ -177,12 +186,16 @@ export function numberRow(env: Env, o: NumberOpts): Row {
       input.value = String(Number((base + (e.key === 'ArrowUp' ? 1 : -1) * o.step * mul * (e.shiftKey ? 10 : 1)).toFixed(dec)));
     }
   });
-  input.addEventListener('focus', () => input.select());
+  input.addEventListener('focus', () => {
+    input.select();
+    if (o.prop) noteProp(env.id(), o.prop);
+  });
 
   if (keyBtn && o.prop) {
     const prop = o.prop;
     keyBtn.addEventListener('click', () => {
       const id = env.id();
+      noteProp(id, prop);
       if (id) env.store.toggleKey(id, prop, env.playhead());
     });
   }

@@ -2,6 +2,7 @@ import type { BoardNode, Viewport } from '../../../engine/board/types';
 import { Emitter } from '../../../engine/emitter';
 import { toast } from '../../toasts';
 import { t } from '../../i18n';
+import { alignNodes, connectNodes, distributeNodes, duplicateNodes, toggleLock, unlockAll, type Align, type Axis } from './arrange';
 import { TextEditor } from './editor';
 import { Tree, clamp, pointInPoly, polyHitsRect, rectsIntersect, type Pt, type Rect } from './geom';
 import { boxOfRect, type TransformBox } from './handles';
@@ -20,6 +21,7 @@ export const ZOOM_MAX = 8;
 export const ZOOM_STEP = 1.1;
 export const FIT_PAD = 48;
 const SAVE_VIEW_MS = 220;
+const FLASH_MS = 700;
 
 export class CanvasView {
   readonly events = new Emitter<{ change: []; tool: []; live: [] }>();
@@ -38,6 +40,7 @@ export class CanvasView {
   private treeFor: readonly BoardNode[] | null = null;
   private raf = 0;
   private saveTimer = 0;
+  private flashTimer = 0;
   private disposed = false;
   private offscreenShown = false;
   frames = 0;
@@ -121,7 +124,7 @@ export class CanvasView {
 
   transformBox(tree: Tree): TransformBox | null {
     const ids = this.topSelection(tree);
-    if (!ids.length) return null;
+    if (!ids.length || ids.some((id) => tree.byId.get(id)?.locked)) return null;
     if (ids.length === 1) {
       const n = tree.byId.get(ids[0]);
       if (!n) return null;
@@ -243,10 +246,79 @@ export class CanvasView {
   }
 
   deleteSelection(): void {
-    const ids = this.topSelection();
-    if (!ids.length) return;
+    const tree = this.tree();
+    const ids = this.topSelection(tree).filter((id) => !tree.byId.get(id)?.locked);
+    const arrows = new Set(this.port.nodes().filter((n) => n.kind === 'arrow' && this.selection.has(n.id)).map((n) => n.id));
+    if (!ids.length && !arrows.size) {
+      if (this.selection.size) toast(t('Locked items cannot be deleted. Unlock them first.'), 'info', { key: 'bc-locked' });
+      return;
+    }
     this.select([]);
-    this.commit(removeWithDescendants(this.port.nodes(), new Set(ids)));
+    this.commit(removeWithDescendants(this.port.nodes(), new Set(ids)).filter((n) => !arrows.has(n.id)));
+  }
+
+  private flash(guides: Guide[]): void {
+    this.guides = guides;
+    this.invalidate();
+    window.clearTimeout(this.flashTimer);
+    this.flashTimer = window.setTimeout(() => {
+      this.guides = [];
+      this.invalidate();
+    }, FLASH_MS);
+  }
+
+  align(how: Align): void {
+    const res = alignNodes(this.port.nodes(), this.topSelection(), how);
+    if (!res) {
+      toast(t('Select two or more unlocked items to align them.'), 'info', { key: 'bc-align' });
+      return;
+    }
+    this.commit(res.nodes);
+    this.flash(res.guides);
+  }
+
+  distribute(axis: Axis): void {
+    const next = distributeNodes(this.port.nodes(), this.topSelection(), axis);
+    if (!next) {
+      toast(t('Select three or more unlocked items to space them evenly.'), 'info', { key: 'bc-align' });
+      return;
+    }
+    this.commit(next);
+  }
+
+  toggleLock(): void {
+    const res = toggleLock(this.port.nodes(), this.topSelection());
+    if (!res) return;
+    this.commit(res.nodes);
+    toast(res.locked ? t('Locked. Locked items cannot be moved or deleted.') : t('Unlocked.'), 'info', { key: 'bc-lock' });
+  }
+
+  unlockAll(): void {
+    const next = unlockAll(this.port.nodes());
+    if (next) this.commit(next);
+  }
+
+  hasLocked(): boolean {
+    return this.port.nodes().some((n) => n.locked);
+  }
+
+  connect(): void {
+    const tree = this.tree();
+    const ids = Array.from(this.selection).filter((id) => tree.byId.has(id) && !tree.byId.get(id)?.parent);
+    const next = connectNodes(this.port.nodes(), ids);
+    if (!next) {
+      toast(t('Select two or more items to connect them with arrows.'), 'info', { key: 'bc-connect' });
+      return;
+    }
+    this.commit(next);
+  }
+
+  duplicate(): void {
+    const roots = this.topSelection();
+    if (!roots.length) return;
+    const res = duplicateNodes(this.port.nodes(), roots, { x: 24, y: 24 });
+    this.commit([...this.port.nodes(), ...res.added]);
+    this.select(res.roots);
   }
 
   group(): void {
@@ -469,6 +541,7 @@ export class CanvasView {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.flashTimer);
     this.flushViewport();
     this.editor.dispose();
     for (const v of this.videos.values()) v.pause();
@@ -486,6 +559,7 @@ export class CanvasView {
     const tree = this.tree();
     const hits: string[] = [];
     for (const n of tree.top) {
+      if (n.locked) continue;
       const quad = tree.corners(n);
       if (polyHitsRect(poly, quad) || quad.some((c) => pointInPoly(c, poly))) hits.push(n.id);
     }
@@ -494,6 +568,6 @@ export class CanvasView {
 
   insideRect(r: Rect): string[] {
     const tree = this.tree();
-    return tree.top.filter((n) => rectsIntersect(tree.bounds(n), r)).map((n) => n.id);
+    return tree.top.filter((n) => !n.locked && rectsIntersect(tree.bounds(n), r)).map((n) => n.id);
   }
 }

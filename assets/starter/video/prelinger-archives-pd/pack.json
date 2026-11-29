@@ -1,0 +1,509 @@
+{
+  "id": "prelinger-archives-pd",
+  "name": "Prelinger Archives (public domain dedication, archival film excerpts)",
+  "kind": "video",
+  "licence": "CC-PD-Dedication-1.0-legacy",
+  "licence_note": "Creative Commons Public Domain Dedication (the retired predecessor of CC0). Prelinger Archives states the dedication still stands. Not literally CC0-1.0: orchestrator to accept or reject.",
+  "author": "Prelinger Archives (films by various original producers; excerpts, audio removed)",
+  "source_url": "https://archive.org/details/prelinger",
+  "source_commit_or_version": "archive.org item MP4 derivatives as of 2026-11-29; FAQ revised May 27, 2026",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://www.panix.com/~footage/prelarch.html",
+    "https://archive.org/metadata/prelinger/metadata"
+  ],
+  "caveat": "Publisher FAQ: public domain materials may occasionally incorporate copyrighted elements (music, images, archival footage). All audio removed; excerpts are picture only. Only items whose own record carries the dedication were used.",
+  "items": [
+    {
+      "id": "prelinger-earth-globe-model",
+      "name": "Earth globe model (from \"Heavenly Bodies\")",
+      "file": "space/earth-globe-model.mp4",
+      "category": "space",
+      "tags": [
+        "1920",
+        "animation",
+        "archival",
+        "earth",
+        "prelinger",
+        "space"
+      ],
+      "bytes": 759123,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/Heavenly1920",
+      "original_title": "Heavenly Bodies",
+      "archive_org_identifier": "Heavenly1920",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1920s",
+      "original_publisher": "Unknown",
+      "excerpt_start_seconds": 86.17,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/Heavenly1920/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-moon-crescent",
+      "name": "Crescent moon model (from \"Heavenly Bodies\")",
+      "file": "space/moon-crescent.mp4",
+      "category": "space",
+      "tags": [
+        "archival",
+        "crescent",
+        "moon",
+        "prelinger",
+        "space"
+      ],
+      "bytes": 836337,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/Heavenly1920",
+      "original_title": "Heavenly Bodies",
+      "archive_org_identifier": "Heavenly1920",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1920s",
+      "original_publisher": "Unknown",
+      "excerpt_start_seconds": 333.25,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/Heavenly1920/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-cumulus-over-pines",
+      "name": "Cumulus cloud over pines (from \"River, The (Part I)\")",
+      "file": "sky/cumulus-over-pines.mp4",
+      "category": "sky",
+      "tags": [
+        "archival",
+        "bw",
+        "clouds",
+        "prelinger",
+        "sky",
+        "trees"
+      ],
+      "bytes": 376002,
+      "seconds": 6.88,
+      "source_page": "https://archive.org/details/RiverThe1937",
+      "original_title": "River, The (Part I)",
+      "archive_org_identifier": "RiverThe1937",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1937",
+      "original_publisher": "U.S. Department of Agriculture, Resettlement Administration",
+      "excerpt_start_seconds": 499.88,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/RiverThe1937/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-cloud-bank",
+      "name": "Cloud bank over hills (from \"River, The (Part I)\")",
+      "file": "sky/cloud-bank.mp4",
+      "category": "sky",
+      "tags": [
+        "archival",
+        "bw",
+        "clouds",
+        "prelinger",
+        "sky"
+      ],
+      "bytes": 709949,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/RiverThe1937",
+      "original_title": "River, The (Part I)",
+      "archive_org_identifier": "RiverThe1937",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1937",
+      "original_publisher": "U.S. Department of Agriculture, Resettlement Administration",
+      "excerpt_start_seconds": 507.26,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/RiverThe1937/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-dam-spillway",
+      "name": "Dam spillway (from \"Mighty Columbia River, The\")",
+      "file": "water/dam-spillway.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "color",
+        "dam",
+        "prelinger",
+        "river",
+        "water"
+      ],
+      "bytes": 565219,
+      "seconds": 5.61,
+      "source_page": "https://archive.org/details/MightyCo1947",
+      "original_title": "Mighty Columbia River, The",
+      "archive_org_identifier": "MightyCo1947",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1947",
+      "original_publisher": "Coronet Instructional Films",
+      "excerpt_start_seconds": 87.5,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/MightyCo1947/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-river-rapids",
+      "name": "River rapids (from \"Mighty Columbia River, The\")",
+      "file": "water/river-rapids.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "color",
+        "prelinger",
+        "rapids",
+        "river",
+        "water"
+      ],
+      "bytes": 991879,
+      "seconds": 5.67,
+      "source_page": "https://archive.org/details/MightyCo1947",
+      "original_title": "Mighty Columbia River, The",
+      "archive_org_identifier": "MightyCo1947",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1947",
+      "original_publisher": "Coronet Instructional Films",
+      "excerpt_start_seconds": 183.2,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/MightyCo1947/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-rapids-and-fishway",
+      "name": "Rapids beside a fishway (from \"Mighty Columbia River, The\")",
+      "file": "water/rapids-and-fishway.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "color",
+        "prelinger",
+        "rapids",
+        "water"
+      ],
+      "bytes": 643047,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/MightyCo1947",
+      "original_title": "Mighty Columbia River, The",
+      "archive_org_identifier": "MightyCo1947",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1947",
+      "original_publisher": "Coronet Instructional Films",
+      "excerpt_start_seconds": 196.88,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/MightyCo1947/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-niagara-horseshoe-falls",
+      "name": "Horseshoe Falls (from \"[Amateur Film: Wathen Collection: Niagara Falls and Austin, Texas]\")",
+      "file": "water/niagara-horseshoe-falls.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "color",
+        "prelinger",
+        "silent",
+        "water",
+        "waterfall"
+      ],
+      "bytes": 461885,
+      "seconds": 5.44,
+      "source_page": "https://archive.org/details/WathenCo48",
+      "original_title": "[Amateur Film: Wathen Collection: Niagara Falls and Austin, Texas]",
+      "archive_org_identifier": "WathenCo48",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "ca. 1947 - 48",
+      "original_publisher": "Unknown",
+      "excerpt_start_seconds": 117.17,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/WathenCo48/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-niagara-rainbow-falls",
+      "name": "Falls with rainbow (from \"[Amateur Film: Wathen Collection: Niagara Falls and Austin, Texas]\")",
+      "file": "water/niagara-rainbow-falls.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "color",
+        "prelinger",
+        "rainbow",
+        "silent",
+        "water",
+        "waterfall"
+      ],
+      "bytes": 1618472,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/WathenCo48",
+      "original_title": "[Amateur Film: Wathen Collection: Niagara Falls and Austin, Texas]",
+      "archive_org_identifier": "WathenCo48",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "ca. 1947 - 48",
+      "original_publisher": "Unknown",
+      "excerpt_start_seconds": 150.33,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/WathenCo48/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-coast-surf-rocks",
+      "name": "Surf on coastal rocks (from \"Golden Gate City\")",
+      "file": "water/coast-surf-rocks.mp4",
+      "category": "water",
+      "tags": [
+        "archival",
+        "bw",
+        "coast",
+        "prelinger",
+        "rocks",
+        "water",
+        "waves"
+      ],
+      "bytes": 1206885,
+      "seconds": 5.27,
+      "source_page": "https://archive.org/details/golden_gate_city",
+      "original_title": "Golden Gate City",
+      "archive_org_identifier": "golden_gate_city",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "Castle Films",
+      "excerpt_start_seconds": 538.35,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/golden_gate_city/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-manhattan-skyline-harbor",
+      "name": "Skyline from the harbor (from \"Manhattan Waterfront\")",
+      "file": "city/manhattan-skyline-harbor.mp4",
+      "category": "city",
+      "tags": [
+        "archival",
+        "bw",
+        "city",
+        "harbor",
+        "prelinger",
+        "skyline"
+      ],
+      "bytes": 1376564,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/ManhattanWat",
+      "original_title": "Manhattan Waterfront",
+      "archive_org_identifier": "ManhattanWat",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "",
+      "excerpt_start_seconds": 24.84,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/ManhattanWat/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-manhattan-skyline-bridge",
+      "name": "Skyline and bridge (from \"Manhattan Waterfront\")",
+      "file": "city/manhattan-skyline-bridge.mp4",
+      "category": "city",
+      "tags": [
+        "archival",
+        "bridge",
+        "bw",
+        "city",
+        "prelinger",
+        "skyline"
+      ],
+      "bytes": 1046722,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/ManhattanWat",
+      "original_title": "Manhattan Waterfront",
+      "archive_org_identifier": "ManhattanWat",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "",
+      "excerpt_start_seconds": 245.33,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/ManhattanWat/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-suspension-bridge-span",
+      "name": "Suspension bridge (from \"Manhattan Waterfront\")",
+      "file": "city/suspension-bridge-span.mp4",
+      "category": "city",
+      "tags": [
+        "archival",
+        "bridge",
+        "bw",
+        "city",
+        "prelinger"
+      ],
+      "bytes": 1106663,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/ManhattanWat",
+      "original_title": "Manhattan Waterfront",
+      "archive_org_identifier": "ManhattanWat",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "",
+      "excerpt_start_seconds": 502.99,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/ManhattanWat/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-street-traffic-trams",
+      "name": "Busy street with trams and cars (from \"Golden Gate City\")",
+      "file": "city/street-traffic-trams.mp4",
+      "category": "city",
+      "tags": [
+        "archival",
+        "bw",
+        "city",
+        "prelinger",
+        "street",
+        "traffic"
+      ],
+      "bytes": 1184665,
+      "seconds": 5.44,
+      "source_page": "https://archive.org/details/golden_gate_city",
+      "original_title": "Golden Gate City",
+      "archive_org_identifier": "golden_gate_city",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "Castle Films",
+      "excerpt_start_seconds": 123.37,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/golden_gate_city/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-molten-steel-pour",
+      "name": "Molten steel (from \"Steel: A Symphony of Industry\")",
+      "file": "industrial/molten-steel-pour.mp4",
+      "category": "industrial",
+      "tags": [
+        "archival",
+        "bw",
+        "glow",
+        "industrial",
+        "prelinger",
+        "steel"
+      ],
+      "bytes": 871550,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/SteelASy1936",
+      "original_title": "Steel: A Symphony of Industry",
+      "archive_org_identifier": "SteelASy1936",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1936",
+      "original_publisher": "Audio Productions",
+      "excerpt_start_seconds": 726.94,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/SteelASy1936/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-glowing-steel-slab",
+      "name": "Glowing steel slab (from \"Steel: A Symphony of Industry\")",
+      "file": "industrial/glowing-steel-slab.mp4",
+      "category": "industrial",
+      "tags": [
+        "archival",
+        "bw",
+        "glow",
+        "industrial",
+        "prelinger",
+        "steel"
+      ],
+      "bytes": 751912,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/SteelASy1936",
+      "original_title": "Steel: A Symphony of Industry",
+      "archive_org_identifier": "SteelASy1936",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "1936",
+      "original_publisher": "Audio Productions",
+      "excerpt_start_seconds": 870.49,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/SteelASy1936/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    },
+    {
+      "id": "prelinger-iron-stream",
+      "name": "Iron stream (from \"Industries of the United States: Steel - The Hardest Metal in the World\")",
+      "file": "industrial/iron-stream.mp4",
+      "category": "industrial",
+      "tags": [
+        "archival",
+        "bw",
+        "industrial",
+        "prelinger",
+        "sparks",
+        "steel"
+      ],
+      "bytes": 438359,
+      "seconds": 8.0,
+      "source_page": "https://archive.org/details/steel_the_hardest_metal",
+      "original_title": "Industries of the United States: Steel - The Hardest Metal in the World",
+      "archive_org_identifier": "steel_the_hardest_metal",
+      "item_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "original_date": "",
+      "original_publisher": "",
+      "excerpt_start_seconds": 122.81,
+      "audio": "removed",
+      "licence_evidence": [
+        "https://www.panix.com/~footage/prelarch.html",
+        "https://archive.org/metadata/steel_the_hardest_metal/metadata/licenseurl"
+      ],
+      "licence_statement": "Item record licenseurl = http://creativecommons.org/licenses/publicdomain/ (Creative Commons Public Domain Dedication)"
+    }
+  ]
+}

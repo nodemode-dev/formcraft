@@ -1,0 +1,13 @@
+Statements retrieved on 2026-11-29.
+
+1. The Met Open Access policy page, https://www.metmuseum.org/about-the-met/policies-and-documents/open-access
+(The page refused the shell with HTTP 429, so it was read with the WebFetch tool, which returned these quotations.)
+ - Open Access "makes images of public-domain artworks and basic data on all accessioned works" in the collection "available for unrestricted use under Creative Commons Zero (CC0)."
+ - "Anyone can download, share, and remix images and data about artworks in The Met collection."
+ - Data and images are "available for free and unrestricted use."
+ - The API provides "high resolution images (JPEG format) that are in the public domain."
+
+2. The Met Collection API documentation, https://metmuseum.github.io/ (fetched directly):
+ "The Met's Open Access datasets are available through our API. The API (RESTful web service in JSON format) gives access to all of The Met's Open Access data and to corresponding high resolution images (JPEG format) that are in the public domain."
+ Field isPublicDomain: When "true" indicates an artwork in the Public Domain.
+ Every item in this pack was read from https://collectionapi.metmuseum.org/public/collection/v1/objects/{objectID} on 2026-11-29 and has isPublicDomain=true with a primaryImage URL (images.metmuseum.org).

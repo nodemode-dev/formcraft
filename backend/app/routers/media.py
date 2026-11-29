@@ -26,6 +26,15 @@ class DownloadBody(BaseModel):
     dir: str | None = None
     path: str | None = None
     overwrite: StrictBool = False
+    project: str | None = Field(default=None, max_length=200)
+    name: str | None = Field(default=None, max_length=200)
+
+
+class NamePreviewBody(BaseModel):
+    scheme: str = Field(default="", max_length=400)
+    mediaId: str | None = Field(default=None, max_length=100)
+    ext: str = Field(default="png", max_length=12)
+    project: str | None = Field(default=None, max_length=200)
 
 
 class MediaPatch(BaseModel):
@@ -53,6 +62,7 @@ class TagsBody(BaseModel):
 class BatchBody(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=MAX_BATCH)
     dir: str | None = None
+    project: str | None = Field(default=None, max_length=200)
 
 
 def _found(media_id: str):
@@ -152,12 +162,12 @@ async def import_media(request: Request, hidden: bool = False):
     raise ApiError(415, "unsupported_media_type", "Send multipart form data with a file field, or JSON with a paths list.")
 
 
-def _download_inline(ids: list[str], folder: str) -> dict:
+def _download_inline(ids: list[str], folder: str, project: str | None = None) -> dict:
     saved: list[dict] = []
     failed: list[dict] = []
     for index, media_id in enumerate(ids, 1):
         try:
-            saved.append({"id": media_id, "path": str(media.download(media_id, folder, index, len(ids)))})
+            saved.append({"id": media_id, "path": str(media.download(media_id, folder, index, len(ids), project=project))})
         except ApiError as err:
             failed.append({"id": media_id, "message": err.message})
     return {"saved": saved, "failed": failed}
@@ -170,9 +180,14 @@ async def download_batch(body: BatchBody):
     ids = list(dict.fromkeys(body.ids))
     folder = await run_in_threadpool(media.resolve_dir, body.dir)
     if len(body.ids) > INLINE_BATCH:
-        job = jobs.create(kind="download", title=f"Save {len(ids)} files", provider=None, model=None, subscriber_id=None, payload={"ids": ids, "dir": folder}, timeout_sec=None)
-        return {"jobId": job["id"]}
-    return await run_in_threadpool(_download_inline, ids, folder)
+        job = jobs.create(kind="download", title=f"Save {len(ids)} files", provider=None, model=None, subscriber_id=None, payload={"ids": ids, "dir": folder, "project": body.project}, timeout_sec=None)
+        return {"jobId": job["id"], "dir": folder}
+    return {**await run_in_threadpool(_download_inline, ids, folder, body.project), "dir": folder}
+
+
+@router.post("/media/name-preview")
+def name_preview(body: NamePreviewBody):
+    return media.preview_name(body.scheme, body.ext, body.project, body.mediaId)
 
 
 @router.get("/media/{media_id}")
@@ -269,4 +284,4 @@ def delete_media(media_id: str):
 
 @router.post("/media/{media_id}/download")
 def download_media(media_id: str, body: DownloadBody = DownloadBody()):
-    return {"path": str(media.download(media_id, body.dir, path=body.path, overwrite=body.overwrite))}
+    return {"path": str(media.download(media_id, body.dir, path=body.path, overwrite=body.overwrite, project=body.project, stem=body.name))}

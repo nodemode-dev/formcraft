@@ -9,6 +9,11 @@ export interface Transport {
   toggle(): void;
   seek(t: Tick): void;
   onTick(fn: (t: Tick) => void): () => void;
+  readonly range: { in: Tick | null; out: Tick | null };
+  readonly looping: boolean;
+  setRange(inPoint: Tick | null, outPoint: Tick | null): void;
+  setLoop(on: boolean): void;
+  onState(fn: () => void): () => void;
 }
 
 export interface PreviewApi {

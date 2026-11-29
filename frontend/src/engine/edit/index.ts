@@ -14,5 +14,7 @@ export * from './snap';
 export * from './ops-clip';
 export * from './ops-key';
 export * from './ops-misc';
+export * from './ops-time';
+export * from './transitions';
 export * from './actions';
 export * from './store';

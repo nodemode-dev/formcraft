@@ -28,7 +28,9 @@ INSTRUCTIONS = (
     "formcraft engine tools. Agents are off until the owner turns them on in FormCraft, Preferences, Agents; until then every tool call answers an error that says so.\n"
     "Call plan_generation before generate. generate spends money and needs acceptCostUsd at or above the plan estimate.\n"
     "Studio tools (commands, edit, scene, canvas, board) run in the open FormCraft window and answer window_required when it is closed.\n"
-    "Prefer command_run for anything the app already has a command for. Library ids come from library_search.\n"
+    "Prefer a studio tool over command_run: menu commands depend on what is selected and open in the window, the tools do not. Library ids come from library_search.\n"
+    "3D scenes: scene_schema gives the scene, object and keyframe formats; build with scene_add_many, animate with scene_keys_set (no mode or selection needed), "
+    "render with scene_capture or scene_record_start and scene_record_status, keep it with scene_save. Never edit exported .fcrft files to change a scene.\n"
     "Jobs finish on their own time: use job_wait or job_get, never assume a result."
 )
 
@@ -202,8 +204,7 @@ async def _call(rid, params: dict, ctx: Ctx, modern: bool) -> dict:
         if problem:
             status = "error"
             raise ToolError("invalid_arguments", problem)
-        if not studio:
-            await mcp_tools.precheck(name, args, ctx)
+        await mcp_tools.precheck(name, args, ctx)
         try:
             await _gate(ctx, name, args, tool, studio)
         except ToolError:

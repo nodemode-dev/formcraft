@@ -1,10 +1,11 @@
 import { applyEffects, surfaceScale } from '../effects';
 import { paintGradient } from '../gradient';
-import { evalProp, readBase, resolveColour, resolveTransform, type LinearRgba } from '../keyframes';
+import { evalProp, fadeFactor, readBase, resolveColour, resolveTransform, type LinearRgba } from '../keyframes';
 import { applyMask, composeMat, maskActive, type Mat } from '../masks';
 import { clearSurface, type Ctx2D } from '../raster';
 import { stickerRaster } from '../stickers';
 import { sortedElements } from '../tracks';
+import { dissolveIn, shownAt } from '../transitions';
 import type {
   EditDoc,
   EditElement,
@@ -40,7 +41,10 @@ export function activeAt(el: EditElement, t: Tick): boolean {
 
 export function sourceTickOf(el: EditElement, t: Tick): Tick {
   if (el.kind !== 'video') return 0;
-  return el.trimStart + Math.round((t - el.start) * el.speed);
+  if (el.freeze) return el.trimStart;
+  const span = Math.round((t - el.start) * el.speed);
+  const raw = el.reverse ? el.trimStart + Math.max(0, Math.round(el.duration * el.speed) - 1) - span : el.trimStart + span;
+  return Math.min(Math.max(0, el.sourceDuration - 1), Math.max(0, raw));
 }
 
 export function sourceSize(src: CanvasImageSource): { w: number; h: number } | null {
@@ -78,7 +82,7 @@ export function placeElement(doc: EditDoc, el: EditElement, t: Tick, surfaceW: n
   }
   if (!(bw > 0 && bh > 0)) return null;
   const m = composeMat(surfaceW / 2 + tr.x * k, surfaceH / 2 + tr.y * k, tr.rotation, tr.scale * tr.scaleX, tr.scale * tr.scaleY);
-  return { bw, bh, m, opacity: tr.opacity };
+  return { bw, bh, m, opacity: tr.opacity * fadeFactor(el, local) };
 }
 
 function animatedText(el: EditElement & { kind: 'text' }, local: Tick): TextStyle {
@@ -139,14 +143,14 @@ interface Drawable {
   place: Placement;
 }
 
-function drawableFor(doc: EditDoc, el: EditElement, t: Tick, surface: RenderSurface, media: MediaResolver): Drawable | null {
+function drawableFor(doc: EditDoc, el: EditElement, t: Tick, surface: RenderSurface, media: MediaResolver, srcT: Tick): Drawable | null {
   const local = t - el.start;
   const sw = surface.width;
   const sh = surface.height;
   switch (el.kind) {
     case 'video':
     case 'image': {
-      const src = el.kind === 'video' ? media.videoFrame(el.media.$media, sourceTickOf(el, t)) : media.image(el.media.$media);
+      const src = el.kind === 'video' ? media.videoFrame(el.media.$media, sourceTickOf(el, srcT)) : media.image(el.media.$media);
       if (!src) return null;
       const natural = sourceSize(src) ?? (el.width > 0 && el.height > 0 ? { w: el.width, h: el.height } : null);
       const place = placeElement(doc, el, t, sw, sh, natural);
@@ -195,14 +199,15 @@ function resetState(ctx: Ctx2D): void {
   ctx.filter = 'none';
 }
 
-function drawElement(doc: EditDoc, el: EditElement, t: Tick, surface: RenderSurface, media: MediaResolver): void {
+function drawElement(doc: EditDoc, el: EditElement, at: Tick, surface: RenderSurface, media: MediaResolver, mix = 1): void {
   const ctx = surface.ctx;
+  const t = Math.min(el.start + el.duration - 1, Math.max(el.start, at));
   const local = t - el.start;
   const scale = surfaceScale(surface.width, surface.height);
   if (el.kind === 'effect') {
     const fx = animatedEffects(el, local);
     if (!fx.some((f) => f.enabled)) return;
-    const opacity = resolveTransform(el, local).opacity;
+    const opacity = resolveTransform(el, local).opacity * fadeFactor(el, local) * mix;
     if (opacity <= 0) return;
     const layer = surface.scratch(surface.width, surface.height);
     clearSurface(layer);
@@ -215,8 +220,9 @@ function drawElement(doc: EditDoc, el: EditElement, t: Tick, surface: RenderSurf
     return;
   }
   if (el.kind === 'audio') return;
-  const d = drawableFor(doc, el, t, surface, media);
+  const d = drawableFor(doc, el, t, surface, media, at);
   if (!d) return;
+  if (mix !== 1) d.place.opacity *= mix;
   const fx = animatedEffects(el, local).filter((f) => f.enabled);
   const maskable = el.kind === 'video' || el.kind === 'image' || el.kind === 'graphic';
   const mask = maskable && maskActive(el.mask) ? el.mask : null;
@@ -288,8 +294,8 @@ export function renderFrame(doc: EditDoc, scene: EditScene, t: Tick, surface: Re
   for (const track of order) {
     if (track.hidden) continue;
     for (const el of sortedElements(track.elements)) {
-      if (el.hidden || !activeAt(el, t)) continue;
-      drawElement(doc, el, t, surface, media);
+      if (el.hidden || !shownAt(track, el, t)) continue;
+      drawElement(doc, el, t, surface, media, dissolveIn(track, el, t));
     }
   }
   resetState(ctx);

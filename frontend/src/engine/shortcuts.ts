@@ -1,13 +1,10 @@
 import { Emitter } from './emitter';
+import { PRESETS, presetKeys, type PresetId } from './shortcut-presets';
 
 export type Surface = 'global' | 'create' | 'canvas' | 'scene' | 'board' | 'edit';
-export type PresetId = 'standard' | 'blender';
+export { PRESETS, type PresetId };
 
 export const SURFACES: readonly Surface[] = ['global', 'create', 'canvas', 'scene', 'board', 'edit'];
-export const PRESETS: ReadonlyArray<{ id: PresetId; label: string }> = [
-  { id: 'standard', label: 'Standard' },
-  { id: 'blender', label: 'Blender-like' },
-];
 
 export const STORAGE_KEY = 'formcraft.shortcuts';
 
@@ -180,7 +177,46 @@ class Shortcuts {
   defaults(action: string): string[] {
     const d = this.defs.get(action);
     if (!d) return [];
+    const table = presetKeys(this.presetId, action);
+    if (table) return table.map((k) => this.normalize(k));
     return this.presetId === 'blender' && d.blender.length ? [...d.blender] : [...d.keys];
+  }
+
+  overrideCount(): number {
+    let n = 0;
+    for (const action of Object.keys(this.overrides)) if (this.defs.has(action) && this.isCustomised(action)) n++;
+    return n;
+  }
+
+  exportJson(): string {
+    const overrides: Record<string, string[]> = {};
+    for (const [action, list] of Object.entries(this.overrides)) overrides[action] = [...list];
+    return JSON.stringify({ app: 'formcraft', kind: 'shortcuts', version: 1, preset: this.presetId, overrides }, null, 2);
+  }
+
+  importJson(text: string): number {
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('not json');
+    }
+    const src = data as { preset?: unknown; overrides?: unknown } | null;
+    if (!src || typeof src !== 'object' || !src.overrides || typeof src.overrides !== 'object' || Array.isArray(src.overrides)) throw new Error('no bindings');
+    const next: Record<string, string[]> = {};
+    for (const [action, list] of Object.entries(src.overrides as Record<string, unknown>)) {
+      if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) continue;
+      try {
+        next[action] = (list as string[]).map((b) => this.normalize(b));
+      } catch {
+        continue;
+      }
+    }
+    if (PRESETS.some((p) => p.id === src.preset)) this.presetId = src.preset as PresetId;
+    this.overrides = next;
+    this.save();
+    this.emitter.emit('change');
+    return this.overrideCount();
   }
 
   bindings(action: string): string[] {
@@ -321,7 +357,7 @@ class Shortcuts {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as Partial<Saved>;
-      if (saved.preset === 'standard' || saved.preset === 'blender') this.presetId = saved.preset;
+      if (PRESETS.some((p) => p.id === saved.preset)) this.presetId = saved.preset as PresetId;
       if (saved.overrides && typeof saved.overrides === 'object') {
         for (const [action, list] of Object.entries(saved.overrides)) {
           if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) continue;

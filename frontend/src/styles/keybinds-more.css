@@ -1,0 +1,19 @@
+.fc-kb-io { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.fc-kb-io .fc-kb-preset-note { flex: 1 1 auto; min-width: 0; margin: 0; }
+.fc-kb-io-tools { display: flex; flex: none; gap: var(--space-2); }
+.fc-kb-io-tools .cv-btn { gap: var(--space-1); height: var(--ctl-sm); padding: 0 var(--space-2); font-size: var(--fs-11); }
+.fc-kb-find .fc-kb-keysearch { position: absolute; right: var(--space-1); width: var(--ctl-sm); height: var(--ctl-sm); }
+.fc-kb-find .fc-kb-keysearch.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text-primary); }
+.fc-kb-find .cv-input { padding-right: calc(var(--ctl-sm) + var(--space-2)); }
+.fc-kb-ctx { flex: none; padding: 0 var(--space-1); border: 1px solid var(--line-1); border-radius: var(--radius-sm); color: var(--text-muted); font-size: var(--fs-11); white-space: nowrap; }
+.fc-kb-note-tools .cv-btn[hidden] { display: none; }
+
+.fc-sheet-find { position: relative; display: flex; align-items: center; flex: 1 1 auto; max-width: 280px; min-width: 120px; }
+.fc-sheet-find > .icon { position: absolute; left: var(--space-2); color: var(--text-muted); pointer-events: none; }
+.fc-sheet-find .cv-input { width: 100%; height: var(--ctl-sm); padding-left: var(--space-6); }
+.fc-sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); color: var(--text-muted); font-size: var(--fs-11); }
+.fc-sheet-custom { height: var(--ctl-sm); padding: 0 var(--space-2); font-size: var(--fs-11); }
+
+@media (max-width: 719px) {
+  .fc-kb-io { flex-wrap: wrap; }
+}

@@ -11,6 +11,7 @@ import { el, q, setAttr, setHidden, setText } from '../../dom';
 import { onLanguage, relabel, t } from '../../i18n';
 import { icon } from '../../icons';
 import { openLightbox } from '../../lightbox/lightbox';
+import { openKeySheet } from '../../prompt/key-sheet';
 import { OptionsBar } from '../../prompt/options-bar';
 import { PromptBox, type HintKind, type Mention } from '../../prompt/prompt-box';
 import { ReferenceDeck } from '../../prompt/reference-deck';
@@ -20,8 +21,10 @@ import { ModelPick } from '../../scene/generate/model-pick';
 import { PlanLoop, runGenerate } from '../../tools/tool-shell';
 import { reason } from '../base/util';
 import type { CanvasContext } from '../context';
-import { inpaintCapable, prepare, requestFor, type Refs } from './paths';
+import { ModeBar, type ModeState } from './modes';
+import { fits, inpaintCapable, modelFor, prepare, prepareExtend, requestFor, type Refs } from './paths';
 import { readSaved, writeSaved } from './saved';
+import { maskBounds, padFor, runs, type Rect } from './session';
 import '../../../styles/picker.css';
 import '../../../styles/scene-generate.css';
 
@@ -45,6 +48,10 @@ export class CanvasGenerate {
   private countTouched = false;
   private blankOk = false;
   private busy = false;
+  private readonly modes: ModeBar;
+  private transparent: boolean | null = null;
+  private seeTimer = 0;
+  private hadMask = false;
 
   constructor(private readonly ctx: CanvasContext) {
     const saved = readSaved();
@@ -59,7 +66,10 @@ export class CanvasGenerate {
       accepts: (kinds) => this.deck.accepts(kinds),
       onCostClick: (anchor) => this.cost.toggle(anchor, this.model, this.loop.plan),
       onPreviewMention: (m) => void this.previewMention(m),
+      onAddKey: () => this.askKey(),
     });
+    this.modes = new ModeBar((s) => this.onMode(s));
+    this.box.on('input', () => this.loop.schedule());
     this.picker = new ModelPick({ modelId: saved.modelId, onChange: (m) => this.onModel(m) });
     this.bar = new OptionsBar({ onChange: (values) => this.onOptions(values) });
     this.loop = new PlanLoop(
@@ -73,16 +83,24 @@ export class CanvasGenerate {
     this.box.toolbar.append(this.picker.el, new SceneHistory({ onPick: (entry) => this.fromHistory(entry) }).el, this.bar.el, fit);
     this.box.deckSlot.append(this.deck.el, this.note);
     q(this.el, '.fc-cg-gen-box').append(this.box.el);
+    q(this.el, '.fc-cg-gen-box').before(this.modes.el);
 
     ctx.maskCapable = () => inpaintCapable(this.model);
     ctx.store.on('base', () => this.onBase());
     ctx.store.on('reset', () => this.onBase());
     this.paintShown();
-    ctx.store.on('scene', () => this.paintState());
+    ctx.store.on('scene', () => {
+      const has = ctx.store.mask.length > 0;
+      if (has && !this.hadMask && this.modes.value.mode === 'whole') this.modes.set({ mode: 'mask' });
+      this.hadMask = has;
+      this.look();
+      this.paintState();
+    });
     models.on('change', () => this.sync());
     onLanguage(() => {
       relabel(this.el);
       setAttr(this.el, 'aria-label', t('Generate on the canvas'));
+      this.modes.relabel();
       this.paintNote();
       this.paintState();
     });
@@ -96,6 +114,54 @@ export class CanvasGenerate {
 
   get current(): WindowModel | null {
     return this.model;
+  }
+
+  private onMode(s: ModeState): void {
+    const next = modelFor(s.mode, this.model);
+    if (next && next.id !== this.model?.id) {
+      this.picker.set(next.id);
+      this.configure(next);
+    }
+    this.transparent = null;
+    this.look();
+    this.paintState();
+  }
+
+  private look(): void {
+    window.clearTimeout(this.seeTimer);
+    const s = this.modes.value;
+    if (s.mode !== 'extend' || s.side !== 'auto' || !this.ctx.store.base) return;
+    this.seeTimer = window.setTimeout(() => {
+      this.transparent = this.ctx.store.extended;
+      this.paintState();
+    }, 400);
+  }
+
+  private modeGate(model: WindowModel): string | null {
+    const s = this.modes.value;
+    if (!fits(s.mode, model)) return s.mode === 'whole' ? t('No image model takes a picture to work from.') : t('Pick a model that can fill a masked area.');
+    if (s.mode === 'mask' && this.ctx.store.mask.length === 0) return t('Paint the area to change with the Mask tool first.');
+    if (s.mode === 'extend' && s.side === 'auto' && this.transparent === false) return t('The canvas has no transparent area. Pick a side to extend.');
+    return null;
+  }
+
+  private describeMode(): void {
+    const s = this.modes.value;
+    let text: string;
+    if (s.mode === 'whole') text = t('Sends the flattened picture, the base with every layer. Any part may change.');
+    else if (s.mode === 'mask') text = t('Sends the flattened picture and your mask. Only the masked area changes.');
+    else if (s.side === 'auto') text = t('Sends the flattened picture and a mask over its transparent area.');
+    else text = t('Sends the picture with {n} percent of new space added, and a mask over the new space.').replace('{n}', String(s.amount));
+    this.modes.describe(text);
+  }
+
+  private affected(): Rect {
+    const { width, height } = this.ctx.store.size;
+    const s = this.modes.value;
+    if (s.mode === 'mask') return maskBounds(this.ctx.store.mask, width, height);
+    const pad = s.mode === 'extend' ? padFor(s.side, s.amount, width, height) : null;
+    if (!pad) return { x: 0, y: 0, width, height };
+    return { x: -pad.l, y: -pad.t, width: width + pad.l + pad.r, height: height + pad.t + pad.b };
   }
 
   private paintShown(): void {
@@ -126,6 +192,7 @@ export class CanvasGenerate {
   private onModel(model: WindowModel): void {
     writeSaved({ modelId: model.id });
     this.configure(model);
+    if (!fits(this.modes.value.mode, model)) this.modes.set({ mode: 'whole' });
   }
 
   private configure(model: WindowModel | null): void {
@@ -233,10 +300,15 @@ export class CanvasGenerate {
     if (!model) {
       const none = models.ready && frameModels().length === 0;
       const why = models.failed ? t('The model list could not be loaded.') : none ? t('No image model takes a picture to work from.') : t('The models are still loading.');
+      this.box.setNeedsKey(false);
       this.box.setCanSubmit(false, why);
       this.box.setHint(models.failed || none ? why : null, 'warning');
+      this.describeMode();
       return;
     }
+    this.describeMode();
+    this.box.setNeedsKey(models.ready && !models.configured(model.provider));
+    const modeGate = this.modeGate(model);
     const missing = this.bar.missing();
     const plan = this.loop.plan;
     const errors = this.blocking(plan ? plan.errors : []);
@@ -246,6 +318,9 @@ export class CanvasGenerate {
     const hasMask = this.ctx.store.mask.length > 0;
     if (!this.ctx.store.base) {
       gate = t('Choose a picture or a blank canvas first.');
+    } else if (modeGate) {
+      text = modeGate;
+      gate = modeGate;
     } else if (this.deck.uploading) {
       text = t('Uploading references');
       gate = t('Wait for the references to finish uploading.');
@@ -259,9 +334,8 @@ export class CanvasGenerate {
     } else if (missing.length) {
       text = t('Choose {options} before generating.').replace('{options}', missing.map((k) => t(optionLabel(k))).join(', '));
       kind = 'warning';
-    } else if (hasMask && !inpaintCapable(model)) {
-      text = t('This model does not take a mask, so your mask is not used.');
-      kind = 'warning';
+    } else if (hasMask && this.modes.value.mode !== 'mask') {
+      text = t('Your mask is not used in this mode.');
     } else if (hasMask && Object.values(this.deck.value()).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))) {
       text = t('With a mask, only the picture and the mask are sent. References are not used.');
     } else if (plan && plan.warnings.length) {
@@ -279,11 +353,20 @@ export class CanvasGenerate {
     this.box.setBusy(on);
   }
 
+  /** Opens the key sheet on the canvas prompt box; saving it runs this generation. */
+  private askKey(): void {
+    if (this.model) openKeySheet(this.box.el, this.model.provider, { onSaved: () => void this.run() });
+  }
+
   private async run(): Promise<void> {
     const { ctx } = this;
     if (this.busy) return;
     const model = this.model;
     if (!model || !ctx.store.base) return;
+    if (!models.configured(model.provider)) {
+      this.askKey();
+      return;
+    }
     const missing = this.bar.missing();
     if (missing.length) {
       this.bar.reveal();
@@ -298,20 +381,37 @@ export class CanvasGenerate {
     try {
       const prompt = this.box.text;
       const options = this.bar.values();
+      const gate = this.modeGate(model);
+      if (gate) {
+        ctx.toast(gate, 'warning', { key: 'canvas-gen-mode' });
+        return;
+      }
+      const s = this.modes.value;
+      const { width, height } = ctx.store.size;
+      const pad = s.mode === 'extend' ? padFor(s.side, s.amount, width, height) : null;
+      let rect = this.affected();
+      const baseKey = ctx.store.baseKey;
       let prepared;
       try {
-        prepared = await prepare(ctx, model, this.deck.value());
+        prepared = s.mode === 'extend' ? await prepareExtend(ctx, model, pad) : await prepare(ctx, model, s.mode === 'mask' ? {} : this.deck.value(), s.mode === 'mask');
+        if (s.mode === 'extend') rect = { x: 0, y: 0, ...ctx.store.size };
       } catch (err) {
         ctx.toast(reason(err, t('The canvas could not be prepared.')), 'error', { key: 'canvas-gen-prepare' });
         return;
       }
-      if (!prepared) return;
+      if (!prepared) {
+        if (s.mode === 'extend') ctx.toast(t('The canvas has no transparent area. Pick a side to extend.'), 'warning', { key: 'canvas-gen-mode' });
+        return;
+      }
       const req = requestFor(model, prompt, options, prepared.media);
       const created = await runGenerate(model, req, null);
       if (!created) return;
       const asked = Math.max(1, Math.round(Number(options.count) || 1));
       const each = Math.max(1, Math.round(asked / Math.max(1, created.length)));
-      for (const job of created) ctx.store.addPending(job.id, each, prompt);
+      for (const job of created) {
+        runs.set(job.id, { mode: s.mode, rect, pad, startedAt: Date.now(), baseKey });
+        ctx.store.addPending(job.id, each, prompt);
+      }
       window.setTimeout(() => {
         if (created.some((j) => !jobStore.get(j.id))) void jobStore.resync();
       }, 400);

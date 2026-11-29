@@ -4,27 +4,33 @@ import { getMedia } from '../io/api';
 import { importBlob } from '../ui/tools/hidden-import';
 import { captureFrame, frameName } from '../ui/scene/generate/frame';
 import { sceneHandle } from './access';
+import { ENV_MAP_PROPS, MATERIAL_PROPS, applyEnvMapArgs, materialArgs } from './tools-scene-material';
 import { ADDS, CHANGES, READ_ONLY, ToolError, arr, bool, defineTools, json, num, obj, oneOf, result, round, str, type Args } from './tool';
 
 const NEEDS_MEDIA: readonly ObjectKind[] = ['image', 'video', 'model', 'splat'];
 const MAX_IMAGE_EDGE = 1024;
 
-const vec = (description: string): Record<string, unknown> => arr({ type: 'number' }, description, { minItems: 3, maxItems: 3 });
+export const vec = (description: string): Record<string, unknown> => arr({ type: 'number' }, description, { minItems: 3, maxItems: 3 });
 
-function readVec(args: Args, key: string): Vec3 | undefined {
+const DEG = 180 / Math.PI;
+
+export const toDegrees = (v: readonly number[]): Vec3 => [round(v[0] * DEG), round(v[1] * DEG), round(v[2] * DEG)];
+
+export function readVec(args: Args, key: string): Vec3 | undefined {
   const v = args[key];
   if (v === undefined) return undefined;
   if (!Array.isArray(v) || v.length !== 3 || v.some((n) => typeof n !== 'number' || !Number.isFinite(n))) throw new ToolError('invalid_arguments', `${key} must be three numbers [x, y, z].`);
-  return [v[0], v[1], v[2]] as Vec3;
+  const out = [v[0], v[1], v[2]] as Vec3;
+  return key === 'rotation' ? [out[0] / DEG, out[1] / DEG, out[2] / DEG] : out;
 }
 
-function row(o: Readonly<SceneObject>): Record<string, unknown> {
+export function row(o: Readonly<SceneObject>): Record<string, unknown> {
   const out: Record<string, unknown> = {
     id: o.id,
     kind: o.kind,
     name: o.name,
     position: o.transform.position.map((n) => round(n)),
-    rotation: o.transform.rotation.map((n) => round(n)),
+    rotation: toDegrees(o.transform.rotation),
     scale: o.transform.scale.map((n) => round(n)),
     color: o.color,
   };
@@ -33,6 +39,7 @@ function row(o: Readonly<SceneObject>): Record<string, unknown> {
   if (o.locked) out.locked = true;
   if (o.asset) out.asset = o.asset;
   if (o.kind === 'shape') out.shape = o.shape;
+  if (o.material) out.material = o.material;
   if (o.kind === 'model') out.role = o.role;
   if (o.kind === 'light' && o.light) out.light = o.light;
   if (o.kind === 'camera' && o.camera) out.focalMm = o.camera.focal;
@@ -79,6 +86,7 @@ export function registerSceneTools(): void {
           sun: d.sun,
           prompt: d.prompt,
           environment: d.environment ? d.environment.name : null,
+          envMap: d.envMap ?? null,
           timeline: { durationSec: d.timeline.duration, fps: d.timeline.fps, tracks: d.timeline.tracks.length, strips: d.timeline.strips.length },
           unsaved: store.dirty,
           canUndo: store.canUndo,
@@ -90,7 +98,7 @@ export function registerSceneTools(): void {
       name: 'scene_add',
       title: 'Add an object to the scene',
       description:
-        'Add an object to the 3D scene: a primitive shape, a point light, water, a group, another camera (up to six), or a library item placed as an image or video plane, a 3D model or a world splat (give mediaId). Units are metres, rotation is degrees. The new object is selected. One undo step.',
+        'Add one object to the 3D scene: a primitive shape, a point light, water, a group, another camera (up to six), or a library item placed as an image or video plane, a 3D model or a world splat (give mediaId), with its transform, colour, material and parent in the same call. Units are metres, rotation is degrees. The new object is selected. One undo step. For many objects use scene_add_many.',
       inputSchema: obj(
         {
           kind: oneOf(OBJECT_KINDS, 'What to add.'),
@@ -102,6 +110,10 @@ export function registerSceneTools(): void {
           scale: vec('[x, y, z] factors.'),
           color: str('Hex colour such as #ffaa00.'),
           parent: str('Id of a group to put it in.'),
+          ...MATERIAL_PROPS,
+          lightIntensity: num('For kind light: intensity (default 1).', { minimum: 0, maximum: 1000 }),
+          lightDistance: num('For kind light: reach in metres (default 100).', { minimum: 0, maximum: 10000 }),
+          focalMm: num('For kind camera: focal length in mm, 10 to 200.', { minimum: 10, maximum: 200 }),
         },
         ['kind'],
       ),
@@ -112,8 +124,12 @@ export function registerSceneTools(): void {
         const kind = args.kind as ObjectKind;
         const opts: NewObjectOptions = { name: typeof args.name === 'string' ? args.name : undefined, color: typeof args.color === 'string' ? args.color : undefined };
         if (kind === 'shape') opts.shape = (args.shape as ShapeKey | undefined) ?? 'cube';
+        const material = await materialArgs(args);
+        if (material) opts.material = material;
+        if (typeof args.lightIntensity === 'number' || typeof args.lightDistance === 'number') opts.light = { ...(typeof args.lightIntensity === 'number' ? { intensity: args.lightIntensity } : {}), ...(typeof args.lightDistance === 'number' ? { distance: args.lightDistance } : {}) };
+        if (typeof args.focalMm === 'number') opts.camera = { focal: args.focalMm };
         if (typeof args.parent === 'string') {
-          if (store.object(args.parent)?.kind !== 'group') throw new ToolError('invalid_arguments', 'parent must be the id of a group in the scene.');
+          if (store.object(args.parent)?.kind !== 'group') throw new ToolError('invalid_arguments', 'parent must be the id of a group in the scene. Make one with scene_add kind group or scene_group, and read ids with scene_list_objects.');
           opts.parent = args.parent;
         }
         const transform: NonNullable<NewObjectOptions['transform']> = {};
@@ -145,7 +161,7 @@ export function registerSceneTools(): void {
       name: 'scene_update',
       title: 'Change an object or the scene setup',
       description:
-        'Change one object (name, colour, visibility, lock, position, rotation in degrees, scale, light intensity, camera focal length in mm) with one undo step, and/or the scene setup (aspect, skybox, sun, prompt, active camera). Only the fields given change. A locked object only accepts name, visible and locked changes.',
+        'Change one object (name, colour, visibility, lock, position, rotation in degrees, scale, light intensity, camera focal length in mm, and for shapes and models the material: metalness, roughness, colour, normal and roughness maps from the library, tiling, glow and opacity) with one undo step, and/or the scene setup (aspect, skybox, sun, prompt, active camera, and the saved environment image with its light strength, turn and background setting). Only the fields given change. A locked object only accepts name, visible and locked changes.',
       inputSchema: obj({
         id: str('Object id from scene_state. Leave out to change only the scene setup.'),
         name: str('New name.', { maxLength: 80 }),
@@ -157,6 +173,9 @@ export function registerSceneTools(): void {
         scale: vec('[x, y, z] factors.'),
         lightIntensity: num('Point light intensity.', { minimum: 0 }),
         focalMm: num('Camera focal length in mm, 10 to 200.', { minimum: 10, maximum: 200 }),
+        ...MATERIAL_PROPS,
+        ...ENV_MAP_PROPS,
+        parent: { type: ['string', 'null'], description: 'Id of a group to move the object into, or null for the top level. The object keeps its place in the world.' },
         aspect: oneOf(ASPECTS, 'Frame aspect ratio of the scene.'),
         skybox: str(`Skybox: ${SKYBOXES.join(', ')} or a pack sky id like pack:name.`),
         sunIntensity: num('Sun intensity.', { minimum: 0 }),
@@ -186,6 +205,17 @@ export function registerSceneTools(): void {
             if (o.kind !== 'camera') throw new ToolError('invalid_arguments', 'focalMm applies to cameras only.');
             patch.camera = { focal: args.focalMm };
           }
+          const material = await materialArgs(args);
+          if (material) {
+            if (o.kind !== 'shape' && o.kind !== 'model') throw new ToolError('invalid_arguments', 'Material fields apply to shapes and models only.');
+            patch.material = material;
+          }
+          if (args.parent !== undefined && (args.parent ?? null) !== o.parent) {
+            const to = typeof args.parent === 'string' ? args.parent : null;
+            if (to !== null && store.object(to)?.kind !== 'group') throw new ToolError('invalid_arguments', 'parent must be the id of a group, or null. Read ids with scene_list_objects.');
+            if (!store.reparent(args.id, to)) throw new ToolError('not_changed', 'The object could not move there (a camera stays at the top level, and a group cannot go inside itself).');
+            changed.push('parent');
+          }
           if (Object.keys(patch).length) {
             if (!store.update(args.id, patch, { label: 'Edit' })) throw new ToolError('not_changed', o.locked ? 'The object is locked, so only name, visible and locked can change.' : 'Nothing changed: the values already match, or they were not valid.');
             changed.push('object');
@@ -195,6 +225,7 @@ export function registerSceneTools(): void {
         if (typeof args.skybox === 'string' && store.setSkybox(args.skybox as (typeof SKYBOXES)[number])) changed.push('skybox');
         if ((typeof args.sunIntensity === 'number' || typeof args.sunColor === 'string') && store.setSun({ ...(typeof args.sunIntensity === 'number' ? { intensity: args.sunIntensity } : {}), ...(typeof args.sunColor === 'string' ? { color: args.sunColor } : {}) })) changed.push('sun');
         if (typeof args.prompt === 'string' && store.setPrompt(args.prompt)) changed.push('prompt');
+        if (await applyEnvMapArgs(await sceneHandle(), args)) changed.push('envMap');
         if (typeof args.activeCamera === 'string') {
           if (!store.setActiveCamera(args.activeCamera)) throw new ToolError('invalid_arguments', 'activeCamera must be the id of a camera that is not already active.');
           changed.push('activeCamera');

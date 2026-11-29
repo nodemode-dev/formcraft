@@ -6,7 +6,7 @@ There are two ways to get formcraft: install the desktop app that formcompiler b
 
 Installers are produced for macOS (dmg, macOS 14 or newer), Windows (NSIS, Windows 10 or newer) and Linux (AppImage and deb, glibc 2.35 or newer). FormPortal lists formcraft once a release exists, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). No release has been published yet, so until then build it yourself. So far only the Linux build has been built and opened. The release pipeline produces the macOS and Windows builds, and they are newly tested.
 
-On first start formcraft downloads the LGPL build of ffmpeg once and checks it file by file, unless another form app already installed one.
+On first start formcraft downloads the LGPL build of ffmpeg once from the Form family's formai-binaries releases and checks it file by file, unless another form app already installed one. Preferences, Rendering shows which ffmpeg is in use and can check or download it again. The first window opens a three-step welcome, and the installer carries the starter library (about 43 MB) and the demo projects, see [[Starter-library-and-demos]].
 
 ## Run from the repository
 
@@ -55,6 +55,8 @@ The data folder holds `library`, `thumbs`, `downloads`, `db`, `settings` and `lo
 | `FORMCRAFT_PORT` | engine port (`0` picks a free one) |
 | `FORMCRAFT_DEV` | `1` runs the engine in dev mode with the dev window allowed |
 | `FORMCRAFT_FFMPEG_AUTO` | `1` lets a dev engine download ffmpeg; frozen builds download by default |
+| `FORMCRAFT_FFMPEG_DIR` | a folder with ffmpeg to use before any other |
+| `FORMCRAFT_STARTER_DIR`, `FORMCRAFT_DEMOS_DIR` | where the engine looks for the starter library and the demos, before the app's own folders |
 | `FORMCRAFT_BOOT_WAIT` | seconds `boot` waits for each server (default 60) |
 | `FORMCRAFT_LOG_LEVEL`, `FORMCRAFT_LOG_BYTES` | engine log level and rotation size |
 | `FORMCRAFT_PARENT_PID` | an engine exits when this process does (set by the shell and by `formcraft mcp`) |

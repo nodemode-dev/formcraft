@@ -4,6 +4,6 @@
     <comment>formcraft project</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.fcrft"/>
-    <icon name="formcraft"/>
+    <icon name="application-x-formcraft-project"/>
   </mime-type>
 </mime-info>

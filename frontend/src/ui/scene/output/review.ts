@@ -1,4 +1,6 @@
-import { mediaFileUrl, type Media } from '../../../io/api';
+import { capabilities, mediaFileUrl, type Media } from '../../../io/api';
+import { inDesktop, invokeHost } from '../../prefs';
+import { joinPath } from '../../save-media';
 import { Dialog, confirmAction } from '../../dialogs';
 import { setAttr, setDisabled, setHidden, setHtml, setStyleVar, setText, el, q } from '../../dom';
 import { icon } from '../../icons';
@@ -51,6 +53,7 @@ export class Review {
   private makeImage!: HTMLButtonElement;
   private makeVideo!: HTMLButtonElement;
   private open!: HTMLButtonElement;
+  private folder!: HTMLButtonElement;
 
   constructor(private readonly ctx: SceneContext) {}
 
@@ -113,6 +116,7 @@ export class Review {
     this.makeImage = dlg.button('Make image', 'ghost', () => this.hand(makeImageFrom));
     this.makeVideo = dlg.button('Make video', 'ghost', () => this.hand(makeVideoFrom));
     this.open = dlg.button('Open', 'ghost', () => this.openItem());
+    this.folder = dlg.button('Show in folder', 'ghost', () => void this.showFolder());
     dlg.gate = () => this.mayClose();
     dlg.onClose = () => {
       if (this.suspending || this.releasing) return;
@@ -182,13 +186,19 @@ export class Review {
     ].filter((x) => x.item !== null);
     setStyleVar(this.passes, '--fc-so-ratio', String(a.width / a.height));
     const tiles = found.map((x) => {
-      const url = URL.createObjectURL(x.item!.blob);
-      this.passUrls.push(url);
+      const item = x.item!;
+      const moving = a.kind === 'video';
+      let url = item.media ? mediaFileUrl(item.media.id) : '';
+      if (item.blob) {
+        url = URL.createObjectURL(item.blob);
+        this.passUrls.push(url);
+      }
+      const shot = moving ? `<video muted loop autoplay playsinline aria-label="${t(x.label)}"></video>` : `<img alt="${t(x.label)}" decoding="async" draggable="false">`;
       const tile = el(
-        `<figure class="fc-so-pass" data-pass="${x.key}"><img alt="${t(x.label)}" decoding="async" draggable="false">` +
+        `<figure class="fc-so-pass" data-pass="${x.key}">${shot}` +
           `<figcaption><span class="fc-so-pass-name">${t(x.label)}</span><span class="fc-so-pass-state"></span></figcaption></figure>`,
       );
-      (q(tile, 'img') as HTMLImageElement).src = url;
+      (q(tile, moving ? 'video' : 'img') as HTMLImageElement | HTMLVideoElement).src = url;
       return tile;
     });
     this.passes.replaceChildren(...tiles);
@@ -232,6 +242,7 @@ export class Review {
     setHidden(this.makeImage, !(saved && !video));
     setHidden(this.makeVideo, !saved);
     setHidden(this.open, !saved);
+    setHidden(this.folder, !(saved && inDesktop()));
     let key = 'idle';
     let text = '';
     if (saved) {
@@ -288,6 +299,24 @@ export class Review {
     if (!media) return;
     this.release();
     openInLightbox(media);
+  }
+
+  private async showFolder(): Promise<void> {
+    const media = this.artifact?.media;
+    if (!media || !inDesktop()) return;
+    try {
+      const caps = await capabilities();
+      const dir = joinPath(joinPath(caps.dataDir, 'library'), media.id.slice(0, 2));
+      const dot = media.name.lastIndexOf('.');
+      const ext = dot > 0 ? media.name.slice(dot + 1).toLowerCase() : media.kind === 'video' ? 'mp4' : 'png';
+      try {
+        await invokeHost<void>('reveal_path', { path: joinPath(dir, `${media.id}.${ext}`) });
+      } catch {
+        await invokeHost<void>('reveal_path', { path: dir });
+      }
+    } catch (err) {
+      toast(typeof err === 'string' ? err : t('The folder could not be shown.'), 'error', { key: 'scene-output-reveal' });
+    }
   }
 
   private drop(): void {

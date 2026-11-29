@@ -1,0 +1,292 @@
+{
+  "id": "formcraft-synth-audio",
+  "name": "FormCraft Synth Audio (original)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "NodeAgentc, Inc. (FormCraft)",
+  "source_url": "generated",
+  "source_commit_or_version": "gen_audio.py, numpy + ffmpeg libvorbis, seed 20261128",
+  "retrieved": "2026-11-28",
+  "licence_evidence": [
+    "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+  ],
+  "items": [
+    {
+      "id": "formcraft-synth-whoosh-fast",
+      "name": "Whoosh Fast",
+      "file": "whooshes/whoosh-fast.ogg",
+      "category": "whooshes",
+      "tags": [
+        "sweep",
+        "synth",
+        "transition",
+        "whoosh"
+      ],
+      "bytes": 14284,
+      "seconds": 1.2
+    },
+    {
+      "id": "formcraft-synth-whoosh-slow",
+      "name": "Whoosh Slow",
+      "file": "whooshes/whoosh-slow.ogg",
+      "category": "whooshes",
+      "tags": [
+        "sweep",
+        "synth",
+        "transition",
+        "whoosh"
+      ],
+      "bytes": 25251,
+      "seconds": 2.6
+    },
+    {
+      "id": "formcraft-synth-whoosh-low",
+      "name": "Whoosh Low Sweep",
+      "file": "whooshes/whoosh-low.ogg",
+      "category": "whooshes",
+      "tags": [
+        "sweep",
+        "synth",
+        "transition",
+        "whoosh"
+      ],
+      "bytes": 18626,
+      "seconds": 2.0
+    },
+    {
+      "id": "formcraft-synth-riser-noise",
+      "name": "Riser Noise 4s",
+      "file": "risers/riser-noise.ogg",
+      "category": "risers",
+      "tags": [
+        "build",
+        "riser",
+        "synth",
+        "transition"
+      ],
+      "bytes": 38172,
+      "seconds": 4.0
+    },
+    {
+      "id": "formcraft-synth-riser-tone",
+      "name": "Riser Tone 6s",
+      "file": "risers/riser-tone.ogg",
+      "category": "risers",
+      "tags": [
+        "build",
+        "riser",
+        "synth",
+        "tension"
+      ],
+      "bytes": 28703,
+      "seconds": 6.0
+    },
+    {
+      "id": "formcraft-synth-boom-cinematic",
+      "name": "Boom Cinematic",
+      "file": "hits/boom-cinematic.ogg",
+      "category": "hits",
+      "tags": [
+        "boom",
+        "cinematic",
+        "impact",
+        "synth"
+      ],
+      "bytes": 28382,
+      "seconds": 3.0
+    },
+    {
+      "id": "formcraft-synth-sub-drop",
+      "name": "Sub Drop",
+      "file": "hits/sub-drop.ogg",
+      "category": "hits",
+      "tags": [
+        "bass",
+        "drop",
+        "sub",
+        "synth"
+      ],
+      "bytes": 10410,
+      "seconds": 2.5
+    },
+    {
+      "id": "formcraft-synth-tape-stop",
+      "name": "Tape Stop",
+      "file": "transitions/tape-stop.ogg",
+      "category": "transitions",
+      "tags": [
+        "slowdown",
+        "stop",
+        "synth",
+        "tape"
+      ],
+      "bytes": 23902,
+      "seconds": 1.8
+    },
+    {
+      "id": "formcraft-synth-sparkle",
+      "name": "Sparkle Chimes",
+      "file": "transitions/sparkle.ogg",
+      "category": "transitions",
+      "tags": [
+        "chime",
+        "magic",
+        "sparkle",
+        "synth"
+      ],
+      "bytes": 19921,
+      "seconds": 2.5
+    },
+    {
+      "id": "formcraft-synth-countdown-beeps",
+      "name": "Countdown Beeps",
+      "file": "tones/countdown-beeps.ogg",
+      "category": "tones",
+      "tags": [
+        "beep",
+        "countdown",
+        "leader",
+        "synth"
+      ],
+      "bytes": 8434,
+      "seconds": 5.0
+    },
+    {
+      "id": "formcraft-synth-sync-pop",
+      "name": "Sync Pop (two-pop)",
+      "file": "tones/sync-pop.ogg",
+      "category": "tones",
+      "tags": [
+        "beep",
+        "leader",
+        "sync",
+        "synth"
+      ],
+      "bytes": 5001,
+      "seconds": 1.0
+    },
+    {
+      "id": "formcraft-synth-room-tone",
+      "name": "Room Tone",
+      "file": "ambience/room-tone.ogg",
+      "category": "ambience",
+      "tags": [
+        "loop",
+        "quiet",
+        "room",
+        "synth",
+        "tone"
+      ],
+      "bytes": 100131,
+      "seconds": 11.0
+    },
+    {
+      "id": "formcraft-synth-wind-soft",
+      "name": "Wind Soft",
+      "file": "ambience/wind-soft.ogg",
+      "category": "ambience",
+      "tags": [
+        "air",
+        "loop",
+        "outdoor",
+        "synth",
+        "wind"
+      ],
+      "bytes": 97362,
+      "seconds": 11.0
+    },
+    {
+      "id": "formcraft-synth-rain-soft",
+      "name": "Rain Soft",
+      "file": "ambience/rain-soft.ogg",
+      "category": "ambience",
+      "tags": [
+        "loop",
+        "outdoor",
+        "rain",
+        "synth",
+        "weather"
+      ],
+      "bytes": 110861,
+      "seconds": 11.0
+    },
+    {
+      "id": "formcraft-synth-hum-electrical",
+      "name": "Electrical Hum 60 Hz",
+      "file": "ambience/hum-electrical.ogg",
+      "category": "ambience",
+      "tags": [
+        "drone",
+        "electrical",
+        "hum",
+        "loop",
+        "synth"
+      ],
+      "bytes": 111347,
+      "seconds": 12.0
+    },
+    {
+      "id": "formcraft-synth-pad-warm",
+      "name": "Pad Warm A minor",
+      "file": "music/pad-warm.ogg",
+      "category": "music",
+      "tags": [
+        "ambient",
+        "chord",
+        "loop",
+        "pad",
+        "synth",
+        "warm"
+      ],
+      "bytes": 57507,
+      "seconds": 12.0
+    },
+    {
+      "id": "formcraft-synth-pad-dark-drone",
+      "name": "Drone Dark",
+      "file": "music/pad-dark-drone.ogg",
+      "category": "music",
+      "tags": [
+        "ambient",
+        "dark",
+        "drone",
+        "loop",
+        "synth",
+        "tension"
+      ],
+      "bytes": 45821,
+      "seconds": 12.0
+    },
+    {
+      "id": "formcraft-synth-pulse-heartbeat",
+      "name": "Pulse Heartbeat 120 bpm",
+      "file": "music/pulse-heartbeat.ogg",
+      "category": "music",
+      "tags": [
+        "bass",
+        "heartbeat",
+        "loop",
+        "pulse",
+        "synth"
+      ],
+      "bytes": 35803,
+      "seconds": 8.0
+    },
+    {
+      "id": "formcraft-synth-arp-pluck",
+      "name": "Arp Pluck Loop 120 bpm",
+      "file": "music/arp-pluck.ogg",
+      "category": "music",
+      "tags": [
+        "arp",
+        "loop",
+        "melodic",
+        "pluck",
+        "synth"
+      ],
+      "bytes": 44733,
+      "seconds": 8.0
+    }
+  ]
+}

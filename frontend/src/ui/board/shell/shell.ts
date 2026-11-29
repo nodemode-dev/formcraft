@@ -72,7 +72,7 @@ export class BoardShell {
     const bar = new SelectionBar(this.ctx);
     this.gridHost.append(this.toolbar.bar, this.toolbar.chips, this.grid.root);
     this.ctx.slots.bottom.appendChild(bar.root);
-    registerBoardCommands({ ctx: this.ctx, grid: this.grid, adder: this.adder, inspector: this.inspector, present: this.present, active: () => this.active });
+    registerBoardCommands({ ctx: this.ctx, grid: this.grid, adder: this.adder, inspector: this.inspector, present: this.present, active: () => this.active, name: () => this.session.name });
     this.wire();
     this.paint();
     this.paintView();

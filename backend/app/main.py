@@ -78,6 +78,12 @@ for _router in (system.router, settings_router.router, keys.router, jobs_router.
 app.include_router(agents_router.router, prefix="/api")
 app.include_router(mcp_router.router)
 app.include_router(terminal_router.router, prefix="/api")
+from app.routers import render as render_router  # noqa: E402
+app.include_router(render_router.router, prefix="/api")
+from app.routers import starter as starter_router  # noqa: E402
+app.include_router(starter_router.router, prefix="/api")
+from app.routers import demos as demos_router  # noqa: E402
+app.include_router(demos_router.router, prefix="/api")
 app.add_middleware(claude_code.TabBearer)
 
 _dist = config.dist_dir()

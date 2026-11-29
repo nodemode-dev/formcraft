@@ -1,0 +1,58 @@
+{
+  "id": "komiku-childhood-scene-cc0",
+  "name": "Komiku: It's time for adventure vol. 3 (CC0, excerpts)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "Komiku (Monplaisir), via the Hi Fidelity netlabel",
+  "source_url": "https://archive.org/details/Komiku01ChildhoodScene",
+  "source_commit_or_version": "archive.org item originals as of 2026-11-29; encoded to OGG Vorbis q5 (ffmpeg libvorbis), metadata stripped; long files are excerpts from the start with a 2 s fade",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://archive.org/metadata/Komiku01ChildhoodScene",
+    "https://archive.org/details/Komiku01ChildhoodScene"
+  ],
+  "items": [
+    {
+      "id": "komiku-childhood-scene",
+      "name": "Childhood Scene (excerpt)",
+      "file": "music/childhood-scene.ogg",
+      "category": "music",
+      "tags": [
+        "calm",
+        "komiku",
+        "music"
+      ],
+      "bytes": 670538,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/Komiku01ChildhoodScene"
+    },
+    {
+      "id": "komiku-save-me-from-my-prison",
+      "name": "Save Me From My Prison (excerpt)",
+      "file": "music/save-me-from-my-prison.ogg",
+      "category": "music",
+      "tags": [
+        "cinematic",
+        "komiku",
+        "music"
+      ],
+      "bytes": 822257,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/Komiku01ChildhoodScene"
+    },
+    {
+      "id": "komiku-decisive-battle",
+      "name": "Decisive Battle (excerpt)",
+      "file": "music/decisive-battle.ogg",
+      "category": "music",
+      "tags": [
+        "cinematic",
+        "komiku",
+        "music"
+      ],
+      "bytes": 751206,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/Komiku01ChildhoodScene"
+    }
+  ]
+}

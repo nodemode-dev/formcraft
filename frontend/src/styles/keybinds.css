@@ -84,7 +84,7 @@
 .fc-sheet-pin:not(.is-on) .fc-sheet-pin-text > span:last-child, .fc-sheet-pin.is-on .fc-sheet-pin-text > span:first-child { visibility: hidden; }
 .fc-sheet-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-5) var(--space-6); align-items: start; }
 .fc-sheet-group-title { margin-bottom: var(--space-1); color: var(--text-muted); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0.02em; }
-.fc-sheet-list { display: grid; list-style: none; }
+.fc-sheet-list { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; }
 .fc-sheet-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--ctl-md); font-size: var(--fs-12); }
 .fc-sheet-row.is-off { opacity: 0.45; }
 .fc-sheet-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

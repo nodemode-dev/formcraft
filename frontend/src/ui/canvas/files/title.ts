@@ -1,5 +1,6 @@
 import { studios } from '../../../engine/studios';
 import { onLanguage } from '../../i18n';
+import { onSaveState, saveStateOf } from '../../projects/disk';
 import { titleBar } from '../../titlebar';
 import type { CanvasContext } from '../context';
 import type { CanvasFiles } from './files';
@@ -10,7 +11,7 @@ export function bindTitle(ctx: CanvasContext, files: CanvasFiles): void {
   const paint = (): void => {
     const bar = titleBar();
     if (!bar || !inCanvas()) return;
-    bar.setDocument(files.name, ctx.store.dirty);
+    bar.setDocument(files.name, saveStateOf(files.id, ctx.store.dirty) !== 'saved');
     bar.setRenamer((name) => files.rename(name));
   };
   const release = (): void => {
@@ -21,6 +22,7 @@ export function bindTitle(ctx: CanvasContext, files: CanvasFiles): void {
   };
   ctx.store.on('dirty', paint);
   files.on(paint);
+  onSaveState(paint);
   onLanguage(paint);
   studios.on('active', (id, previous) => {
     const now = studios.rootOf(id) === 'canvas';

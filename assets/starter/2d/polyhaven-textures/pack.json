@@ -1,0 +1,2290 @@
+{
+  "id": "polyhaven-textures",
+  "name": "PBR materials (Poly Haven)",
+  "kind": "texture",
+  "licence": "CC0-1.0",
+  "author": "Poly Haven (polyhaven.com) artists: Amal Kumar, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, Rico Cilliers, Rob Tuytel",
+  "source_url": "https://polyhaven.com/textures",
+  "source_commit_or_version": "api.polyhaven.com snapshot, 1k JPG maps (Diffuse, nor_gl, Rough) re-encoded to WebP at 1024 px for size, retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://polyhaven.com/license",
+    "https://polyhaven.com/a/<item id> (per item, see items[].licence_evidence)"
+  ],
+  "items": [
+    {
+      "id": "wood_floor-colour",
+      "name": "Wood Floor colour",
+      "file": "wood_floor/colour.webp",
+      "material": "wood_floor",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:wood_floor",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "clean",
+        "wooden",
+        "wooden flooring ",
+        "grain",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 69886,
+      "source_page": "https://polyhaven.com/a/wood_floor",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor"
+      ]
+    },
+    {
+      "id": "wood_floor-normal",
+      "name": "Wood Floor normal",
+      "file": "wood_floor/normal.webp",
+      "material": "wood_floor",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:wood_floor",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "clean",
+        "wooden",
+        "wooden flooring ",
+        "grain",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 2748,
+      "source_page": "https://polyhaven.com/a/wood_floor",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor"
+      ]
+    },
+    {
+      "id": "wood_floor-roughness",
+      "name": "Wood Floor roughness",
+      "file": "wood_floor/roughness.webp",
+      "material": "wood_floor",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:wood_floor",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "clean",
+        "wooden",
+        "wooden flooring ",
+        "grain",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 26246,
+      "source_page": "https://polyhaven.com/a/wood_floor",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor"
+      ]
+    },
+    {
+      "id": "wood_floor_worn-colour",
+      "name": "Wood Floor Worn colour",
+      "file": "wood_floor_worn/colour.webp",
+      "material": "wood_floor_worn",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:wood_floor_worn",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "old",
+        "weathered",
+        "rough",
+        "worn",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 33890,
+      "source_page": "https://polyhaven.com/a/wood_floor_worn",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor_worn"
+      ]
+    },
+    {
+      "id": "wood_floor_worn-normal",
+      "name": "Wood Floor Worn normal",
+      "file": "wood_floor_worn/normal.webp",
+      "material": "wood_floor_worn",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:wood_floor_worn",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "old",
+        "weathered",
+        "rough",
+        "worn",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 23888,
+      "source_page": "https://polyhaven.com/a/wood_floor_worn",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor_worn"
+      ]
+    },
+    {
+      "id": "wood_floor_worn-roughness",
+      "name": "Wood Floor Worn roughness",
+      "file": "wood_floor_worn/roughness.webp",
+      "material": "wood_floor_worn",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:wood_floor_worn",
+        "seamless",
+        "floor",
+        "wood",
+        "man made",
+        "old",
+        "weathered",
+        "rough",
+        "worn",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 4500,
+      "source_page": "https://polyhaven.com/a/wood_floor_worn",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/wood_floor_worn"
+      ]
+    },
+    {
+      "id": "brown_planks_03-colour",
+      "name": "Brown Planks 03 colour",
+      "file": "brown_planks_03/colour.webp",
+      "material": "brown_planks_03",
+      "map": "colour",
+      "category": "wood",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:brown_planks_03",
+        "seamless",
+        "wood",
+        "man made",
+        "indoor",
+        "outdoor",
+        "clean",
+        "wall",
+        "planks",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 157126,
+      "source_page": "https://polyhaven.com/a/brown_planks_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_planks_03"
+      ]
+    },
+    {
+      "id": "brown_planks_03-normal",
+      "name": "Brown Planks 03 normal",
+      "file": "brown_planks_03/normal.webp",
+      "material": "brown_planks_03",
+      "map": "normal",
+      "category": "wood",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:brown_planks_03",
+        "seamless",
+        "wood",
+        "man made",
+        "indoor",
+        "outdoor",
+        "clean",
+        "wall",
+        "planks",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 27338,
+      "source_page": "https://polyhaven.com/a/brown_planks_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_planks_03"
+      ]
+    },
+    {
+      "id": "brown_planks_03-roughness",
+      "name": "Brown Planks 03 roughness",
+      "file": "brown_planks_03/roughness.webp",
+      "material": "brown_planks_03",
+      "map": "roughness",
+      "category": "wood",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:brown_planks_03",
+        "seamless",
+        "wood",
+        "man made",
+        "indoor",
+        "outdoor",
+        "clean",
+        "wall",
+        "planks",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 15006,
+      "source_page": "https://polyhaven.com/a/brown_planks_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_planks_03"
+      ]
+    },
+    {
+      "id": "weathered_planks-colour",
+      "name": "Weathered Planks colour",
+      "file": "weathered_planks/colour.webp",
+      "material": "weathered_planks",
+      "map": "colour",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:weathered_planks",
+        "seamless",
+        "outdoor",
+        "wood",
+        "man made",
+        "wall",
+        "floor",
+        "wooden",
+        "bridge",
+        "by:Dario Barresi",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 37326,
+      "source_page": "https://polyhaven.com/a/weathered_planks",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/weathered_planks"
+      ]
+    },
+    {
+      "id": "weathered_planks-normal",
+      "name": "Weathered Planks normal",
+      "file": "weathered_planks/normal.webp",
+      "material": "weathered_planks",
+      "map": "normal",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:weathered_planks",
+        "seamless",
+        "outdoor",
+        "wood",
+        "man made",
+        "wall",
+        "floor",
+        "wooden",
+        "bridge",
+        "by:Dario Barresi",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 29550,
+      "source_page": "https://polyhaven.com/a/weathered_planks",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/weathered_planks"
+      ]
+    },
+    {
+      "id": "weathered_planks-roughness",
+      "name": "Weathered Planks roughness",
+      "file": "weathered_planks/roughness.webp",
+      "material": "weathered_planks",
+      "map": "roughness",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:weathered_planks",
+        "seamless",
+        "outdoor",
+        "wood",
+        "man made",
+        "wall",
+        "floor",
+        "wooden",
+        "bridge",
+        "by:Dario Barresi",
+        "by:Dimitrios Savva"
+      ],
+      "bytes": 2826,
+      "source_page": "https://polyhaven.com/a/weathered_planks",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/weathered_planks"
+      ]
+    },
+    {
+      "id": "brick_4-colour",
+      "name": "Brick 4 colour",
+      "file": "brick_4/colour.webp",
+      "material": "brick_4",
+      "map": "colour",
+      "category": "wall",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:brick_4",
+        "seamless",
+        "wall",
+        "man made",
+        "dirty",
+        "outdoor",
+        "brick",
+        "red",
+        "moss",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 189290,
+      "source_page": "https://polyhaven.com/a/brick_4",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brick_4"
+      ]
+    },
+    {
+      "id": "brick_4-normal",
+      "name": "Brick 4 normal",
+      "file": "brick_4/normal.webp",
+      "material": "brick_4",
+      "map": "normal",
+      "category": "wall",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:brick_4",
+        "seamless",
+        "wall",
+        "man made",
+        "dirty",
+        "outdoor",
+        "brick",
+        "red",
+        "moss",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 188252,
+      "source_page": "https://polyhaven.com/a/brick_4",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brick_4"
+      ]
+    },
+    {
+      "id": "brick_4-roughness",
+      "name": "Brick 4 roughness",
+      "file": "brick_4/roughness.webp",
+      "material": "brick_4",
+      "map": "roughness",
+      "category": "wall",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:brick_4",
+        "seamless",
+        "wall",
+        "man made",
+        "dirty",
+        "outdoor",
+        "brick",
+        "red",
+        "moss",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 174834,
+      "source_page": "https://polyhaven.com/a/brick_4",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brick_4"
+      ]
+    },
+    {
+      "id": "red_brick_03-colour",
+      "name": "Red Brick 03 colour",
+      "file": "red_brick_03/colour.webp",
+      "material": "red_brick_03",
+      "map": "colour",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:red_brick_03",
+        "seamless",
+        "outdoor",
+        "wall",
+        "clean",
+        "man made",
+        "brick",
+        "red",
+        "industrial",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 202132,
+      "source_page": "https://polyhaven.com/a/red_brick_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/red_brick_03"
+      ]
+    },
+    {
+      "id": "red_brick_03-normal",
+      "name": "Red Brick 03 normal",
+      "file": "red_brick_03/normal.webp",
+      "material": "red_brick_03",
+      "map": "normal",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:red_brick_03",
+        "seamless",
+        "outdoor",
+        "wall",
+        "clean",
+        "man made",
+        "brick",
+        "red",
+        "industrial",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 140760,
+      "source_page": "https://polyhaven.com/a/red_brick_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/red_brick_03"
+      ]
+    },
+    {
+      "id": "red_brick_03-roughness",
+      "name": "Red Brick 03 roughness",
+      "file": "red_brick_03/roughness.webp",
+      "material": "red_brick_03",
+      "map": "roughness",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:red_brick_03",
+        "seamless",
+        "outdoor",
+        "wall",
+        "clean",
+        "man made",
+        "brick",
+        "red",
+        "industrial",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 26162,
+      "source_page": "https://polyhaven.com/a/red_brick_03",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/red_brick_03"
+      ]
+    },
+    {
+      "id": "concrete_floor_02-colour",
+      "name": "Concrete Floor 02 colour",
+      "file": "concrete_floor_02/colour.webp",
+      "material": "concrete_floor_02",
+      "map": "colour",
+      "category": "concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:concrete_floor_02",
+        "seamless",
+        "concrete",
+        "plaster-concrete",
+        "dirty",
+        "man made",
+        "outdoor",
+        "indoor",
+        "wall",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 302070,
+      "source_page": "https://polyhaven.com/a/concrete_floor_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/concrete_floor_02"
+      ]
+    },
+    {
+      "id": "concrete_floor_02-normal",
+      "name": "Concrete Floor 02 normal",
+      "file": "concrete_floor_02/normal.webp",
+      "material": "concrete_floor_02",
+      "map": "normal",
+      "category": "concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:concrete_floor_02",
+        "seamless",
+        "concrete",
+        "plaster-concrete",
+        "dirty",
+        "man made",
+        "outdoor",
+        "indoor",
+        "wall",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 59878,
+      "source_page": "https://polyhaven.com/a/concrete_floor_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/concrete_floor_02"
+      ]
+    },
+    {
+      "id": "concrete_floor_02-roughness",
+      "name": "Concrete Floor 02 roughness",
+      "file": "concrete_floor_02/roughness.webp",
+      "material": "concrete_floor_02",
+      "map": "roughness",
+      "category": "concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:concrete_floor_02",
+        "seamless",
+        "concrete",
+        "plaster-concrete",
+        "dirty",
+        "man made",
+        "outdoor",
+        "indoor",
+        "wall",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 28296,
+      "source_page": "https://polyhaven.com/a/concrete_floor_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/concrete_floor_02"
+      ]
+    },
+    {
+      "id": "grey_plaster-colour",
+      "name": "Grey Plaster colour",
+      "file": "grey_plaster/colour.webp",
+      "material": "grey_plaster",
+      "map": "colour",
+      "category": "plaster",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:grey_plaster",
+        "seamless",
+        "plaster",
+        "outdoor",
+        "indoor",
+        "man made",
+        "wall",
+        "floor",
+        "plaster-concrete",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 260100,
+      "source_page": "https://polyhaven.com/a/grey_plaster",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grey_plaster"
+      ]
+    },
+    {
+      "id": "grey_plaster-normal",
+      "name": "Grey Plaster normal",
+      "file": "grey_plaster/normal.webp",
+      "material": "grey_plaster",
+      "map": "normal",
+      "category": "plaster",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:grey_plaster",
+        "seamless",
+        "plaster",
+        "outdoor",
+        "indoor",
+        "man made",
+        "wall",
+        "floor",
+        "plaster-concrete",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 11908,
+      "source_page": "https://polyhaven.com/a/grey_plaster",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grey_plaster"
+      ]
+    },
+    {
+      "id": "grey_plaster-roughness",
+      "name": "Grey Plaster roughness",
+      "file": "grey_plaster/roughness.webp",
+      "material": "grey_plaster",
+      "map": "roughness",
+      "category": "plaster",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:grey_plaster",
+        "seamless",
+        "plaster",
+        "outdoor",
+        "indoor",
+        "man made",
+        "wall",
+        "floor",
+        "plaster-concrete",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 242820,
+      "source_page": "https://polyhaven.com/a/grey_plaster",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grey_plaster"
+      ]
+    },
+    {
+      "id": "white_plaster_02-colour",
+      "name": "White Plaster 02 colour",
+      "file": "white_plaster_02/colour.webp",
+      "material": "white_plaster_02",
+      "map": "colour",
+      "category": "plaster-concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:white_plaster_02",
+        "seamless",
+        "plaster-concrete",
+        "wall",
+        "man made",
+        "outdoor",
+        "indoor",
+        "clean",
+        "floor",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 136552,
+      "source_page": "https://polyhaven.com/a/white_plaster_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/white_plaster_02"
+      ]
+    },
+    {
+      "id": "white_plaster_02-normal",
+      "name": "White Plaster 02 normal",
+      "file": "white_plaster_02/normal.webp",
+      "material": "white_plaster_02",
+      "map": "normal",
+      "category": "plaster-concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:white_plaster_02",
+        "seamless",
+        "plaster-concrete",
+        "wall",
+        "man made",
+        "outdoor",
+        "indoor",
+        "clean",
+        "floor",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 54000,
+      "source_page": "https://polyhaven.com/a/white_plaster_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/white_plaster_02"
+      ]
+    },
+    {
+      "id": "white_plaster_02-roughness",
+      "name": "White Plaster 02 roughness",
+      "file": "white_plaster_02/roughness.webp",
+      "material": "white_plaster_02",
+      "map": "roughness",
+      "category": "plaster-concrete",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:white_plaster_02",
+        "seamless",
+        "plaster-concrete",
+        "wall",
+        "man made",
+        "outdoor",
+        "indoor",
+        "clean",
+        "floor",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 15416,
+      "source_page": "https://polyhaven.com/a/white_plaster_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/white_plaster_02"
+      ]
+    },
+    {
+      "id": "metal_plate-colour",
+      "name": "Metal Plate colour",
+      "file": "metal_plate/colour.webp",
+      "material": "metal_plate",
+      "map": "colour",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:metal_plate",
+        "seamless",
+        "metal",
+        "floor",
+        "man made",
+        "indoor",
+        "outdoor",
+        "dirty",
+        "bare",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 52702,
+      "source_page": "https://polyhaven.com/a/metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/metal_plate"
+      ]
+    },
+    {
+      "id": "metal_plate-normal",
+      "name": "Metal Plate normal",
+      "file": "metal_plate/normal.webp",
+      "material": "metal_plate",
+      "map": "normal",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:metal_plate",
+        "seamless",
+        "metal",
+        "floor",
+        "man made",
+        "indoor",
+        "outdoor",
+        "dirty",
+        "bare",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 58606,
+      "source_page": "https://polyhaven.com/a/metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/metal_plate"
+      ]
+    },
+    {
+      "id": "metal_plate-roughness",
+      "name": "Metal Plate roughness",
+      "file": "metal_plate/roughness.webp",
+      "material": "metal_plate",
+      "map": "roughness",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:metal_plate",
+        "seamless",
+        "metal",
+        "floor",
+        "man made",
+        "indoor",
+        "outdoor",
+        "dirty",
+        "bare",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 105896,
+      "source_page": "https://polyhaven.com/a/metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/metal_plate"
+      ]
+    },
+    {
+      "id": "blue_metal_plate-colour",
+      "name": "Blue Metal Plate colour",
+      "file": "blue_metal_plate/colour.webp",
+      "material": "blue_metal_plate",
+      "map": "colour",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:blue_metal_plate",
+        "seamless",
+        "metal",
+        "industrial",
+        "scratched",
+        "metal sheet",
+        "painted",
+        "scratches",
+        "scuffed",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 13500,
+      "source_page": "https://polyhaven.com/a/blue_metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_metal_plate"
+      ]
+    },
+    {
+      "id": "blue_metal_plate-normal",
+      "name": "Blue Metal Plate normal",
+      "file": "blue_metal_plate/normal.webp",
+      "material": "blue_metal_plate",
+      "map": "normal",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:blue_metal_plate",
+        "seamless",
+        "metal",
+        "industrial",
+        "scratched",
+        "metal sheet",
+        "painted",
+        "scratches",
+        "scuffed",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 4984,
+      "source_page": "https://polyhaven.com/a/blue_metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_metal_plate"
+      ]
+    },
+    {
+      "id": "blue_metal_plate-roughness",
+      "name": "Blue Metal Plate roughness",
+      "file": "blue_metal_plate/roughness.webp",
+      "material": "blue_metal_plate",
+      "map": "roughness",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:blue_metal_plate",
+        "seamless",
+        "metal",
+        "industrial",
+        "scratched",
+        "metal sheet",
+        "painted",
+        "scratches",
+        "scuffed",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 15168,
+      "source_page": "https://polyhaven.com/a/blue_metal_plate",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_metal_plate"
+      ]
+    },
+    {
+      "id": "rust_coarse_01-colour",
+      "name": "Rust Coarse 01 colour",
+      "file": "rust_coarse_01/colour.webp",
+      "material": "rust_coarse_01",
+      "map": "colour",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:rust_coarse_01",
+        "seamless",
+        "metal",
+        "outdoor",
+        "man made",
+        "dirty",
+        "wall",
+        "coarse",
+        "rusty",
+        "by:Dimitrios Savva",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 95930,
+      "source_page": "https://polyhaven.com/a/rust_coarse_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rust_coarse_01"
+      ]
+    },
+    {
+      "id": "rust_coarse_01-normal",
+      "name": "Rust Coarse 01 normal",
+      "file": "rust_coarse_01/normal.webp",
+      "material": "rust_coarse_01",
+      "map": "normal",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:rust_coarse_01",
+        "seamless",
+        "metal",
+        "outdoor",
+        "man made",
+        "dirty",
+        "wall",
+        "coarse",
+        "rusty",
+        "by:Dimitrios Savva",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 33942,
+      "source_page": "https://polyhaven.com/a/rust_coarse_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rust_coarse_01"
+      ]
+    },
+    {
+      "id": "rust_coarse_01-roughness",
+      "name": "Rust Coarse 01 roughness",
+      "file": "rust_coarse_01/roughness.webp",
+      "material": "rust_coarse_01",
+      "map": "roughness",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:rust_coarse_01",
+        "seamless",
+        "metal",
+        "outdoor",
+        "man made",
+        "dirty",
+        "wall",
+        "coarse",
+        "rusty",
+        "by:Dimitrios Savva",
+        "by:Rico Cilliers"
+      ],
+      "bytes": 76290,
+      "source_page": "https://polyhaven.com/a/rust_coarse_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rust_coarse_01"
+      ]
+    },
+    {
+      "id": "green_metal_rust-colour",
+      "name": "Green Metal Rust colour",
+      "file": "green_metal_rust/colour.webp",
+      "material": "green_metal_rust",
+      "map": "colour",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:green_metal_rust",
+        "seamless",
+        "metal",
+        "outdoor",
+        "indoor",
+        "man made",
+        "dirty",
+        "painted",
+        "ship",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 13186,
+      "source_page": "https://polyhaven.com/a/green_metal_rust",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/green_metal_rust"
+      ]
+    },
+    {
+      "id": "green_metal_rust-normal",
+      "name": "Green Metal Rust normal",
+      "file": "green_metal_rust/normal.webp",
+      "material": "green_metal_rust",
+      "map": "normal",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:green_metal_rust",
+        "seamless",
+        "metal",
+        "outdoor",
+        "indoor",
+        "man made",
+        "dirty",
+        "painted",
+        "ship",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 4410,
+      "source_page": "https://polyhaven.com/a/green_metal_rust",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/green_metal_rust"
+      ]
+    },
+    {
+      "id": "green_metal_rust-roughness",
+      "name": "Green Metal Rust roughness",
+      "file": "green_metal_rust/roughness.webp",
+      "material": "green_metal_rust",
+      "map": "roughness",
+      "category": "metal",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:green_metal_rust",
+        "seamless",
+        "metal",
+        "outdoor",
+        "indoor",
+        "man made",
+        "dirty",
+        "painted",
+        "ship",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 6394,
+      "source_page": "https://polyhaven.com/a/green_metal_rust",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/green_metal_rust"
+      ]
+    },
+    {
+      "id": "blue_floor_tiles_01-colour",
+      "name": "Blue Floor Tiles 01 colour",
+      "file": "blue_floor_tiles_01/colour.webp",
+      "material": "blue_floor_tiles_01",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:blue_floor_tiles_01",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "brick",
+        "moss",
+        "damp",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 114530,
+      "source_page": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_floor_tiles_01"
+      ]
+    },
+    {
+      "id": "blue_floor_tiles_01-normal",
+      "name": "Blue Floor Tiles 01 normal",
+      "file": "blue_floor_tiles_01/normal.webp",
+      "material": "blue_floor_tiles_01",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:blue_floor_tiles_01",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "brick",
+        "moss",
+        "damp",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 100228,
+      "source_page": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_floor_tiles_01"
+      ]
+    },
+    {
+      "id": "blue_floor_tiles_01-roughness",
+      "name": "Blue Floor Tiles 01 roughness",
+      "file": "blue_floor_tiles_01/roughness.webp",
+      "material": "blue_floor_tiles_01",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:blue_floor_tiles_01",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "brick",
+        "moss",
+        "damp",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 20904,
+      "source_page": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/blue_floor_tiles_01"
+      ]
+    },
+    {
+      "id": "floor_tiles_06-colour",
+      "name": "Floor Tiles 06 colour",
+      "file": "floor_tiles_06/colour.webp",
+      "material": "floor_tiles_06",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:floor_tiles_06",
+        "seamless",
+        "floor",
+        "indoor",
+        "clean",
+        "man made",
+        "marble",
+        "tiles",
+        "checkerboard",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 41412,
+      "source_page": "https://polyhaven.com/a/floor_tiles_06",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/floor_tiles_06"
+      ]
+    },
+    {
+      "id": "floor_tiles_06-normal",
+      "name": "Floor Tiles 06 normal",
+      "file": "floor_tiles_06/normal.webp",
+      "material": "floor_tiles_06",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:floor_tiles_06",
+        "seamless",
+        "floor",
+        "indoor",
+        "clean",
+        "man made",
+        "marble",
+        "tiles",
+        "checkerboard",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 3992,
+      "source_page": "https://polyhaven.com/a/floor_tiles_06",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/floor_tiles_06"
+      ]
+    },
+    {
+      "id": "floor_tiles_06-roughness",
+      "name": "Floor Tiles 06 roughness",
+      "file": "floor_tiles_06/roughness.webp",
+      "material": "floor_tiles_06",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:floor_tiles_06",
+        "seamless",
+        "floor",
+        "indoor",
+        "clean",
+        "man made",
+        "marble",
+        "tiles",
+        "checkerboard",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 6990,
+      "source_page": "https://polyhaven.com/a/floor_tiles_06",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/floor_tiles_06"
+      ]
+    },
+    {
+      "id": "marble_tiles-colour",
+      "name": "Marble Tiles colour",
+      "file": "marble_tiles/colour.webp",
+      "material": "marble_tiles",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:marble_tiles",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "tiles",
+        "marble",
+        "ceramic",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 179758,
+      "source_page": "https://polyhaven.com/a/marble_tiles",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_tiles"
+      ]
+    },
+    {
+      "id": "marble_tiles-normal",
+      "name": "Marble Tiles normal",
+      "file": "marble_tiles/normal.webp",
+      "material": "marble_tiles",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:marble_tiles",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "tiles",
+        "marble",
+        "ceramic",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 28300,
+      "source_page": "https://polyhaven.com/a/marble_tiles",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_tiles"
+      ]
+    },
+    {
+      "id": "marble_tiles-roughness",
+      "name": "Marble Tiles roughness",
+      "file": "marble_tiles/roughness.webp",
+      "material": "marble_tiles",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:marble_tiles",
+        "seamless",
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "tiles",
+        "marble",
+        "ceramic",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 106566,
+      "source_page": "https://polyhaven.com/a/marble_tiles",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_tiles"
+      ]
+    },
+    {
+      "id": "denim_fabric-colour",
+      "name": "Denim Fabric colour",
+      "file": "denim_fabric/colour.webp",
+      "material": "denim_fabric",
+      "map": "colour",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:denim_fabric",
+        "seamless",
+        "fabric",
+        "denim",
+        "jeans",
+        "pants",
+        "cloth",
+        "clothing",
+        "stitching",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 325118,
+      "source_page": "https://polyhaven.com/a/denim_fabric",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/denim_fabric"
+      ]
+    },
+    {
+      "id": "denim_fabric-normal",
+      "name": "Denim Fabric normal",
+      "file": "denim_fabric/normal.webp",
+      "material": "denim_fabric",
+      "map": "normal",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:denim_fabric",
+        "seamless",
+        "fabric",
+        "denim",
+        "jeans",
+        "pants",
+        "cloth",
+        "clothing",
+        "stitching",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 27662,
+      "source_page": "https://polyhaven.com/a/denim_fabric",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/denim_fabric"
+      ]
+    },
+    {
+      "id": "denim_fabric-roughness",
+      "name": "Denim Fabric roughness",
+      "file": "denim_fabric/roughness.webp",
+      "material": "denim_fabric",
+      "map": "roughness",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:denim_fabric",
+        "seamless",
+        "fabric",
+        "denim",
+        "jeans",
+        "pants",
+        "cloth",
+        "clothing",
+        "stitching",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 110716,
+      "source_page": "https://polyhaven.com/a/denim_fabric",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/denim_fabric"
+      ]
+    },
+    {
+      "id": "brown_leather-colour",
+      "name": "Brown Leather colour",
+      "file": "brown_leather/colour.webp",
+      "material": "brown_leather",
+      "map": "colour",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:brown_leather",
+        "seamless",
+        "fabric",
+        "leather",
+        "brown",
+        "chair",
+        "seat",
+        "upholstery",
+        "vintage",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 86164,
+      "source_page": "https://polyhaven.com/a/brown_leather",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_leather"
+      ]
+    },
+    {
+      "id": "brown_leather-normal",
+      "name": "Brown Leather normal",
+      "file": "brown_leather/normal.webp",
+      "material": "brown_leather",
+      "map": "normal",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:brown_leather",
+        "seamless",
+        "fabric",
+        "leather",
+        "brown",
+        "chair",
+        "seat",
+        "upholstery",
+        "vintage",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 119930,
+      "source_page": "https://polyhaven.com/a/brown_leather",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_leather"
+      ]
+    },
+    {
+      "id": "brown_leather-roughness",
+      "name": "Brown Leather roughness",
+      "file": "brown_leather/roughness.webp",
+      "material": "brown_leather",
+      "map": "roughness",
+      "category": "fabric",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:brown_leather",
+        "seamless",
+        "fabric",
+        "leather",
+        "brown",
+        "chair",
+        "seat",
+        "upholstery",
+        "vintage",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 286170,
+      "source_page": "https://polyhaven.com/a/brown_leather",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/brown_leather"
+      ]
+    },
+    {
+      "id": "asphalt_02-colour",
+      "name": "Asphalt 02 colour",
+      "file": "asphalt_02/colour.webp",
+      "material": "asphalt_02",
+      "map": "colour",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:asphalt_02",
+        "seamless",
+        "terrain",
+        "road",
+        "man made",
+        "outdoor",
+        "floor",
+        "asphalt",
+        "cracked",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 296520,
+      "source_page": "https://polyhaven.com/a/asphalt_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/asphalt_02"
+      ]
+    },
+    {
+      "id": "asphalt_02-normal",
+      "name": "Asphalt 02 normal",
+      "file": "asphalt_02/normal.webp",
+      "material": "asphalt_02",
+      "map": "normal",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:asphalt_02",
+        "seamless",
+        "terrain",
+        "road",
+        "man made",
+        "outdoor",
+        "floor",
+        "asphalt",
+        "cracked",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 248682,
+      "source_page": "https://polyhaven.com/a/asphalt_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/asphalt_02"
+      ]
+    },
+    {
+      "id": "asphalt_02-roughness",
+      "name": "Asphalt 02 roughness",
+      "file": "asphalt_02/roughness.webp",
+      "material": "asphalt_02",
+      "map": "roughness",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:asphalt_02",
+        "seamless",
+        "terrain",
+        "road",
+        "man made",
+        "outdoor",
+        "floor",
+        "asphalt",
+        "cracked",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 164514,
+      "source_page": "https://polyhaven.com/a/asphalt_02",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/asphalt_02"
+      ]
+    },
+    {
+      "id": "forrest_ground_01-colour",
+      "name": "Forest Ground 01 colour",
+      "file": "forrest_ground_01/colour.webp",
+      "material": "forrest_ground_01",
+      "map": "colour",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:forrest_ground_01",
+        "seamless",
+        "terrain",
+        "outdoor",
+        "natural",
+        "grass",
+        "twigs",
+        "forest",
+        "leaves",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 208588,
+      "source_page": "https://polyhaven.com/a/forrest_ground_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/forrest_ground_01"
+      ]
+    },
+    {
+      "id": "forrest_ground_01-normal",
+      "name": "Forest Ground 01 normal",
+      "file": "forrest_ground_01/normal.webp",
+      "material": "forrest_ground_01",
+      "map": "normal",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:forrest_ground_01",
+        "seamless",
+        "terrain",
+        "outdoor",
+        "natural",
+        "grass",
+        "twigs",
+        "forest",
+        "leaves",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 341056,
+      "source_page": "https://polyhaven.com/a/forrest_ground_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/forrest_ground_01"
+      ]
+    },
+    {
+      "id": "forrest_ground_01-roughness",
+      "name": "Forest Ground 01 roughness",
+      "file": "forrest_ground_01/roughness.webp",
+      "material": "forrest_ground_01",
+      "map": "roughness",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:forrest_ground_01",
+        "seamless",
+        "terrain",
+        "outdoor",
+        "natural",
+        "grass",
+        "twigs",
+        "forest",
+        "leaves",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 32808,
+      "source_page": "https://polyhaven.com/a/forrest_ground_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/forrest_ground_01"
+      ]
+    },
+    {
+      "id": "grass_path_2-colour",
+      "name": "Grass Path 2 colour",
+      "file": "grass_path_2/colour.webp",
+      "material": "grass_path_2",
+      "map": "colour",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:grass_path_2",
+        "seamless",
+        "terrain",
+        "natural",
+        "outdoor",
+        "grass",
+        "pathway",
+        "path",
+        "ground",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 202746,
+      "source_page": "https://polyhaven.com/a/grass_path_2",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grass_path_2"
+      ]
+    },
+    {
+      "id": "grass_path_2-normal",
+      "name": "Grass Path 2 normal",
+      "file": "grass_path_2/normal.webp",
+      "material": "grass_path_2",
+      "map": "normal",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:grass_path_2",
+        "seamless",
+        "terrain",
+        "natural",
+        "outdoor",
+        "grass",
+        "pathway",
+        "path",
+        "ground",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 157550,
+      "source_page": "https://polyhaven.com/a/grass_path_2",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grass_path_2"
+      ]
+    },
+    {
+      "id": "grass_path_2-roughness",
+      "name": "Grass Path 2 roughness",
+      "file": "grass_path_2/roughness.webp",
+      "material": "grass_path_2",
+      "map": "roughness",
+      "category": "terrain",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:grass_path_2",
+        "seamless",
+        "terrain",
+        "natural",
+        "outdoor",
+        "grass",
+        "pathway",
+        "path",
+        "ground",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 49768,
+      "source_page": "https://polyhaven.com/a/grass_path_2",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/grass_path_2"
+      ]
+    },
+    {
+      "id": "coast_sand_01-colour",
+      "name": "Coast Sand 01 colour",
+      "file": "coast_sand_01/colour.webp",
+      "material": "coast_sand_01",
+      "map": "colour",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:coast_sand_01",
+        "seamless",
+        "outdoor",
+        "terrain",
+        "sand",
+        "natural",
+        "aerial",
+        "beach",
+        "costal",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 180536,
+      "source_page": "https://polyhaven.com/a/coast_sand_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/coast_sand_01"
+      ]
+    },
+    {
+      "id": "coast_sand_01-normal",
+      "name": "Coast Sand 01 normal",
+      "file": "coast_sand_01/normal.webp",
+      "material": "coast_sand_01",
+      "map": "normal",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:coast_sand_01",
+        "seamless",
+        "outdoor",
+        "terrain",
+        "sand",
+        "natural",
+        "aerial",
+        "beach",
+        "costal",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 200286,
+      "source_page": "https://polyhaven.com/a/coast_sand_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/coast_sand_01"
+      ]
+    },
+    {
+      "id": "coast_sand_01-roughness",
+      "name": "Coast Sand 01 roughness",
+      "file": "coast_sand_01/roughness.webp",
+      "material": "coast_sand_01",
+      "map": "roughness",
+      "category": "outdoor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:coast_sand_01",
+        "seamless",
+        "outdoor",
+        "terrain",
+        "sand",
+        "natural",
+        "aerial",
+        "beach",
+        "costal",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 4356,
+      "source_page": "https://polyhaven.com/a/coast_sand_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/coast_sand_01"
+      ]
+    },
+    {
+      "id": "rock_surface-colour",
+      "name": "Rock Surface colour",
+      "file": "rock_surface/colour.webp",
+      "material": "rock_surface",
+      "map": "colour",
+      "category": "natural",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:rock_surface",
+        "seamless",
+        "natural",
+        "rock",
+        "rough",
+        "weathered",
+        "discolored",
+        "dirty",
+        "stone",
+        "by:Amal Kumar"
+      ],
+      "bytes": 122286,
+      "source_page": "https://polyhaven.com/a/rock_surface",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rock_surface"
+      ]
+    },
+    {
+      "id": "rock_surface-normal",
+      "name": "Rock Surface normal",
+      "file": "rock_surface/normal.webp",
+      "material": "rock_surface",
+      "map": "normal",
+      "category": "natural",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:rock_surface",
+        "seamless",
+        "natural",
+        "rock",
+        "rough",
+        "weathered",
+        "discolored",
+        "dirty",
+        "stone",
+        "by:Amal Kumar"
+      ],
+      "bytes": 210120,
+      "source_page": "https://polyhaven.com/a/rock_surface",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rock_surface"
+      ]
+    },
+    {
+      "id": "rock_surface-roughness",
+      "name": "Rock Surface roughness",
+      "file": "rock_surface/roughness.webp",
+      "material": "rock_surface",
+      "map": "roughness",
+      "category": "natural",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:rock_surface",
+        "seamless",
+        "natural",
+        "rock",
+        "rough",
+        "weathered",
+        "discolored",
+        "dirty",
+        "stone",
+        "by:Amal Kumar"
+      ],
+      "bytes": 47820,
+      "source_page": "https://polyhaven.com/a/rock_surface",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/rock_surface"
+      ]
+    },
+    {
+      "id": "marble_01-colour",
+      "name": "Marble 01 colour",
+      "file": "marble_01/colour.webp",
+      "material": "marble_01",
+      "map": "colour",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:marble_01",
+        "seamless",
+        "floor",
+        "man made",
+        "indoor",
+        "clean",
+        "wall",
+        "marble",
+        "smooth",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 28868,
+      "source_page": "https://polyhaven.com/a/marble_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_01"
+      ]
+    },
+    {
+      "id": "marble_01-normal",
+      "name": "Marble 01 normal",
+      "file": "marble_01/normal.webp",
+      "material": "marble_01",
+      "map": "normal",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:marble_01",
+        "seamless",
+        "floor",
+        "man made",
+        "indoor",
+        "clean",
+        "wall",
+        "marble",
+        "smooth",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 3898,
+      "source_page": "https://polyhaven.com/a/marble_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_01"
+      ]
+    },
+    {
+      "id": "marble_01-roughness",
+      "name": "Marble 01 roughness",
+      "file": "marble_01/roughness.webp",
+      "material": "marble_01",
+      "map": "roughness",
+      "category": "floor",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:marble_01",
+        "seamless",
+        "floor",
+        "man made",
+        "indoor",
+        "clean",
+        "wall",
+        "marble",
+        "smooth",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 7708,
+      "source_page": "https://polyhaven.com/a/marble_01",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/marble_01"
+      ]
+    },
+    {
+      "id": "cobblestone_floor_001-colour",
+      "name": "Cobblestone Floor 001 colour",
+      "file": "cobblestone_floor_001/colour.webp",
+      "material": "cobblestone_floor_001",
+      "map": "colour",
+      "category": "road",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:cobblestone_floor_001",
+        "seamless",
+        "road",
+        "man made",
+        "outdoor",
+        "dirty",
+        "floor",
+        "cobblestone",
+        "mud",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 150670,
+      "source_page": "https://polyhaven.com/a/cobblestone_floor_001",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/cobblestone_floor_001"
+      ]
+    },
+    {
+      "id": "cobblestone_floor_001-normal",
+      "name": "Cobblestone Floor 001 normal",
+      "file": "cobblestone_floor_001/normal.webp",
+      "material": "cobblestone_floor_001",
+      "map": "normal",
+      "category": "road",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:cobblestone_floor_001",
+        "seamless",
+        "road",
+        "man made",
+        "outdoor",
+        "dirty",
+        "floor",
+        "cobblestone",
+        "mud",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 174026,
+      "source_page": "https://polyhaven.com/a/cobblestone_floor_001",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/cobblestone_floor_001"
+      ]
+    },
+    {
+      "id": "cobblestone_floor_001-roughness",
+      "name": "Cobblestone Floor 001 roughness",
+      "file": "cobblestone_floor_001/roughness.webp",
+      "material": "cobblestone_floor_001",
+      "map": "roughness",
+      "category": "road",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:cobblestone_floor_001",
+        "seamless",
+        "road",
+        "man made",
+        "outdoor",
+        "dirty",
+        "floor",
+        "cobblestone",
+        "mud",
+        "by:Rob Tuytel"
+      ],
+      "bytes": 77122,
+      "source_page": "https://polyhaven.com/a/cobblestone_floor_001",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/cobblestone_floor_001"
+      ]
+    },
+    {
+      "id": "painted_metal_shutter-colour",
+      "name": "Painted Metal Shutter colour",
+      "file": "painted_metal_shutter/colour.webp",
+      "material": "painted_metal_shutter",
+      "map": "colour",
+      "category": "man made",
+      "tags": [
+        "pbr",
+        "1k",
+        "colour",
+        "material:painted_metal_shutter",
+        "seamless",
+        "man made",
+        "metal",
+        "weathered",
+        "worn",
+        "dirty",
+        "stained",
+        "scratched",
+        "by:Dario Barresi",
+        "by:Rico Cilliers",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 42732,
+      "source_page": "https://polyhaven.com/a/painted_metal_shutter",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/painted_metal_shutter"
+      ]
+    },
+    {
+      "id": "painted_metal_shutter-normal",
+      "name": "Painted Metal Shutter normal",
+      "file": "painted_metal_shutter/normal.webp",
+      "material": "painted_metal_shutter",
+      "map": "normal",
+      "category": "man made",
+      "tags": [
+        "pbr",
+        "1k",
+        "normal",
+        "material:painted_metal_shutter",
+        "seamless",
+        "man made",
+        "metal",
+        "weathered",
+        "worn",
+        "dirty",
+        "stained",
+        "scratched",
+        "by:Dario Barresi",
+        "by:Rico Cilliers",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 33230,
+      "source_page": "https://polyhaven.com/a/painted_metal_shutter",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/painted_metal_shutter"
+      ]
+    },
+    {
+      "id": "painted_metal_shutter-roughness",
+      "name": "Painted Metal Shutter roughness",
+      "file": "painted_metal_shutter/roughness.webp",
+      "material": "painted_metal_shutter",
+      "map": "roughness",
+      "category": "man made",
+      "tags": [
+        "pbr",
+        "1k",
+        "roughness",
+        "material:painted_metal_shutter",
+        "seamless",
+        "man made",
+        "metal",
+        "weathered",
+        "worn",
+        "dirty",
+        "stained",
+        "scratched",
+        "by:Dario Barresi",
+        "by:Rico Cilliers",
+        "by:Charlotte Baglioni"
+      ],
+      "bytes": 24606,
+      "source_page": "https://polyhaven.com/a/painted_metal_shutter",
+      "licence_evidence": [
+        "https://polyhaven.com/license",
+        "https://polyhaven.com/a/painted_metal_shutter"
+      ]
+    }
+  ]
+}

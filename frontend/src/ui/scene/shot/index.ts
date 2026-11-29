@@ -25,7 +25,7 @@ export function mountShot(ctx: SceneContext): void {
   const float = new ShotFloat(ctx, store, { useReference: (media) => bar?.useReference(media) });
   bar = new ShotBar(ctx, store, float);
   root.append(float.el, bar.el);
-  ctx.slots.modal.prepend(root);
+  ctx.slots.modal.before(root);
   const sync = (): void => setHidden(root, ctx.editor.mode === 'record');
   ctx.editor.on('mode', sync);
   sync();

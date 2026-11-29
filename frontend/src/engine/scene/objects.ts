@@ -4,6 +4,7 @@ import {
 } from './types';
 import { newId, validId } from './ids';
 import { cleanTransform } from './timeline';
+import { cleanMaterial, type MaterialPatch } from './material';
 
 export const OBJECT_KINDS: readonly ObjectKind[] = ['shape', 'water', 'light', 'image', 'video', 'model', 'splat', 'group', 'camera'];
 export const SHAPE_KEYS: readonly ShapeKey[] = ['cube', 'sphere', 'cylinder', 'torus', 'cone', 'capsule'];
@@ -27,7 +28,7 @@ export type ObjectPatch = Partial<Omit<SceneObject, 'id' | 'kind' | 'parent' | '
   camera?: Partial<NonNullable<SceneObject['camera']>>;
   light?: Partial<NonNullable<SceneObject['light']>>;
   plane?: Partial<PlaneOptions>;
-  material?: Partial<NonNullable<SceneObject['material']>>;
+  material?: MaterialPatch;
   data?: Record<string, unknown>;
 };
 
@@ -47,7 +48,7 @@ export interface NewObjectOptions {
   light?: Partial<NonNullable<SceneObject['light']>>;
   plane?: Partial<PlaneOptions>;
   camera?: Partial<NonNullable<SceneObject['camera']>>;
-  material?: Partial<NonNullable<SceneObject['material']>>;
+  material?: MaterialPatch;
   data?: Record<string, unknown>;
   names?: Iterable<string>;
 }
@@ -169,14 +170,13 @@ export function normaliseObject(raw: unknown): SceneObject | null {
   };
   if (kind === 'shape') {
     out.shape = shape;
-    const m = isRecord(raw.material) ? raw.material : {};
-    out.material = { metalness: num(m.metalness, 0, 0, 1), roughness: num(m.roughness, 1, 0, 1) };
+    out.material = cleanMaterial(raw.material);
   }
   if (kind === 'model') {
     out.role = role;
     out.skeleton = raw.skeleton === true;
     out.pose = cleanPose(raw.pose);
-    if (isRecord(raw.material)) out.material = { metalness: num(raw.material.metalness, 0, 0, 1), roughness: num(raw.material.roughness, 1, 0, 1) };
+    if (isRecord(raw.material)) out.material = cleanMaterial(raw.material);
   }
   if (kind === 'light') {
     const l = isRecord(raw.light) ? raw.light : {};

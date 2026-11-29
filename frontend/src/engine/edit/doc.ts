@@ -2,7 +2,7 @@ import { newId, validId } from '../scene/ids';
 import { defaultGraphic, defaultMask, defaultText, defaultTransform, DEFAULT_CLIP_TICKS } from './elements';
 import { clampSpeed } from './speed';
 import { DEFAULT_FPS, normaliseFps } from './time';
-import { makeTrack, trackAccepts } from './tracks';
+import { makeTrack, trackAccepts, TRACK_H_MAX, TRACK_H_MIN } from './tracks';
 import {
   EDIT_DOC_VERSION,
   type AnimCurve,
@@ -190,7 +190,10 @@ function normElement(raw: unknown, ids: Ids): EditElement | null {
     effects: normEffects(raw.effects, ids),
     mask: normMask(raw.mask),
   };
-  const size = { width: intOr(raw.width, 1, 1), height: intOr(raw.height, 1, 1) };
+  if (isNum(raw.fadeIn) && raw.fadeIn > 0) base.fadeIn = Math.round(raw.fadeIn);
+  if (isNum(raw.fadeOut) && raw.fadeOut > 0) base.fadeOut = Math.round(raw.fadeOut);
+  if (isNum(raw.dissolveIn) && raw.dissolveIn > 0) base.dissolveIn = Math.round(raw.dissolveIn);
+  const size ={ width: intOr(raw.width, 1, 1), height: intOr(raw.height, 1, 1) };
   switch (kind) {
     case 'video':
     case 'audio': {
@@ -205,6 +208,7 @@ function normElement(raw: unknown, ids: Ids): EditElement | null {
         keepPitch: boolOr(raw.keepPitch, true),
         volumeDb: numOr(raw.volumeDb, 0, -100, 20),
         ...size,
+        ...(raw.reverse === true ? { reverse: true } : {}),
       };
       if (kind === 'audio') {
         fields.width = intOr(raw.width, 0);
@@ -212,7 +216,7 @@ function normElement(raw: unknown, ids: Ids): EditElement | null {
         const extractedFrom = typeof raw.extractedFrom === 'string' && raw.extractedFrom ? raw.extractedFrom : undefined;
         return { ...base, kind, ...fields, ...(extractedFrom ? { extractedFrom } : {}) };
       }
-      return { ...base, kind, ...fields, hasAudio: boolOr(raw.hasAudio, true), audioExtracted: boolOr(raw.audioExtracted, false) };
+      return { ...base, kind, ...fields, hasAudio: boolOr(raw.hasAudio, true), audioExtracted: boolOr(raw.audioExtracted, false), ...(raw.freeze === true ? { freeze: true } : {}) };
     }
     case 'image': {
       const media = mediaRef(raw.media);
@@ -249,6 +253,9 @@ function normTrack(raw: unknown, ids: Ids): EditTrack | null {
     hidden: boolOr(raw.hidden, false),
     elements: [],
   };
+  if (raw.locked === true) track.locked = true;
+  if (raw.solo === true) track.solo = true;
+  if (isNum(raw.height)) track.height = Math.round(Math.min(TRACK_H_MAX, Math.max(TRACK_H_MIN, raw.height)));
   const list = Array.isArray(raw.elements) ? raw.elements : [];
   for (const r of list) {
     const el = normElement(r, ids);
@@ -366,6 +373,8 @@ export function normaliseEdit(input: unknown): LoadResult {
         snapping: boolOr(v.snapping, true),
         ripple: boolOr(v.ripple, false),
         playhead: intOr(v.playhead, 0),
+        markIn: isNum(v.markIn) && v.markIn >= 0 ? Math.round(v.markIn) : undefined,
+        markOut: isNum(v.markOut) && v.markOut >= 0 ? Math.round(v.markOut) : undefined,
       },
     };
     return { doc };

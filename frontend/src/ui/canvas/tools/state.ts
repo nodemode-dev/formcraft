@@ -1,8 +1,9 @@
 import { Emitter } from '../../../engine/emitter';
 import { cycleShape, isSizedTool, sizeRange, stepSize, type SizedTool } from '../../../engine/canvas/geometry';
-import { BRUSH_SIZE, ERASER_SIZE, MASK_SIZE, SHAPE_COLOUR, type CanvasTool, type ShapeKind } from '../../../engine/canvas/types';
+import { BRUSH_SIZE, ERASER_SIZE, MASK_SIZE, SHAPE_COLOUR, TEXT_FONTS, TEXT_SIZE, TEXT_WEIGHTS, type CanvasTool, type ShapeKind, type TextNode } from '../../../engine/canvas/types';
 
 export type MaskMode = 'add' | 'erase';
+export type TextStyle = Pick<TextNode, 'font' | 'size' | 'weight' | 'colour' | 'align' | 'lineHeight'>;
 
 type ToolEvents = {
   tool: [tool: CanvasTool, previous: CanvasTool];
@@ -19,6 +20,32 @@ export class ToolState {
   maskSize: number = MASK_SIZE.initial;
   maskMode: MaskMode = 'add';
   shapeColour: string = SHAPE_COLOUR;
+  text: TextStyle = { font: TEXT_FONTS[0], size: TEXT_SIZE.initial, weight: 400, colour: '#000000', align: 'left', lineHeight: 1.2 };
+  railOpen = true;
+
+  setTextStyle(patch: Partial<TextStyle>): void {
+    const next = { ...this.text, ...patch };
+    const weights = TEXT_WEIGHTS[next.font] ?? [400];
+    if (!weights.includes(next.weight)) next.weight = weights.reduce((a, b) => (Math.abs(b - next.weight) < Math.abs(a - next.weight) ? b : a));
+    next.size = Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Math.round(next.size) || TEXT_SIZE.initial));
+    next.lineHeight = Math.min(4, Math.max(0.5, next.lineHeight || 1.2));
+    if (JSON.stringify(next) === JSON.stringify(this.text)) return;
+    this.text = next;
+    this.emitter.emit('change');
+  }
+
+  setColour(colour: string): void {
+    this.brushColour = colour;
+    this.shapeColour = colour;
+    this.text = { ...this.text, colour };
+    this.emitter.emit('change');
+  }
+
+  setRail(open: boolean): void {
+    if (open === this.railOpen) return;
+    this.railOpen = open;
+    this.emitter.emit('change');
+  }
 
   private readonly emitter = new Emitter<ToolEvents>();
   private canMask: () => boolean = () => false;

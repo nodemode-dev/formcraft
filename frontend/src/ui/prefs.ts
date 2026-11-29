@@ -15,13 +15,15 @@ export interface Prefs {
   openAsTabs: boolean;
   defaultImageCount: number;
   confirmCostly: boolean;
+  costlyUsd: number;
   comfyuiUrl: string;
   preferWebGpu: boolean;
   previewQuality: PreviewQuality;
   cheatsheetHoldSec: number;
 }
 
-export const HOLD_RANGE = { min: 1, max: 5, def: 3 } as const;
+export const HOLD_RANGE = { min: 1, max: 5, def: 1 } as const;
+export const COSTLY_RANGE = { min: 0.05, max: 100 } as const;
 
 export const PREFS_KEY = 'formcraft.prefs';
 export const HOME_KEY = 'formcraft.home.autoShow';
@@ -56,6 +58,7 @@ export const DEFAULT_PREFS: Prefs = {
   openAsTabs: true,
   defaultImageCount: 1,
   confirmCostly: true,
+  costlyUsd: 1,
   comfyuiUrl: '',
   preferWebGpu: true,
   previewQuality: 'balanced',
@@ -109,6 +112,7 @@ function clean(raw: unknown): Prefs {
     openAsTabs: flag(r.openAsTabs, d.openAsTabs),
     defaultImageCount: whole(r.defaultImageCount, 1, 4, d.defaultImageCount),
     confirmCostly: flag(r.confirmCostly, d.confirmCostly),
+    costlyUsd: Math.round(num(r.costlyUsd, COSTLY_RANGE.min, COSTLY_RANGE.max, d.costlyUsd) * 100) / 100,
     comfyuiUrl: cleanAddress(r.comfyuiUrl) ?? d.comfyuiUrl,
     preferWebGpu: flag(r.preferWebGpu, d.preferWebGpu),
     previewQuality: pick(r.previewQuality, QUALITY_IDS, d.previewQuality),

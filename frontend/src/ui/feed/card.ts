@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { trackPlayback } from '../media/audio-player';
 import { coverKey, onCover } from '../viewers/cover';
 import { clockText, type CardState } from './model';
+import { RESULT_ACTIONS, type ResultAction } from './result-actions';
 
 export const THUMB_W = 512;
 const REF_W = 256;
@@ -34,7 +35,9 @@ export interface CardView {
   canRetry: boolean;
   canRecreate: boolean;
   media: Media | null;
-  canMakeVideo: boolean;
+  primary: ResultAction[];
+  cost: string;
+  canAddKey: boolean;
   viewed: boolean;
   selected: boolean;
   selecting: boolean;
@@ -62,11 +65,12 @@ const SHELL =
   `<div class="fc-info">` +
   `<div class="fc-state">` +
   `<span class="fc-mark"><span class="fc-spin" aria-hidden="true">${icon('loading', 22)}</span><span class="fc-bad" aria-hidden="true">${icon('error', 22)}</span></span>` +
-  `<span class="fc-stage"></span><span class="fc-clock"></span><span class="fc-pct"></span>` +
+  `<span class="fc-stage"></span><span class="fc-clock"></span><span class="fc-pct"></span><span class="fc-cost"></span>` +
   `<span class="fc-reason"></span><span class="fc-errmsg"></span>` +
   `<div class="fc-fail">` +
   word('retry', 'Retry', 'refresh') +
-  word('recreate', 'Recreate', 'create') +
+  word('recreate', 'Edit prompt', 'pencil') +
+  word('add-key', 'Add key', 'key') +
   word('dismiss', 'Dismiss', 'close') +
   `</div>` +
   `</div>` +
@@ -80,11 +84,8 @@ const SHELL =
   `<span class="fc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>` +
   `</div>` +
   `<div class="fc-actions">` +
-  act('recreate', 'Recreate', 'refresh') +
-  act('make-video', 'Make video', 'video') +
-  act('download', 'Download', 'download') +
-  act('copy-prompt', 'Copy prompt', 'copy') +
-  act('delete', 'Delete', 'trash') +
+  `<button class="fc-act fc-slot" type="button" hidden></button>`.repeat(3) +
+  act('more', 'More', 'more') +
   word('cancel', 'Cancel', 'close') +
   `</div>` +
   `</div>` +
@@ -122,6 +123,8 @@ export class Card {
   private readonly track: HTMLElement;
   private readonly ptime: HTMLElement;
   private readonly acts: Record<string, HTMLButtonElement[]> = {};
+  private readonly slots: HTMLButtonElement[];
+  private readonly cost: HTMLElement;
   private thumbFor = '';
   private coverFor = '';
   private refFor = '';
@@ -152,6 +155,8 @@ export class Card {
     this.pp = q<HTMLButtonElement>(this.el, '.fc-pp');
     this.track = q(this.el, '.fc-track');
     this.ptime = q(this.el, '.fc-ptime');
+    this.slots = Array.from(this.el.querySelectorAll<HTMLButtonElement>('.fc-slot'));
+    this.cost = q(this.el, '.fc-cost');
     for (const b of Array.from(this.el.querySelectorAll<HTMLButtonElement>('.fc-info [data-act]'))) {
       const name = b.dataset.act ?? '';
       (this.acts[name] ??= []).push(b);
@@ -212,15 +217,21 @@ export class Card {
       setAttr(this.open, 'aria-label', v.selecting ? `${t('Select')}: ${label}` : `${t('Open')}: ${label}`);
     }
     setHidden(this.player, !(media && v.kind === 'audio'));
-    for (const name of ['recreate', 'download', 'delete']) {
-      for (const b of this.acts[name]) {
-        const isIcon = b.classList.contains('fc-act');
-        if (name === 'recreate') setHidden(b, isIcon ? !(media && v.canRecreate) : !(v.state === 'failed' && v.canRecreate));
-        else setHidden(b, !(media && isIcon));
-      }
-    }
-    setHidden(this.acts['make-video'][0], !(media && v.canMakeVideo));
-    setHidden(this.acts['copy-prompt'][0], !(media && !!v.prompt));
+    this.slots.forEach((b, i) => {
+      const id = media ? v.primary[i] : undefined;
+      const def = id ? RESULT_ACTIONS.find((a) => a.id === id) : undefined;
+      setHidden(b, !def);
+      if (!def || b.dataset.act === def.id) return;
+      b.dataset.act = def.id;
+      b.dataset.enTitle = def.text;
+      b.title = t(def.text);
+      b.setAttribute('aria-label', t(def.text));
+      b.innerHTML = icon(def.icon, 15);
+    });
+    setHidden(this.acts.more[0], !media);
+    setHidden(this.acts.recreate[0], !(v.state === 'failed' && v.canRecreate));
+    setHidden(this.acts['add-key'][0], !(v.state === 'failed' && v.canAddKey));
+    setText(this.cost, v.cost);
     setHidden(this.acts.cancel[0], !(v.state === 'pending' && v.canCancel));
     setAttr(this.acts.cancel[0], 'aria-disabled', v.cancelling ? 'true' : null);
     setText(q(this.acts.cancel[0], 'span:last-child'), t(v.cancelling ? 'Cancelling' : 'Cancel'));

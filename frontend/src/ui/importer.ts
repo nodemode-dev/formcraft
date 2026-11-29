@@ -4,6 +4,7 @@ import { ApiError, importMediaFiles as uploadFiles, type Media } from '../io/api
 import { delayedIndicator, el } from './dom';
 import { t, tn } from './i18n';
 import { toast } from './toasts';
+import { screenFiles } from './drop-check';
 
 const BUSY_KEY = 'import-busy';
 
@@ -42,7 +43,7 @@ function endBusy(): void {
 }
 
 export async function importMediaFiles(files: File[]): Promise<Media[]> {
-  const list = Array.from(files);
+  const list = screenFiles(Array.from(files));
   if (!list.length) return [];
   beginBusy();
   try {

@@ -1,6 +1,7 @@
 import { el, q, setAttr, setDisabled, setText } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
+import { placeFloating, pointTarget } from '../position';
 import { zoomOf } from './grid-shared';
 import '../../styles/menu.css';
 
@@ -52,14 +53,7 @@ export class ContextMenu {
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.panel.scrollTop = 0;
-    const { width: w, height: h } = this.panel.getBoundingClientRect();
-    const fitsRight = x + w <= window.innerWidth - PAD;
-    const fitsBelow = y + h <= window.innerHeight - PAD;
-    const left = Math.max(PAD, Math.min(fitsRight ? x : x - w, window.innerWidth - w - PAD));
-    const top = Math.max(PAD, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - PAD));
-    const z = zoomOf();
-    this.panel.style.left = `${Math.round(left / z)}px`;
-    this.panel.style.top = `${Math.round(top / z)}px`;
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf() });
     this.panel.style.visibility = '';
     this.panel.focus({ preventScroll: true });
   }

@@ -91,6 +91,10 @@
 .cv-jobs-pct { flex: none; width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .cv-jobs-err { height: calc(var(--fs-11) * 1.4); margin-top: var(--space-1); overflow: hidden; color: var(--danger-text); font-size: var(--fs-11); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .cv-jobs-row[data-status="queued"] .cv-jobs-err { color: var(--text-secondary); }
+.cv-jobs-group { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line-1); background: var(--surface-1); color: var(--text-muted); font-size: var(--fs-11); font-weight: 600; }
+.cv-jobs-gcount { font-variant-numeric: tabular-nums; font-weight: 400; }
+.cv-jobs-acts { display: grid; gap: var(--space-1); }
+.cv-jobs-act2 { width: 84px; height: var(--ctl-sm); padding: 0; overflow: hidden; font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
 .cv-jobs-act { width: 84px; height: var(--ctl-sm); padding: 0; overflow: hidden; font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
 
 .cv-jobs [aria-disabled="true"] { opacity: 0.45; cursor: default; }

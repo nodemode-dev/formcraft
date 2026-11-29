@@ -40,7 +40,7 @@ export function placeAbsolute(doc: EditDoc, items: ReadonlyMap<string, Place>): 
   return withScene(doc, { ...scene, tracks });
 }
 
-export function setTrack(doc: EditDoc, trackId: string, patch: Partial<Pick<EditTrack, 'muted' | 'hidden' | 'name'>>): EditDoc {
+export function setTrack(doc: EditDoc, trackId: string, patch: Partial<Pick<EditTrack, 'muted' | 'hidden' | 'name' | 'locked' | 'solo' | 'height'>>): EditDoc {
   const scene = currentScene(doc);
   return withScene(doc, { ...scene, tracks: scene.tracks.map((t) => (t.id === trackId ? { ...t, ...patch } : t)) });
 }

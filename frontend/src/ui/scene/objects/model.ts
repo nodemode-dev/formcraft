@@ -9,6 +9,7 @@ import { disposeTree } from '../../viewers/stage';
 import { describeSkinned } from './bones';
 import { boundsOf, checkAbort, loadError, localBox, MESSAGES, type ObjectBuilt, once, releaseTexture } from './common';
 import { advance, createEntrance } from './entrance';
+import { MaterialBinder } from '../materials/binder';
 import { CENTIMETRE_MAX, FIT_SIZE, SANE_MAX, SANE_MIN, TEXTURE_ANISOTROPY } from './palette';
 
 interface Loaded {
@@ -164,6 +165,8 @@ export const modelBuilder: Builder = {
       }
     });
     for (const node of strip) node.removeFromParent();
+    const binder = new MaterialBinder(env, Array.from(owns.keys()) as THREE.MeshStandardMaterial[]);
+    binder.apply(obj.material);
     let fit = 1;
     if (!(ref && 'kit' in ref)) {
       fit = fitFactor(localBox(model).getSize(new THREE.Vector3()).toArray());
@@ -187,6 +190,7 @@ export const modelBuilder: Builder = {
         if (keys.has('material')) {
           const now = specOf(next);
           for (const item of owns.values()) apply(item, now);
+          binder.apply(next.material);
         }
         env.requestRender();
       },
@@ -195,6 +199,7 @@ export const modelBuilder: Builder = {
         built.tick = undefined;
         node.removeFromParent();
         model.removeFromParent();
+        binder.dispose();
         if (shared) freeShared(model);
         else disposeTree(model);
         for (const item of owns.values()) {

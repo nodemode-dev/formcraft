@@ -1,0 +1,8 @@
+Source: archive.org items Komiku01ChildhoodScene
+Fetched: 2026-11-29
+
+https://archive.org/metadata/Komiku01ChildhoodScene  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/Komiku01ChildhoodScene  uploader's description says:
+  Third in a series of CC0 soundtracks by Monplaisir. http://freemusicarchive.org/music/Komiku/
+
+CC0 1.0 Universal legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode

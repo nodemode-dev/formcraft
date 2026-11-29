@@ -214,7 +214,7 @@ def set_cover_upload(project_id: str, stream: BinaryIO) -> dict:
     data, ext = media.clean_cover(stream, MAX_COVER_BYTES)
     cover, _ = media.ingest(io.BytesIO(data), f"{_stem(row['name'])} cover.{ext}", hidden=True)
     before = db.one("SELECT cover_media_id FROM projects WHERE id = ?", (project_id,))
-    if not db.run("UPDATE projects SET cover_media_id = ?, updated_at = ? WHERE id = ?", (cover["id"], db.now_iso(), project_id)):
+    if not db.run("UPDATE projects SET cover_media_id = ? WHERE id = ?", (cover["id"], project_id)):
         raise ApiError(404, "project_not_found", "No project with that id.")
     announce("changed", project_id)
     if before is not None and before["cover_media_id"] and before["cover_media_id"] != cover["id"]:
@@ -432,7 +432,60 @@ def _write_preview(final: Path, cover_id) -> None:
         partial.unlink(missing_ok=True)
 
 
-def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
+def _default_export_dir(saved: str | None) -> Path:
+    if saved:
+        parent = Path(saved).parent
+        if parent.is_dir() and os.access(parent, os.W_OK):
+            return parent
+    return config.subdir("projects")
+
+
+AUTOSAVE_KINDS = ("scene", "canvas", "board", "edit")
+
+
+def _autosave_file(kind: str) -> Path:
+    if kind not in AUTOSAVE_KINDS:
+        raise ApiError(400, "invalid_kind", f"Autosave keeps {', '.join(AUTOSAVE_KINDS)} projects only.")
+    return config.subdir("autosave") / f"{kind}.json"
+
+
+def autosave_put(kind: str, name: str, project_id: str | None, doc) -> dict:
+    final = _autosave_file(kind)
+    entry = {"kind": kind, "name": (name or "").strip()[:MAX_NAME], "projectId": project_id, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    text = '{"entry":' + json.dumps(entry, ensure_ascii=False) + ',"doc":' + encode_doc(doc) + "}"
+    partial = final.with_name(f".{uuid.uuid4().hex}.part")
+    try:
+        partial.write_text(text, encoding="utf-8")
+        os.replace(partial, final)
+    except OSError as exc:
+        raise ApiError(500, "autosave_failed", f"Could not write the autosave: {exc.strerror or 'disk error'}.") from None
+    finally:
+        partial.unlink(missing_ok=True)
+    return entry
+
+
+def autosave_list() -> dict:
+    found = []
+    for kind in AUTOSAVE_KINDS:
+        path = config.subdir("autosave") / f"{kind}.json"
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError):
+            path.unlink(missing_ok=True)
+            continue
+        if isinstance(held, dict) and isinstance(held.get("entry"), dict) and isinstance(held.get("doc"), dict):
+            found.append({**held["entry"], "kind": kind, "doc": held["doc"]})
+    return {"autosaves": found}
+
+
+def autosave_drop(kind: str) -> dict:
+    _autosave_file(kind).unlink(missing_ok=True)
+    return {"deleted": True}
+
+
+def export(project_id: str, path: str | None, overwrite: bool = False, remember: bool = True) -> dict:
     row = _row(project_id, doc=True)
     parsed = _parse_doc(row)
     refs = media_refs(parsed)
@@ -465,8 +518,9 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
         "coverId": row["cover"] if any(item["id"] == row["cover"] for item in rows) else None,
         "media": [_index_entry(item, budget) for item in rows],
     }
-    target = None if path is None else _export_target(path, overwrite)
-    folder = Path(media.resolve_dir(None)) if target is None else target.parent
+    own = bool(path and overwrite and row["file_path"] and path.strip() == row["file_path"])
+    target = None if path is None else Path(row["file_path"]) if own else _export_target(path, overwrite)
+    folder = _default_export_dir(row["file_path"]) if target is None else target.parent
     partial = folder / f".{uuid.uuid4().hex}.part"
     try:
         _write_archive(partial, manifest, row["doc"], rows)
@@ -476,8 +530,9 @@ def export(project_id: str, path: str | None, overwrite: bool = False) -> dict:
     finally:
         partial.unlink(missing_ok=True)
     _write_preview(final, manifest["coverId"])
-    db.run("UPDATE projects SET file_path = ? WHERE id = ?", (str(final), project_id))
-    announce("changed", project_id)
+    if remember:
+        db.run("UPDATE projects SET file_path = ? WHERE id = ?", (str(final), project_id))
+        announce("changed", project_id)
     if missing:
         events.warn(f"{row['name']} was exported without {_plural(len(missing), 'file')} that {'is' if len(missing) == 1 else 'are'} missing from the library.")
     return {"path": str(final), "media": len(rows), "missing": missing}

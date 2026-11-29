@@ -8,4 +8,4 @@
 :root[data-ft-dock-side="right"] .cv-app > .ft-dock { grid-area: 2 / 2 / 3 / 3; }
 :root .cv-app > .cv-status { grid-area: 4 / 1 / 5 / -1; }
 :root[data-ft-dock="open"] .cv-home { bottom: calc(var(--cv-status-h) + var(--ft-dock-h)); right: var(--ft-dock-w); }
-:root[data-ft-dock="open"] #toast-root { bottom: calc(var(--cv-status-h) + var(--ft-dock-h) + var(--space-3)); right: calc(var(--ft-dock-w) + var(--space-4)); }
+:root[data-ft-dock="open"] #toast-root { bottom: calc(var(--cv-status-h) + var(--ft-dock-h) + var(--space-1)); left: calc((100vw - var(--ft-dock-w)) / 2); }

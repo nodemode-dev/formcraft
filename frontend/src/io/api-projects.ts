@@ -39,8 +39,8 @@ export const patchProject = <D = ProjectDoc>(id: string, patch: ProjectPatch): P
 
 export const deleteProject = (id: string): Promise<{ deleted: boolean }> => request('DELETE', `/projects/${encodeURIComponent(id)}`);
 
-export const exportProject = (id: string, path: string | null = null, overwrite = false): Promise<{ path: string }> =>
-  request('POST', `/projects/${encodeURIComponent(id)}/export`, { path, overwrite });
+export const exportProject = (id: string, path: string | null = null, overwrite = false, remember = true): Promise<{ path: string }> =>
+  request('POST', `/projects/${encodeURIComponent(id)}/export`, { path, overwrite, remember });
 
 export const importProjectFile = (file: File): Promise<Project> => {
   const form = new FormData();

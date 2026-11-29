@@ -8,9 +8,13 @@ import { el, escapeHtml, q, setAttr, setDisabled, setHidden, setHtml, setText, s
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import { inDesktop } from '../../prefs';
+import { browserSave } from '../../output-files';
+import { announceOutput } from '../../projects/outputs';
 import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
 import { appState, handoffLabel, sendToApp, type FamilyApp, FAMILY_APPS } from '../handoff';
+import { localJobs } from '../../../engine/local-jobs';
+import { encoderOffered, readRenderingPrefs, sendToFormEncoder } from '../../rendering';
 import { createAudioFeed, hasSound } from './audio';
 import { mountLock, type ExportLock } from './lock';
 import { exportFileName } from './names';
@@ -45,7 +49,10 @@ const DEFAULTS: ExportSettings = { format: 'mp4', quality: 'high', audio: true, 
 function readSettings(): ExportSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<ExportSettings> | null;
-    if (!raw || typeof raw !== 'object') return { ...DEFAULTS };
+    if (!raw || typeof raw !== 'object') {
+      const chosen = readRenderingPrefs();
+      return { ...DEFAULTS, format: chosen.format, quality: chosen.quality };
+    }
     return {
       format: raw.format === 'webm' ? 'webm' : 'mp4',
       quality: QUALITIES.some(([id]) => id === raw.quality) ? (raw.quality as EditQuality) : 'high',
@@ -373,10 +380,13 @@ class ExportPanel extends Dialog implements ExportApi {
     }
     const controller = new AbortController();
     this.controller = controller;
+    this.outcome = null;
+    const local =localJobs.start('edit.export', t('Edit export'), () => controller.abort());
     this.deps.beforeStart();
     this.lock.set(true);
     this.setView('run');
     const show = (p: Progress): void => {
+      local.progress(p.percent / 100);
       this.lock.progress(p);
       this.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, p.percent / 100))})`;
       setText(this.percent, `${Math.floor(p.percent)}%`);
@@ -403,6 +413,9 @@ class ExportPanel extends Dialog implements ExportApi {
       this.controller = null;
       this.lock.set(false);
       this.deps.afterEnd();
+      if (this.outcome?.ok) local.done(this.outcome.mediaId ? [this.outcome.mediaId] : []);
+      else if (controller.signal.aborted) local.cancelled();
+      else local.fail(this.outcome?.message || t('The export could not be finished.'));
     }
   }
 
@@ -498,13 +511,7 @@ class ExportPanel extends Dialog implements ExportApi {
       if (!inDesktop()) {
         const url = blob ? URL.createObjectURL(blob) : media ? mediaFileUrl(media.id) : '';
         if (!url) return { mark: 'bad', text: t('The file could not be saved to disk.') };
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = plan.name;
-        link.hidden = true;
-        document.body.append(link);
-        link.click();
-        link.remove();
+        browserSave(url, plan.name);
         if (blob) window.setTimeout(() => URL.revokeObjectURL(url), 60000);
         return { mark: 'ok', text: t('Your browser is downloading {name}').replace('{name}', plan.name) };
       }
@@ -515,7 +522,7 @@ class ExportPanel extends Dialog implements ExportApi {
         path = await pickSavePath(t('Export video'), plan.name);
         if (!path) return { mark: 'skip', text: t('Not saved to disk: no location was chosen.') };
       }
-      const saved = await downloadMedia(media.id, path ? { path, overwrite: true } : {});
+      const saved = await downloadMedia(media.id, path ? { path, overwrite: true } : { name: plan.name });
       return { mark: 'ok', text: t('Saved to {path}').replace('{path}', saved.path) };
     } catch (err) {
       const why = err instanceof ApiError && err.message ? err.message : typeof err === 'string' ? err : t('The file could not be saved to disk.');
@@ -540,6 +547,7 @@ class ExportPanel extends Dialog implements ExportApi {
     this.paintHandoff();
     this.setView('done');
     if (!this.isOpen) this.open_();
+    if (this.resultMedia) announceOutput([this.resultMedia.id], t('Export finished.'), 'edit-export-done');
   }
 
   private paintHandoff(): void {
@@ -554,8 +562,16 @@ class ExportPanel extends Dialog implements ExportApi {
         });
         this.handoffRow.append(b);
       }
+      const enc = el<HTMLButtonElement>('<button type="button" class="cv-btn cv-btn-ghost" data-encoder></button>');
+      enc.dataset.en = 'Send to FormEncoder';
+      setText(enc, t('Send to FormEncoder'));
+      enc.addEventListener('click', () => {
+        if (this.resultMedia) void sendToFormEncoder(this.resultMedia.id);
+      });
+      this.handoffRow.append(enc);
     }
-    for (const b of Array.from(this.handoffRow.querySelectorAll<HTMLButtonElement>('button'))) {
+    setHidden(q(this.handoffRow, '[data-encoder]'), !encoderOffered());
+    for (const b of Array.from(this.handoffRow.querySelectorAll<HTMLButtonElement>('button[data-app]'))) {
       const app = b.dataset.app as FamilyApp;
       const state = appState(app);
       setText(b, handoffLabel(app));

@@ -1,5 +1,6 @@
 import { commands, type Command } from '../../../engine/commands';
 import { actionOpen, gateFacts, sceneAction } from '../../../engine/scene/actions';
+import type { DisplayMode, ObjectDisplay, Overlay, ViewPreset } from '../../../engine/scene/viewport';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 
@@ -44,5 +45,51 @@ export function registerViewCommands(parts: CommandParts): () => void {
     make('scene.grid', () => editor.toggleGrid(), { checked: () => editor.grid }),
     make('scene.escape', () => editor.escape(store)),
     make('scene.deselect', () => store.select(null)),
+    make('scene.selectAll', () => void store.selectAll()),
+    make('scene.invertSelection', () => void store.invertSelection()),
+    make('scene.alignCamera', () => void view.alignCameraToView(), { enabled: () => view.running && !view.inCameraView }),
+    ...registerNavList(parts, make),
   ]);
+}
+
+function registerNavList(parts: CommandParts, make: (id: string, run: () => void, extra?: Extra) => Command): Command[] {
+  const { store, editor, view } = parts;
+  const vp = editor.viewport;
+  const free = { enabled: () => view.running && !view.inCameraView };
+  const preset = (id: string, name: ViewPreset): Command => make(id, () => void view.viewPreset(name), free);
+  const mode = (id: string, m: DisplayMode): Command => make(id, () => void vp.setMode(m), { checked: () => vp.mode === m });
+  const overlay = (id: string, o: Overlay): Command => make(id, () => void vp.toggleOverlay(o), { checked: () => vp.overlay(o) });
+  const as = (id: string, d: ObjectDisplay): Command =>
+    make(id, () => {
+      const sel = store.selected;
+      if (sel) vp.setObjectDisplay(sel, d);
+    }, { checked: () => !!store.selected && vp.objectDisplay(store.selected) === d });
+  return [
+    make('scene.frameAll', () => void view.frameAll(), free),
+    make('scene.viewHome', () => void view.resetView(), free),
+    preset('scene.viewFront', 'front'),
+    preset('scene.viewBack', 'back'),
+    preset('scene.viewLeft', 'left'),
+    preset('scene.viewRight', 'right'),
+    preset('scene.viewTop', 'top'),
+    preset('scene.viewBottom', 'bottom'),
+    make('scene.viewOrtho', () => void view.toggleOrtho(), { ...free, checked: () => vp.ortho }),
+    make('scene.navHelp', () => view.nav.toggleHelp()),
+    make('scene.displayMenu', () => view.nav.toggleDisplay()),
+    make('scene.displayWireToggle', () => void vp.toggleWire(), { checked: () => vp.mode === 'wire' }),
+    mode('scene.displaySolid', 'solid'),
+    mode('scene.displayWire', 'wire'),
+    mode('scene.displaySolidWire', 'solid-wire'),
+    mode('scene.displayMaterial', 'material'),
+    mode('scene.displayBounds', 'bounds'),
+    overlay('scene.overlayAxes', 'axes'),
+    overlay('scene.overlayLights', 'lights'),
+    overlay('scene.overlayCameras', 'cameras'),
+    overlay('scene.overlayOutline', 'outline'),
+    overlay('scene.overlayBackface', 'backface'),
+    as('scene.displayAsInherit', 'inherit'),
+    as('scene.displayAsWire', 'wire'),
+    as('scene.displayAsBounds', 'bounds'),
+    as('scene.displayAsNoRender', 'no-render'),
+  ];
 }

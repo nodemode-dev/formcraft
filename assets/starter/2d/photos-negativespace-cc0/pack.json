@@ -1,0 +1,156 @@
+{
+  "id": "photos-negativespace-cc0",
+  "name": "City and architecture photographs in colour (NegativeSpace)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "NegativeSpace (negativespace.co)",
+  "source_url": "https://negativespace.co/",
+  "source_commit_or_version": "Original JPEGs downloaded from negativespace.co/wp-content/uploads (image_url per item) and resized to 2048 px longest side, JPEG quality 82, progressive; selected 2026-11-29.",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://negativespace.co/license/",
+    "Each item source_page: description \"Download the free ... photo ... with a CC0 license and use the image however and wherever you like.\" and license meta http://creativecommons.org/licenses/publicdomain/"
+  ],
+  "items": [
+    {
+      "id": "ns-brick-wall-background",
+      "name": "Red Brick Wall",
+      "file": "texture_brick_wall_background.jpg",
+      "category": "texture",
+      "tags": [
+        "texture",
+        "brick",
+        "wall"
+      ],
+      "bytes": 433388,
+      "source_page": "https://negativespace.co/brick-wall-background/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2024/03/negative-space-red-brick-texture-modern.jpg"
+    },
+    {
+      "id": "ns-church-building-perspective",
+      "name": "Church Tower from Below",
+      "file": "city_church_building_perspective.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 274742,
+      "source_page": "https://negativespace.co/church-building-perspective/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2024/03/negative-space-church.jpg"
+    },
+    {
+      "id": "ns-city-buildings-2",
+      "name": "City Buildings from Below",
+      "file": "city_city_buildings_2.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 201746,
+      "source_page": "https://negativespace.co/city-buildings-2/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2025/02/negative-space-nyc-old-buildings-background.jpg"
+    },
+    {
+      "id": "ns-city-buildings-3",
+      "name": "Old Apartment Building Facade",
+      "file": "city_city_buildings_3.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 235648,
+      "source_page": "https://negativespace.co/city-buildings-3/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2025/02/negative-space-nice-buildings-aerial.jpg"
+    },
+    {
+      "id": "ns-looking-up-at-skyscrapers",
+      "name": "Looking Up at Skyscrapers",
+      "file": "city_looking_up_at_skyscrapers.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 568895,
+      "source_page": "https://negativespace.co/looking-up-at-skyscrapers/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2025/02/negative-space-looking-up-skyscrapers.jpg"
+    },
+    {
+      "id": "ns-modern-building-abstract-exterior",
+      "name": "Modern Glass Building Exterior",
+      "file": "city_modern_building_abstract_exterior.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 355439,
+      "source_page": "https://negativespace.co/modern-building-abstract-exterior/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2024/05/negative-space-abstract-building-pattern.jpg"
+    },
+    {
+      "id": "ns-nyc-buildings",
+      "name": "NYC Brick Buildings",
+      "file": "city_nyc_buildings.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 372299,
+      "source_page": "https://negativespace.co/nyc-buildings/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2025/01/negative-space-nyc-buildings-bg.jpg"
+    },
+    {
+      "id": "ns-nyc-old-buildings",
+      "name": "NYC Old Brick Building",
+      "file": "city_nyc_old_buildings.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 336706,
+      "source_page": "https://negativespace.co/nyc-old-buildings/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2025/02/negative-space-nyc-old-buildings-bg.jpg"
+    },
+    {
+      "id": "ns-office-building",
+      "name": "Loft Building Facade",
+      "file": "city_office_building.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 520515,
+      "source_page": "https://negativespace.co/office-building/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2024/11/negative-space-nyc-office-buildings-background.jpg"
+    },
+    {
+      "id": "ns-red-and-white-apartments",
+      "name": "Red and White Apartments",
+      "file": "city_red_and_white_apartments.jpg",
+      "category": "city",
+      "tags": [
+        "city",
+        "architecture",
+        "buildings"
+      ],
+      "bytes": 431157,
+      "source_page": "https://negativespace.co/red-and-white-apartments/",
+      "image_url": "https://negativespace.co/wp-content/uploads/2024/11/negative-space-nyc-red-white-apartments-real-estate-bg.jpg"
+    }
+  ]
+}

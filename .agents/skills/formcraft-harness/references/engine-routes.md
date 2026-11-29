@@ -24,7 +24,7 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 | `generate.py` | `POST /generate` (model, page, prompt, options, media, strategy, subscriberId, clientRequestId) |
 | `jobs.py` | `GET /jobs`, `POST /jobs`, `POST /jobs/dismiss-finished`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `POST /jobs/{id}/dismiss` |
 | `events.py` | `GET /events` (SSE, 15 s heartbeat) |
-| `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/{id}/download` |
+| `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/name-preview`, `POST /media/{id}/download` |
 | `edit.py` | `GET /edit/capability`, encode sessions `POST /edit/encode`, `PUT .../frames`, `PUT .../audio`, `POST .../finish`, `POST .../cancel`, `DELETE`; `GET /media/{id}/probe`; `GET /sounds`, `GET /sounds/{id}/file`, `POST /sounds/{id}/import` |
 | `scene.py` | scene recording encode sessions: `POST /scene/encode`, `PUT .../frames`, `POST .../finish`, `DELETE` |
 | `folders.py` | `GET`, `POST /folders`, `GET`, `PATCH`, `DELETE /folders/{id}`, `POST /folders/{id}/items` |
@@ -33,6 +33,9 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 | `prompts.py` | `GET /prompts` |
 | `projects.py` | `GET`, `POST /projects`, `POST /projects/import`, `GET`, `PUT`, `PATCH`, `DELETE /projects/{id}`, `PUT /projects/{id}/cover`, `POST /projects/{id}/export` |
 | `pack.py` | `GET`, `DELETE /pack`, `POST /pack/install`, `GET /pack/file/{key}` |
+| `render.py` | `GET /render/binaries`, `POST /render/binaries/check`, `GET /render/presets`, `POST /render`, `POST /render/{job_id}/cancel`, `GET /render/formencoder`, `POST /render/formencoder/send` |
+| `starter.py` | `GET /starter`, `GET /starter/credits`, `GET /starter/packs/{pack_id}/licence`, `GET /starter/items/{pack_id}/{item_id}`, `GET .../file`, `GET`, `PUT .../thumb`, `POST .../add` |
+| `demos.py` | `GET /demos`, `GET /demos/{demo_id}/cover`, `POST /demos/{demo_id}/open` |
 | `settings.py` | `GET`, `PUT /settings` |
 | `keys.py` | `GET /keys`, `PUT`, `DELETE /keys/{provider}`, `POST /keys/{provider}/check` |
 

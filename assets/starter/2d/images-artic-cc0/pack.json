@@ -1,0 +1,658 @@
+{
+  "id": "images-artic-cc0",
+  "name": "Reference photographs and objects (Art Institute of Chicago Open Access)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "The Art Institute of Chicago (public-domain works; CC0 per item, artist and reference number in tags)",
+  "source_url": "https://www.artic.edu/open-access/open-access-images",
+  "source_commit_or_version": "api.artic.edu artworks is_public_domain=true, image from the museum IIIF server at 843 px width (the server's own cap), retrieved 2026-11-29",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://www.artic.edu/open-access/open-access-images",
+    "https://api.artic.edu/api/v1/artworks/{id} (per item: is_public_domain=true, copyright_notice empty; response licence note: all data except description is CC0 1.0)"
+  ],
+  "items": [
+    {
+      "id": "artic-105101",
+      "name": "First View of the Yosemite Valley from the Mariposa Trail",
+      "file": "landscape_105101.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "albumen silver print",
+        "accession:1986.22",
+        "artist:Carleton Watkins",
+        "date:1865/66"
+      ],
+      "bytes": 135302,
+      "source_page": "https://www.artic.edu/artworks/105101"
+    },
+    {
+      "id": "artic-152666",
+      "name": "Landscape, Switzerland",
+      "file": "landscape_152666.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "albumen silver print",
+        "accession:1999.247.1-3",
+        "artist:Adolphe Braun",
+        "date:c. 1860"
+      ],
+      "bytes": 115703,
+      "source_page": "https://www.artic.edu/artworks/152666"
+    },
+    {
+      "id": "artic-150429",
+      "name": "Landscape with Ruin",
+      "file": "landscape_150429.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "albumen silver print",
+        "accession:1998.20",
+        "artist:Félix Thiollier",
+        "date:c. 1870"
+      ],
+      "bytes": 168016,
+      "source_page": "https://www.artic.edu/artworks/150429"
+    },
+    {
+      "id": "artic-212135",
+      "name": "Old Faithful",
+      "file": "landscape_212135.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "photograph",
+        "accession:2012.239",
+        "artist:William Henry Jackson",
+        "date:1871"
+      ],
+      "bytes": 123421,
+      "source_page": "https://www.artic.edu/artworks/212135"
+    },
+    {
+      "id": "artic-140416",
+      "name": "Ancient Ruins in the Cañon de Chelle, N.M. In a niche 50 feet above present Cañon bed.",
+      "file": "landscape_140416.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "albumen silver print",
+        "accession:1959.615a",
+        "artist:Timothy O'Sullivan",
+        "date:1873"
+      ],
+      "bytes": 236621,
+      "source_page": "https://www.artic.edu/artworks/140416"
+    },
+    {
+      "id": "artic-63554",
+      "name": "Big River, from the Rancherie, Mendocino, California",
+      "file": "landscape_63554.jpg",
+      "category": "landscape",
+      "tags": [
+        "landscape",
+        "albumen silver print",
+        "accession:1981.649",
+        "artist:Carleton Watkins",
+        "date:1863"
+      ],
+      "bytes": 119343,
+      "source_page": "https://www.artic.edu/artworks/63554"
+    },
+    {
+      "id": "artic-150434",
+      "name": "Forest and Rocks, Fontainebleau",
+      "file": "nature_150434.jpg",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "salted paper print",
+        "accession:1998.25",
+        "artist:Achille Quinet",
+        "date:1860s"
+      ],
+      "bytes": 136893,
+      "source_page": "https://www.artic.edu/artworks/150434"
+    },
+    {
+      "id": "artic-68994",
+      "name": "Tree, Forest of Fontainebleau",
+      "file": "plants_68994.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "albumen silver print",
+        "accession:1987.54",
+        "artist:Gustave Le Gray",
+        "date:c. 1856"
+      ],
+      "bytes": 186955,
+      "source_page": "https://www.artic.edu/artworks/68994"
+    },
+    {
+      "id": "artic-60482",
+      "name": "Olivier, Nice (Olive Tree, Nice)",
+      "file": "plants_60482.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "albumen silver print",
+        "accession:1980.351",
+        "artist:Jean-Eugène-Auguste Atget",
+        "date:c. 1900"
+      ],
+      "bytes": 249775,
+      "source_page": "https://www.artic.edu/artworks/60482"
+    },
+    {
+      "id": "artic-66552",
+      "name": "The Dying Chestnut Tree-My Teacher",
+      "file": "plants_66552.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "gelatin silver (developing-out-paper) pr",
+        "accession:1949.781",
+        "artist:Alfred Stieglitz",
+        "date:1927"
+      ],
+      "bytes": 119835,
+      "source_page": "https://www.artic.edu/artworks/66552"
+    },
+    {
+      "id": "artic-66526",
+      "name": "The Dancing Trees",
+      "file": "plants_66526.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "palladium print",
+        "accession:1949.772",
+        "artist:Alfred Stieglitz",
+        "date:1922"
+      ],
+      "bytes": 155362,
+      "source_page": "https://www.artic.edu/artworks/66526"
+    },
+    {
+      "id": "artic-66385",
+      "name": "Tree Set 3",
+      "file": "plants_66385.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "gelatin silver (developing-out-paper) pr",
+        "accession:1949.731",
+        "artist:Alfred Stieglitz",
+        "date:c. 1924"
+      ],
+      "bytes": 81998,
+      "source_page": "https://www.artic.edu/artworks/66385"
+    },
+    {
+      "id": "artic-38930",
+      "name": "Two Plant Specimens",
+      "file": "plants_38930.jpg",
+      "category": "plants",
+      "tags": [
+        "plants",
+        "salted paper print",
+        "accession:1972.325",
+        "artist:William Henry Fox Talbot",
+        "date:1839"
+      ],
+      "bytes": 106655,
+      "source_page": "https://www.artic.edu/artworks/38930"
+    },
+    {
+      "id": "artic-126485",
+      "name": "Cloudy Sky, Mediterranean Sea",
+      "file": "sky_126485.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "albumen silver print",
+        "accession:1971.577.2",
+        "artist:Gustave Le Gray",
+        "date:1857"
+      ],
+      "bytes": 67909,
+      "source_page": "https://www.artic.edu/artworks/126485"
+    },
+    {
+      "id": "artic-126481",
+      "name": "Solar Effect in the Clouds-Ocean",
+      "file": "sky_126481.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "albumen silver print",
+        "accession:1971.577.14",
+        "artist:Gustave Le Gray",
+        "date:1856/57"
+      ],
+      "bytes": 76805,
+      "source_page": "https://www.artic.edu/artworks/126481"
+    },
+    {
+      "id": "artic-66535",
+      "name": "Music - A Sequence of Ten Cloud Photographs, No. II",
+      "file": "sky_66535.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "gelatin silver (developing-out-paper) pr",
+        "accession:1949.775",
+        "artist:Alfred Stieglitz",
+        "date:1922"
+      ],
+      "bytes": 77588,
+      "source_page": "https://www.artic.edu/artworks/66535"
+    },
+    {
+      "id": "artic-66625",
+      "name": "Equivalent",
+      "file": "sky_66625.jpg",
+      "category": "sky",
+      "tags": [
+        "sky",
+        "gelatin silver print",
+        "accession:1949.805",
+        "artist:Alfred Stieglitz",
+        "date:1926"
+      ],
+      "bytes": 92434,
+      "source_page": "https://www.artic.edu/artworks/66625"
+    },
+    {
+      "id": "artic-36848",
+      "name": "The Great Wave, Sète",
+      "file": "water_36848.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "albumen silver print",
+        "accession:1971.577.11",
+        "artist:Gustave Le Gray",
+        "date:1857"
+      ],
+      "bytes": 106540,
+      "source_page": "https://www.artic.edu/artworks/36848"
+    },
+    {
+      "id": "artic-126479",
+      "name": "Brig on the Water",
+      "file": "vehicle_126479.jpg",
+      "category": "vehicle",
+      "tags": [
+        "vehicle",
+        "albumen silver print",
+        "accession:1971.577.12",
+        "artist:Gustave Le Gray",
+        "date:1856"
+      ],
+      "bytes": 78309,
+      "source_page": "https://www.artic.edu/artworks/126479"
+    },
+    {
+      "id": "artic-126487",
+      "name": "Ships in the Harbor at Sète",
+      "file": "vehicle_126487.jpg",
+      "category": "vehicle",
+      "tags": [
+        "vehicle",
+        "albumen silver print",
+        "accession:1971.577.4",
+        "artist:Gustave Le Gray",
+        "date:1857"
+      ],
+      "bytes": 89016,
+      "source_page": "https://www.artic.edu/artworks/126487"
+    },
+    {
+      "id": "artic-145957",
+      "name": "Rue des Grands Carmes, Vue prise de la Rue Ste. Marthe",
+      "file": "architecture_145957.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1996.473",
+        "artist:Adolphe Terris",
+        "date:1862"
+      ],
+      "bytes": 180912,
+      "source_page": "https://www.artic.edu/artworks/145957"
+    },
+    {
+      "id": "artic-181558",
+      "name": "Rue de la Montagne-Sainte-Geneviève near the Intersection of Rue LaPlace (Rue de la Montagne-Sainte-Geneviève prés de carrefour de la rue LaPlace)",
+      "file": "architecture_181558.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen print from collodion negative",
+        "accession:2003.121",
+        "artist:Charles Marville",
+        "date:1865/69"
+      ],
+      "bytes": 168850,
+      "source_page": "https://www.artic.edu/artworks/181558"
+    },
+    {
+      "id": "artic-181557",
+      "name": "Rue Chartière (impasse Chartière) de la rue de Reims",
+      "file": "architecture_181557.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen print from collodion negative",
+        "accession:2003.120",
+        "artist:Charles Marville",
+        "date:1865/69"
+      ],
+      "bytes": 136484,
+      "source_page": "https://www.artic.edu/artworks/181557"
+    },
+    {
+      "id": "artic-60079",
+      "name": "The Portal of Saint Ursinus at Bourges, rue du Vieux Poirier",
+      "file": "architecture_60079.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1980.213",
+        "artist:Bisson Frères",
+        "date:1854"
+      ],
+      "bytes": 176996,
+      "source_page": "https://www.artic.edu/artworks/60079"
+    },
+    {
+      "id": "artic-97328",
+      "name": "Tombeau de la chrétienne. Vue du côté nord. (Tomb of the Christian Woman. View of the North Side.)",
+      "file": "architecture_97328.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1982.307",
+        "artist:John Beasley Greene",
+        "date:1855"
+      ],
+      "bytes": 70079,
+      "source_page": "https://www.artic.edu/artworks/97328"
+    },
+    {
+      "id": "artic-123632",
+      "name": "Chartres Cathedral, West Facade; Royal Portal, Central Bay",
+      "file": "architecture_123632.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1961.647",
+        "artist:Bisson Frères",
+        "date:1857, printed 1857"
+      ],
+      "bytes": 210448,
+      "source_page": "https://www.artic.edu/artworks/123632"
+    },
+    {
+      "id": "artic-123636",
+      "name": "Bibliothèque Imperial du Louvre, Paris",
+      "file": "architecture_123636.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1961.642",
+        "artist:Bisson Frères",
+        "date:1854"
+      ],
+      "bytes": 235831,
+      "source_page": "https://www.artic.edu/artworks/123636"
+    },
+    {
+      "id": "artic-123652",
+      "name": "Arc de Septime Sévère, Rome",
+      "file": "architecture_123652.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1961.663",
+        "artist:Bisson Frères",
+        "date:1854/55, printed 1855/65"
+      ],
+      "bytes": 147386,
+      "source_page": "https://www.artic.edu/artworks/123652"
+    },
+    {
+      "id": "artic-66315",
+      "name": "The Flatiron",
+      "file": "architecture_66315.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "gelatin silver (developing-out-paper) pr",
+        "accession:1949.707",
+        "artist:Alfred Stieglitz",
+        "date:1903, printed 1920/39"
+      ],
+      "bytes": 206308,
+      "source_page": "https://www.artic.edu/artworks/66315"
+    },
+    {
+      "id": "artic-103193",
+      "name": "Khalias Rock-Hewn Temple, Ellora",
+      "file": "architecture_103193.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "gelatin silver printing-out-paper print",
+        "accession:1984.1226",
+        "artist:Raja Deen Dayal",
+        "date:c. 1890"
+      ],
+      "bytes": 132233,
+      "source_page": "https://www.artic.edu/artworks/103193"
+    },
+    {
+      "id": "artic-18967",
+      "name": "Versailles, Coin de Parc",
+      "file": "architecture_18967.jpg",
+      "category": "architecture",
+      "tags": [
+        "architecture",
+        "albumen silver print",
+        "accession:1963.986",
+        "artist:Jean-Eugène-Auguste Atget",
+        "date:1904"
+      ],
+      "bytes": 208124,
+      "source_page": "https://www.artic.edu/artworks/18967"
+    },
+    {
+      "id": "artic-43714",
+      "name": "E10: English Dining Room of the Georgian Period, 1770–90",
+      "file": "interior_43714.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1941.1195",
+        "artist:Narcissa Thorne",
+        "date:c. 1937"
+      ],
+      "bytes": 112934,
+      "source_page": "https://www.artic.edu/artworks/43714"
+    },
+    {
+      "id": "artic-43711",
+      "name": "E9: English Drawing Room of the Georgian Period, 1770–1800",
+      "file": "interior_43711.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1941.1194",
+        "artist:Narcissa Thorne",
+        "date:c. 1937"
+      ],
+      "bytes": 106385,
+      "source_page": "https://www.artic.edu/artworks/43711"
+    },
+    {
+      "id": "artic-43683",
+      "name": "E1: English Great Room of the Late Tudor Period, 1550–1603",
+      "file": "interior_43683.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1941.1186",
+        "artist:Narcissa Thorne",
+        "date:c. 1937"
+      ],
+      "bytes": 155013,
+      "source_page": "https://www.artic.edu/artworks/43683"
+    },
+    {
+      "id": "artic-45316",
+      "name": "A1: Massachusetts Living Room and Kitchen, 1675–1700",
+      "file": "interior_45316.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1942.481",
+        "artist:Narcissa Thorne",
+        "date:c. 1940"
+      ],
+      "bytes": 80357,
+      "source_page": "https://www.artic.edu/artworks/45316"
+    },
+    {
+      "id": "artic-45401",
+      "name": "A31: Tennessee Entrance Hall, 1835",
+      "file": "interior_45401.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1942.511",
+        "artist:Narcissa Thorne",
+        "date:c. 1940"
+      ],
+      "bytes": 122715,
+      "source_page": "https://www.artic.edu/artworks/45401"
+    },
+    {
+      "id": "artic-43739",
+      "name": "E17: French Bedroom of the Henri IV Period, Late 16th Century",
+      "file": "interior_43739.jpg",
+      "category": "interior",
+      "tags": [
+        "interior",
+        "miniature",
+        "accession:1941.1202",
+        "artist:Narcissa Thorne",
+        "date:c. 1937"
+      ],
+      "bytes": 129291,
+      "source_page": "https://www.artic.edu/artworks/43739"
+    },
+    {
+      "id": "artic-79234",
+      "name": "Toothing Plane",
+      "file": "tools_79234.jpg",
+      "category": "tools",
+      "tags": [
+        "tools",
+        "tool",
+        "accession:1953.104",
+        "date:c. 1720"
+      ],
+      "bytes": 54628,
+      "source_page": "https://www.artic.edu/artworks/79234"
+    },
+    {
+      "id": "artic-79228",
+      "name": "Architect's Compass",
+      "file": "tools_79228.jpg",
+      "category": "tools",
+      "tags": [
+        "tools",
+        "tool",
+        "accession:1953.101",
+        "date:17th century"
+      ],
+      "bytes": 34968,
+      "source_page": "https://www.artic.edu/artworks/79228"
+    },
+    {
+      "id": "artic-117093",
+      "name": "Hand-and-a-Half Sword",
+      "file": "object_117093.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "edged weapon-sword",
+        "accession:1982.3367",
+        "date:c. 1520"
+      ],
+      "bytes": 37778,
+      "source_page": "https://www.artic.edu/artworks/117093"
+    },
+    {
+      "id": "artic-189715",
+      "name": "King Vulture",
+      "file": "animals_189715.jpg",
+      "category": "animals",
+      "tags": [
+        "animals",
+        "ceramics",
+        "accession:2007.105",
+        "artist:Johann Joachim Kändler",
+        "date:1734"
+      ],
+      "bytes": 112174,
+      "source_page": "https://www.artic.edu/artworks/189715"
+    },
+    {
+      "id": "artic-108575",
+      "name": "Elephant Candelabrum Vase (Vase à Tête d'Eléphant)",
+      "file": "object_108575.jpg",
+      "category": "object",
+      "tags": [
+        "object",
+        "vase",
+        "accession:1986.3446",
+        "artist:Manufacture nationale de Sèvres",
+        "date:1757–58"
+      ],
+      "bytes": 107002,
+      "source_page": "https://www.artic.edu/artworks/108575"
+    },
+    {
+      "id": "artic-77333",
+      "name": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series \"Thirty-Six Views of Mount Fuji (Fugaku sanjurokkei)\"",
+      "file": "water_77333.jpg",
+      "category": "water",
+      "tags": [
+        "water",
+        "woodblock print",
+        "accession:1952.343",
+        "artist:Katsushika Hokusai",
+        "date:1830/33"
+      ],
+      "bytes": 124424,
+      "source_page": "https://www.artic.edu/artworks/77333"
+    }
+  ]
+}

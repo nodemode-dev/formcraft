@@ -12,7 +12,7 @@ export class FrameOverlay {
   constructor(parent: HTMLElement) {
     this.root = el(
       '<div class="fc-sc-frame" hidden aria-hidden="true">' +
-        '<div class="fc-sc-frame-box"><span class="fc-sc-frame-focal"></span></div></div>',
+        '<div class="fc-sc-frame-box"><span class="fc-sc-frame-safe"></span><span class="fc-sc-frame-safe is-title"></span><span class="fc-sc-frame-focal"></span></div></div>',
     );
     this.box = this.root.querySelector('.fc-sc-frame-box') as HTMLElement;
     this.label = this.root.querySelector('.fc-sc-frame-focal') as HTMLElement;

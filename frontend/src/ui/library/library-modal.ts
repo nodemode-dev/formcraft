@@ -112,7 +112,7 @@ class LibraryModal extends Dialog {
         `<div class="fc-lib-bar">` +
         `<div class="fc-lib-tabs" role="tablist" ${label('Kinds', 'aria-label')}>` +
         TABS.map((d) => `<button class="fc-lib-tab" type="button" role="tab" data-tab="${d.id}" ${attr(d.label)}>${word(d.label)}</button>`).join('') +
-        `</div>` +
+        `</div><button class="cv-btn fc-st-entry" type="button" data-starter-open="" ${label('Add from the starter library', 'title')}>${icon('spShapes', 14)}<span ${attr('Starter')}>${word('Starter')}</span></button>` +
         `<label class="fc-lib-search">${icon('search', 14)}<input class="fc-lib-q" type="search" spellcheck="false" autocomplete="off" data-en-ph="Search" placeholder="${word('Search')}" ${label('Search the library', 'aria-label')}></label>` +
         `<select class="cv-input fc-lib-fsel fc-lib-fsel-folder" ${label('Folder', 'aria-label')}></select>` +
         `<select class="cv-input fc-lib-fsel fc-lib-fsel-tag" ${label('Tag', 'aria-label')}></select>` +

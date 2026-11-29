@@ -1,0 +1,60 @@
+{
+ "name": "Wood palettes",
+ "palettes": [
+  {
+   "name": "Wood049",
+   "source": "ambientCG wood049",
+   "colors": [
+    "#78614b",
+    "#7b634e",
+    "#7d654f",
+    "#745e48",
+    "#836a53"
+   ]
+  },
+  {
+   "name": "Wood051",
+   "source": "ambientCG wood051",
+   "colors": [
+    "#3f332c",
+    "#41342e",
+    "#43362f",
+    "#473932",
+    "#3b302a"
+   ]
+  },
+  {
+   "name": "Woodfloor040",
+   "source": "ambientCG woodfloor040",
+   "colors": [
+    "#b48653",
+    "#b78956",
+    "#ae804e",
+    "#ba8c59",
+    "#c2925e"
+   ]
+  },
+  {
+   "name": "Planks012",
+   "source": "ambientCG planks012",
+   "colors": [
+    "#524333",
+    "#584737",
+    "#493b2c",
+    "#5c4b39",
+    "#64513f"
+   ]
+  },
+  {
+   "name": "Bark001",
+   "source": "ambientCG bark001",
+   "colors": [
+    "#77766d",
+    "#898780",
+    "#525048",
+    "#93918b",
+    "#a09e9a"
+   ]
+  }
+ ]
+}

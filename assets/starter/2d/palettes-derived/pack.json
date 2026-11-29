@@ -1,0 +1,120 @@
+{
+  "id": "palettes-derived",
+  "name": "Colour palettes (derived from ambientCG textures)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "Derived by FormCraft build from ambientCG (ambientcg.com) CC0 textures; colours quantised from the colour maps",
+  "source_url": "https://ambientcg.com",
+  "source_commit_or_version": "Derived from the textures-ambientcg pack, 2026-11-28",
+  "retrieved": "2026-11-28",
+  "licence_evidence": [
+    "https://docs.ambientcg.com/license/",
+    "https://ambientcg.com/view?id=Wood049"
+  ],
+  "items": [
+    {
+      "id": "palette-wood",
+      "name": "Wood palettes",
+      "file": "palettes/wood.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "wood"
+      ],
+      "bytes": 855
+    },
+    {
+      "id": "palette-metal",
+      "name": "Metal palettes",
+      "file": "palettes/metal.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "metal"
+      ],
+      "bytes": 900
+    },
+    {
+      "id": "palette-concrete",
+      "name": "Concrete palettes",
+      "file": "palettes/concrete.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "concrete"
+      ],
+      "bytes": 881
+    },
+    {
+      "id": "palette-fabric",
+      "name": "Fabric palettes",
+      "file": "palettes/fabric.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "fabric"
+      ],
+      "bytes": 865
+    },
+    {
+      "id": "palette-stone",
+      "name": "Stone palettes",
+      "file": "palettes/stone.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "stone"
+      ],
+      "bytes": 862
+    },
+    {
+      "id": "palette-ground",
+      "name": "Ground palettes",
+      "file": "palettes/ground.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "ground"
+      ],
+      "bytes": 853
+    },
+    {
+      "id": "palette-tiles",
+      "name": "Tiles palettes",
+      "file": "palettes/tiles.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "tiles"
+      ],
+      "bytes": 886
+    },
+    {
+      "id": "palette-sci-fi-panels",
+      "name": "Sci-fi panels palettes",
+      "file": "palettes/sci-fi-panels.json",
+      "category": "palette",
+      "tags": [
+        "palette",
+        "colour",
+        "json",
+        "sci-fi panels"
+      ],
+      "bytes": 918
+    }
+  ]
+}

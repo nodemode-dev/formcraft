@@ -5,6 +5,7 @@ import type { Provider, WindowModel } from '../../io/api';
 import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setText, setTitle } from '../dom';
 import { onLanguage, t, tn } from '../i18n';
 import { icon } from '../icons';
+import { openKeySheet } from './key-sheet';
 import { PickPop } from './pick-pop';
 import '../../styles/picker.css';
 
@@ -27,6 +28,8 @@ interface RowRefs {
   add: HTMLButtonElement;
   addText: HTMLElement;
   badges: HTMLElement;
+  tags: HTMLElement;
+  fav: HTMLButtonElement;
   tile: HTMLElement;
   haystack: string;
 }
@@ -45,6 +48,38 @@ function writeStyle(style: PickerStyle): void {
   } catch {
     return;
   }
+}
+
+const FAVS_KEY = 'formcraft.picker.favs';
+const RECENT_KEY = 'formcraft.picker.recent.';
+const RECENT_MAX = 3;
+const NEW_DAYS = 120;
+const FAST_SEC: Record<string, number> = { image: 8, video: 45, audio: 20, mesh: 45, splat: 90 };
+
+function readIds(key: string): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIds(key: string, ids: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    return;
+  }
+}
+
+function tagsOf(m: WindowModel, recommended: boolean): string[] {
+  const out: string[] = [];
+  if (recommended) out.push('Recommended');
+  if (m.expectedSec > 0 && m.expectedSec <= (FAST_SEC[m.kind] ?? 30)) out.push('Fast');
+  const at = m.released ? Date.parse(m.released) : NaN;
+  if (Number.isFinite(at) && Date.now() - at < NEW_DAYS * 86400000) out.push('New');
+  return out;
 }
 
 function badgesOf(m: WindowModel): Array<{ name: string; title: string }> {
@@ -207,8 +242,27 @@ export class ModelPicker {
     return this.page === 'video' ? 'video' : this.page === 'audio' ? 'audio' : this.page === 'object' ? 'mesh' : this.page === 'world' ? 'splat' : 'image';
   }
 
-  private entries(list: WindowModel[], grouped: boolean): Entry[] {
+  private entries(all: WindowModel[], grouped: boolean): Entry[] {
     const out: Entry[] = [];
+    const byId = new Map(all.map((m) => [m.id, m]));
+    const taken = new Set<string>();
+    const pin = (key: string, head: string, ids: string[]): void => {
+      const hits = ids.map((id) => byId.get(id)).filter((m): m is WindowModel => !!m && !taken.has(m.id));
+      if (!hits.length) return;
+      out.push({ key: `p:${key}`, head });
+      for (const m of hits) {
+        taken.add(m.id);
+        out.push({ key: `m:${m.id}`, model: m });
+      }
+    };
+    if (all.length >= GROUP_FROM) {
+      pin('favs', 'Favourites', readIds(FAVS_KEY));
+      pin('recent', 'Recently used', readIds(RECENT_KEY + this.page));
+      const rec = models.defaultFor(this.page);
+      pin('rec', 'Recommended', rec ? [rec] : []);
+      if (taken.size) out.push({ key: 'p:all', head: 'All models' });
+    }
+    const list = all.filter((m) => !taken.has(m.id));
     const current = list.filter((m) => m.tier !== 'older');
     const older = list.filter((m) => m.tier === 'older');
     const push = (group: WindowModel[], byFamily: boolean): void => {
@@ -270,7 +324,8 @@ export class ModelPicker {
         `<span class="fc-mp-tile"></span>` +
         `<span class="fc-mp-main"><span class="fc-mp-line"><span class="fc-mp-name"></span><span class="fc-mp-maker"></span>` +
         `<span class="fc-mp-price"></span><button class="fc-mp-add" type="button" hidden><span></span></button></span>` +
-        `<span class="fc-mp-line"><span class="fc-mp-blurb"></span><span class="fc-mp-badges"></span></span></span>` +
+        `<span class="fc-mp-line"><span class="fc-mp-tags"></span><span class="fc-mp-blurb"></span><span class="fc-mp-badges"></span></span></span>` +
+        `<button class="fc-mp-fav" type="button" aria-pressed="false">${icon('star', 14)}</button>` +
         `<span class="fc-mp-tick">${icon('check', 14)}</span></div>`,
     );
     node.dataset.id = m.id;
@@ -283,6 +338,8 @@ export class ModelPicker {
       add: q(node, '.fc-mp-add'),
       addText: q(node, '.fc-mp-add span'),
       badges: q(node, '.fc-mp-badges'),
+      tags: q(node, '.fc-mp-tags'),
+      fav: q<HTMLButtonElement>(node, '.fc-mp-fav'),
       tile: q(node, '.fc-mp-tile'),
       haystack: '',
     };
@@ -305,6 +362,15 @@ export class ModelPicker {
     const badges = badgesOf(m);
     const sig = badges.map((b) => b.name).join('|');
     setHtml(r.badges, badges.map((b) => `<span class="fc-mp-badge" title="${t(b.title)}">${icon(b.name, 13)}</span>`).join(''), sig);
+    const tags = tagsOf(m, m.id === models.defaultFor(this.page));
+    setHtml(r.tags, tags.map((x) => `<span class="fc-mp-tag" data-tag="${x.toLowerCase()}">${t(x)}</span>`).join(''), `${tags.join('|')}|${t('New')}`);
+    const fav = readIds(FAVS_KEY).includes(m.id);
+    setHtml(r.fav, icon(fav ? 'starFilled' : 'star', 14), fav ? 'on' : 'off');
+    setAttr(r.fav, 'aria-pressed', String(fav));
+    setClass(r.fav, 'is-on', fav);
+    const favLabel = t(fav ? 'Remove from favourites' : 'Add to favourites');
+    setAttr(r.fav, 'aria-label', favLabel);
+    setAttr(r.fav, 'title', favLabel);
     const off = !m.available;
     setClass(r.node, 'is-off', off);
     setHidden(r.price, off);
@@ -313,7 +379,7 @@ export class ModelPicker {
     const on = m.id === this.currentId();
     setClass(r.node, 'is-chosen', on);
     setAttr(r.node, 'aria-selected', String(on));
-    r.haystack = `${m.label} ${m.family} ${m.maker} ${m.blurb}`.toLowerCase();
+    r.haystack = `${m.label} ${m.family} ${m.maker} ${m.blurb} ${tags.map((x) => t(x)).join(' ')}`.toLowerCase();
   }
 
   private onListClick(e: MouseEvent): void {
@@ -321,10 +387,23 @@ export class ModelPicker {
     if (!target) return;
     const row = target.closest<HTMLElement>('.fc-mp-row');
     if (!row?.dataset.id) return;
+    if (target.closest('.fc-mp-fav')) {
+      e.stopPropagation();
+      const id = row.dataset.id;
+      const favs = readIds(FAVS_KEY);
+      writeIds(FAVS_KEY, favs.includes(id) ? favs.filter((x) => x !== id) : [id, ...favs]);
+      this.render();
+      this.markPicked(id, false);
+      return;
+    }
     if (target.closest('.fc-mp-add')) {
       e.stopPropagation();
       this.pop.close();
-      hooks.openPreferences?.('connections');
+      const id = row.dataset.id;
+      const m = models.get(id);
+      const box = this.el.closest<HTMLElement>('.fc-pb');
+      if (m && box) openKeySheet(box, m.provider, { onSaved: () => this.choose(id) });
+      else hooks.openPreferences?.('connections');
       return;
     }
     this.choose(row.dataset.id);
@@ -334,6 +413,8 @@ export class ModelPicker {
     const m = models.get(id);
     if (!m) return;
     const changed = this.currentId() !== m.id;
+    const key = RECENT_KEY + this.page;
+    writeIds(key, [m.id, ...readIds(key).filter((x) => x !== m.id)].slice(0, RECENT_MAX));
     this.pop.close(true);
     if (!changed) return;
     models.select(this.page, m.id);

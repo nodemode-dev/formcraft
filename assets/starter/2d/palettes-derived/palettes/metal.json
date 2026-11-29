@@ -1,0 +1,60 @@
+{
+ "name": "Metal palettes",
+ "palettes": [
+  {
+   "name": "Metal032",
+   "source": "ambientCG metal032",
+   "colors": [
+    "#7c8892",
+    "#7d8995",
+    "#808d99",
+    "#7a848f",
+    "#7f8a96"
+   ]
+  },
+  {
+   "name": "Metal038",
+   "source": "ambientCG metal038",
+   "colors": [
+    "#5d605f",
+    "#5f6161",
+    "#616362",
+    "#636665",
+    "#5b5e5d"
+   ]
+  },
+  {
+   "name": "Paintedmetal007",
+   "source": "ambientCG paintedmetal007",
+   "colors": [
+    "#192a87",
+    "#0b1b77",
+    "#172378",
+    "#4d364f",
+    "#312d64"
+   ]
+  },
+  {
+   "name": "Corrugatedsteel005",
+   "source": "ambientCG corrugatedsteel005",
+   "colors": [
+    "#959799",
+    "#9b9d9f",
+    "#8d8f91",
+    "#a1a3a5",
+    "#a9abad"
+   ]
+  },
+  {
+   "name": "Diamondplate001",
+   "source": "ambientCG diamondplate001",
+   "colors": [
+    "#747c7b",
+    "#787f80",
+    "#7c8384",
+    "#6f7775",
+    "#82898a"
+   ]
+  }
+ ]
+}

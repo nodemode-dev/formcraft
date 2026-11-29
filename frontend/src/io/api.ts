@@ -19,7 +19,12 @@ export type Strategy = 'upgrade' | 'downgrade' | 'strict';
 export interface Settings { downloadDir: string; namingScheme: string; autoDownload: boolean; askLocation: boolean; strategy: Strategy }
 
 export interface KeyStatus { set: boolean; last4: string | null }
-export type KeysState = Record<Provider, KeyStatus> & { store: KeyStore };
+export type SystemStore = 'keychain' | 'credential-manager' | 'secret-service' | 'kwallet';
+export type KeysState = Record<Provider, KeyStatus> & {
+  store: KeyStore;
+  stores?: Partial<Record<Provider, KeyStore | null>>;
+  system?: SystemStore | null;
+};
 
 export interface JobError { category: string; message: string }
 
@@ -91,10 +96,11 @@ export interface MediaQuery {
 }
 export interface MediaPage { items: Media[]; total: number }
 
-export interface DownloadOptions { dir?: string | null; path?: string | null; overwrite?: boolean }
+export interface DownloadOptions { dir?: string | null; path?: string | null; overwrite?: boolean; project?: string | null; name?: string | null }
+export interface NamePreview { ok: boolean; message: string; name: string }
 export interface SavedFile { id: string; path: string }
 export interface FailedFile { id: string; message: string }
-export type BatchDownload = { saved: SavedFile[]; failed: FailedFile[]; jobId?: undefined } | { jobId: string; saved?: undefined; failed?: undefined };
+export type BatchDownload = { dir?: string; saved: SavedFile[]; failed: FailedFile[]; jobId?: undefined } | { dir?: string; jobId: string; saved?: undefined; failed?: undefined };
 
 export interface CostRequest { provider: string; model: string; kind: string; options?: Record<string, unknown> }
 export interface Cost { usd: number | null; exact: boolean; basis: string; perJob: number | null }
@@ -341,17 +347,19 @@ export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<Me
     undefined,
     opts,
   );
-export const importMediaFiles = (files: Iterable<File>): Promise<{ items: Media[] }> => {
+export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise<{ items: Media[] }> => {
   const form = new FormData();
   for (const f of files) form.append('file', f, f.name);
-  return request('POST', '/media/import', form);
+  return request('POST', `/media/import${hidden ? '?hidden=true' : ''}`, form);
 };
 export const importMediaPaths = (paths: string[]): Promise<{ items: Media[] }> => request('POST', '/media/import', { paths });
 export const getMedia = (id: string): Promise<Media> => request('GET', `/media/${encodeURIComponent(id)}`);
 export const deleteMedia = (id: string): Promise<{ deleted: boolean }> => request('DELETE', `/media/${encodeURIComponent(id)}`);
 export const downloadMedia = (id: string, opts: DownloadOptions = {}): Promise<{ path: string }> =>
-  request('POST', `/media/${encodeURIComponent(id)}/download`, { dir: opts.dir ?? null, path: opts.path ?? null, overwrite: opts.overwrite === true });
-export const downloadBatch = (ids: string[], dir: string | null = null): Promise<BatchDownload> => request('POST', '/media/download-batch', { ids, dir });
+  request('POST', `/media/${encodeURIComponent(id)}/download`, { dir: opts.dir ?? null, path: opts.path ?? null, overwrite: opts.overwrite === true, project: opts.project ?? null, name: opts.name ?? null });
+export const downloadBatch = (ids: string[], dir: string | null = null, project: string | null = null): Promise<BatchDownload> => request('POST', '/media/download-batch', { ids, dir, project });
+export const previewFileName = (scheme: string, ext: string, mediaId: string | null = null, project: string | null = null): Promise<NamePreview> =>
+  request('POST', '/media/name-preview', { scheme, ext, mediaId, project });
 
 export const mediaFileUrl = (id: string): string => `${BASE}/media/${encodeURIComponent(id)}/file`;
 export const mediaThumbUrl = (id: string, width = 256): string => `${BASE}/media/${encodeURIComponent(id)}/thumb${query({ w: width })}`;

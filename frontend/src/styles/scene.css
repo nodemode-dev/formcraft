@@ -1,7 +1,10 @@
-.fc-sc { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; container: fc-scene / inline-size; background: var(--canvas-bg); color: var(--text-primary); }
+.fc-sc { --sc-grip: var(--space-2); position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; container: fc-scene / inline-size; display: grid; grid-template-columns: var(--sc-left-cell) var(--sc-grip) minmax(0, 1fr) var(--sc-grip) var(--sc-right-cell); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top top top top top" "left lgrip stage rgrip right" "left lgrip shot rgrip right" "strip strip strip strip strip"; --sc-left-cell: var(--sc-left-w, 260px); --sc-right-cell: var(--sc-right-w, 300px); background: var(--canvas-bg); color: var(--text-primary); }
+.fc-sc[data-left="off"] { --sc-left-cell: 0px; }
+.fc-sc[data-right="off"] { --sc-right-cell: 0px; }
+.fc-sc[data-sc-mode="record"] { --sc-left-cell: 0px; --sc-right-cell: 0px; --sc-grip: 0px; }
 .fc-sc [hidden] { display: none; }
 
-.fc-sc-stage { position: absolute; inset: 0; z-index: var(--z-base); overflow: hidden; background: var(--canvas-bg); }
+.fc-sc-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; z-index: var(--z-base); overflow: hidden; background: var(--canvas-bg); }
 .fc-sc-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; outline: none; touch-action: none; cursor: default; transition: opacity var(--transition-fast); }
 .fc-sc-stage.is-ready .fc-sc-canvas { opacity: 1; }
 .fc-sc-canvas.is-drag, .fc-sc-canvas.is-gizmo { cursor: grabbing; }
@@ -14,23 +17,15 @@
 .fc-sc-stage > .fc-sc-slot { position: absolute; inset: 0; }
 .fc-sc-stage > [data-slot="frame"] { z-index: var(--z-raised); }
 .fc-sc-stage > [data-slot="overlay"] { z-index: var(--z-selected); }
-.fc-sc > .fc-sc-slot { position: absolute; z-index: var(--z-rail); }
-.fc-sc > [data-slot="left"] { left: var(--space-3); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; max-height: calc(100% - 2 * var(--space-8)); }
-.fc-sc > [data-slot="bottom"] { left: 50%; bottom: var(--space-3); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: min(90%, 64rem); }
-.fc-sc > [data-slot="bottom-right"] { right: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
-.fc-sc > [data-slot="modal"] { inset: 0; z-index: var(--z-chrome); }
+.fc-sc > .fc-sc-slot { position: relative; min-width: 0; min-height: 0; }
+.fc-sc > [data-slot="left"] { grid-area: left; display: flex; flex-direction: column; padding: 0 0 var(--space-2) var(--space-2); overflow: hidden; }
+.fc-sc > [data-slot="bottom-right"] { grid-area: right; display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-2) var(--space-2) 0; overflow: hidden; }
+.fc-sc[data-left="off"] > [data-slot="left"], .fc-sc[data-right="off"] > [data-slot="bottom-right"], .fc-sc[data-sc-mode="record"] > [data-slot="left"], .fc-sc[data-sc-mode="record"] > [data-slot="bottom-right"] { visibility: hidden; padding: 0; }
+.fc-sc > [data-slot="bottom"] { grid-area: strip; }
+.fc-sc > [data-slot="modal"] { position: absolute; inset: 0; z-index: var(--z-chrome); }
 
-.fc-sc-top { position: absolute; top: var(--space-3); left: var(--space-3); right: var(--space-3); z-index: var(--z-rail); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3); pointer-events: none; }
-.fc-sc-top > .fc-sc-slot { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
-.fc-sc-top > [data-slot="top-left"] { grid-column: 1; justify-content: flex-start; }
-.fc-sc-top > [data-slot="top-centre"] { grid-column: 2; justify-content: center; }
-.fc-sc-top > [data-slot="top-right"] { grid-column: 3; justify-content: flex-end; }
-@container fc-scene (max-width: 899px) {
-  .fc-sc-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .fc-sc-top > [data-slot="top-left"] { grid-column: 1; grid-row: 1; }
-  .fc-sc-top > [data-slot="top-right"] { grid-column: 2; grid-row: 1; }
-  .fc-sc-top > [data-slot="top-centre"] { grid-column: 1 / -1; grid-row: 2; }
-}
+.fc-sc-top { grid-area: top; position: relative; z-index: var(--z-rail); display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; padding: var(--space-2) var(--space-2); pointer-events: none; }
+.fc-sc-top > .fc-sc-slot { position: static; display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--space-2); min-width: 0; }
 
 .fc-sc-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .fc-sc-frame-box { position: absolute; top: 0; left: 0; box-sizing: border-box; border: 1px solid var(--scene-frame-line); box-shadow: 0 0 0 100vmax var(--scene-matte); background: linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 33.3333% 0 / 1px 100% no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 66.6667% 0 / 1px 100% no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 0 33.3333% / 100% 1px no-repeat, linear-gradient(var(--scene-frame-guide), var(--scene-frame-guide)) 0 66.6667% / 100% 1px no-repeat; }

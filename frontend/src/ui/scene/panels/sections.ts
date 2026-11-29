@@ -1,4 +1,5 @@
 import type { ObjectPatch } from '../../../engine/scene/objects';
+import { OBJECT_DISPLAYS, type ObjectDisplay } from '../../../engine/scene/viewport';
 import type { ModelRole, ObjectKind, SceneObject } from '../../../engine/scene/types';
 import { el, q, setChecked, setClass, setDisabled, setText, setValue } from '../../dom';
 import { icon } from '../../icons';
@@ -9,6 +10,7 @@ import { togglePose } from '../pose';
 import { NumInput } from './num-input';
 import { trimmed } from './numeric';
 import type { EditRun } from './run';
+import { environmentSection, materialSection } from '../materials/section';
 
 export interface SectionHost {
   readonly ctx: SceneContext;
@@ -188,6 +190,30 @@ function modelSection(host: SectionHost): Section {
   };
 }
 
+function displaySection(host: SectionHost): Section {
+  const options = OBJECT_DISPLAYS.map((d) => `<option value="${d.id}" data-en="${d.label}">${t(d.label)}</option>`).join('');
+  const select = el<HTMLSelectElement>(`<select class="fc-select" aria-label="${t('Display as')}">${options}</select>`);
+  const root = el('<div class="fc-sp-stack"></div>');
+  root.append(labelled('Display as', select));
+  const vp = host.ctx.editor.viewport;
+  select.addEventListener('change', () => {
+    const o = host.object();
+    if (o) vp.setObjectDisplay(o.id, select.value as ObjectDisplay);
+  });
+  const paint = (): void => {
+    const o = host.object();
+    if (o && !root.hidden) setValue(select, vp.objectDisplay(o.id));
+  };
+  vp.on('object', paint);
+  return {
+    el: root,
+    kinds: ['shape', 'water', 'image', 'video', 'model', 'splat', 'group'],
+    refresh(o) {
+      setValue(select, vp.objectDisplay(o.id));
+    },
+  };
+}
+
 export function buildSections(host: SectionHost): Section[] {
-  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host)];
+  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), materialSection(host), displaySection(host), environmentSection(host)];
 }

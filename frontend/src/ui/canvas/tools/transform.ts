@@ -135,7 +135,7 @@ export function cursorFor(h: HandleId, angle: number): string {
   return 'nesw-resize';
 }
 
-const RECTLIKE = (n: CanvasNode): boolean => n.kind !== 'line';
+const RECTLIKE = (n: CanvasNode): boolean => n.kind !== 'line' && n.kind !== 'text';
 
 function place(n: CanvasNode, pos: Point, rotation: number, fx: number, fy: number): Override {
   const sx = n.scaleX * fx;
@@ -173,13 +173,13 @@ export function rotateGesture(nodes: ReadonlyArray<Readonly<CanvasNode>>, frame:
   return { overrides, frame: { ...frame, angle: frame.angle + d } };
 }
 
-export function scaleGesture(nodes: ReadonlyArray<Readonly<CanvasNode>>, frame: Frame, handle: ScaleHandle, p: Point, lock: boolean): Gesture {
+export function scaleGesture(nodes: ReadonlyArray<Readonly<CanvasNode>>, frame: Frame, handle: ScaleHandle, p: Point, lock: boolean, fromCentre = false): Gesture {
   const [sx, sy] = DIRS[handle];
   const { u: pu, v: pv } = toFrame(frame, p.x, p.y);
   const hw = frame.w / 2;
   const hh = frame.h / 2;
-  let nw = sx !== 0 ? sx * pu + hw : frame.w;
-  let nh = sy !== 0 ? sy * pv + hh : frame.h;
+  let nw = sx !== 0 ? (fromCentre ? 2 * sx * pu : sx * pu + hw) : frame.w;
+  let nh = sy !== 0 ? (fromCentre ? 2 * sy * pv : sy * pv + hh) : frame.h;
   if (lock && frame.w > 0 && frame.h > 0) {
     let k = sx !== 0 && sy !== 0 ? Math.max(nw / frame.w, nh / frame.h) : sx !== 0 ? nw / frame.w : nh / frame.h;
     k = Math.max(k, MIN_FRAME / Math.min(frame.w, frame.h));
@@ -191,9 +191,9 @@ export function scaleGesture(nodes: ReadonlyArray<Readonly<CanvasNode>>, frame: 
   }
   const fx = frame.w > 0 ? nw / frame.w : 1;
   const fy = frame.h > 0 ? nh / frame.h : 1;
-  const ax = sx !== 0 ? -sx * hw : 0;
-  const ay = sy !== 0 ? -sy * hh : 0;
-  const centre = fromFrame(frame, sx !== 0 ? ax + (sx * nw) / 2 : 0, sy !== 0 ? ay + (sy * nh) / 2 : 0);
+  const ax = sx !== 0 && !fromCentre ? -sx * hw : 0;
+  const ay = sy !== 0 && !fromCentre ? -sy * hh : 0;
+  const centre = fromFrame(frame, sx !== 0 && !fromCentre ? ax + (sx * nw) / 2 : 0, sy !== 0 && !fromCentre ? ay + (sy * nh) / 2 : 0);
   const overrides = new Map<string, Override>();
   for (const n of nodes) {
     const q = toFrame(frame, n.x, n.y);

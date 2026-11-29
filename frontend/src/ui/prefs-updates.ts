@@ -1,5 +1,6 @@
 import { checkForUpdate, restartApp, updaterGate, type FoundUpdate } from '../io/updater';
 import { VERSION } from '../version';
+import { jobs } from '../engine/jobs';
 import { el, q, setClass, setDisabled, setStyleVar, setText } from './dom';
 import { t } from './i18n';
 import { icon } from './icons';
@@ -88,6 +89,13 @@ export function buildUpdates(): HTMLElement[] {
 
   install.node.addEventListener('click', () => {
     if (!found) return;
+    const busy = jobs.running().length;
+    if (busy > 0) {
+      const reason = busy === 1 ? 'Wait for the running job to finish, then install' : `Wait for the ${busy} running jobs to finish, then install`;
+      setText(note, t(reason));
+      note.dataset.en = reason;
+      return;
+    }
     phase = 'installing';
     ratio = 0;
     known = false;

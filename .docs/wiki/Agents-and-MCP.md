@@ -14,7 +14,7 @@ The server speaks two protocol generations: the stateless `2026-07-28` revision 
 
 ## Engine tools and window tools
 
-Engine tools work with the window closed. Window tools need the app open and answer `window_required` when no window is polling, and within a few seconds after the window closes or reloads, instead of waiting out the call limit (90 seconds; longer for `edit_export` and `scene_capture`). Tool names are frozen.
+Engine tools work with the window closed. Window tools need the app open and answer `window_required` when no window is polling, and within a few seconds after the window closes or reloads, instead of waiting out the call limit (90 seconds; longer for `edit_export`, `scene_capture`, `scene_save`, `scene_export`, `scene_open` and `scene_record_start`). Tool names are frozen.
 
 | Group | Tools |
 | --- | --- |
@@ -25,9 +25,11 @@ Engine tools work with the window closed. Window tools need the app open and ans
 | Projects and packs | `projects_list`, `projects_get`, `projects_create`, `projects_update`, `projects_export`, `projects_import`, `projects_delete`, `sounds_list`, `sounds_import`, `starter_pack_status`, `starter_pack_install` |
 | Window: commands | `commands_list`, `command_describe`, `command_run`, `studio_state`, `studio_open` |
 | Window: Edit | `edit_state`, `edit_add_media`, `edit_add_text`, `edit_move`, `edit_trim`, `edit_split`, `edit_remove`, `edit_set_param`, `edit_toggle_key`, `edit_set_speed`, `edit_add_effect`, `edit_set_mask`, `edit_bookmark`, `edit_settings`, `edit_undo`, `edit_redo`, `edit_export` |
-| Window: Scene, Canvas, Board | `scene_state`, `scene_add`, `scene_update`, `scene_capture`, `canvas_state`, `canvas_add_image`, `board_state`, `board_add_items` |
+| Window: Scene build | `scene_schema`, `scene_state`, `scene_list_objects`, `scene_add`, `scene_add_many`, `scene_update`, `scene_delete`, `scene_select`, `scene_group`, `scene_ungroup`, `scene_camera` |
+| Window: Scene animation and output | `scene_mode`, `scene_timeline_get`, `scene_keys_set`, `scene_keys_delete`, `scene_timeline_set`, `scene_capture`, `scene_record_start`, `scene_record_status`, `scene_record_stop`, `scene_save`, `scene_export`, `scene_open` |
+| Window: Canvas, Board | `canvas_state`, `canvas_add_image`, `board_state`, `board_add_items` |
 
-Every tool has a title, a description and the four annotation hints (read-only, destructive, idempotent, open-world). `commands_list` shows the same command catalogue the window uses, with a description, parameters, whether the command changes anything and whether it is risky. Prefer a command over a low-level tool when one exists. Window tools appear in `tools/list` once the window has mirrored them; a change fires `notifications/tools/list_changed`.
+That is 44 engine tools and 49 window tools. Every tool has a title, a description and the four annotation hints (read-only, destructive, idempotent, open-world); a tool that writes anything, a library item included, is never marked read-only. `commands_list` shows the same command catalogue the window uses, with a description, parameters, whether the command changes anything and whether it is risky. Prefer a studio tool over a command: commands follow what is selected and open in the window, the tools do not. The scene tools need no selection, open panel or mode: `scene_keys_set` keys any object at any time in one batch, `scene_record_start` switches to Record mode by itself and keeps the selection, and `scene_schema` describes the scene, keyframe and `.fcrft` formats so an agent never has to read the app's code. Materials are arguments, not separate tools: `scene_add`, `scene_add_many` and `scene_update` take `metalness`, `roughness`, `opacity`, `emissive`, `emissiveStrength`, `tiling`, `colorMapId`, `normalMapId`, `roughnessMapId` and `materialMediaId` (a material from the starter library, by its library id), and `scene_update` also takes `envMapId`, `envIntensity`, `envRotation` and `envBackground` for the saved environment image. When a command cannot run, `command_describe` and `command_run` say which condition is missing and name the tool to call instead. Window tools appear in `tools/list` once the window has mirrored them; a change fires `notifications/tools/list_changed`.
 
 Never exposed: provider keys (reading, writing or testing them), engine settings, encode sessions, cover uploads and the agent routes themselves.
 
@@ -35,14 +37,48 @@ Never exposed: provider keys (reading, writing or testing them), engine settings
 
 - Master switch: Preferences, Agents, "Let outside agents use formcraft". It is the engine setting `agentsAllowed` and is off by default. While it is off every agent call is refused.
 - Token: a random token in the file `agent.token` in the data folder, readable only by you. `formcraft mcp` reads it (or takes `FORMCRAFT_MCP_TOKEN`) and sends it as a bearer token to `/mcp`. Rotate it in Preferences, Agents; the token itself is never shown or returned.
-- Policy per client: each client (by the name it reports when it connects) is set to allow, ask or deny.
-- Ask: risky actions always ask in the window and wait up to 120 seconds. Risky means `generate`, `library_delete`, `projects_delete`, `library_import`, `starter_pack_install`, `library_save_copy` or `projects_export` with `overwrite`, and `command_run` for a command marked risky. With no window open a risky call is refused. If the agent gives up while the prompt is showing, the prompt closes by itself.
+- Level per agent: each agent (by the name it reports when it connects) has one of four levels, set in Preferences, Agents, Clients, or from the request card. A fifth choice, Deny, refuses the agent at once with `client_denied`. A new agent starts at Ask every time.
 - Activity: Preferences, Agents lists the last 200 calls with client, tool, status and time, and a Stop button that cancels every pending bridged call.
 - Secrets never appear in results, resources, logs or errors.
 
+### Levels
+
+| Level | What it does |
+| --- | --- |
+| Ask every time | every call that changes anything asks first |
+| Ask once per session | the first time an agent uses a tool it asks, and after you allow it the same tool does not ask again until formcraft closes |
+| Always allow in this project | changing calls do not ask while that project is the current one (the project you used last). It needs a project to exist, and is kept per project |
+| Always allow everywhere | changing calls do not ask, in any project |
+
+Reading never asks, at any level: the tools marked read-only in `agents/manifest.json` just run. Two kinds of call ask whatever the level, because they spend money or can lose files: `generate`, and the risky calls (`library_delete`, `projects_delete`, `library_import`, `starter_pack_install`, `library_save_copy` or `projects_export` with `overwrite`, and `command_run` for a command marked risky). With no window open, a call that needs an answer is refused with `window_required`.
+
+### The request card
+
+A request for an ordinary tool shows as a card in the window. It does not take over the screen: you can keep working, and the studio stays usable underneath. The card names the agent and the action, shows the tool and its first arguments, and says which level is set now. Its buttons:
+
+| Button | Does |
+| --- | --- |
+| Allow (Enter) | allows this one call |
+| Deny (Esc) | refuses this one call |
+| Always allow in this project | allows this call and sets that level for this agent in the open project. Disabled, with the hint "Open or save a project first.", when there is no project yet |
+| Stop asking for this session | allows this call and stops asking this agent for ordinary tools until formcraft closes |
+| Allow all | appears when more than one request waits, and allows them all |
+
+When more than one request waits, the card counts them ("2 waiting") and shows the oldest first. The Agents button at the top right of the title bar shows a count of waiting requests and a mark while an agent is running. An unanswered request is refused after about two minutes, and a request the agent gave up on closes by itself.
+
+Spending and the risky calls above use a dialog instead of the card, because they cannot be granted for ever. The dialog shows the estimated cost when there is one and has a "Remember this choice" box where that is allowed. A remembered `generate` approval covers later generations up to the approved cost.
+
+### Spending
+
+Preferences, Agents, Allowed has a switch, "Allow spending without asking", and an amount, "Up to, in dollars per run" (from 0.01 to 1000). With the switch on, a `generate` call whose estimate is at or below the amount runs without asking. A call above the amount still asks. It is off by default.
+
+### The Allowed list
+
+Preferences, Agents, Allowed lists every standing permission: always allow everywhere, always allow in a project (with the project's name), remembered choices, and session permissions, each with a Revoke button. Revoke removes just that permission. "Nothing is allowed yet." shows when the list is empty.
+
 ## The cost rule
 
-`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. A remembered generate approval covers later generates up to the approved cost. New agent programs start at Ask. The calls are idempotent by `clientRequestId`. A cancelled World Labs job may still be charged by the provider.
+`generate` costs money. It refuses unless the call carries `acceptCostUsd` at or above the estimate, so the agent must call `plan_generation` or `estimate_cost` first and pass the figure. A remembered generate approval covers later generates up to the approved cost, and the spending switch in Preferences, Agents covers any generate up to the amount you set. Neither is turned on for a new agent program: it starts at Ask every time. The calls are idempotent by `clientRequestId`. A cancelled World Labs job may still be charged by the provider.
 
 ## Connect a client
 

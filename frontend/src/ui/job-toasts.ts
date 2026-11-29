@@ -2,6 +2,8 @@ import { commands } from '../engine/commands';
 import { jobs } from '../engine/jobs';
 import { onJobCreateFailed, type Job } from '../io/api';
 import { t } from './i18n';
+import { revealAction, savedFolder } from './output-files';
+import { outputActions } from './projects/outputs';
 import { toast } from './toasts';
 
 const FRESH_MS = 10000;
@@ -16,12 +18,12 @@ const WORK: Record<string, string> = {
   image: 'Image generation',
   video: 'Video generation',
   audio: 'Audio generation',
-  object: '3D object generation',
+  object: '3D model generation',
   world: 'World generation',
   'gen.image': 'Image generation',
   'gen.video': 'Video generation',
   'gen.audio': 'Audio generation',
-  'gen.mesh': '3D object generation',
+  'gen.mesh': '3D model generation',
   'gen.splat': 'World generation',
 };
 
@@ -54,7 +56,8 @@ function succeeded(job: Job): void {
   const work = workName(job.kind);
   const extra = distinct(job, work);
   const text = extra ? t('{work} finished: {title}').replace('{work}', work).replace('{title}', extra) : t('{work} finished.').replace('{work}', work);
-  toast(text, 'success', { key: jobToastKey(job.id) });
+  const ids = job.results ?? [];
+  toast(ids.length ? `${text} ${t('It is in the library.')}` : text, 'success', { key: jobToastKey(job.id), actions: outputActions(ids, revealAction(savedFolder(job))) });
 }
 
 function failed(job: Job): void {

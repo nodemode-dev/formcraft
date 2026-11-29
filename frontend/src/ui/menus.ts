@@ -2,10 +2,12 @@ import { commands, type Command } from '../engine/commands';
 import { shortcuts } from '../engine/shortcuts';
 import { studios } from '../engine/studios';
 import { isMac } from './dom';
+import { demoIds, registerHelpCommands } from './help/help-commands';
 import { t } from './i18n';
 import { openLibraryBrowser } from './library/library-modal';
 import type { MenuDef, MenuItem } from './menu';
 import { MENUS_IN_WINDOW_KEY, inTauri, menusInWindow, runTextEdit, textFieldFocused } from './native-menu';
+import { recentIds, registerFileCommands } from './projects/file-commands';
 import { softenLaterTools } from './projects/tiles';
 import { toast } from './toasts';
 import { openUploadDialog } from './upload/upload-dialog';
@@ -72,15 +74,21 @@ const toolIds = (): string[] => studios.all().filter((s) => s.kind === 'tool').m
 export function buildMenus(native = false): MenuDef[] {
   registerLibraryCommands();
   softenLaterTools();
-  const file = (): MenuItem[] => ['new', 'open', '-', 'import', 'upload-files', ...(native ? [] : ['-', 'settings', '-', 'quit'])];
+  registerFileCommands();
+  registerHelpCommands();
+  const file = (): MenuItem[] => [
+    'new', 'open', { label: 'Open Recent', items: recentIds() }, '-',
+    'save', 'saveAs', 'saveCopy', '-', 'exportOutput', 'revealProject', 'openOutputFolder', '-',
+    'import', 'upload-files', '-', 'closeProject', ...(native ? [] : ['-', 'settings', '-', 'quit']),
+  ];
   return [
     { label: 'File', items: file },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all'] },
-    { label: 'View', items: ['theme-toggle', '-', 'view-terminal', 'new-terminal', 'claude-code', '-', 'custom-title-bar', 'menus-in-window'] },
+    { label: 'View', items: ['view-agents', 'view-panels', 'show-library', '-', 'view-terminal', 'new-terminal', 'claude-code', '-', 'theme-toggle', 'custom-title-bar', 'menus-in-window'] },
     { label: 'Studio', items: () => [...studioIds(), '-', 'library'] },
     { label: 'Create', items: pageIds },
     { label: 'Tools', items: toolIds },
     { label: 'Window', items: ['home', 'browse-library', '-', 'window-minimize', 'window-maximize', '-', 'jobs-toggle'] },
-    { label: 'Help', items: ['search-commands', 'shortcuts', '-', 'about'] },
+    { label: 'Help', items: () => ['welcome', 'tour-studio', '-', 'cheatsheet', 'shortcuts', 'search-commands', ...(demoIds().length ? [{ label: 'Open a Demo', items: demoIds() }] : []), '-', 'whats-new', 'report-problem', 'show-logs', '-', 'about'] },
   ];
 }

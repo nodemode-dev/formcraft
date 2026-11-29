@@ -11,13 +11,15 @@ formcraft generates through two cloud services, using their official APIs and yo
 
 1. Open Preferences (Mod+Comma), then Connections.
 2. Paste the key for fal, and for World Labs if you want worlds, and save.
-3. Press Test. formcraft asks the provider to confirm the key and says plainly if it was refused.
+3. Press Test. formcraft asks the provider to confirm the key and says plainly if it was refused. Save becomes Replace once a key is set, and Remove deletes it.
 
-The engine stores the key in the system password store (Keychain, Credential Manager or the Secret Service) under the service name `formcraft` when there is one. When there is none, it keeps the key in a private file that only your user can read. The window never holds a key after you save it, and a key is never written to a project, a log or an environment variable. Removing a key in Connections deletes it from the store.
+You can also add a key without leaving your work. When you press Generate (the button reads Add key) and the model's provider has no key, a key sheet opens over the prompt box with a link to the provider's key page, a field with Paste, Test, and Save and generate, which saves the key and starts the run. Cancel or Esc closes it and keeps your prompt.
+
+The engine stores the key in the system password store (Keychain, Credential Manager or the Secret Service) under the service name `formcraft` when there is one. When there is none, it keeps the key in a private file that only your user can read. The window never holds a key after you save it, and a key is never written to a project, a log or an environment variable. Removing a key in Connections deletes it from the store. Under each key, Connections says where that key is kept ("Stored in macOS Keychain", "Stored in Windows Credential Manager", "Stored in your system keyring", "Stored in KWallet" or "Stored in a file only you can read"), and before you save one it says where the key will go. A key that an older version left in the private file moves into the system keyring the first time the engine reads it, with no prompt, and the file entry is cleared only after the keyring gives the same key back. If the keyring will not take it, the key stays in the file and keeps working.
 
 ## Cost
 
-Every run shows a dollar estimate before it starts, labelled as an estimate. The provider sets the final charge. Preferences, Generation can ask before runs estimated at one dollar or more, and sets what happens when you ask for a size or length the model does not offer (upgrade, downgrade, or stop and tell you). Agents must pass the estimate back before `generate` runs, see [[Agents-and-MCP]].
+Every run shows a dollar estimate before it starts, labelled as an estimate. The provider sets the final charge. Preferences, Generation can ask before runs estimated at one dollar or more, and sets what happens when you ask for a size or length the model does not offer (upgrade, downgrade, or stop and tell you). Agents must pass the estimate back before `generate` runs, and `generate` asks you unless you set a spending limit for agents, see [[Agents-and-MCP]].
 
 ## The model catalogue
 

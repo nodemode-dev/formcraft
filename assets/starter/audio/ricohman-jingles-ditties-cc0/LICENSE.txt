@@ -1,0 +1,8 @@
+Source: archive.org items jingles-ditties
+Fetched: 2026-11-29
+
+https://archive.org/metadata/jingles-ditties  licenseurl: http://creativecommons.org/publicdomain/zero/1.0/
+https://archive.org/details/jingles-ditties  uploader's description says:
+  Here are some short songs (jingles, ditties and intros) made with Chaos von Eschenbach (CvE) in 2000-2001, using various scales and rhythms. Using these, I hope you that sell lots of toothpaste, repel some rodents, or that you even have fun listening to these bits of noise. cc0: no rights reserved
+
+CC0 1.0 Universal legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode

@@ -15,14 +15,14 @@ export interface Placed {
 }
 
 function fits(track: EditTrack, el: EditElement): boolean {
-  return trackAccepts(track, el) && !overlaps(track, el.start, el.start + el.duration);
+  return !track.locked && trackAccepts(track, el) && !overlaps(track, el.start, el.start + el.duration);
 }
 
 function nearestFirst(scene: EditScene, el: EditElement): EditTrack[] {
   const main = mainIndex(scene);
   return scene.tracks
     .map((t, i) => ({ t, i }))
-    .filter(({ t }) => trackAccepts(t, el))
+    .filter(({ t }) => !t.locked && trackAccepts(t, el))
     .sort((a, b) => Math.abs(a.i - main) - Math.abs(b.i - main) || a.i - b.i)
     .map(({ t }) => t);
 }

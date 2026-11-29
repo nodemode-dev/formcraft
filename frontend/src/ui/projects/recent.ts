@@ -7,6 +7,7 @@ import { whenText } from '../home-files';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
+import { filePathOf, saveStateOf } from './disk';
 import { kindDef } from './kinds';
 import { showProject } from './session';
 import { projectStore } from './store';
@@ -117,7 +118,11 @@ export class RecentProjects {
   private fill(n: HTMLElement, p: ProjectSummary): void {
     const def = kindDef(p.kind);
     setText(q(n, '.fc-rp-name'), p.name);
+    const state = !filePathOf(p.id) ? 'Not saved to a file yet' : saveStateOf(p.id, false) === 'saved' ? 'Saved' : saveStateOf(p.id, false) === 'saving' ? 'Saving' : 'Edited';
     setText(q(n, '.fc-rp-meta'), `${t(def.label)} · ${whenText(stamp(p))}`);
+    const save = n.querySelector<HTMLElement>('.fc-rp-save') ?? q(n, '.fc-rp-text').appendChild(el('<span class="fc-rp-save"></span>'));
+    setText(save, t(state));
+    setAttr(n, 'data-save', state === 'Saved' ? 'saved' : state === 'Not saved to a file yet' ? 'none' : 'edited');
     setTitle(q(n, '.fc-rp-open'), p.name);
     const glyph = q(n, '.fc-rp-glyph');
     if (glyph.dataset.icon !== def.icon) {

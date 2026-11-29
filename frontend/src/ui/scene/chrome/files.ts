@@ -1,10 +1,9 @@
 import { Emitter } from '../../../engine/emitter';
 import { contentSignature } from '../../../engine/scene/doc';
 import { studios } from '../../../engine/studios';
-import { ApiError, getSettings } from '../../../io/api';
+import { ApiError } from '../../../io/api';
 import {
   createProject,
-  exportProject,
   getProject,
   listProjects,
   patchProject,
@@ -15,9 +14,8 @@ import {
 } from '../../../io/api-projects';
 import { confirmAction, promptName } from '../../dialogs';
 import { t, tn } from '../../i18n';
-import { inDesktop } from '../../prefs';
+import { writeProjectFile } from '../../projects/disk';
 import { projectStore } from '../../projects/store';
-import { pickSavePath } from '../../save-media';
 import { toast } from '../../toasts';
 import type { SceneContext } from '../context';
 import { packNote } from '../pack';
@@ -32,7 +30,6 @@ const NAME_MAX = 120;
 const COPY_TRIES = 9999;
 
 const reason = (err: unknown, fallback: string): string => (err instanceof ApiError && err.message ? err.message : fallback);
-const fileSafe = (name: string): string => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || 'scene';
 
 export function copyName(name: string, taken: ReadonlySet<string>): string {
   const match = /^(.*?)(?: \((\d+)\))?$/.exec(name.trim());
@@ -255,22 +252,11 @@ export class SceneFiles {
     const id = this.id;
     if (id === null) return false;
     return this.track(async () => {
-      try {
-        let path: string | null = null;
-        const settings = await getSettings().catch(() => null);
-        if (settings?.askLocation === true && inDesktop()) {
-          path = await pickSavePath(t('Export scene'), `${fileSafe(this.name)}.fcrft`);
-          if (!path) return false;
-        }
-        const written = await exportProject(id, path, path !== null);
-        toast(t('Exported to {path}').replace('{path}', () => written.path), 'success', { key: 'scene-export' });
-        const note = packNote(this.ctx);
-        if (note) toast(note, 'info', { key: 'scene-export-pack', ms: 9000 });
-        return true;
-      } catch (err) {
-        toast(reason(err, t('The scene could not be exported.')), 'error', { key: 'scene-export' });
-        return false;
-      }
+      const written = await writeProjectFile(id, this.name, 'copy');
+      if (!written) return false;
+      const note = packNote(this.ctx);
+      if (note) toast(note, 'info', { key: 'scene-export-pack', ms: 9000 });
+      return true;
     });
   }
 

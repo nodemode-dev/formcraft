@@ -1,5 +1,6 @@
 import { actionOpen, gateFacts } from '../../../engine/scene/actions';
 import type { SceneObject, Vec3 } from '../../../engine/scene/types';
+import type { ObjectPatch } from '../../../engine/scene/objects';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setValue } from '../../dom';
 import { icon } from '../../icons';
 import { t } from '../../i18n';
@@ -9,6 +10,7 @@ import { NumInput } from './num-input';
 import { toDegrees, toRadians, trimmed } from './numeric';
 import { EditRun } from './run';
 import { buildSections } from './sections';
+import { environmentSection } from '../materials/section';
 
 const PRECISIONS = [10, 1, 0.1, 0.01, 0.001] as const;
 const PRECISION_KEY = 'formcraft.scene.precision';
@@ -97,9 +99,15 @@ export function mountInspector(ctx: SceneContext): Inspector {
           type(v) {
             const o = current();
             if (!o) return;
-            const next: Vec3 = [...o.transform[g.key]];
-            next[i] = g.write(v);
-            run.preview(o.id, g.run, { transform: { [g.key]: next } });
+            const edits: Array<[string, ObjectPatch]> = [];
+            for (const id of [o.id, ...store.selection.filter((x) => x !== o.id)]) {
+              const each = store.object(id);
+              if (!each || (id !== o.id && (each.locked || (g.key === 'scale' && each.kind === 'camera')))) continue;
+              const next: Vec3 = [...each.transform[g.key]];
+              next[i] = g.write(v);
+              edits.push([id, { transform: { [g.key]: next } }]);
+            }
+            run.previewAll(g.run, edits);
           },
           close: () => void run.close(),
           cancel: () => run.cancel(),
@@ -112,6 +120,13 @@ export function mountInspector(ctx: SceneContext): Inspector {
     fields.set(g.key, row);
   }
   const everyField = Array.from(fields.values()).flat();
+
+  const sceneBox = el<HTMLElement>(`<section class="fc-sp-panel fc-sp-inspector fc-sp-scenebox" aria-label="${t('Scene')}" hidden></section>`);
+  sceneBox.style.order = '2';
+  const sceneSection = environmentSection({ ctx, run, object: current, history });
+  sceneSection.el.hidden = false;
+  sceneBox.append(sceneSection.el);
+  ctx.slots['bottom-right'].append(sceneBox);
 
   const sections = buildSections({ ctx, run, object: current, history });
   for (const s of sections) {
@@ -191,7 +206,7 @@ export function mountInspector(ctx: SceneContext): Inspector {
 
   color.addEventListener('input', () => {
     const o = current();
-    if (o) run.preview(o.id, 'Change colour', { color: color.value });
+    if (o) run.previewAll('Change colour', [o.id, ...store.selection.filter((x) => x !== o.id && !store.object(x)?.locked)].map((id) => [id, { color: color.value }] as const));
   });
   color.addEventListener('change', () => void run.close());
   color.addEventListener('blur', () => void run.close());
@@ -202,6 +217,9 @@ export function mountInspector(ctx: SceneContext): Inspector {
     const o = current();
     const visible = !!o && editor.mode === 'build';
     setHidden(root, !visible);
+    const sceneShown = !o && editor.mode === 'build';
+    setHidden(sceneBox, !sceneShown);
+    if (sceneShown) sceneSection.refresh({} as SceneObject);
     if (!o || !visible) return;
     const locked = o.locked;
     const isCamera = o.kind === 'camera';

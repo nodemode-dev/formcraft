@@ -75,9 +75,9 @@ class RemoveBackgroundPage {
     this.veil = q(this.stage, '.fc-bg-veil');
     this.shell.work.append(this.stage);
 
-    const row = el(`<div class="fc-bg-bar"><p class="fc-bg-note" data-kind="info" role="status"></p><button class="cv-btn fc-bg-retry" type="button" data-en="Try again" hidden>${t('Try again')}</button></div>`);
-    this.note = q(row, '.fc-bg-note');
-    this.retry = q(row, '.fc-bg-retry');
+    const row = el(`<div class="fc-rmbg-bar"><p class="fc-rmbg-note" data-kind="info" role="status"></p><button class="cv-btn fc-rmbg-retry" type="button" data-en="Try again" hidden>${t('Try again')}</button></div>`);
+    this.note = q(row, '.fc-rmbg-note');
+    this.retry = q(row, '.fc-rmbg-retry');
     row.append(this.chip.el);
     this.shell.dock.append(row);
 

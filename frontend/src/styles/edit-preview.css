@@ -54,6 +54,9 @@
 .fc-pv-menu[hidden] { display: none; }
 .fc-pv-item { display: block; width: 100%; height: var(--ctl-md); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 .fc-pv-item:hover, .fc-pv-item:focus-visible { background: var(--bg-hover); outline: none; }
+.fc-pv-item[aria-checked="true"] { color: var(--accent-color); }
+.fc-pv-menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--line-1); }
+.fc-pv-menu-head { padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--fs-11); white-space: nowrap; }
 
 .fc-pv-bar { container-type: inline-size; }
 @container (max-width: 560px) {

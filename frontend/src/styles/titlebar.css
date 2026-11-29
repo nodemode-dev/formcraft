@@ -1,8 +1,25 @@
+.cv-app .cv-titlebar { grid-template-columns: auto fit-content(40%) auto minmax(0, 1fr) auto; }
+.cv-app .cv-titlebar > .cv-tb-save { grid-column: 3; }
+.cv-app .cv-titlebar > .cv-title-tools { grid-column: 5; }
+.cv-tb-save { box-sizing: content-box; width: 8ch; padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-12); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.cv-tb-save:hover { color: var(--text-primary); background: var(--surface-raised); }
+.cv-tb-save:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.cv-tb-save.is-saved { color: var(--text-secondary); }
+.cv-tb-save:not(.is-saved):not(.is-saving) { color: var(--accent-color); }
+@media (max-width: 1259px) { .cv-titlebar .cv-tb-save { display: none; } }
 .cv-tt-btn { display: inline-grid; place-items: center; flex: none; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
 .cv-tt-btn:hover { color: var(--text-primary); background: var(--surface-raised); }
 .cv-tt-btn:disabled { opacity: 0.4; cursor: default; }
 .cv-tt-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
-.cv-tt-btn[aria-expanded="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-color); }
+.cv-tt-btn[aria-expanded="true"], .cv-tt-btn.is-on { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-color); }
+.cv-tt-agents { position: relative; }
+.cv-tt-run { position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--accent-color); box-shadow: 0 0 0 1.5px var(--surface-1); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.cv-tt-agents.is-running .cv-tt-run { opacity: 1; animation: cv-tt-pulse 1.6s ease-in-out infinite; }
+@keyframes cv-tt-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .cv-tt-agents.is-running .cv-tt-run { animation: none; } }
+.cv-tt-badge { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); font-size: var(--fs-10); font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--surface-1); pointer-events: none; }
+.cv-tt-badge[hidden] { display: none; }
+:root[data-fc-panels="hidden"] .fc-host[data-host="scene"] .fc-sp-panel { display: none; }
 .cv-tt-sun, .cv-tt-moon { display: grid; place-items: center; }
 .cv-tt-sun[hidden], .cv-tt-moon[hidden] { display: none; }
 

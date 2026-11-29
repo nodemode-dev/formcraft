@@ -1,6 +1,8 @@
-import { timeStretch } from '../../../engine/edit/audio/stretch';
-import { evalProp } from '../../../engine/edit/keyframes';
+import { gainSamples, soundWindow } from '../../../engine/edit/audio/mix';
+import { needsShaping, shapeClip, shapeKey } from '../../../engine/edit/audio/shape';
 import type { EditStore } from '../../../engine/edit/store';
+import { trackAudible } from '../../../engine/edit/tracks';
+import { soundShaped } from '../../../engine/edit/transitions';
 import { TICKS_PER_SECOND, type EditElement, type Tick } from '../../../engine/edit/types';
 import type { PreviewMedia } from './media';
 
@@ -11,19 +13,10 @@ interface Live {
 
 const RAMP = 0.01;
 const STRETCH_KEEP = 12;
-const CURVE_PER_SECOND = 200;
 
-type Sound = EditElement & { volumeDb: number; speed: number; trimStart: Tick; keepPitch: boolean };
+type Sound = EditElement & { volumeDb: number; speed: number; trimStart: Tick; keepPitch: boolean; reverse?: boolean };
 
-const stretchKey = (id: string, el: Sound): string => `${id}|${el.trimStart}|${el.duration}|${el.speed}`;
 const dbGain = (db: number): number => Math.pow(10, db / 20);
-
-function gainCurve(el: Sound, a: Tick, b: Tick): Float32Array {
-  const n = Math.max(2, Math.ceil(((b - a) / TICKS_PER_SECOND) * CURVE_PER_SECOND) + 1);
-  const out = new Float32Array(n);
-  for (let i = 0; i < n; i += 1) out[i] = dbGain(evalProp(el, 'volumeDb', a + ((b - a) * i) / (n - 1) - el.start, el.volumeDb));
-  return out;
-}
 
 function mediaOf(el: EditElement): string | null {
   if (el.kind === 'video') return el.hasAudio && !el.audioExtracted ? el.media.$media : null;
@@ -116,40 +109,41 @@ export class PlaybackAudio {
   private schedule(ctx: AudioContext, from: Tick): void {
     const scene = this.store.scene;
     for (const track of scene.tracks) {
-      if (track.muted) continue;
+      if (!trackAudible(scene, track)) continue;
       for (const el of track.elements) {
-        if (el.muted || (el.kind !== 'video' && el.kind !== 'audio')) continue;
+        if (el.muted || (el.kind !== 'video' && el.kind !== 'audio') || (el.kind === 'video' && el.freeze)) continue;
         const id = mediaOf(el);
         if (!id) continue;
-        const end = el.start + el.duration;
+        const sound = el as Sound;
+        const pitched = needsShaping(sound);
+        const win = soundWindow(track, sound, pitched);
+        const end = win.to;
         if (end <= from) continue;
         const buffer = this.buffers.get(id);
         if (!buffer) {
           this.request(id);
           continue;
         }
-        const at = Math.max(from, el.start);
-        const sound = el as Sound;
-        const pitched = sound.keepPitch && Math.abs(sound.speed - 1) > 1e-4;
+        const at = Math.max(from, win.from);
         const fixed = pitched ? this.stretchedFor(id, sound, buffer) : null;
         if (pitched && !fixed) continue;
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
-        const when = ctx.currentTime + Math.max(0, (el.start - from) / TICKS_PER_SECOND);
+        const when = ctx.currentTime + Math.max(0, (at - from) / TICKS_PER_SECOND);
         if (fixed) {
           const offset = (at - el.start) / TICKS_PER_SECOND;
           if (offset >= fixed.duration) continue;
           src.buffer = fixed;
           src.start(when, offset, Math.min((end - at) / TICKS_PER_SECOND, fixed.duration - offset));
         } else {
-          const offset = (el.trimStart + (at - el.start) * el.speed) / TICKS_PER_SECOND;
+          const offset = Math.max(0, (el.trimStart + (at - el.start) * el.speed) / TICKS_PER_SECOND);
           const length = ((end - at) * el.speed) / TICKS_PER_SECOND;
           if (offset >= buffer.duration) continue;
           src.buffer = buffer;
           src.playbackRate.value = el.speed > 0 ? el.speed : 1;
           src.start(when, offset, Math.min(length, buffer.duration - offset));
         }
-        if (sound.anim?.volumeDb?.keys.length) gain.gain.setValueCurveAtTime(gainCurve(sound, at, end), when, (end - at) / TICKS_PER_SECOND);
+        if (sound.anim?.volumeDb?.keys.length || soundShaped(track, el)) gain.gain.setValueCurveAtTime(gainSamples(sound, at, end, track), when, (end - at) / TICKS_PER_SECOND);
         else gain.gain.value = dbGain(sound.volumeDb);
         src.connect(gain);
         gain.connect(this.master as GainNode);
@@ -165,20 +159,16 @@ export class PlaybackAudio {
   }
 
   private stretchedFor(id: string, el: Sound, buffer: AudioBuffer): AudioBuffer | null {
-    const key = stretchKey(id, el);
+    const key = shapeKey(id, el);
     const hit = this.stretched.get(key);
     if (hit) return hit;
     if (this.stretching.has(key)) return null;
     this.stretching.add(key);
-    const { trimStart, duration, speed } = el;
+    const clip = { trimStart: el.trimStart, duration: el.duration, speed: el.speed, keepPitch: el.keepPitch, reverse: el.reverse };
     window.setTimeout(() => {
       this.stretching.delete(key);
       const sr = buffer.sampleRate;
-      const from = Math.max(0, Math.floor((trimStart / TICKS_PER_SECOND) * sr));
-      const to = Math.min(buffer.length, Math.ceil(((trimStart + duration * speed) / TICKS_PER_SECOND) * sr));
-      const parts: Float32Array[] = [];
-      for (let c = 0; c < buffer.numberOfChannels; c += 1) parts.push(buffer.getChannelData(c).subarray(from, Math.max(from, to)));
-      const out = timeStretch(parts, sr, speed);
+      const out = shapeClip(buffer, clip);
       const len = out[0]?.length ?? 0;
       if (!len || !this.ctx) return;
       const made = this.ctx.createBuffer(out.length, len, sr);

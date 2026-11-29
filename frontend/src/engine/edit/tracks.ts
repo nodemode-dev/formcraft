@@ -3,6 +3,17 @@ import type { EditDoc, EditElement, EditScene, EditTrack, ElementKind, Tick, Tra
 
 export const elementEnd = (el: EditElement): Tick => el.start + el.duration;
 
+export const TRACK_H_MIN = 25;
+export const TRACK_H_MAX = 200;
+
+export const soundTrack = (t: EditTrack): boolean => t.type === 'audio' || t.type === 'video';
+
+export function trackAudible(scene: EditScene, track: EditTrack): boolean {
+  if (track.muted) return false;
+  const solo = scene.tracks.some((t) => t.solo && soundTrack(t));
+  return !solo || !!track.solo;
+}
+
 export function trackTypeOf(kind: ElementKind): TrackType {
   switch (kind) {
     case 'video':

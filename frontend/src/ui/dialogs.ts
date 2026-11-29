@@ -182,21 +182,30 @@ export class Dialog {
 
 class Confirm extends Dialog {
   private readonly note = el('<p class="cv-note cv-dialog-note"></p>');
+  private readonly check = el('<label class="cv-field cv-check" hidden><span></span><input type="checkbox"></label>');
+  private readonly box = q<HTMLInputElement>(this.check, 'input');
   private readonly ok: HTMLButtonElement;
   private readonly cancel: HTMLButtonElement;
   private resolve: ((v: boolean) => void) | null = null;
 
   constructor() {
     super('Confirm', 400);
-    this.body.appendChild(this.note);
+    this.body.append(this.note, this.check);
     this.cancel = this.button('Cancel', 'ghost', () => this.finish(false));
     this.ok = this.button('OK', 'primary', () => this.finish(true));
     this.onClose = () => this.finish(false);
   }
 
-  ask(title: string, text: string, okLabel: string, danger: boolean, cancelLabel: string): Promise<boolean> {
+  get checked(): boolean {
+    return !this.check.hidden && this.box.checked;
+  }
+
+  ask(title: string, text: string, okLabel: string, danger: boolean, cancelLabel: string, checkLabel = ''): Promise<boolean> {
     this.setTitle(title);
     setText(this.note, text);
+    setText(q(this.check, 'span'), checkLabel);
+    this.box.checked = false;
+    this.check.hidden = !checkLabel;
     this.ok.dataset.en = okLabel;
     this.cancel.dataset.en = cancelLabel;
     setText(this.ok, t(okLabel));
@@ -260,11 +269,19 @@ let promptDlg: Prompt | null = null;
 
 const hasOverlayRoot = (): boolean => !!document.getElementById('overlay-root');
 
-export function confirmAction(title: string, text: string, okLabel = 'OK', danger = false, cancelLabel = 'Cancel'): Promise<boolean> {
+/** An optional tick box under the text; onChecked runs only when the person confirms with it ticked. */
+export interface ConfirmCheck { label: string; onChecked(): void }
+
+export function confirmAction(title: string, text: string, okLabel = 'OK', danger = false, cancelLabel = 'Cancel', check?: ConfirmCheck): Promise<boolean> {
   try {
     if (!hasOverlayRoot()) throw new Error('no overlay root');
-    confirmDlg ??= new Confirm();
-    return confirmDlg.ask(title, text, okLabel, danger, cancelLabel);
+    const dlg = (confirmDlg ??= new Confirm());
+    const asked = dlg.ask(title, text, okLabel, danger, cancelLabel, check?.label ?? '');
+    if (!check) return asked;
+    return asked.then((ok) => {
+      if (ok && dlg.checked) check.onChecked();
+      return ok;
+    });
   } catch {
     return Promise.resolve(window.confirm(`${title}\n\n${text}`));
   }

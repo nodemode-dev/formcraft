@@ -4,6 +4,7 @@ import { mountCamera } from './camera';
 import { registerChromeCommands } from './commands';
 import { mountFileCluster } from './file-menu';
 import { filesFor } from './files';
+import { mountOverflow } from './overflow';
 import { Sheet } from './sheet';
 import { bindTitle } from './title';
 import { mountTools } from './tools';
@@ -23,6 +24,7 @@ export function mountChrome(ctx: SceneContext): void {
   mountFileCluster(ctx, sheet);
   mountTools(ctx);
   mountCamera(ctx);
+  mountOverflow(ctx);
   bindTitle(ctx, files);
   const refresh = (): void => ctx.commands.refresh();
   files.on(refresh);

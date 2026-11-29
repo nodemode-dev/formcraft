@@ -1,8 +1,10 @@
+import { AGENTS_ID, agentActivity, onAgentActivity } from '../dock-adapter';
 import { commands, type Command } from '../engine/commands';
 import { shortcuts } from '../engine/shortcuts';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from './dom';
 import { onLanguage, t } from './i18n';
 import { icon } from './icons';
+import { JobsPopover } from './jobs-popover';
 import { registerMissing } from './menus';
 import { TEXT_EDITS } from './native-menu';
 import { isLightTheme, onThemeChange, readChoice, setTheme } from './themes';
@@ -28,6 +30,9 @@ function rank(label: string, needle: string): number {
 export class TitleTools {
   private readonly theme: HTMLButtonElement;
   private readonly search: HTMLButtonElement;
+  private readonly agents: HTMLButtonElement;
+  private readonly badge: HTMLElement;
+  private readonly shell: HTMLButtonElement;
   private readonly gear: HTMLButtonElement;
   private readonly pop: HTMLElement;
   private readonly input: HTMLInputElement;
@@ -43,8 +48,17 @@ export class TitleTools {
       `<button class="cv-tt-btn" type="button" data-tt="theme"><span class="cv-tt-sun">${icon('sun', 16)}</span><span class="cv-tt-moon" hidden>${icon('moon', 16)}</span></button>`,
     );
     this.search = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="search" aria-haspopup="dialog" aria-expanded="false">${icon('search', 16)}</button>`);
+    this.agents = el<HTMLButtonElement>(
+      `<button class="cv-tt-btn cv-tt-agents" type="button" data-tt="agents" aria-pressed="false">${icon('agent', 16)}<span class="cv-tt-run" aria-hidden="true"></span><span class="cv-tt-badge" aria-hidden="true" hidden></span></button>`,
+    );
+    this.badge = q(this.agents, '.cv-tt-badge');
+    this.shell = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="terminal" aria-pressed="false">${icon('terminal', 16)}</button>`);
     this.gear = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="settings">${icon('settings', 16)}</button>`);
-    host.append(this.theme, this.search, this.gear);
+    const jobsBtn = el<HTMLButtonElement>(
+      `<button class="cv-tt-btn cv-tt-jobs" type="button" data-tt="jobs" aria-haspopup="dialog" aria-expanded="false">${icon('viewList', 16)}<span class="cv-tt-ring" aria-hidden="true"></span><span class="cv-tt-badge" aria-hidden="true" hidden></span></button>`,
+    );
+    host.append(this.theme, this.search, jobsBtn, this.agents, this.shell, this.gear);
+    new JobsPopover(jobsBtn);
 
     this.pop = el(
       `<div class="cv-search-pop" role="dialog" hidden>` +
@@ -64,6 +78,8 @@ export class TitleTools {
 
     this.theme.addEventListener('click', () => setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'light'));
     this.search.addEventListener('click', () => (this.isOpen ? this.close() : this.open()));
+    this.agents.addEventListener('click', () => void commands.run(AGENTS_ID));
+    this.shell.addEventListener('click', () => void commands.run('view-terminal'));
     this.gear.addEventListener('click', () => void commands.run('settings'));
     this.input.addEventListener('input', () => {
       this.picked = 0;
@@ -105,6 +121,7 @@ export class TitleTools {
     shortcuts.on('change', again);
     onLanguage(again);
     onThemeChange(again);
+    onAgentActivity(again);
     this.refresh();
   }
 
@@ -127,6 +144,15 @@ export class TitleTools {
     setAttr(this.theme, 'aria-pressed', String(light));
     this.label(this.theme, t('Light or dark'));
     this.label(this.search, this.withKeys(t('Search commands'), SEARCH_ID));
+    const act = agentActivity();
+    const open = this.pressed(this.agents, AGENTS_ID);
+    this.pressed(this.shell, 'view-terminal');
+    setClass(this.agents, 'is-running', act.running);
+    setHidden(this.badge, act.requests === 0);
+    setText(this.badge, act.requests > 9 ? '9+' : String(act.requests));
+    const notes = [act.running ? t('Agent running') : '', act.requests ? t(act.requests === 1 ? '1 request waiting' : '{n} requests waiting').replace('{n}', String(act.requests)) : ''].filter(Boolean);
+    this.label(this.agents, `${this.withKeys(t(open ? 'Hide Agents' : 'Show Agents'), AGENTS_ID)}${notes.length ? `: ${notes.join(', ')}` : ''}`);
+    this.label(this.shell, this.withKeys(t('Show Terminal'), 'view-terminal'));
     const prefs = commands.get('settings');
     this.label(this.gear, this.withKeys(t('Preferences'), 'settings'));
     setDisabled(this.gear, !prefs || !commands.enabled(prefs));
@@ -141,6 +167,15 @@ export class TitleTools {
   private withKeys(text: string, id: string): string {
     const keys = shortcuts.label(id);
     return keys ? `${text} (${keys})` : text;
+  }
+
+  private pressed(btn: HTMLElement, id: string): boolean {
+    const cmd = commands.get(id);
+    const on = !!cmd && commands.checked(cmd);
+    setClass(btn, 'is-on', on);
+    setAttr(btn, 'aria-pressed', String(on));
+    setDisabled(btn as HTMLButtonElement, !cmd);
+    return on;
   }
 
   private label(btn: HTMLElement, text: string): void {

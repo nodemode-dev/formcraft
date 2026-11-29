@@ -1,8 +1,40 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
+import { Emitter } from './engine/emitter';
+import { shortcuts } from './engine/shortcuts';
 import { ApiError, request } from './io/api';
 import { HEADER, ensureWindowKey, streamTicket, windowKey } from './io/window-key';
 import { isMac } from './ui/dom';
 import { t } from './ui/i18n';
+
+export const AGENTS_ID = 'view-agents';
+export interface AgentActivity { running: boolean; requests: number }
+const activity = new Emitter<{ change: [] }>();
+const alive = new Set<string>();
+let requests = 0;
+let working = 0;
+
+export const agentActivity = (): AgentActivity => ({ running: alive.size > 0 || working > 0, requests });
+export const onAgentActivity = (fn: () => void): (() => void) => activity.on('change', fn);
+
+export function setAgentRequests(count: number): void {
+  const n = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  if (n === requests) return;
+  requests = n;
+  activity.emit('change');
+}
+
+export function setAgentWorking(on: boolean): void {
+  const was = working > 0;
+  working = Math.max(0, working + (on ? 1 : -1));
+  if (was !== working > 0) activity.emit('change');
+}
+
+function mark(id: string, on: boolean): void {
+  if (alive.has(id) === on) return;
+  if (on) alive.add(id);
+  else alive.delete(id);
+  activity.emit('change');
+}
 
 export const DOCK_KEY = 'formcraft.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 460, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 440 };
@@ -45,16 +77,16 @@ export function reserveDock(none: boolean): void {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-function socketChannel(socket: WebSocket): DockChannel {
+function socketChannel(socket: WebSocket, ended: () => void = () => undefined): DockChannel {
   let data = (_chunk: string | Uint8Array): void => undefined;
   let exit = (): void => undefined;
   let closed = (): void => undefined;
   socket.binaryType = 'arraybuffer';
   socket.addEventListener('message', (msg) => {
     if (typeof msg.data === 'string') { data(msg.data); return; }
-    try { if ((JSON.parse(new TextDecoder().decode(msg.data as ArrayBuffer)) as { type?: string }).type === 'exit') exit(); } catch { return; }
+    try { if ((JSON.parse(new TextDecoder().decode(msg.data as ArrayBuffer)) as { type?: string }).type === 'exit') { ended(); exit(); } } catch { return; }
   });
-  socket.addEventListener('close', () => closed());
+  socket.addEventListener('close', () => { ended(); closed(); });
   const send = (frame: string): void => {
     if (socket.readyState === WebSocket.OPEN) socket.send(frame);
     else if (socket.readyState === WebSocket.CONNECTING) socket.addEventListener('open', () => socket.send(frame), { once: true });
@@ -70,11 +102,20 @@ function socketChannel(socket: WebSocket): DockChannel {
 }
 
 interface EngineTerminal { id: string; title: string; kind?: string; alive?: boolean; tip?: unknown; status?: unknown }
-const record = (x: EngineTerminal): DockTerminal<OwnKind> => ({
-  id: x.id, title: x.title, alive: x.alive !== false, kind: KINDS.find((k) => k === x.kind) ?? 'shell',
-  ...(text(x.tip) ? { tip: text(x.tip) } : {}), ...(text(x.status) ? { status: text(x.status) } : {}),
-});
+const record = (x: EngineTerminal): DockTerminal<OwnKind> => {
+  const out: DockTerminal<OwnKind> = {
+    id: x.id, title: x.title, alive: x.alive !== false, kind: KINDS.find((k) => k === x.kind) ?? 'shell',
+    ...(text(x.tip) ? { tip: text(x.tip) } : {}), ...(text(x.status) ? { status: text(x.status) } : {}),
+  };
+  mark(out.id, out.alive && out.kind !== 'shell');
+  return out;
+};
 const mod = (e: KeyboardEvent): boolean => (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
+const agentsChord = (e: KeyboardEvent): boolean => {
+  if (!shortcuts.has(AGENTS_ID)) return mod(e) && !e.altKey && !e.shiftKey && e.code === 'Backquote';
+  const b = shortcuts.parse(e);
+  return !!b && shortcuts.bindings(AGENTS_ID).includes(b);
+};
 const inDock = (e: KeyboardEvent): boolean => e.target instanceof Element && e.target.closest('.ft-dock') !== null;
 const path = (id: string): string => `/terminal/${encodeURIComponent(id)}`;
 
@@ -93,8 +134,8 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
       sizes: DOCK_SIZES,
       canDockRight: () => window.innerWidth >= RIGHT_FROM,
     },
-    isDockChord: (e) => mod(e) && !e.altKey && !e.shiftKey && e.code === 'Backquote' && !(host.layerOpen() && !inDock(e)),
-    chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+\``,
+    isDockChord: (e) => agentsChord(e) && !(host.layerOpen() && !inDock(e)),
+    chordLabel: () => (shortcuts.has(AGENTS_ID) ? shortcuts.label(AGENTS_ID) : `${isMac ? 'Cmd' : 'Ctrl'}+\``),
     passKey: (e) => mod(e) && e.shiftKey && !e.altKey && e.code === 'Backquote',
     tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
@@ -119,7 +160,11 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
     },
     firstRun: () => host.firstRun(),
     terminal: {
-      list: async () => (await call<{ terminals: EngineTerminal[] }>('/terminal')).terminals.map(record),
+      list: async () => {
+        const out = (await call<{ terminals: EngineTerminal[] }>('/terminal')).terminals.map(record);
+        for (const id of Array.from(alive)) if (!out.some((x) => x.id === id)) mark(id, false);
+        return out;
+      },
       open: async (kind, o) => {
         const size = { cols: o.cols, rows: o.rows };
         if (kind === 'shell') return record(await call<EngineTerminal>('/terminal', 'POST', size));
@@ -129,12 +174,12 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
         return record(await call<EngineTerminal>('/agent/claude/open', 'POST', { ...size, ...(prompt ? { prompt } : {}), ...(o.resume ? { resume: o.resume } : {}) }));
       },
       restart: async (id) => { await call<EngineTerminal>(`${path(id)}/restart`, 'POST', {}); },
-      close: async (id) => { await call<{ ok: boolean }>(path(id), 'DELETE'); },
+      close: async (id) => { await call<{ ok: boolean }>(path(id), 'DELETE'); mark(id, false); },
       channel: async (id) => {
         await ensureWindowKey();
         const ticket = await streamTicket();
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        return socketChannel(new WebSocket(`${proto}//${location.host}/api${path(id)}/stream?ticket=${encodeURIComponent(ticket)}`));
+        return socketChannel(new WebSocket(`${proto}//${location.host}/api${path(id)}/stream?ticket=${encodeURIComponent(ticket)}`), () => mark(id, false));
       },
     },
     agentStatus: async () => {

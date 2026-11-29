@@ -16,12 +16,19 @@ const DEFAULT_H = 760;
 const MARGIN = 16;
 const KIND_LABEL: Record<string, string> = { image: 'Picture', video: 'Clip', note: 'Note', link: 'Link', colour: 'Colour' };
 
+const SIDE_MIN = 220;
+const SIDE_MAX = 520;
+const SIDE_DEFAULT = 280;
+const SIDE_STEP = 16;
+
 interface Geo {
   x: number;
   y: number;
   w: number;
   h: number;
   expanded: boolean;
+  side: number;
+  sideHidden: boolean;
 }
 
 export class Inspector {
@@ -43,7 +50,7 @@ export class Inspector {
   private readonly palAdd: HTMLButtonElement;
   private readonly fields: Record<'caption' | 'text' | 'title' | 'url' | 'colour', HTMLElement>;
   private readonly useBtn: HTMLButtonElement;
-  private geo: Geo = { x: 0, y: 0, w: DEFAULT_W, h: DEFAULT_H, expanded: false };
+  private geo: Geo = { x: 0, y: 0, w: DEFAULT_W, h: DEFAULT_H, expanded: false, side: SIDE_DEFAULT, sideHidden: false };
   private id: string | null = null;
   private mediaKey = '';
   private run = 0;
@@ -56,9 +63,11 @@ export class Inspector {
         `<header class="fc-bi-head"><span class="fc-bi-kind"></span><span class="fc-bi-pos"></span><div class="fc-bi-tools">` +
         `<button class="fc-bi-tool" type="button" data-act="prev" data-en-title="Previous" title="${t('Previous')}" aria-label="${t('Previous')}">${icon('chevronLeft', 16)}</button>` +
         `<button class="fc-bi-tool" type="button" data-act="next" data-en-title="Next" title="${t('Next')}" aria-label="${t('Next')}">${icon('chevronRight', 16)}</button>` +
+        `<button class="fc-bi-tool" type="button" data-act="side" aria-pressed="true" data-en-title="Show or hide the details" title="${t('Show or hide the details')}" aria-label="${t('Show or hide the details')}">${icon('sidebar', 16)}</button>` +
         `<button class="fc-bi-tool" type="button" data-act="expand" data-en-title="Expand" title="${t('Expand')}" aria-label="${t('Expand')}">${icon('bdExpand', 16)}</button>` +
         `<button class="fc-bi-tool" type="button" data-act="close" data-en-title="Close" title="${t('Close')}" aria-label="${t('Close')}">${icon('close', 16)}</button></div></header>` +
-        `<div class="fc-bi-body"><div class="fc-bi-media"></div><aside class="fc-bi-side">` +
+        `<div class="fc-bi-body"><div class="fc-bi-media"></div>` +
+        `<div class="fc-bi-split" role="separator" aria-orientation="vertical" tabindex="0" data-en-title="Drag to resize the details" title="${t('Drag to resize the details')}" aria-label="${t('Drag to resize the details')}"></div><aside class="fc-bi-side">` +
         `<section class="fc-bi-sec"><h3 class="fc-bi-h" data-en="Rating">${t('Rating')}</h3><div class="fc-bi-stars" role="group">` +
         [1, 2, 3, 4, 5].map((n) => `<button class="fc-bi-star" type="button" data-act="star" data-n="${n}" aria-label="${n}">${icon('star', 18)}</button>`).join('') +
         `</div></section>` +
@@ -116,7 +125,10 @@ export class Inspector {
       const raw = JSON.parse(localStorage.getItem(GEO_KEY) ?? 'null') as Partial<Geo> | null;
       if (raw && typeof raw === 'object') {
         const n = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-        this.geo = { x: n(raw.x, 0), y: n(raw.y, 0), w: n(raw.w, DEFAULT_W), h: n(raw.h, DEFAULT_H), expanded: raw.expanded === true };
+        this.geo = {
+          x: n(raw.x, 0), y: n(raw.y, 0), w: n(raw.w, DEFAULT_W), h: n(raw.h, DEFAULT_H), expanded: raw.expanded === true,
+          side: Math.min(SIDE_MAX, Math.max(SIDE_MIN, n(raw.side, SIDE_DEFAULT))), sideHidden: raw.sideHidden === true,
+        };
       }
     } catch {
       return;
@@ -156,14 +168,63 @@ export class Inspector {
       s.height = `${Math.round(h)}px`;
     }
     setClass(this.root, 'is-expanded', g.expanded);
+    this.applySide();
     this.expand.innerHTML = icon(g.expanded ? 'bdShrink' : 'bdExpand', 16);
     const label = g.expanded ? t('Restore') : t('Expand');
     this.expand.title = label;
     this.expand.setAttribute('aria-label', label);
   }
 
+  private applySide(): void {
+    const g = this.geo;
+    this.win.style.setProperty('--fc-bi-side-w', `${g.side}px`);
+    setClass(this.root, 'is-side-hidden', g.sideHidden);
+    const btn = q(this.root, '[data-act="side"]');
+    setAttr(btn, 'aria-pressed', g.sideHidden ? 'false' : 'true');
+    setClass(btn, 'is-on', !g.sideHidden);
+    setAttr(q(this.root, '.fc-bi-split'), 'aria-valuenow', String(g.side));
+  }
+
+  private setSide(w: number, save: boolean): void {
+    const body = q(this.root, '.fc-bi-body').getBoundingClientRect().width || SIDE_MAX * 2;
+    this.geo.side = Math.round(Math.max(SIDE_MIN, Math.min(SIDE_MAX, body - 200, w)));
+    this.applySide();
+    if (save) this.saveGeo();
+  }
+
+  private bindSplit(): void {
+    const split = q(this.root, '.fc-bi-split');
+    split.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const sx = e.clientX;
+      const w0 = this.geo.side;
+      split.setPointerCapture(e.pointerId);
+      setClass(split, 'is-drag', true);
+      const move = (ev: PointerEvent): void => this.setSide(w0 - (ev.clientX - sx), false);
+      const up = (): void => {
+        split.removeEventListener('pointermove', move);
+        split.removeEventListener('pointerup', up);
+        split.removeEventListener('pointercancel', up);
+        setClass(split, 'is-drag', false);
+        this.saveGeo();
+      };
+      split.addEventListener('pointermove', move);
+      split.addEventListener('pointerup', up);
+      split.addEventListener('pointercancel', up);
+    });
+    split.addEventListener('dblclick', () => this.setSide(SIDE_DEFAULT, true));
+    split.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.setSide(this.geo.side + (e.key === 'ArrowLeft' ? SIDE_STEP : -SIDE_STEP), true);
+    });
+  }
+
   private wire(): void {
     const s = this.ctx.store;
+    this.bindSplit();
     this.root.addEventListener('pointerdown', (e) => {
       if (e.target === this.root) this.close();
     });
@@ -240,6 +301,11 @@ export class Inspector {
         break;
       case 'next':
         this.step(1);
+        break;
+      case 'side':
+        this.geo.sideHidden = !this.geo.sideHidden;
+        this.applySide();
+        this.saveGeo();
         break;
       case 'expand':
         this.geo.expanded = !this.geo.expanded;

@@ -7151,3 +7151,31 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **OBJ and STL (shipped in v0.9.4).** A conversion to GLB in the window, made the way `fbx-convert.ts` converts FBX, with `ui/viewers/library-glb.ts` keeping the converted file in the library for reuse. The owner approved changing the two assertions in `tests/unit/ui/viewers/kinds.test.ts` that said OBJ is unknown and cannot be previewed. `ui/tools/mesh-tools.ts` goes through the viewer's own conversion. `ui/canvas/model3d/render.ts` reads only glTF and has no FBX path either, so a model as a canvas layer needs a conversion before `renderModel` for FBX, OBJ and STL alike. `ui/library/library-modal.ts` now asks `modelFormat` like the grid tile. The library keeps no file beside an OBJ, so its material file is never found and a converted model is neutral grey.
 - **Remember box.** The approval dialog is built once and reused, so with no estimate the label stays in place with `visibility: hidden` and a disabled checkbox, and `finish` ignores a disabled box. Removing the label would shift the dialog.
 - **Source maps (`vite.config.ts`).** Production builds emit none; `npm run dev` still serves them. `setup/freeze_backend` rebuilds a `dist` that still has `.map` files and stops if any remain.
+
+## 2026-11-29 · v0.10.0 the usability round {#usable-v0100}
+
+- **Why Record hung.** `ui/scene/output` tried the window's WebCodecs encoder first. Its `add` waits for a `dequeue` event once four frames are queued and that wait has no time limit; the macOS webview may never send the event, and Stop only set a flag the stuck loop never read. The engine sink is now first, the window sink is the fallback, and every wait has a limit. Reproduced in headless Chrome by dropping `dequeue` events. Not run on a Mac.
+- **Scene dock (`ui/scene/panels/dock.ts`, `styles/scene-dock.css`).** Panels are grid areas, not absolutely placed boxes that measured each other. `panels/column.ts` is gone. The view keeps its own resize observer; the renderer is never recreated. `view/framing.ts` no longer reserves space for floating chrome.
+- **Viewport state (`engine/scene/viewport.ts`).** Display modes, orthographic and per-object "Display as" are editor state. They are not saved with the project and never reach a capture or a recording, except "Hidden in render".
+- **Materials and environment.** New optional fields in the scene document (`engine/scene/material.ts`, `env-map.ts`); a 0.9 document parses unchanged and an older reader ignores them. The engine packs every library file a document refers to, so `.fcrft` needed no change.
+- **Saving (`ui/projects/disk.ts`, `file-commands.ts`, `autosave.ts`).** Save writes the library copy and a file the user chose. Autosave goes to the app data `autosave` folder only. Edit and Board already save on their own and are not autosaved.
+- **Approvals (`automation/approvals.ts`).** A grant is kept per risk class, not per command id. The window sends the open project's id on each poll so a project grant follows the open project. The blurring dialog stays for spending and risky steps.
+- **Agent tools.** `tools-scene-build.ts`, `tools-scene-time.ts`, `tools-scene-io.ts`, `tools-scene-material.ts`. Keying needs no mode, selection or open timeline (`engine/scene/tl-batch.ts`).
+- **Shared primitives.** `ui/position.ts` (`placeFloating`), `ui/tooltip.ts`, and the toast strip (`--cv-toast-strip-h`, 32px less stage height; set it to 0 to undo). `--fs-9` and `--fs-10` are 11px.
+- **Renames.** "3D object" is "3D model", transform space "World" is "Global", Board view "Canvas" is "Freeform". Command ids did not change.
+- **Adapted from the family (Apache-2.0).** Title bar order and look from formvis `ui/titlebar-tools.ts` and `styles/shell.css`; the segmented switcher from formvis `styles/panels.css`; the key store wording from formvis `ui/panels/connection-settings.ts`.
+- **Open.** A true cross dissolve, track lock, solo and heights in Edit; a text tool, crop and lasso in Canvas; align, lock and arrows in Board; 3D thumbnails render in page order; `?` is the cheatsheet and `scene.navHelp` has no key.
+- Removed code: `ui/scene/panels/column.ts`; the Home "Examples" block; the Downloads and File names groups in "Library and Files" (their code is still in `panels/library-files.ts`).
+
+## 2026-11-29 · v0.11.0 parity, the family shell and the re-sourced starter library {#parity-v0110}
+
+- **No ArtCraft code.** Behaviour came from notes kept outside the repo; nobody who wrote code here read ArtCraft's source. A comparison of six-line runs and whole-file hashes against ArtCraft found one match only: the fal voice enum in `backend/app/catalogue/data/audio.json` (fal's own API data, here since 0.2.0).
+- **Home and brand.** Layout and count chips follow formdeck `frontend/src/ui/home.ts` and `styles/shell.css` (Apache-2.0). Brand images live in `public/brand/` and `public/brand-*.png`; `assets/icon_src/build.py` regenerates every icon from `formcraft_icon_source.png` and is adapted from formdeck `assets/icon_src/build.py`.
+- **One key flow.** `ui/prompt/key-sheet.ts` is the only place a key is added from a run; `ui/key-setup.ts` was removed. Preferences stays the place to manage keys.
+- **Jobs.** Window-side work (Scene Record, Edit export) reports through `engine/local-jobs.ts` so the Jobs popover shows it beside engine jobs.
+- **Canvas extend.** One path grows the canvas (`ui/canvas/tools/crop.ts`); "Extend the image" uses it, and Accept adds a full-frame layer so undo covers it. Generation sends the baked composite from `ui/canvas/stage/bake.ts`.
+- **Edit transitions.** `engine/edit/transitions.ts`; the shared renderer draws them, so preview and export match.
+- **Scene editor prefs.** Display mode, orthographic, overlays and snap are an optional `editorPrefs` field; changing them does not mark the scene edited.
+- **Tours.** `ui/help/tour.ts` takes Esc only while its card is visible.
+- **Edit open.** `activeProjectId()` must not start a studio; it did, and the Edit opener kept the blank studio.
+- Removed code: `ui/key-setup.ts`, `ui/canvas/generate/extend.ts`, the Media pop-up panel in `ui/panels/media-drawer.ts`, `.fc-ed-dots` and `.fc-ed-ob-actions`.

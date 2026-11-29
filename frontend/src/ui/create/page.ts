@@ -7,16 +7,16 @@ import { models } from '../../engine/models';
 import { promptStore, type CreatePageId, type InputMode, type MediaValue, type StateKey } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
 import { ApiError, generate, getJob, getMedia, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type Plan, type PlanError, type WindowModel } from '../../io/api';
-import { characterAvatarUrl } from '../../io/api-characters';
+import { characterAvatarUrl, listPrompts } from '../../io/api-characters';
 import { confirmAndDelete } from '../delete-media';
-import { confirmAction } from '../dialogs';
 import { el, escapeHtml, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { onLanguage, t } from '../i18n';
 import { openCharacters } from '../library/characters';
 import { openLightbox } from '../lightbox/lightbox';
-import { loadPrefs, onPrefs } from '../prefs';
+import { inDesktop, invokeHost, loadPrefs, onPrefs } from '../prefs';
 import { saveMedia } from '../save-media';
+import { openKeySheet } from '../prompt/key-sheet';
 import { toast } from '../toasts';
 import { Feed, type FeedAction, type FeedItem } from '../feed/feed';
 import { mentioned } from '../prompt/editor';
@@ -26,7 +26,8 @@ import { OptionsBar } from '../prompt/options-bar';
 import { PromptBox, type HintKind, type Mention } from '../prompt/prompt-box';
 import { ReferenceDeck, type DeckMode } from '../prompt/reference-deck';
 import { CostView } from './cost-view';
-import { COSTLY_USD, DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
+import { confirmSpend, spendAsks } from './cost-confirm';
+import { DEFS, PLAN_DELAY_MS, PROVIDER_NAME, type PageDef } from './defs';
 import { DockTools } from './dock-tools';
 import { coverJob, sweepCovers } from './covers';
 import { ModeSwitch } from './mode-switch';
@@ -39,11 +40,29 @@ const BOX_GAP = 16;
 const FEED_AIR = 24;
 const REPLAY_MS = 400;
 const SETTLE_MS = 1500;
+const SPEND_KEY = 'formcraft.create.spendNoted';
+const KEY_URL: Record<string, string> = { fal: 'https://fal.ai/dashboard/keys', worldlabs: 'https://platform.worldlabs.ai/api-keys' };
 const MENTION_KEYS: Record<string, readonly string[]> = {
   Image: ['referenceImages', 'sourceImage'],
   Video: ['referenceVideos'],
   Audio: ['referenceAudios', 'sourceAudio'],
 };
+
+function spendNoted(): boolean {
+  try {
+    return localStorage.getItem(SPEND_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markSpendNoted(): void {
+  try {
+    localStorage.setItem(SPEND_KEY, '1');
+  } catch {
+    return;
+  }
+}
 
 function uuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -70,7 +89,13 @@ function shell(def: PageDef): string {
     `<div class="fc-cr is-settling" data-page="${def.id}">` +
     `<div class="fc-cr-head"><span class="fc-cr-mark">${icon(def.icon, 22)}</span>` +
     `<h2 class="fc-cr-title" data-en="${title}">${escapeHtml(t(def.title))}</h2>` +
-    `<p class="fc-cr-sub" data-en="${sub}">${escapeHtml(t(def.subtitle))}</p></div>` +
+    `<p class="fc-cr-sub" data-en="${sub}">${escapeHtml(t(def.subtitle))}</p>` +
+    `<button class="fc-demo-link" type="button" data-demo-for="create" data-en="Open the demo">${escapeHtml(t('Open the demo'))}</button>` +
+    `<button class="fc-demo-link" type="button" data-tour-for="create" data-en="Take the tour">${escapeHtml(t('Take the tour'))}</button>` +
+    `<div class="fc-cr-key" hidden><p class="fc-cr-key-t"></p><div class="fc-cr-key-a">` +
+    `<button class="cv-btn cv-btn-primary fc-cr-key-add" type="button" data-en="Add key">${escapeHtml(t('Add key'))}</button>` +
+    `<a class="cv-btn fc-cr-key-get" href="${KEY_URL.fal}" target="_blank" rel="noopener noreferrer"></a>` +
+    `<button class="cv-btn fc-cr-key-demo" type="button" data-en="Open a demo">${escapeHtml(t('Open a demo'))}</button></div></div></div>` +
     `<div class="fc-cr-feed"></div>` +
     `<div class="fc-cr-fade" aria-hidden="true"></div>` +
     `<div class="fc-cr-box"></div>` +
@@ -113,6 +138,8 @@ export class CreatePage {
   private pending: { sig: string; id: string } | null = null;
   private readonly origin = new Map<string, string>();
   private readonly asked = new Set<string>();
+  private switchNote = '';
+  private recallAt = 0;
 
   constructor(page: CreatePageId) {
     this.page = page;
@@ -133,6 +160,9 @@ export class CreatePage {
       accepts: (kinds) => this.deck.accepts(kinds),
       onCostClick: (anchor) => this.cost.toggle(anchor, this.model, this.plan),
       onPreviewMention: (m) => void this.previewMention(m),
+      onBlocked: (reason) => this.onBlocked(reason),
+      onRecall: () => void this.recall(),
+      onAddKey: () => this.askKey(),
     });
     this.picker = new ModelPicker({ page, onChange: () => undefined });
     this.bar = new OptionsBar({ onChange: (values) => this.onOptions(values) });
@@ -147,8 +177,16 @@ export class CreatePage {
     this.dock = q(this.root, '.fc-cr-box');
     const row = el('<div class="fc-cr-row"></div>');
     if (this.def.mediaKind !== 'audio') row.append(new SceneNote().el);
-    row.append(new PageSwitcher().el, new DockTools(page).el);
+    row.append(new DockTools(page).el);
     this.dock.append(this.box.el, row);
+    this.root.prepend(new PageSwitcher().el);
+    q(this.root, '.fc-cr-key-add').addEventListener('click', () => this.askKey());
+    q(this.root, '.fc-cr-key-demo').addEventListener('click', () => hooks.showHome?.());
+    q(this.root, '.fc-cr-key-get').addEventListener('click', (e) => {
+      if (!inDesktop()) return;
+      e.preventDefault();
+      void invokeHost<void>('open_url', { url: (e.currentTarget as HTMLAnchorElement).href }).catch(() => undefined);
+    });
 
     this.wire();
     this.applyStore(ALL_KEYS, false);
@@ -295,12 +333,44 @@ export class CreatePage {
   }
 
   private configure(model: WindowModel | null): void {
+    const prev = this.model;
+    const before = { ...this.options };
     this.model = model;
     if (!model) {
       this.shape = '';
       this.paintState();
       return;
     }
+    if (prev && prev.id !== model.id && !this.applying) {
+      this.switchNote = '';
+      this.configureCore(model);
+      this.switchNote = this.describeSwitch(prev, model, before);
+      this.paintState();
+      return;
+    }
+    this.configureCore(model);
+  }
+
+  private describeSwitch(prev: WindowModel, next: WindowModel, before: Record<string, unknown>): string {
+    const after = this.options;
+    const nextKeys = new Set(next.options.map((o) => o.key));
+    const reset: string[] = [];
+    const dropped: string[] = [];
+    for (const [k, v] of Object.entries(before)) {
+      if (!prev.options.some((o) => o.key === k)) continue;
+      if (!nextKeys.has(k)) dropped.push(k);
+      else if (JSON.stringify(after[k]) !== JSON.stringify(v)) reset.push(k);
+    }
+    const names = (keys: string[]): string => keys.map((k) => t(optionLabel(k)).toLowerCase()).join(', ');
+    const parts: string[] = [];
+    if (reset.length) parts.push(t('{options} set to the defaults for this model').replace('{options}', names(reset)));
+    if (dropped.length) parts.push(t('{options} not offered here').replace('{options}', names(dropped)));
+    const head = t('Switched to {model}.').replace('{model}', next.label);
+    const tail = parts.join('; ');
+    return tail ? `${head} ${tail.charAt(0).toUpperCase()}${tail.slice(1)}.` : `${head} ${t('Your settings were kept.')}`;
+  }
+
+  private configureCore(model: WindowModel): void {
     this.shape = shapeOf(model);
     if (this.seg) {
       const modes = models.inputModes(model);
@@ -345,6 +415,7 @@ export class CreatePage {
   private onOptions(values: Record<string, unknown>): void {
     if (values.count !== this.options.count) this.countTouched = true;
     this.options = values;
+    this.switchNote = '';
     promptStore.patch(this.page, { options: values }, 'ui');
     this.paintState();
     this.schedulePlan();
@@ -573,6 +644,7 @@ export class CreatePage {
     } else if (!models.configured(model.provider)) {
       text = t('Add your {provider} key in Preferences, Connections to generate with this model.').replace('{provider}', PROVIDER_NAME[model.provider]);
       kind = 'warning';
+      gate = t('Add your {provider} key to generate with {model}.').replace('{provider}', PROVIDER_NAME[model.provider]).replace('{model}', model.label);
     } else if (missing.length) {
       text = t('Choose {options} before generating.').replace('{options}', missing.map((k) => t(optionLabel(k))).join(', '));
       kind = 'warning';
@@ -586,17 +658,61 @@ export class CreatePage {
       kind = 'error';
     } else if (mention) {
       text = mention.text;
+    } else if (this.switchNote) {
+      text = this.switchNote;
+    } else if (!spendNoted()) {
+      text = t('Each run is charged by {provider} to your own key. The estimate beside Generate shows the expected cost.').replace('{provider}', PROVIDER_NAME[model.provider]);
     }
     this.box.setHint(text, kind);
     this.box.setCanSubmit(gate === null, gate ?? undefined);
+    this.box.setNeedsKey(models.ready && !models.configured(model.provider));
+    this.paintKey(model);
+  }
+
+  private paintKey(model: WindowModel | null): void {
+    const panel = q(this.root, '.fc-cr-key');
+    const show = !!model && models.ready && !models.configured(model.provider);
+    setHidden(panel, !show);
+    if (!show || !model) return;
+    const name = PROVIDER_NAME[model.provider];
+    setText(q(panel, '.fc-cr-key-t'), t('A key is a private code from {provider} that lets formcraft run models on your account; you pay {provider} for what you make. Add one to start, or open a demo project that needs no key.').replace(/\{provider\}/g, name));
+    const link = q<HTMLAnchorElement>(panel, '.fc-cr-key-get');
+    const url = KEY_URL[model.provider] ?? KEY_URL.fal;
+    if (link.getAttribute('href') !== url) link.setAttribute('href', url);
+    setText(link, t('Get a {provider} key').replace('{provider}', name));
+  }
+
+  private onBlocked(reason: string): void {
+    const model = this.model;
+    if (model && !models.configured(model.provider)) this.askKey();
+    else toast(reason, 'info', { key: 'prompt-blocked' });
+  }
+
+  private async recall(): Promise<void> {
+    const seq = ++this.recallAt;
+    try {
+      const res = await listPrompts({ page: this.page, limit: 1 });
+      const last = res.items[0]?.prompt ?? '';
+      if (seq !== this.recallAt || !last || this.box.text !== '') return;
+      this.box.setText(last);
+      promptStore.patch(this.page, { text: last }, 'ui');
+      this.paintState();
+      this.schedulePlan();
+    } catch {
+      return;
+    }
   }
 
   private needKey(model: WindowModel, message?: string): void {
-    const name = PROVIDER_NAME[model.provider];
-    toast(message ?? t('Add your {provider} key to generate with {model}.').replace('{provider}', name).replace('{model}', model.label), 'warning', {
-      key: 'create-key',
-      actions: [{ label: t('Open Preferences'), run: () => hooks.openPreferences?.('connections') }],
-    });
+    if (message) toast(message, 'warning', { key: 'create-key' });
+    openKeySheet(this.box.el, model.provider, { onSaved: () => void this.submit() });
+  }
+
+  /** Opens the key sheet on this page's prompt box; saving it runs the generation that was asked for. */
+  private askKey(): void {
+    const model = this.model;
+    if (!model) return;
+    openKeySheet(this.box.el, model.provider, { onSaved: () => void this.submit() });
   }
 
   private requestId(sig: string): string {
@@ -612,7 +728,7 @@ export class CreatePage {
       return;
     }
     if (!models.configured(model.provider)) {
-      this.needKey(model);
+      this.askKey();
       return;
     }
     const missing = this.bar.missing();
@@ -641,20 +757,18 @@ export class CreatePage {
         return;
       }
       const usd = plan.cost.usd;
-      if (loadPrefs().confirmCostly && usd !== null && usd >= COSTLY_USD) {
+      if (spendAsks(usd)) {
         this.box.setBusy(false);
-        const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(usd);
-        const ok = await confirmAction(
-          'Confirm a costly run',
-          `${t('This run is estimated at about {amount}.').replace('{amount}', amount)} ${plan.cost.basis}. ${t('The final charge is set by the provider. You can turn this check off in Preferences, Generation.')}`,
-          'Generate',
-        );
-        if (!ok) return;
+        if (!(await confirmSpend(usd, plan.cost.basis))) return;
         this.box.setBusy(true);
       }
       const res = await generate({ ...req, clientRequestId: this.requestId(sig) });
       this.pending = null;
+      markSpendNoted();
+      this.switchNote = '';
       this.afterGenerate(res.jobs, res.warnings, plan);
+      this.paintState();
+      if (this.active()) this.box.focus();
     } catch (err) {
       this.failed(err, model);
     } finally {
@@ -689,6 +803,11 @@ export class CreatePage {
     if (action === 'open' && item.media) this.open(item.media);
     else if (action === 'recreate') void this.recreate(item.job, item.media);
     else if (action === 'make-video' && item.media && item.media.kind === 'image') makeVideo(item.media.id);
+    else if (action === 'add-key') {
+      const asked = item.job?.payload.request as Partial<GenerateRequest> | undefined;
+      const provider = (typeof asked?.model === 'string' ? models.get(asked.model)?.provider : undefined) ?? this.model?.provider ?? 'fal';
+      openKeySheet(this.box.el, provider, { onSaved: () => undefined });
+    }
   }
 
   private async recreate(job?: Job, media?: Media): Promise<void> {

@@ -1,0 +1,549 @@
+{
+  "id": "images-cleveland-cc0",
+  "name": "Reference images (Cleveland Museum of Art Open Access)",
+  "kind": "image",
+  "licence": "CC0-1.0",
+  "author": "The Cleveland Museum of Art (public-domain works; CC0 per item, artist and accession in tags)",
+  "source_url": "https://www.clevelandart.org/open-access",
+  "source_commit_or_version": "openaccess-api.clevelandart.org snapshot, web-size JPEG resized to max 1024 px WebP, retrieved 2026-11-28",
+  "retrieved": "2026-11-28",
+  "licence_evidence": [
+    "https://www.clevelandart.org/open-access",
+    "https://openaccess-api.clevelandart.org/api/artworks/?accession_number=1984.59"
+  ],
+  "items": [
+    {
+      "id": "cma-1984-59",
+      "name": "Rocky, Wooded Landscape with a Dell and Weir",
+      "file": "landscape_1984_59.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:1984.59",
+        "artist:Thomas Gainsborough (British, 1727–1788)"
+      ],
+      "bytes": 25692
+    },
+    {
+      "id": "cma-1983-155",
+      "name": "Prater Landscape",
+      "file": "landscape_1983_155.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:1983.155",
+        "artist:Ferdinand Georg Waldmüller (Austrian, 1793–1865)"
+      ],
+      "bytes": 59570
+    },
+    {
+      "id": "cma-2014-12",
+      "name": "Vale of Kashmir",
+      "file": "landscape_2014_12.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:2014.12",
+        "artist:Robert S. Duncanson (American, 1821–1872)"
+      ],
+      "bytes": 22340
+    },
+    {
+      "id": "cma-1963-262",
+      "name": "Landscape",
+      "file": "landscape_1963_262.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:1963.262",
+        "artist:Sōami (Japanese, d. 1525)"
+      ],
+      "bytes": 56626
+    },
+    {
+      "id": "cma-2015-516",
+      "name": "Landscape with Fishermen",
+      "file": "landscape_2015_516.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:2015.516",
+        "artist:Yi Bul-hae (Korean, active 1500s)"
+      ],
+      "bytes": 43120
+    },
+    {
+      "id": "cma-1967-19",
+      "name": "Landscape with a Windmill\r\n",
+      "file": "landscape_1967_19.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:1967.19",
+        "artist:Jacob van Ruisdael (Dutch, 1628/29–1682)"
+      ],
+      "bytes": 39276
+    },
+    {
+      "id": "cma-1967-63",
+      "name": "Low Waterfall in a Wooded Landscape with a Dead Beech Tree",
+      "file": "landscape_1967_63.webp",
+      "category": "landscape",
+      "tags": [
+        "painting",
+        "landscape",
+        "accession:1967.63",
+        "artist:Jacob van Ruisdael (Dutch, 1628/29–1682)"
+      ],
+      "bytes": 35198
+    },
+    {
+      "id": "cma-1993-162",
+      "name": "Landscape",
+      "file": "landscape_1993_162.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:1993.162",
+        "artist:Henry White (British, 1819–1903)"
+      ],
+      "bytes": 82940
+    },
+    {
+      "id": "cma-1993-28",
+      "name": "Untitled (Winter Landscape)",
+      "file": "landscape_1993_28.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:1993.28",
+        "artist:William B. Post (American, 1857–1925)"
+      ],
+      "bytes": 41530
+    },
+    {
+      "id": "cma-2024-6-yy",
+      "name": "Untitled (Landscape Scene)",
+      "file": "landscape_2024_6_yy.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:2024.6.yy",
+        "artist:John Burke (Irish, 1845–1915)"
+      ],
+      "bytes": 32316
+    },
+    {
+      "id": "cma-2020-235",
+      "name": "Untitled (River, Hong Kong or Macau, China)",
+      "file": "landscape_2020_235.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:2020.235",
+        "artist:William Pryor Floyd (British, 1834–c. 1900)"
+      ],
+      "bytes": 51880
+    },
+    {
+      "id": "cma-1980-141",
+      "name": "Winter Landscape",
+      "file": "landscape_1980_141.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:1980.141",
+        "artist:Clarence H. White (American, 1871–1925)"
+      ],
+      "bytes": 36564
+    },
+    {
+      "id": "cma-1983-206",
+      "name": "Rowing Home the Schoof-Stuff",
+      "file": "landscape_1983_206.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:1983.206",
+        "artist:Peter Henry Emerson (British, 1856–1936)"
+      ],
+      "bytes": 16310
+    },
+    {
+      "id": "cma-1992-237",
+      "name": "Switzerland. Grindelwald, Upper Glacier, Source of the Lutschine",
+      "file": "landscape_1992_237.webp",
+      "category": "landscape",
+      "tags": [
+        "photograph",
+        "landscape",
+        "accession:1992.237",
+        "artist:Adolphe Braun (French, 1812–1877)"
+      ],
+      "bytes": 57470
+    },
+    {
+      "id": "cma-2020-209",
+      "name": "Perumal Temple Vimana from Corner of Court, Madurai",
+      "file": "architecture_2020_209.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2020.209",
+        "artist:Captain Linnaeus Tripe (British, 1822–1902)"
+      ],
+      "bytes": 57742
+    },
+    {
+      "id": "cma-2021-62",
+      "name": "Kenilworth Castle, Warwickshire, England",
+      "file": "architecture_2021_62.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2021.62",
+        "artist:Adolphe Braun (French, 1812–1877)"
+      ],
+      "bytes": 57228
+    },
+    {
+      "id": "cma-2001-152",
+      "name": "Hoyshaleshvara Temple Sculpture, Halebidu (Halebeedu)",
+      "file": "architecture_2001_152.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2001.152",
+        "artist:Richard Banner Oakeley (British, 1834–1914)"
+      ],
+      "bytes": 76498
+    },
+    {
+      "id": "cma-2020-213",
+      "name": "South Façade of the Quadrangle of the Nayak Darbar Hall, Thanjavur",
+      "file": "architecture_2020_213.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2020.213",
+        "artist:Captain Linnaeus Tripe (British, 1822–1902)"
+      ],
+      "bytes": 57856
+    },
+    {
+      "id": "cma-2019-56",
+      "name": "Nowshera, Kashmir (number 1000)",
+      "file": "architecture_2019_56.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2019.56",
+        "artist:Samuel Bourne (British, 1834–1912)"
+      ],
+      "bytes": 44332
+    },
+    {
+      "id": "cma-2024-79",
+      "name": "Futtypore Sikri-Two of the Marbled Screens in the Tomb of Sheik Selim Chisti",
+      "file": "architecture_2024_79.webp",
+      "category": "architecture",
+      "tags": [
+        "photograph",
+        "architecture",
+        "accession:2024.79",
+        "artist:Samuel Bourne (British, 1834–1912)"
+      ],
+      "bytes": 113580
+    },
+    {
+      "id": "cma-2013-319",
+      "name": "A floral fantasy of animals and birds (Waq-waq)",
+      "file": "animals_2013_319.webp",
+      "category": "animals",
+      "tags": [
+        "painting",
+        "animals",
+        "accession:2013.319",
+        "artist:Unknown"
+      ],
+      "bytes": 59678
+    },
+    {
+      "id": "cma-1964-351",
+      "name": "Peregrine Falcons (Duck Hawks)",
+      "file": "animals_1964_351.webp",
+      "category": "animals",
+      "tags": [
+        "painting",
+        "animals",
+        "accession:1964.351",
+        "artist:John James Audubon (American, born Haiti, 1785–185"
+      ],
+      "bytes": 57554
+    },
+    {
+      "id": "cma-1955-44",
+      "name": "The White Path Between Two Rivers",
+      "file": "animals_1955_44.webp",
+      "category": "animals",
+      "tags": [
+        "painting",
+        "animals",
+        "accession:1955.44",
+        "artist:Unknown"
+      ],
+      "bytes": 29416
+    },
+    {
+      "id": "cma-1949-186",
+      "name": "Fight Between a Tiger and a Buffalo",
+      "file": "animals_1949_186.webp",
+      "category": "animals",
+      "tags": [
+        "painting",
+        "animals",
+        "accession:1949.186",
+        "artist:Henri Rousseau (French, 1844–1910)"
+      ],
+      "bytes": 57446
+    },
+    {
+      "id": "cma-1974-1",
+      "name": "Still Life with Herrings",
+      "file": "still_life_1974_1.webp",
+      "category": "still life",
+      "tags": [
+        "painting",
+        "still life",
+        "accession:1974.1",
+        "artist:Jean-Siméon Chardin (French, 1699–1779)"
+      ],
+      "bytes": 35560
+    },
+    {
+      "id": "cma-1980-6",
+      "name": "Still Life with Sweets",
+      "file": "still_life_1980_6.webp",
+      "category": "still life",
+      "tags": [
+        "painting",
+        "still life",
+        "accession:1980.6",
+        "artist:Juan van der Hamen y Léon (Spanish, 1596–1631)"
+      ],
+      "bytes": 19616
+    },
+    {
+      "id": "cma-1983-97",
+      "name": "Still Life with Fish, Bread, and Kettle",
+      "file": "still_life_1983_97.webp",
+      "category": "still life",
+      "tags": [
+        "painting",
+        "still life",
+        "accession:1983.97",
+        "artist:Luis Meléndez (Spanish, 1716–1780)"
+      ],
+      "bytes": 38924
+    },
+    {
+      "id": "cma-1980-284",
+      "name": "Still Life with Asparagus",
+      "file": "still_life_1980_284.webp",
+      "category": "still life",
+      "tags": [
+        "painting",
+        "still life",
+        "accession:1980.284",
+        "artist:Philippe Rousseau (French, 1816–1887)"
+      ],
+      "bytes": 15018
+    },
+    {
+      "id": "cma-1944-190",
+      "name": "Amphora Vase",
+      "file": "ceramics_1944_190.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:1944.190",
+        "artist:Unknown"
+      ],
+      "bytes": 10860
+    },
+    {
+      "id": "cma-2022-224",
+      "name": "Gu-Shaped Flower Vase",
+      "file": "ceramics_2022_224.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:2022.224",
+        "artist:Seifū Yohei III (Japanese, 1851–1914)"
+      ],
+      "bytes": 8172
+    },
+    {
+      "id": "cma-1918-823",
+      "name": "Portland Vase",
+      "file": "ceramics_1918_823.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:1918.823",
+        "artist:Josiah Wedgwood and Sons (Britain, Staffordshire, "
+      ],
+      "bytes": 16090
+    },
+    {
+      "id": "cma-1971-145",
+      "name": "Vase with Golden Pheasants",
+      "file": "ceramics_1971_145.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:1971.145",
+        "artist:Unknown"
+      ],
+      "bytes": 13306
+    },
+    {
+      "id": "cma-2017-208",
+      "name": "Vase",
+      "file": "ceramics_2017_208.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:2017.208",
+        "artist:Walter Crane (British, 1845–1915)"
+      ],
+      "bytes": 44478
+    },
+    {
+      "id": "cma-1966-233",
+      "name": "Potpourri Vase with Cover",
+      "file": "ceramics_1966_233.webp",
+      "category": "ceramics",
+      "tags": [
+        "ceramic",
+        "ceramics",
+        "accession:1966.233",
+        "artist:Mennecy Factory (French)"
+      ],
+      "bytes": 15498
+    },
+    {
+      "id": "cma-1979-57",
+      "name": "Ruin by the Sea",
+      "file": "seascape_1979_57.webp",
+      "category": "seascape",
+      "tags": [
+        "painting",
+        "seascape",
+        "accession:1979.57",
+        "artist:Arnold Böcklin (Swiss, 1827–1901)"
+      ],
+      "bytes": 18282
+    },
+    {
+      "id": "cma-1924-195",
+      "name": "Early Morning After a Storm at Sea",
+      "file": "seascape_1924_195.webp",
+      "category": "seascape",
+      "tags": [
+        "painting",
+        "seascape",
+        "accession:1924.195",
+        "artist:Winslow Homer (American, 1836–1910)"
+      ],
+      "bytes": 34286
+    },
+    {
+      "id": "cma-1953-155",
+      "name": "Spring Flowers",
+      "file": "flowers_1953_155.webp",
+      "category": "flowers",
+      "tags": [
+        "painting",
+        "flowers",
+        "accession:1953.155",
+        "artist:Claude Monet (French, 1840–1926)"
+      ],
+      "bytes": 50192
+    },
+    {
+      "id": "cma-1960-108",
+      "name": "Flowers in a Glass",
+      "file": "flowers_1960_108.webp",
+      "category": "flowers",
+      "tags": [
+        "painting",
+        "flowers",
+        "accession:1960.108",
+        "artist:Ambrosius Bosschaert (Dutch, 1573–1621)"
+      ],
+      "bytes": 41998
+    },
+    {
+      "id": "cma-1935-233",
+      "name": "Vase of Flowers",
+      "file": "flowers_1935_233.webp",
+      "category": "flowers",
+      "tags": [
+        "painting",
+        "flowers",
+        "accession:1935.233",
+        "artist:Odilon Redon (French, 1840–1916)"
+      ],
+      "bytes": 55086
+    },
+    {
+      "id": "cma-1967-36",
+      "name": "Ink Flowers",
+      "file": "flowers_1967_36.webp",
+      "category": "flowers",
+      "tags": [
+        "painting",
+        "flowers",
+        "accession:1967.36",
+        "artist:Zhao Zhong (Chinese, second half of the 1300s)"
+      ],
+      "bytes": 7094
+    },
+    {
+      "id": "cma-1987-40-1",
+      "name": "Winter and Summer Flowers",
+      "file": "flowers_1987_40_1.webp",
+      "category": "flowers",
+      "tags": [
+        "painting",
+        "flowers",
+        "accession:1987.40.1",
+        "artist:Kaihō Yūshō (Japanese, 1533–1615)"
+      ],
+      "bytes": 22838
+    }
+  ]
+}

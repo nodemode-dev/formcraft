@@ -1,0 +1,59 @@
+{
+  "id": "winaaa-bgm-cc0",
+  "name": "WinAAA BGM loops (CC0, excerpts)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "WinAAA",
+  "source_url": "https://archive.org/details/winaaa-bgm-cc0",
+  "source_commit_or_version": "archive.org item originals as of 2026-11-29; encoded to OGG Vorbis q5 (ffmpeg libvorbis), metadata stripped; long files are excerpts from the start with a 2 s fade",
+  "retrieved": "2026-11-29",
+  "licence_evidence": [
+    "https://archive.org/metadata/winaaa-bgm-cc0",
+    "https://archive.org/details/winaaa-bgm-cc0"
+  ],
+  "items": [
+    {
+      "id": "winaaa-calm-1-piano-and-pad",
+      "name": "Calm 1 (piano and pad) (excerpt)",
+      "file": "music/calm-1-piano-and-pad.ogg",
+      "category": "music",
+      "tags": [
+        "calm",
+        "music",
+        "winaaa"
+      ],
+      "bytes": 796187,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/winaaa-bgm-cc0"
+    },
+    {
+      "id": "winaaa-bright-2-piano-house",
+      "name": "Bright 2 (piano house) (excerpt)",
+      "file": "music/bright-2-piano-house.ogg",
+      "category": "music",
+      "tags": [
+        "music",
+        "upbeat",
+        "winaaa"
+      ],
+      "bytes": 711086,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/winaaa-bgm-cc0"
+    },
+    {
+      "id": "winaaa-alluring-3-dark-piano",
+      "name": "Alluring 3 (dark piano) (excerpt)",
+      "file": "music/alluring-3-dark-piano.ogg",
+      "category": "music",
+      "tags": [
+        "cinematic",
+        "music",
+        "winaaa"
+      ],
+      "bytes": 529001,
+      "seconds": 50.0,
+      "source_page": "https://archive.org/details/winaaa-bgm-cc0"
+    }
+  ],
+  "caveat": "The publisher says the tracks were made with its own composition code and FreePats instruments dedicated to CC0."
+}

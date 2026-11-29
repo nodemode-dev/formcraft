@@ -34,6 +34,8 @@ export function createBar(ctx: SceneContext, duration: DurationField, toggle: ()
   let dragging = false;
   let written = Number.NaN;
 
+  playBtn.dataset.tipKeys = 'scene.togglePlay';
+  expand.dataset.tipKeys = 'scene.timelineToggle';
   playBtn.addEventListener('click', () => editor.togglePlay());
   expand.addEventListener('click', toggle);
   scrub.addEventListener('pointerdown', () => {

@@ -1,18 +1,22 @@
 import '../styles/prefs.css';
 import { promptStore } from '../engine/prompt-store';
 import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
-import { checkRow, colorRow, selectRow, sliderRow } from './controls';
+import { checkRow, colorRow, numberRow, selectRow, sliderRow } from './controls';
 import { Dialog, confirmAction } from './dialogs';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from './dom';
 import { toast } from './toasts';
+import { toursButton } from './help/tour';
 import { ICONS, icon } from './icons';
 import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
 import { buildUpdates } from './prefs-updates';
+import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ConnectionsPanel } from './panels/connections';
+import { FilesOutputPanel } from './panels/files-output';
 import { LibraryFilesPanel } from './panels/library-files';
 import {
+  COSTLY_RANGE,
   HOLD_RANGE,
   PREVIEW_QUALITIES,
   RAIL_KEY,
@@ -77,7 +81,9 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
   { id: 'workspace', label: 'Workspace', icon: 'viewGrid' },
   { id: 'generation', label: 'Generation', icon: 'create' },
   { id: 'connections', label: 'Connections', icon: 'plug' },
+  { id: 'output', label: 'Files and Output', icon: 'download' },
   { id: 'library', label: 'Library and Files', icon: 'folder' },
+  { id: 'rendering', label: 'Rendering', icon: 'video' },
   { id: 'performance', label: 'Performance', icon: 'pfPerformance' },
   { id: 'keyboard', label: 'Keyboard', icon: 'keyboard' },
   { id: 'sounds', label: 'Alerts and Sounds', icon: 'bell' },
@@ -86,8 +92,9 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
 ];
 
 const ALIASES: Record<string, string> = {
-  files: 'Library and Files',
-  downloads: 'Library and Files',
+  files: 'Files and Output',
+  downloads: 'Files and Output',
+  output: 'Files and Output',
   keys: 'Connections',
   shortcuts: 'Keyboard',
   keybinds: 'Keyboard',
@@ -187,7 +194,11 @@ class PreferencesDialog extends Dialog {
   private readonly tabsRow = checkRow('Open documents as tabs', (v) => this.change({ openAsTabs: v }));
 
   private readonly countRow = sliderRow('Images per run', 1, 4, 1, (v) => this.change({ defaultImageCount: Math.round(v) }), { def: 1 });
-  private readonly costRow = checkRow('Confirm before costly runs', (v) => this.change({ confirmCostly: v }));
+  private readonly costRow = checkRow('Confirm before costly runs', (v) => {
+    this.change({ confirmCostly: v });
+    this.costLineRow.input.disabled = !v;
+  });
+  private readonly costLineRow = numberRow('Confirm before runs over ($)', COSTLY_RANGE.min, COSTLY_RANGE.max, 0.05, (v) => this.change({ costlyUsd: v }));
   private readonly strategyRow = selectRow('When a model does not offer your choice', STRATEGY_CHOICES, (v) => void this.saveStrategy(v as Strategy));
   private readonly strategyNote = el('<p class="cv-note" role="status" hidden></p>');
   private readonly styleRow = selectRow('Model picker layout', PICKER_STYLES, (v) => writePickerStyle(v));
@@ -196,6 +207,7 @@ class PreferencesDialog extends Dialog {
 
   private readonly connections = new ConnectionsPanel();
   private readonly library = new LibraryFilesPanel();
+  private readonly filesOutput = new FilesOutputPanel();
 
   private readonly gpuRow = checkRow('Prefer WebGPU when available', (v) => this.change({ preferWebGpu: v }));
   private readonly gpuNote = el('<p class="cv-note fc-gpu-note" role="status"></p>');
@@ -236,6 +248,8 @@ class PreferencesDialog extends Dialog {
         nt('The Home screen shows when formcraft starts. The brand mark at the top left opens it at any time. With the second choice on, formcraft opens in the studio you last used.')),
       grp('Behavior', this.enterRow.el,
         nt('With this on, Enter starts a run and Shift and Enter adds a new line. With it off, Enter adds a new line and the Generate button starts the run. Touch screens always add a new line.')),
+      grp('Studio Tours', toursButton(),
+        nt('Each studio shows a short guided tour the first time it opens. This shows them again. Help, Tour This Studio runs one at any time.')),
       grp('Reset', reset,
         nt('Puts every preference, the theme, the shortcuts and the sound settings back to how formcraft comes, then reloads the window. Your library and projects are kept.')));
 
@@ -262,8 +276,8 @@ class PreferencesDialog extends Dialog {
     this.add('Generation',
       grp('Defaults', this.countRow.el,
         nt('How many images the Image page makes per run until you choose a number there. Each model keeps its own limit.'),
-        this.costRow.el,
-        nt('Asks first when a run is estimated at one dollar or more. The final charge is set by the provider.'),
+        this.costRow.el, this.costLineRow.el,
+        nt('Asks first when a run is estimated at this amount or more (one dollar unless you change it). The confirm can raise it for you. The final charge is set by the provider.'),
         this.strategyRow.el, this.strategyNote,
         nt('Applies when you ask for a size, length or quality that the chosen model does not offer. Stop and tell me never swaps a value: the Generate button waits until you pick one the model offers.'),
         this.styleRow.el,
@@ -272,10 +286,21 @@ class PreferencesDialog extends Dialog {
     this.add('Connections',
       grp('Provider keys', this.connections.keys));
 
+    this.add('Files and Output',
+      grp('Output folder', this.filesOutput.output),
+      grp('File names', this.filesOutput.template));
+
     this.add('Library and Files',
-      grp('Downloads', this.library.downloads),
-      grp('File names', this.library.naming),
       grp('Engine data folder', this.library.data));
+
+    const rendering = buildRenderingPrefs();
+    this.add('Rendering',
+      grp('ffmpeg', ...rendering.binaries,
+        nt('formcraft runs ffmpeg as a separate program, the LGPL build from the Form family (formai-binaries) when no other is found. Every downloaded file is checked against the SHA-256 recorded in formcraft.')),
+      grp('Output', ...rendering.defaults,
+        nt('The format and quality the Edit export starts with until you change them there.')),
+      grp('FormEncoder', ...rendering.encoder,
+        nt('Adds Send to FormEncoder to the Edit export and to library items, to encode with its presets.')));
 
     this.add('Performance',
       grp('Graphics and previews',
@@ -296,6 +321,7 @@ class PreferencesDialog extends Dialog {
     this.add('Agents',
       grp('Outside agents', ...agents.access),
       grp('Clients', ...agents.clients),
+      grp('Allowed', ...agents.grants),
       grp('Recent calls', ...agents.activity),
       grp('Connect a client', ...agents.setup));
 
@@ -385,6 +411,7 @@ class PreferencesDialog extends Dialog {
     this.keybinds.refresh();
     void this.connections.refresh();
     void this.library.refresh();
+    void this.filesOutput.refresh();
     void this.loadStrategy();
     const target = resolveSection(section) ?? (this.current || 'General');
     this.open(this.tabOf(target));
@@ -465,6 +492,8 @@ class PreferencesDialog extends Dialog {
     this.tabsRow.set(p.openAsTabs);
     this.countRow.set(p.defaultImageCount);
     this.costRow.set(p.confirmCostly);
+    if (document.activeElement !== this.costLineRow.input) this.costLineRow.set(p.costlyUsd);
+    this.costLineRow.input.disabled = !p.confirmCostly;
     this.styleRow.set(readPickerStyle());
     this.gpuRow.set(p.preferWebGpu);
     this.qualityRow.set(p.previewQuality);

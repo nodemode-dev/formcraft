@@ -7,8 +7,10 @@ import { el, isMac, patchList, pendingClass, q, setAttr, setClass, setDisabled, 
 import { onLanguage, relabel, t, tn } from '../i18n';
 import { icon } from '../icons';
 import { inDesktop } from '../prefs';
+import { encoderOffered } from '../rendering';
 import { openUploadDialog } from '../upload/upload-dialog';
 import { openCharacters } from './characters';
+import { addListToBoard, applies, openResultMenu, runResultAction } from '../feed/result-actions';
 import { ContextMenu, type MenuRow } from './context-menu';
 import { beginDrag } from './drag';
 import { CHUNK_MAX, COL_MAX, COL_MIN, PAGE, Pager, SEARCH_MS, folderColor, newer, readColumns, readPref, thumbKind, writePref, type PagerFilter } from './grid-shared';
@@ -35,7 +37,7 @@ const TITLES: Record<string, string> = {
   'kind:image': 'Images',
   'kind:video': 'Videos',
   'kind:audio': 'Audio',
-  'kind:model': '3D objects',
+  'kind:model': '3D models',
   'kind:splat': 'Worlds',
   favorites: 'Favourites',
   'source:generated': 'Generated',
@@ -178,12 +180,14 @@ class LibraryStudio {
         `<button class="cv-icon-btn fc-ls-act" type="button" data-act="moveto" data-en-title="Move to folder" title="${t('Move to folder')}" aria-label="${t('Move to folder')}">${icon('folderMove', 16)}</button>` +
         `<button class="cv-icon-btn fc-ls-act" type="button" data-act="leave" hidden data-en-title="Remove from folder" title="${t('Remove from folder')}" aria-label="${t('Remove from folder')}">${icon('folderOpen', 16)}</button>` +
         `<button class="cv-icon-btn fc-ls-act" type="button" data-act="tags" data-en-title="Tags" title="${t('Tags')}" aria-label="${t('Tags')}">${icon('tag', 16)}</button>` +
+        `<button class="cv-icon-btn fc-ls-act" type="button" data-act="board" data-en-title="Add to board" title="${t('Add to board')}" aria-label="${t('Add to board')}">${icon('board', 16)}</button>` +
         `<button class="cv-icon-btn fc-ls-act" type="button" data-act="download" data-en-title="Download" title="${t('Download')}" aria-label="${t('Download')}">${icon('download', 16)}</button>` +
         `<button class="cv-icon-btn fc-ls-act is-danger" type="button" data-act="delete" data-en-title="Delete" title="${t('Delete')}" aria-label="${t('Delete')}">${icon('trash', 16)}</button></div>` +
         `<button class="cv-btn cv-btn-ghost fc-ls-desel is-off" type="button" data-en="Clear selection">${t('Clear selection')}</button></div>` +
         `<div class="fc-ls-strip" hidden></div>` +
         `<div class="fc-ls-stage"><div class="fc-ls-folders" hidden></div>` +
-        `<div class="fc-ls-empty" hidden><p class="fc-ls-emptytitle"></p><p class="fc-ls-hint"></p><button class="cv-btn" type="button"></button></div>` +
+        `<div class="fc-ls-empty" hidden><p class="fc-ls-emptytitle"></p><p class="fc-ls-hint"></p><button class="cv-btn cv-btn-primary" type="button"></button>` +
+        `<button class="fc-demo-link" type="button" data-demo-for="library" data-en="Open the demo">${t('Open the demo')}</button></div>` +
         `<span class="fc-ls-pending" role="status" data-en="Loading">${t('Loading')}</span></div></section></div>`,
     );
     const main = q(this.root, '.fc-ls-main');
@@ -570,6 +574,7 @@ class LibraryStudio {
     else if (act === 'moveto') void this.actions.chooseFolder(ids, true);
     else if (act === 'leave') void this.actions.leave(this.picked(), this.view.slice(7));
     else if (act === 'tags') void this.actions.tags(ids);
+    else if (act === 'board') void addListToBoard(this.picked().filter((m) => applies('add-to-board', m)));
     else if (act === 'download') void this.actions.download(ids);
     else if (act === 'delete') void this.actions.remove(ids);
   }
@@ -597,7 +602,21 @@ class LibraryStudio {
       { id: 'tags', label: 'Tags', icon: 'tag', run: () => void this.actions.tags(ids) },
       { id: 'fav', label: all ? 'Remove from favourites' : 'Add to favourites', icon: all ? 'starFilled' : 'star', keys: 'F', run: () => void this.actions.favorite(ids, !all) },
     );
-    if (one && one.kind === 'image') rows.push({ id: 'edit', label: 'Edit image', icon: 'canvas', run: () => this.actions.edit(one) });
+    if (one) rows.push({ id: 'rename', label: 'Rename', icon: 'pencil', run: () => void this.actions.rename(one) });
+    if (one && (one.kind === 'video' || one.kind === 'audio') && encoderOffered()) rows.push({ id: 'encoder', label: 'Send to FormEncoder', icon: 'video', run: () => void this.actions.encode(one) });
+    rows.push({ id: 'hide', label: hidden ? 'Show again' : 'Hide', icon: hidden ? 'eye' : 'eyeOff', run: () => void this.actions.hide(ids, !hidden) });
+    if (one) {
+      openResultMenu(one, x, y, {
+        lead: rows,
+        returnTo: this.grid.el,
+        run: (id) => {
+          if (id === 'delete') void this.actions.remove(ids);
+          else if (id === 'download') void this.actions.download(ids);
+          else void runResultAction(id, one);
+        },
+      });
+      return;
+    }
     const editable = sel.filter((m) => m.kind === 'image' || m.kind === 'video' || m.kind === 'audio');
     if (editable.length) {
       rows.push({
@@ -610,11 +629,10 @@ class LibraryStudio {
         },
       });
     }
-    if (one) rows.push({ id: 'rename', label: 'Rename', icon: 'pencil', run: () => void this.actions.rename(one) });
-    rows.push({ id: 'download', label: 'Download', icon: 'download', run: () => void this.actions.download(ids) });
-    if (one && inDesktop()) rows.push({ id: 'reveal', label: 'Show in folder', icon: 'folderOpen', run: () => void this.actions.reveal(one) });
+    const boardable = sel.filter((m) => applies('add-to-board', m));
+    if (boardable.length) rows.push({ id: 'addboard', label: 'Add to board', icon: 'board', run: () => void addListToBoard(boardable) });
     rows.push(
-      { id: 'hide', label: hidden ? 'Show again' : 'Hide', icon: hidden ? 'eye' : 'eyeOff', run: () => void this.actions.hide(ids, !hidden) },
+      { id: 'download', label: 'Download', icon: 'download', run: () => void this.actions.download(ids) },
       '-',
       { id: 'delete', label: 'Delete', icon: 'trash', danger: true, keys: 'Del', run: () => void this.actions.remove(ids) },
     );
