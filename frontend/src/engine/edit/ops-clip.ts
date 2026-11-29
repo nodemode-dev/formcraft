@@ -173,7 +173,8 @@ export function splitOp(doc: EditDoc, ids: readonly string[] | null, at: Tick, s
     let touched = false;
     const elements: EditElement[] = [];
     for (const e of tr.elements) {
-      const pieces = !set || set.has(e.id) ? cut(e, t, doc.fps) : null;
+      const cutPieces = !set || set.has(e.id) ? cut(e, t, doc.fps) : null;
+      const pieces = cutPieces && { left: { ...cutPieces.left, fadeOut: undefined }, right: { ...cutPieces.right, fadeIn: undefined } };
       if (!pieces) {
         elements.push(e);
         continue;

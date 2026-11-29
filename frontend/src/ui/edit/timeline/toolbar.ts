@@ -2,6 +2,7 @@ import { el as html, setAttr, setClass, setDisabled, setTitle } from '../../dom'
 import { t } from '../../i18n';
 import { keysValidity, splitTargets, type Actions } from './actions';
 import type { Core } from './core';
+import { openAddMenu } from './add';
 import { tlIcon } from './icons';
 import { ZOOM_STEP, sliderToZoom, zoomBounds, zoomToSlider } from './model';
 
@@ -13,6 +14,7 @@ interface Btn {
 }
 
 const GROUPS: Btn[][] = [
+  [{ act: 'addMedia', icon: 'plus', label: 'Add media' }],
   [
     { act: 'split', icon: 'split', label: 'Split at the playhead' },
     { act: 'splitLeft', icon: 'splitLeft', label: 'Split and remove the left part' },
@@ -24,6 +26,7 @@ const GROUPS: Btn[][] = [
     { act: 'ripple', icon: 'ripple', label: 'Ripple edit', toggle: true },
     { act: 'snapping', icon: 'magnet', label: 'Snapping', toggle: true },
     { act: 'bookmark', icon: 'bookmark', label: 'Bookmark at the playhead' },
+    { act: 'loop', icon: 'loop', label: 'Loop playback', toggle: true },
   ],
 ];
 
@@ -44,7 +47,7 @@ export function createToolbar(core: Core, host: HTMLElement, actions: Actions): 
     if (i) host.appendChild(html('<span class="fc-etl-tb-sep"></span>'));
     for (const b of group) host.appendChild(button(b));
   });
-  host.appendChild(html('<span class="fc-etl-tb-fill"></span>'));
+  host.appendChild(html('<span class="fc-etl-tb-fill"><span class="fc-etl-hint" aria-live="off"></span></span>'));
   const graph = button({ act: 'graph', icon: 'graph', label: 'Curve editor' });
   host.appendChild(graph);
   host.appendChild(html('<span class="fc-etl-tb-sep"></span>'));
@@ -66,6 +69,8 @@ export function createToolbar(core: Core, host: HTMLElement, actions: Actions): 
       case 'ripple': return actions.ripple();
       case 'snapping': return actions.snapping();
       case 'bookmark': return actions.bookmark();
+      case 'loop': return core.ctx.transport.setLoop(!core.ctx.transport.looping);
+      case 'addMedia': return openAddMenu(core, b);
       case 'graph': return core.openGraph(graph);
       case 'zoomOut': return core.zoomTo(core.geo.zoom / ZOOM_STEP);
       case 'zoomIn': return core.zoomTo(core.geo.zoom * ZOOM_STEP);
@@ -87,7 +92,7 @@ export function createToolbar(core: Core, host: HTMLElement, actions: Actions): 
       setDisabled(buttons.get('remove') as HTMLButtonElement, !has);
       setDisabled(buttons.get('duplicate') as HTMLButtonElement, !has);
       const view = store.doc.view;
-      for (const [act, on] of [['ripple', view.ripple], ['snapping', view.snapping]] as const) {
+      for (const [act, on] of [['ripple', view.ripple], ['snapping', view.snapping], ['loop', core.ctx.transport.looping]] as const) {
         const n = buttons.get(act) as HTMLButtonElement;
         setClass(n, 'is-on', on);
         setAttr(n, 'aria-pressed', String(on));

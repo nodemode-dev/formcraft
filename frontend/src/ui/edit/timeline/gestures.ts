@@ -1,3 +1,4 @@
+import { patchElementOp } from '../../../engine/edit/ops-clip';
 import { frameTicks, snapToFrame } from '../../../engine/edit/time';
 import { currentScene, trackAccepts } from '../../../engine/edit/tracks';
 import type { EditElement, Tick } from '../../../engine/edit/types';
@@ -111,6 +112,35 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
         core.sync();
       },
     });
+  };
+
+  const fade = (e: PointerEvent, id: string, key: 'fadeIn' | 'fadeOut'): void => {
+    const found = store.elementById(id);
+    if (!found) return;
+    const el = found.el;
+    const base = el[key] ?? 0;
+    const x0 = e.clientX;
+    const g = store.begin(key === 'fadeIn' ? 'Fade in' : 'Fade out');
+    core.keep.add(id);
+    let next = base;
+    trackPointer(core, e, {
+      move(ev) {
+        const raw = ((ev.clientX - x0) / core.geo.ppt) * (key === 'fadeIn' ? 1 : -1);
+        next = clamp(snapToFrame(base + raw, store.doc.fps), 0, el.duration);
+        g.preview((d) => patchElementOp(d, id, { [key]: next > 0 ? next : undefined }));
+      },
+      end() {
+        core.keep.delete(id);
+        g.abort();
+        if (next !== base) store.patchElement(id, { [key]: next > 0 ? next : undefined });
+        core.sync();
+      },
+      cancel() {
+        core.keep.delete(id);
+        g.abort();
+        core.sync();
+      },
+    }, false);
   };
 
   const trim = (e: PointerEvent, id: string, edge: 'start' | 'end'): void => {
@@ -316,6 +346,12 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
       e.preventDefault();
       if (clip && dia.parentElement?.classList.contains('fc-etl-keys')) dragKeys(e, keysAt(clip.dataset.id as string, Number(dia.dataset.t)));
       else if (dia.dataset.element) dragKeys(e, [{ element: dia.dataset.element, prop: dia.dataset.prop as string, key: dia.dataset.kid as string }]);
+      return;
+    }
+    const fadeGrip = target.closest<HTMLElement>('.fc-etl-fade');
+    if (clip && fadeGrip) {
+      e.preventDefault();
+      fade(e, clip.dataset.id as string, fadeGrip.dataset.fade === 'in' ? 'fadeIn' : 'fadeOut');
       return;
     }
     if (clip && handle) {

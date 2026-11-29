@@ -3,6 +3,9 @@ import { TICKS_PER_SECOND } from '../../../engine/edit/types';
 import { shortcuts } from '../../../engine/shortcuts';
 import { studios } from '../../../engine/studios';
 import { anyDialogOpen } from '../../dialogs';
+import { t } from '../../i18n';
+import { toast } from '../../toasts';
+import { lastKeyProp } from '../props/fields';
 import { keysValidity, type Actions } from './actions';
 import type { Core } from './core';
 import { clamp } from './model';
@@ -46,6 +49,17 @@ export function attachKeys(core: Core, actions: Actions): () => void {
     'edit.recoverAudio': () => actions.recover(),
     'edit.mute': () => actions.mute(),
     'edit.hide': () => actions.hide(),
+    'edit.markIn': () => ctx.transport.setRange(core.playhead(), ctx.transport.range.out),
+    'edit.markOut': () => ctx.transport.setRange(ctx.transport.range.in, core.playhead()),
+    'edit.clearInOut': () => ctx.transport.setRange(null, null),
+    'edit.loop': () => ctx.transport.setLoop(!ctx.transport.looping),
+    'edit.cut': () => actions.cut(),
+    'edit.toggleKey': () => {
+      const last = lastKeyProp();
+      const sel = store.selection.clips;
+      if (last && sel.length === 1 && sel[0] === last.id && store.elementById(last.id)) store.toggleKey(last.id, last.prop, core.playhead());
+      else toast(t('Click a property of the selected clip first, then press the key again.'), 'info', { key: 'edit-toggle-key' });
+    },
     'edit.copy': () => actions.copy(),
     'edit.paste': () => actions.paste(),
     'edit.selectAll': () => actions.selectAll(),

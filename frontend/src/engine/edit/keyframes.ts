@@ -134,6 +134,13 @@ export function resolveTransform(el: EditElement, localTick: Tick): Transform2D 
   };
 }
 
+export function fadeFactor(el: EditElement, localTick: Tick): number {
+  let f = 1;
+  if (el.fadeIn && el.fadeIn > 0) f *= Math.min(1, Math.max(0, localTick / el.fadeIn));
+  if (el.fadeOut && el.fadeOut > 0) f *= Math.min(1, Math.max(0, (el.duration - localTick) / el.fadeOut));
+  return f;
+}
+
 export function resolveColour(el: EditElement, prop: string, localTick: Tick, fallback: string): string {
   if (!isColourProp(prop)) return fallback;
   const base = readBase(el, prop);

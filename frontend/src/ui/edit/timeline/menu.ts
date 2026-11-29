@@ -1,6 +1,9 @@
+import { patchElementOp } from '../../../engine/edit/ops-clip';
+import { TICKS_PER_SECOND } from '../../../engine/edit/types';
 import { shortcuts } from '../../../engine/shortcuts';
 import { el as html, setText } from '../../dom';
 import { t } from '../../i18n';
+import { placeFloating, pointTarget } from '../../position';
 import { selectedElements, splitTargets, type Actions } from './actions';
 import type { Core } from './core';
 import { isMedia } from './model';
@@ -29,6 +32,10 @@ function build(core: Core, actions: Actions, clipId: string): (Item | '-')[] {
     { label: t('Delete'), hint: key('edit.delete'), run: () => actions.remove(), danger: true },
     { label: t('Duplicate'), hint: key('edit.duplicate'), run: () => actions.duplicate() },
     '-',
+    { label: t('Cut'), hint: key('edit.cut'), run: () => actions.cut() },
+    { label: t('Copy'), hint: key('edit.copy'), run: () => actions.copy() },
+    { label: t('Paste'), hint: key('edit.paste'), run: () => actions.paste() },
+    '-',
   ];
   if (sel.some((e) => e.kind === 'video' && e.hasAudio && !e.audioExtracted)) items.push({ label: t('Extract audio'), hint: key('edit.extractAudio'), run: () => actions.extract() });
   if (sel.some((e) => e.kind === 'video' && e.audioExtracted)) items.push({ label: t('Recover audio'), hint: key('edit.recoverAudio'), run: () => actions.recover() });
@@ -36,6 +43,20 @@ function build(core: Core, actions: Actions, clipId: string): (Item | '-')[] {
   const allHidden = sel.length > 0 && sel.every((e) => e.hidden);
   items.push({ label: allMuted ? t('Unmute') : t('Mute'), hint: key('edit.mute'), run: () => actions.mute() });
   items.push({ label: allHidden ? t('Show') : t('Hide'), hint: key('edit.hide'), run: () => actions.hide() });
+  if (one) {
+    const half = Math.round(TICKS_PER_SECOND / 2);
+    const lane = core.store.elementById(one.id)?.track.elements ?? [];
+    const prev = lane.find((e) => e.id !== one.id && e.start + e.duration === one.start);
+    items.push('-');
+    items.push({ label: t('Fade in and out'), run: () => core.store.transact('Fade in and out', (d) => patchElementOp(d, one.id, { fadeIn: Math.min(half, Math.floor(one.duration / 2)), fadeOut: Math.min(half, Math.floor(one.duration / 2)) })) });
+    if (prev) {
+      items.push({
+        label: t('Dip to black at the cut before'),
+        run: () => core.store.transact('Dip to black', (d) => patchElementOp(patchElementOp(d, prev.id, { fadeOut: Math.min(half, prev.duration) }), one.id, { fadeIn: Math.min(half, one.duration) })),
+      });
+    }
+    if (one.fadeIn || one.fadeOut) items.push({ label: t('Remove fades'), run: () => core.store.transact('Remove fades', (d) => patchElementOp(d, one.id, { fadeIn: undefined, fadeOut: undefined })) });
+  }
   if (one && isMedia(one)) {
     items.push('-');
     items.push({ label: t('Speed'), run: () => core.openSpeed(one.id, { x: lastX, y: lastY }) });
@@ -54,7 +75,20 @@ export function openMenu(core: Core, actions: Actions, clipId: string, x: number
   closeMenu();
   lastX = x;
   lastY = y;
-  const list = build(core, actions, clipId);
+  openList(build(core, actions, clipId), x, y);
+}
+
+export interface ListItem {
+  label: string;
+  hint?: string;
+  run: () => void;
+  off?: boolean;
+  danger?: boolean;
+  attrs?: Record<string, string>;
+}
+
+export function openList(list: readonly (ListItem | '-')[], x: number, y: number): void {
+  closeMenu();
   const node = html<HTMLElement>('<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"></div>');
   for (const it of list) {
     if (it === '-') {
@@ -65,6 +99,7 @@ export function openMenu(core: Core, actions: Actions, clipId: string, x: number
     setText(b.querySelector('.cv-menu-label'), it.label);
     setText(b.querySelector('.cv-menu-keys'), it.hint ?? '');
     if (it.danger) b.classList.add('is-danger');
+    for (const [k, v] of Object.entries(it.attrs ?? {})) b.setAttribute(k, v);
     b.disabled = !!it.off;
     b.addEventListener('click', () => {
       done();
@@ -75,10 +110,7 @@ export function openMenu(core: Core, actions: Actions, clipId: string, x: number
   node.addEventListener('contextmenu', (e) => e.preventDefault());
   node.addEventListener('pointerdown', (e) => e.preventDefault());
   (document.getElementById('overlay-root') ?? document.body).appendChild(node);
-  const w = node.offsetWidth;
-  const h = node.offsetHeight;
-  node.style.left = `${Math.round(Math.max(4, Math.min(x, window.innerWidth - w - 4)))}px`;
-  node.style.top = `${Math.round(Math.max(4, Math.min(y, window.innerHeight - h - 4)))}px`;
+  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start' });
   panel = node;
   const off = (e: Event): void => {
     if (e.target instanceof Node && node.contains(e.target)) return;

@@ -159,6 +159,8 @@ export interface ElementBase {
   anim: AnimMap;
   effects: EffectInstance[];
   mask: Mask | null;
+  fadeIn?: Tick;
+  fadeOut?: Tick;
 }
 
 export interface MediaElementFields {
@@ -283,6 +285,8 @@ export interface TimelineView {
   snapping: boolean;
   ripple: boolean;
   playhead: Tick;
+  markIn?: Tick;
+  markOut?: Tick;
 }
 
 export interface EditDoc {

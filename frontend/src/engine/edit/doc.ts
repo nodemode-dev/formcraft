@@ -190,7 +190,9 @@ function normElement(raw: unknown, ids: Ids): EditElement | null {
     effects: normEffects(raw.effects, ids),
     mask: normMask(raw.mask),
   };
-  const size = { width: intOr(raw.width, 1, 1), height: intOr(raw.height, 1, 1) };
+  if (isNum(raw.fadeIn) && raw.fadeIn > 0) base.fadeIn = Math.round(raw.fadeIn);
+  if (isNum(raw.fadeOut) && raw.fadeOut > 0) base.fadeOut = Math.round(raw.fadeOut);
+  const size ={ width: intOr(raw.width, 1, 1), height: intOr(raw.height, 1, 1) };
   switch (kind) {
     case 'video':
     case 'audio': {
@@ -366,6 +368,8 @@ export function normaliseEdit(input: unknown): LoadResult {
         snapping: boolOr(v.snapping, true),
         ripple: boolOr(v.ripple, false),
         playhead: intOr(v.playhead, 0),
+        markIn: isNum(v.markIn) && v.markIn >= 0 ? Math.round(v.markIn) : undefined,
+        markOut: isNum(v.markOut) && v.markOut >= 0 ? Math.round(v.markOut) : undefined,
       },
     };
     return { doc };

@@ -29,6 +29,7 @@ export const TL_ICONS: Record<string, string> = {
   speed: wrap('<path d="M4.500 17a8 8 0 1 1 15 0"/><path d="M12 13l4-4.500"/><circle cx="12" cy="13" r="1.200"/>'),
   close: wrap('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'),
   plus: wrap('<path d="M12 5v14M5 12h14"/>'),
+  loop: wrap('<path d="M5 11V9.500A2.500 2.500 0 0 1 7.500 7H18M15.500 4.500L18 7l-2.500 2.500"/><path d="M19 13v1.500a2.500 2.500 0 0 1-2.500 2.500H6M8.500 19.500L6 17l2.500-2.500"/>'),
 };
 
 export function tlIcon(name: string, size = 16): string {

@@ -46,6 +46,7 @@ export interface Actions {
   extract(): void;
   recover(): void;
   copy(): void;
+  cut(): void;
   paste(): void;
   trackFlag(trackId: string, flag: 'muted' | 'hidden'): void;
   reveal(): void;
@@ -111,6 +112,11 @@ export function createActions(core: Core): Actions {
     },
     copy() {
       store.copy();
+    },
+    cut() {
+      if (!store.selection.clips.length) return;
+      store.copy();
+      store.remove(ids());
     },
     paste() {
       store.paste(core.playhead());

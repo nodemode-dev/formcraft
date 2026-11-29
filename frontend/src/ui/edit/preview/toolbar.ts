@@ -3,6 +3,7 @@ import { formatTimecode, frameStart, frameTicks, parseTimecode } from '../../../
 import type { Tick } from '../../../engine/edit/types';
 import { el, q, setAttr, setClass, setDisabled, setText, setTitle, setValue } from '../../dom';
 import { toast } from '../../toasts';
+import { saveBlob } from '../../save-media';
 import type { PreviewApi } from '../context';
 import { pvIcon } from './icons';
 import type { Overlay } from './overlay';
@@ -89,6 +90,9 @@ export class Toolbar {
   }
 
   private wire(): void {
+    this.play.dataset.tipKeys = 'edit.playPause';
+    this.back.dataset.tipKeys = 'edit.stepBack';
+    this.fwd.dataset.tipKeys = 'edit.stepForward';
     this.play.addEventListener('click', () => this.transport.toggle());
     this.back.addEventListener('click', () => this.step(-1));
     this.fwd.addEventListener('click', () => this.step(1));
@@ -185,12 +189,7 @@ export class Toolbar {
       toast('The picture could not be saved.', 'error', { key: 'edit-snapshot' });
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `frame-${formatTimecode(this.transport.playhead, this.fps()).replace(/:/g, '-')}.png`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    await saveBlob(blob, `frame-${formatTimecode(this.transport.playhead, this.fps()).replace(/:/g, '-')}.png`, 'Save frame');
   }
 
   private async toggleFull(): Promise<void> {

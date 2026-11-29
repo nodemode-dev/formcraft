@@ -1,6 +1,6 @@
 import { applyEffects, surfaceScale } from '../effects';
 import { paintGradient } from '../gradient';
-import { evalProp, readBase, resolveColour, resolveTransform, type LinearRgba } from '../keyframes';
+import { evalProp, fadeFactor, readBase, resolveColour, resolveTransform, type LinearRgba } from '../keyframes';
 import { applyMask, composeMat, maskActive, type Mat } from '../masks';
 import { clearSurface, type Ctx2D } from '../raster';
 import { stickerRaster } from '../stickers';
@@ -78,7 +78,7 @@ export function placeElement(doc: EditDoc, el: EditElement, t: Tick, surfaceW: n
   }
   if (!(bw > 0 && bh > 0)) return null;
   const m = composeMat(surfaceW / 2 + tr.x * k, surfaceH / 2 + tr.y * k, tr.rotation, tr.scale * tr.scaleX, tr.scale * tr.scaleY);
-  return { bw, bh, m, opacity: tr.opacity };
+  return { bw, bh, m, opacity: tr.opacity * fadeFactor(el, local) };
 }
 
 function animatedText(el: EditElement & { kind: 'text' }, local: Tick): TextStyle {
@@ -202,7 +202,7 @@ function drawElement(doc: EditDoc, el: EditElement, t: Tick, surface: RenderSurf
   if (el.kind === 'effect') {
     const fx = animatedEffects(el, local);
     if (!fx.some((f) => f.enabled)) return;
-    const opacity = resolveTransform(el, local).opacity;
+    const opacity = resolveTransform(el, local).opacity * fadeFactor(el, local);
     if (opacity <= 0) return;
     const layer = surface.scratch(surface.width, surface.height);
     clearSurface(layer);

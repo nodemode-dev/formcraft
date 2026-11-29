@@ -33,7 +33,7 @@ export interface Stamp {
 const TEMPLATE = (kind: string): string =>
   `<div class="fc-etl-clip" data-kind="${kind}"><div class="fc-etl-clip-body"><div class="fc-etl-thumb"></div>${
     kind === 'audio' ? '<canvas class="fc-etl-wave"></canvas>' : ''
-  }<span class="fc-etl-clip-label"></span></div><div class="fc-etl-keys"></div><i class="fc-etl-handle is-start" data-edge="start"></i><i class="fc-etl-handle is-end" data-edge="end"></i></div>`;
+  }<span class="fc-etl-clip-label"></span><i class="fc-etl-fadeband is-in"></i><i class="fc-etl-fadeband is-out"></i></div><div class="fc-etl-keys"></div><i class="fc-etl-fade is-in" data-fade="in" title="Drag to fade in"></i><i class="fc-etl-fade is-out" data-fade="out" title="Drag to fade out"></i><i class="fc-etl-handle is-start" data-edge="start"></i><i class="fc-etl-handle is-end" data-edge="end"></i></div>`;
 
 function labelOf(el: EditElement): string {
   return el.kind === 'text' ? el.text.content || el.name : el.name;
@@ -94,6 +94,8 @@ export class Clips {
       const lbl = labelOf(el) + (isMedia(el) && el.speed !== 1 ? `  ${+el.speed.toFixed(2)}x` : '');
       setText(view.label, lbl);
       setClass(view.node, 'is-narrow', width < 24);
+      setStyleVar(view.node, '--fi', `${Math.min(width, Math.round((el.fadeIn ?? 0) * geo.ppt))}px`);
+      setStyleVar(view.node, '--fo', `${Math.min(width, Math.round((el.fadeOut ?? 0) * geo.ppt))}px`);
     }
     setClass(view.node, 'is-selected', selected);
     setClass(view.node, 'is-off', off);

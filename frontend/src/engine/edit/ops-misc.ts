@@ -208,6 +208,8 @@ export function setViewOp(doc: EditDoc, patch: Partial<TimelineView>): EditDoc {
     snapping: typeof patch.snapping === 'boolean' ? patch.snapping : v.snapping,
     ripple: typeof patch.ripple === 'boolean' ? patch.ripple : v.ripple,
     playhead: patch.playhead === undefined || !Number.isFinite(patch.playhead) ? v.playhead : Math.max(0, Math.round(patch.playhead)),
+    markIn: patch.markIn === undefined || !Number.isFinite(patch.markIn) ? v.markIn : patch.markIn < 0 ? undefined : Math.round(patch.markIn),
+    markOut: patch.markOut === undefined || !Number.isFinite(patch.markOut) ? v.markOut : patch.markOut < 0 ? undefined : Math.round(patch.markOut),
   };
   const same = (Object.keys(next) as (keyof TimelineView)[]).every((k) => next[k] === v[k]);
   return same ? doc : { ...doc, view: next };

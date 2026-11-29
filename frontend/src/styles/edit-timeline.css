@@ -8,6 +8,21 @@
 .fc-etl-tb-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line-2); }
 .fc-etl-tb-fill { flex: 1; }
 .fc-etl-zoom { width: 120px; margin: 0 var(--space-1); accent-color: var(--accent-color); }
+.fc-etl-tb-fill { display: flex; min-width: 0; }
+.fc-etl-hint { flex: 1; min-width: 0; padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-11); color: var(--text-muted); }
+.fc-etl-range { position: absolute; left: 0; top: 0; height: 22px; width: 0; background: var(--accent-wash); box-shadow: inset 2px 0 0 var(--accent-color), inset -2px 0 0 var(--accent-color); pointer-events: none; will-change: transform; }
+.fc-etl-range[hidden], .fc-etl-empty[hidden] { display: none; }
+.fc-etl-empty { grid-column: 2; grid-row: 2; align-self: start; justify-self: center; position: relative; z-index: var(--z-raised); display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-2) var(--space-3); border: 1px dashed var(--line-2); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text-secondary); pointer-events: none; }
+.fc-etl-empty p { margin: 0; }
+.fc-etl-empty .cv-btn { pointer-events: auto; }
+.fc-etl-fadeband { position: absolute; top: 0; bottom: 0; pointer-events: none; background: color-mix(in srgb, var(--surface-0) 55%, transparent); }
+.fc-etl-fadeband.is-in { left: 0; width: var(--fi, 0px); clip-path: polygon(0 0, 0 100%, 100% 0); }
+.fc-etl-fadeband.is-out { right: 0; width: var(--fo, 0px); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.fc-etl-fade { position: absolute; top: -3px; z-index: var(--z-raised); width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 1px solid var(--surface-0); background: var(--text-primary); cursor: ew-resize; visibility: hidden; }
+.fc-etl-fade.is-in { left: calc(var(--fi, 0px) + 8px); }
+.fc-etl-fade.is-out { left: calc(100% - var(--fo, 0px) - 8px); }
+.fc-etl-clip:hover .fc-etl-fade, .fc-etl-clip.is-selected .fc-etl-fade { visibility: visible; }
+.fc-etl-clip.is-narrow .fc-etl-fade { display: none; }
 
 .fc-etl-body { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: 38px minmax(0, 1fr); align-content: start; }
 .fc-etl-corner { grid-column: 1; grid-row: 1; border-right: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }

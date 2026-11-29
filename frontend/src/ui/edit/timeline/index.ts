@@ -1,8 +1,10 @@
 import '../../../styles/edit-timeline.css';
 import { TICKS_PER_SECOND, type Tick } from '../../../engine/edit/types';
-import { mountOnce, setClass, setHidden, setStyleVar } from '../../dom';
+import { mountOnce, setClass, setHidden, setStyleVar, setText } from '../../dom';
+import { t } from '../../i18n';
 import type { SlotMount } from '../context';
 import { createActions } from './actions';
+import { openAddMenu } from './add';
 import { createBookmarks } from './bookmarks';
 import { Clips } from './clips';
 import { closePopover, type Core } from './core';
@@ -12,7 +14,7 @@ import { openGraph } from './graph';
 import { attachKeys } from './keys';
 import { Lanes } from './lanes';
 import { closeMenu, openMenu } from './menu';
-import { BOOK_H, Geo, PX_PER_SEC, RULER_H, SCROLL_DEBOUNCE, buildRows, clamp, zoomBounds, zoomToSlider } from './model';
+import { BOOK_H, Geo, PX_PER_SEC, RULER_H, SCROLL_DEBOUNCE, buildRows, clamp, formatClock, zoomBounds, zoomToSlider } from './model';
 import { createRuler } from './ruler';
 import { openSpeed } from './speed';
 import { createToolbar } from './toolbar';
@@ -23,9 +25,10 @@ const TEMPLATE = `<div class="fc-etl" tabindex="-1">
 <div class="fc-etl-bar"></div>
 <div class="fc-etl-body">
 <div class="fc-etl-corner"></div>
-<div class="fc-etl-top"><canvas class="fc-etl-ruler"></canvas><div class="fc-etl-bm-row"></div></div>
+<div class="fc-etl-top"><canvas class="fc-etl-ruler"></canvas><i class="fc-etl-range" hidden></i><div class="fc-etl-bm-row"></div></div>
 <div class="fc-etl-labels"><div class="fc-etl-labels-in"></div></div>
 <div class="fc-etl-scroll" tabindex="0"><div class="fc-etl-canvas"></div></div>
+<div class="fc-etl-empty" hidden><p data-en="Drop video, images or sound here, or add them from your files.">Drop video, images or sound here, or add them from your files.</p><button class="cv-btn cv-btn-primary" type="button" data-act="add-media" data-en="Add media...">Add media...</button><button class="fc-demo-link" type="button" data-demo-for="edit" data-en="Open the demo">Open the demo</button></div>
 <div class="fc-etl-over"><div class="fc-etl-head"><i></i></div><i class="fc-etl-snap" hidden></i><i class="fc-etl-drop" hidden></i></div>
 </div>
 </div>`;
@@ -55,6 +58,8 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
   const head = q('.fc-etl-head');
   const snapLine = q('.fc-etl-snap');
   const dropLine = q('.fc-etl-drop');
+  const rangeBand = q('.fc-etl-range');
+  const empty = q('.fc-etl-empty');
   const { store } = ctx;
   const geo = new Geo();
   geo.set(store.doc.view.zoom || 1);
@@ -166,7 +171,35 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     setStyleVar(head, 'transform', `translateX(${x}px)`);
   }
 
+  let held = '';
+  function paintHint(): void {
+    const node = bar.querySelector('.fc-etl-hint');
+    const { in: a, out: b } = ctx.transport.range;
+    let text: string;
+    if (held === 'shift') text = t('Shift: snapping is off while you drag. Shift-click adds to the selection.');
+    else if (held === 'mod') text = t('Ctrl or Cmd: click adds to the selection, the wheel zooms around the pointer.');
+    else text = t('Drag clips to move, drag their edges to trim. Hold Shift to skip snapping. Drag on empty space to box-select.');
+    if (a !== null || b !== null) text = `${t('In')} ${a === null ? '-' : formatClock(a / TICKS_PER_SECOND)}  ${t('Out')} ${b === null ? '-' : formatClock(b / TICKS_PER_SECOND)}${ctx.transport.looping ? `  ${t('Looping')}` : ''}  ·  ${text}`;
+    setText(node, text);
+  }
+
+  function paintRange(): void {
+    const { in: a, out: b } = ctx.transport.range;
+    if (a === null && b === null) {
+      setHidden(rangeBand, true);
+      return;
+    }
+    const sx = scroll.scrollLeft;
+    const x0 = Math.round(geo.x(a ?? 0) - sx);
+    const x1 = Math.round(geo.x(b ?? store.duration()) - sx);
+    setHidden(rangeBand, false);
+    setStyleVar(rangeBand, 'transform', `translateX(${x0}px)`);
+    setStyleVar(rangeBand, 'width', `${Math.max(2, x1 - x0)}px`);
+  }
+
   function paintOver(): void {
+    paintRange();
+    setHidden(empty, store.scene.tracks.some((tr) => tr.elements.length > 0));
     const sx = scroll.scrollLeft;
     const sy = scroll.scrollTop;
     const header = RULER_H + BOOK_H;
@@ -248,6 +281,7 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     if (Math.abs(scroll.scrollLeft - v.scrollX) > 1) scroll.scrollLeft = v.scrollX;
     if (Math.abs(scroll.scrollTop - v.scrollY) > 1) scroll.scrollTop = v.scrollY;
     sync();
+    paintHint();
   };
 
   const offs = [
@@ -258,7 +292,35 @@ export const mountTimeline: SlotMount = (slot, ctx) => {
     }),
     store.on('view', applyView),
     store.on('history', () => toolbar.paint()),
+    ctx.transport.onState(() => {
+      paintRange();
+      paintHint();
+      toolbar.paint();
+    }),
   ];
+  const modKeys = (e: KeyboardEvent): void => {
+    const next = e.shiftKey ? 'shift' : e.ctrlKey || e.metaKey ? 'mod' : '';
+    if (next === held) return;
+    held = next;
+    paintHint();
+  };
+  const blurKeys = (): void => {
+    if (!held) return;
+    held = '';
+    paintHint();
+  };
+  window.addEventListener('keydown', modKeys);
+  window.addEventListener('keyup', modKeys);
+  window.addEventListener('blur', blurKeys);
+  offs.push(() => {
+    window.removeEventListener('keydown', modKeys);
+    window.removeEventListener('keyup', modKeys);
+    window.removeEventListener('blur', blurKeys);
+  });
+  empty.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-act="add-media"]')) openAddMenu(core, e.target as HTMLElement);
+  });
+  paintHint();
   let lastBar = 0;
   offs.push(ctx.transport.onTick(() => {
     paintPlayhead();
