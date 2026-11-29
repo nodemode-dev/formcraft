@@ -4,6 +4,7 @@ import { shortcuts } from '../engine/shortcuts';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from './dom';
 import { onLanguage, t } from './i18n';
 import { icon } from './icons';
+import { JobsPopover } from './jobs-popover';
 import { registerMissing } from './menus';
 import { TEXT_EDITS } from './native-menu';
 import { isLightTheme, onThemeChange, readChoice, setTheme } from './themes';
@@ -53,7 +54,11 @@ export class TitleTools {
     this.badge = q(this.agents, '.cv-tt-badge');
     this.shell = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="terminal" aria-pressed="false">${icon('terminal', 16)}</button>`);
     this.gear = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="settings">${icon('settings', 16)}</button>`);
-    host.append(this.theme, this.search, this.agents, this.shell, this.gear);
+    const jobsBtn = el<HTMLButtonElement>(
+      `<button class="cv-tt-btn cv-tt-jobs" type="button" data-tt="jobs" aria-haspopup="dialog" aria-expanded="false">${icon('viewList', 16)}<span class="cv-tt-ring" aria-hidden="true"></span><span class="cv-tt-badge" aria-hidden="true" hidden></span></button>`,
+    );
+    host.append(this.theme, this.search, jobsBtn, this.agents, this.shell, this.gear);
+    new JobsPopover(jobsBtn);
 
     this.pop = el(
       `<div class="cv-search-pop" role="dialog" hidden>` +
