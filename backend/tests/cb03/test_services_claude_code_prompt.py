@@ -61,7 +61,18 @@ def test_a_command_script_refuses_a_word_that_is_not_text():
     assert not claude_code.interpreter_safe([r"C:\npm\claude.cmd", None])
 
 
-@pytest.mark.parametrize("path", [r"C:\Program Files (x86)\npm\claude.cmd", r"C:\Users\me\AppData\Roaming\npm\claude.cmd"])
+@pytest.mark.parametrize("word", ["a (b)", "(a b)", "a b)", "say \"a b\"", "a b !c", "a\tb^c"])
+def test_a_command_script_refuses_those_words_even_when_they_hold_a_space(word):
+    with pytest.raises(LookupError, match="standard input or a file"):
+        claude_code.tab_argv(r"C:\npm\claude.cmd", "mcp.json", None, word, platform="win32")
+
+
+def test_a_command_script_whose_own_path_holds_parentheses_is_refused():
+    with pytest.raises(LookupError):
+        claude_code.tab_argv(r"C:\Program Files (x86)\npm\claude.cmd", "mcp.json", None, platform="win32")
+
+
+@pytest.mark.parametrize("path", [r"C:\Program Files\npm\claude.cmd", r"C:\Users\me\AppData\Roaming\npm\claude.cmd"])
 def test_a_command_script_still_starts_with_ordinary_words(path):
     argv = claude_code.tab_argv(path, r"C:\Users\me\data\mcp-1.json", None, "abc-123", platform="win32")
     assert argv[1] == "/c"
