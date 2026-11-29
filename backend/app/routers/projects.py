@@ -32,6 +32,28 @@ class ProjectPatch(BaseModel):
 class ExportBody(BaseModel):
     path: str | None = None
     overwrite: StrictBool = False
+    remember: StrictBool = True
+
+
+class AutosaveBody(BaseModel):
+    name: str = ""
+    projectId: str | None = None
+    doc: dict
+
+
+@router.get("/autosave")
+def list_autosaves():
+    return projects.autosave_list()
+
+
+@router.put("/autosave/{kind}")
+def put_autosave(kind: str, body: AutosaveBody):
+    return projects.autosave_put(kind, body.name, body.projectId, body.doc)
+
+
+@router.delete("/autosave/{kind}")
+def drop_autosave(kind: str):
+    return projects.autosave_drop(kind)
 
 
 @router.get("/projects")
@@ -120,4 +142,4 @@ def delete_project(project_id: str):
 
 @router.post("/projects/{project_id}/export")
 def export_project(project_id: str, body: ExportBody = ExportBody()):
-    return projects.export(project_id, body.path, body.overwrite)
+    return projects.export(project_id, body.path, body.overwrite, body.remember)

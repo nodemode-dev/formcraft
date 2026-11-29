@@ -154,6 +154,12 @@ fn main() {
             opens::push(handle, opens::from_urls(urls));
             opens::bring_forward(handle);
         }
+        if let RunEvent::ExitRequested { code: None, api, .. } = &event {
+            if let Some(main) = handle.get_webview_window("main").filter(|w| w.is_visible().unwrap_or(false)) {
+                api.prevent_exit();
+                let _ = main.close();
+            }
+        }
         if let RunEvent::Exit = event {
             window_state::flush(handle);
             engine::stop(handle);

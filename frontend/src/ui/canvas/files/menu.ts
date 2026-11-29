@@ -2,6 +2,7 @@ import { commands } from '../../../engine/commands';
 import { shortcuts } from '../../../engine/shortcuts';
 import { el, escapeHtml, setAttr, setDisabled, setHidden, setText, setTitle } from '../../dom';
 import { onLanguage, relabel, t } from '../../i18n';
+import { filePathOf, onSaveState, saveStateOf } from '../../projects/disk';
 import { Popover } from '../../scene/chrome/popover';
 import { chromeButton, keepFocus, ownTab } from '../../scene/chrome/widgets';
 import type { CanvasContext } from '../context';
@@ -52,9 +53,12 @@ export function mountFileMenu(ctx: CanvasContext, files: CanvasFiles): HTMLEleme
     setAttr(root, 'aria-label', t('Canvas file'));
     setTitle(file, t('File commands'));
     const keys = shortcuts.label('canvas.save');
-    setTitle(save, keys ? `${t('Save')} (${keys})` : t('Save'));
-    setHidden(dot, !ctx.store.dirty);
-    setAttr(save, 'aria-label', ctx.store.dirty ? t('Save (unsaved changes)') : t('Save'));
+    const state = saveStateOf(files.id, ctx.store.dirty);
+    const path = filePathOf(files.id);
+    const word = t(state === 'saving' ? 'Saving' : state === 'saved' ? 'Saved' : 'Edited');
+    setTitle(save, `${keys ? `${t('Save')} (${keys})` : t('Save')} · ${word}${path ? ` · ${path}` : ''}`);
+    setHidden(dot, state === 'saved');
+    setAttr(save, 'aria-label', state === 'saved' ? t('Save') : t('Save (unsaved changes)'));
     setDisabled(save, files.busy);
     if (pop.isOpen) paintMenu();
   };
@@ -78,6 +82,7 @@ export function mountFileMenu(ctx: CanvasContext, files: CanvasFiles): HTMLEleme
   });
   ctx.store.on('dirty', paint);
   files.on(paint);
+  onSaveState(paint);
   commands.on('change', () => {
     if (pop.isOpen) paintMenu();
   });

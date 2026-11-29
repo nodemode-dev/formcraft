@@ -6,7 +6,7 @@ import { addFromLibrary, pickAndAdd } from '../base/place';
 import type { CanvasContext } from '../context';
 import type { CanvasFiles } from './files';
 
-export const FILE_ROWS: readonly string[] = ['canvas.new', 'canvas.open', '-', 'canvas.save', 'canvas.saveCopy', 'canvas.revert', '-', 'canvas.export', '-', 'canvas.addFromLibrary', 'canvas.resetCanvas'];
+export const FILE_ROWS: readonly string[] = ['canvas.new', 'canvas.open', '-', 'canvas.save', 'saveAs', 'canvas.saveCopy', 'canvas.revert', '-', 'canvas.export', 'revealProject', '-', 'canvas.addFromLibrary', 'canvas.resetCanvas'];
 
 export async function resetCanvasAsk(ctx: CanvasContext): Promise<boolean> {
   if (!ctx.store.base) return false;
@@ -24,8 +24,8 @@ export function registerFileCommands(ctx: CanvasContext, files: CanvasFiles): vo
   const list: Command[] = [
     own('canvas.new', 'New canvas', 'File', () => void files.newCanvas(), []),
     own('canvas.open', 'Open a canvas...', 'File', () => void files.openCanvas(), []),
-    own('canvas.save', 'Save canvas', 'File', () => void files.save(), ['Mod+KeyS'], { typing: true }),
-    own('canvas.saveCopy', 'Save a copy', 'File', () => void files.saveCopy(), ['Mod+Shift+KeyS'], { typing: true }),
+    own('canvas.save', 'Save canvas', 'File', () => void commands.run('save'), ['Mod+KeyS'], { typing: true }),
+    own('canvas.saveCopy', 'Save a copy', 'File', () => void commands.run('saveCopy'), []),
     own('canvas.revert', 'Revert to saved', 'File', () => void files.revert(), [], { enabled: () => files.revertible }),
     own('canvas.export', 'Export as .fcrft...', 'File', () => void files.exportFile(), []),
     own('canvas.addFromLibrary', 'Add from library...', 'Edit', () => void addFromLibrary(ctx), [], { enabled: () => ctx.store.base !== null }),
