@@ -19,6 +19,7 @@ export class Cover {
   private hideTimer = 0;
   private shownAt = 0;
   private wanted = false;
+  private saveStops = false;
   private lastText = '';
   private lastFocus: HTMLElement | null = null;
 
@@ -47,11 +48,16 @@ export class Cover {
     setText(this.keyHint, shortcuts.label('scene.cancelOutput'));
   }
 
+  stopsWhileSaving(on: boolean): void {
+    this.saveStops = on;
+  }
+
   get visible(): boolean {
     return !this.root.hidden;
   }
 
-  begin(immediate: boolean): void {
+  begin(immediate: boolean, saveStops = false): void {
+    this.saveStops = saveStops;
     window.clearTimeout(this.hideTimer);
     this.hideTimer = 0;
     this.wanted = true;
@@ -84,7 +90,7 @@ export class Cover {
       setAttr(this.track, 'aria-valuenow', String(percent));
       setStyleVar(this.fill, '--fc-so-progress', String(percent / 100));
     }
-    const canStop = phase === 'capturing' || phase === 'recording';
+    const canStop = phase === 'capturing' || phase === 'recording' || (phase === 'saving' && this.saveStops);
     const wasHidden = this.cancel.hidden;
     setHidden(this.cancel, !canStop);
     if (this.phase !== phase) {

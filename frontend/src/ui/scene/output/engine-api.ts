@@ -4,19 +4,21 @@ const BASE = '/api/scene/encode';
 
 export async function engineEncodes(): Promise<boolean> {
   try {
-    const caps = await request<{ videoEncode?: { engine?: boolean } }>('GET', '/capabilities');
+    const caps = await request<{ videoEncode?: { engine?: boolean } }>('GET', '/capabilities', undefined, { signal: AbortSignal.timeout(15000) });
     return caps.videoEncode?.engine === true;
   } catch {
     return false;
   }
 }
 
-export const openEncode = (width: number, height: number, fps: number, frames: number, name: string): Promise<{ id: string }> =>
-  request('POST', '/scene/encode', { width, height, fps, frames, name });
+export const openEncode = (width: number, height: number, fps: number, frames: number, name: string, signal?: AbortSignal): Promise<{ id: string }> =>
+  request('POST', '/scene/encode', { width, height, fps, frames, name }, { signal });
 
-export const finishEncode = (id: string): Promise<Media> => request('POST', `/scene/encode/${encodeURIComponent(id)}/finish`);
+export const finishEncode = (id: string, signal?: AbortSignal): Promise<Media> =>
+  request('POST', `/scene/encode/${encodeURIComponent(id)}/finish`, undefined, { signal });
 
-export const cancelEncode = (id: string): Promise<{ cancelled: boolean }> => request('DELETE', `/scene/encode/${encodeURIComponent(id)}`);
+export const cancelEncode = (id: string, signal?: AbortSignal): Promise<{ cancelled: boolean }> =>
+  request('DELETE', `/scene/encode/${encodeURIComponent(id)}`, undefined, { signal });
 
 export async function putFrames(id: string, body: Uint8Array<ArrayBuffer>, signal: AbortSignal): Promise<number> {
   let res: Response;

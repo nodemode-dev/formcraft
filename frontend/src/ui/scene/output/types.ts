@@ -21,7 +21,7 @@ export interface Artifact {
 
 export interface DepthArtifact {
   readonly name: string;
-  readonly blob: Blob;
+  readonly blob: Blob | null;
   media: Media | null;
 }
 
@@ -56,4 +56,42 @@ export function isCancel(err: unknown): boolean {
 
 export function checkRun(run: Run): void {
   if (run.signal.aborted) throw new Cancelled();
+}
+
+export class Stalled extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'Stalled';
+  }
+}
+
+export function guard<T>(work: Promise<T>, signal: AbortSignal | null, ms: number, stalled: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) {
+      work.catch(() => undefined);
+      reject(new Cancelled());
+      return;
+    }
+    const stop = (): void => {
+      window.clearTimeout(timer);
+      reject(new Cancelled());
+    };
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      reject(new Stalled(stalled));
+    }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+    work.then(
+      (value) => {
+        window.clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+        resolve(value);
+      },
+      (err: unknown) => {
+        window.clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+        reject(err);
+      },
+    );
+  });
 }

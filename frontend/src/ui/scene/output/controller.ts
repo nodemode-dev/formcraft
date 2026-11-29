@@ -3,6 +3,8 @@ import { studios } from '../../../engine/studios';
 import { ApiError } from '../../../io/api';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
+import { announceOutput } from '../../projects/outputs';
+import { driverOf } from '../timeline/driver';
 import { registerOnce, sceneCommand } from '../view/commands';
 import { captureStill } from './capture';
 import { Controls } from './controls';
@@ -12,7 +14,10 @@ import { recordVideo, type RecordPlan } from './record';
 import { Review } from './review';
 import { announce, saveArtifact, saveFailure } from './save';
 import { findSupport, unavailableReason, usable, windowCodec, type Support } from './support';
-import { Cancelled, isCancel, type Artifact, type EncodePath, type OutputKind, type Phase, type Run } from './types';
+import { Cancelled, guard, isCancel, type Artifact, type EncodePath, type OutputKind, type Phase, type Run } from './types';
+
+const STOP_GRACE_MS = 1500;
+const SAVE_MS = 120000;
 
 export interface OutputApi {
   capture(): Promise<void>;
@@ -31,6 +36,7 @@ export class OutputController implements OutputApi {
   private starting = false;
   private support: Support | null = null;
   private ticket = 0;
+  private uploading = false;
 
   constructor(private readonly ctx: SceneContext) {
     this.controls = new Controls(ctx.slots['top-centre'], { capture: () => void this.capture(), record: () => void this.record() });
@@ -87,7 +93,7 @@ export class OutputController implements OutputApi {
     const ticket = ++this.ticket;
     const known = this.support;
     const engine = fetchEngine || !known ? await engineEncodes() : known.engine;
-    const win = await windowCodec(w, h, SCENE_FPS);
+    const win = await windowCodec(w, h, this.ctx.editor.fps || SCENE_FPS);
     if (ticket !== this.ticket) return;
     this.support = { window: win, engine };
     this.paint();
@@ -111,16 +117,21 @@ export class OutputController implements OutputApi {
     try {
       const { view } = this.ctx;
       const [w, h] = view.videoSize();
-      const support = await findSupport(w, h, SCENE_FPS);
+      const fps = this.ctx.editor.fps || SCENE_FPS;
+      const support = await findSupport(w, h, fps);
       this.support = support;
       this.paint();
       if (!usable(support)) {
         this.ctx.toast(unavailableReason(support), 'warning', { key: 'scene-output-no-encoder' });
       } else {
         const paths: EncodePath[] = [];
-        if (support.window) paths.push('window');
         if (support.engine) paths.push('engine');
-        plan = { paths, codec: support.window };
+        if (support.window) paths.push('window');
+        const passes = this.controls.withPasses;
+        if (passes && !support.engine) {
+          this.ctx.toast(t('Depth and mask videos need the engine video encoder, which is not available, so only the main video is recorded.'), 'warning', { key: 'scene-output-passes' });
+        }
+        plan = { paths, codec: support.window, fps, passes };
       }
     } finally {
       this.starting = false;
@@ -132,9 +143,15 @@ export class OutputController implements OutputApi {
 
   cancel(): void {
     const abort = this.abort;
-    if (!abort || abort.signal.aborted || this.phase === 'saving') return;
+    if (!abort || abort.signal.aborted || (this.phase === 'saving' && (this.current !== 'video' || this.uploading))) return;
     abort.abort();
     this.show('stopping');
+  }
+
+  private stopWithin(signal: AbortSignal): Promise<never> {
+    return new Promise<never>((_, reject) => {
+      signal.addEventListener('abort', () => window.setTimeout(() => reject(new Cancelled()), STOP_GRACE_MS), { once: true });
+    });
   }
 
   private show(phase: Phase, done?: number, total?: number): void {
@@ -159,18 +176,23 @@ export class OutputController implements OutputApi {
       },
     };
     editor.setBusy(true);
-    this.cover.begin(immediate);
+    this.cover.begin(immediate, kind === 'video');
     this.cover.show(kind === 'video' ? 'recording' : 'capturing');
     this.paint();
     let artifact: Artifact | null = null;
     let failure: string | null = null;
+    const playhead = editor.playhead;
     try {
-      artifact = await work(run);
+      const working = work(run);
+      working.catch(() => undefined);
+      artifact = await Promise.race([working, this.stopWithin(abort.signal)]);
       if (abort.signal.aborted) throw new Cancelled();
-      if (artifact.kind === 'still') {
+      if (artifact.kind === 'still' || !artifact.media) {
+        this.uploading = true;
+        this.cover.stopsWhileSaving(false);
         run.phase('saving');
         try {
-          await saveArtifact(ctx, artifact);
+          await guard(saveArtifact(ctx, artifact), null, SAVE_MS, t('The library did not take the file in time.'));
         } catch (err) {
           failure = saveFailure(err);
           console.error('[scene] save', err);
@@ -184,9 +206,22 @@ export class OutputController implements OutputApi {
       artifact = null;
       if (!isCancel(err)) {
         console.error('[scene] output', err);
-        ctx.toast(this.failureText(kind, err), 'error', { key: 'scene-output-failed' });
+        const again = kind === 'video' ? () => void this.record() : () => void this.capture();
+        ctx.toast(this.failureText(kind, err), 'error', { key: 'scene-output-failed', actions: [{ label: t('Retry'), run: again }] });
+      } else if (kind === 'video') {
+        ctx.toast(t('Recording stopped. No video was saved and the scene is as it was.'), 'info', { key: 'scene-output-failed' });
       }
     } finally {
+      this.uploading = false;
+      if (view.outputActive) {
+        view.endOutput();
+        try {
+          driverOf(ctx)?.applyAt(playhead);
+        } catch (err) {
+          console.error('[scene] restoring the playhead pose', err);
+        }
+        view.requestRender();
+      }
       editor.setBusy(false);
       this.current = null;
       this.abort = null;
@@ -205,11 +240,17 @@ export class OutputController implements OutputApi {
   }
 
   private present(artifact: Artifact, failure: string | null): void {
+    const announced = artifact.kind === 'video' && artifact.media !== null;
+    if (announced && artifact.media) {
+      const ids = [artifact.media.id, artifact.depth?.media?.id, artifact.mask?.media?.id].filter((id): id is string => !!id);
+      announceOutput(ids, t('Your recording is ready.'), 'scene-output-ready');
+    }
     if (studios.activeRoot === 'scene') {
       this.review.show(artifact, failure, true);
       return;
     }
     this.review.show(artifact, failure, false);
+    if (announced) return;
     this.ctx.toast(artifact.kind === 'video' ? t('Your recording is ready.') : t('Your capture is ready.'), 'success', {
       key: 'scene-output-ready',
       actions: [{ label: t('Review'), run: () => void studios.activate('scene') }],

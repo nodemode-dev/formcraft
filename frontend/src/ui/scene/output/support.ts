@@ -1,5 +1,8 @@
 import { t } from '../../i18n';
 import { engineEncodes } from './engine-api';
+import { guard } from './types';
+
+const PROBE_MS = 5000;
 
 export interface Support {
   readonly window: string | null;
@@ -33,7 +36,7 @@ async function probe(width: number, height: number, fps: number): Promise<string
   if (width % 2 || height % 2) return null;
   for (const codec of avcCandidates(width, height)) {
     try {
-      const res = await window.VideoEncoder.isConfigSupported({
+      const asked = window.VideoEncoder.isConfigSupported({
         codec,
         width,
         height,
@@ -42,6 +45,7 @@ async function probe(width: number, height: number, fps: number): Promise<string
         latencyMode: 'quality',
         avc: { format: 'avc' },
       });
+      const res = await guard(asked, null, PROBE_MS, 'probe');
       if (res.supported) return codec;
     } catch {
       continue;
