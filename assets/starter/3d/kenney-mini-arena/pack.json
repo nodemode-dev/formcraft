@@ -1,0 +1,290 @@
+{
+  "id": "kenney-mini-arena",
+  "name": "Kenney Mini Arena",
+  "kind": "3d",
+  "licence": "CC0-1.0",
+  "author": "Kenney (www.kenney.nl), additional credit Tony Schaer",
+  "source_url": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene",
+  "source_commit_or_version": "Mini Arena 1.0 via Starter-Kit-Basic-Scene@a6927e66ff8dd8e173660ce4825abe773c65f683",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene/blob/a6927e66ff8dd8e173660ce4825abe773c65f683/sample/Mini%20Arena/License.txt and README.md (License section)",
+  "items": [
+    {
+      "id": "banner",
+      "name": "Banner",
+      "file": "models/banner.glb",
+      "category": "props",
+      "tags": [
+        "medieval",
+        "arena",
+        "banner"
+      ],
+      "bytes": 32488
+    },
+    {
+      "id": "block",
+      "name": "Block",
+      "file": "models/block.glb",
+      "category": "primitives",
+      "tags": [
+        "medieval",
+        "arena",
+        "block"
+      ],
+      "bytes": 13184
+    },
+    {
+      "id": "border-corner",
+      "name": "Border Corner",
+      "file": "models/border-corner.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "border",
+        "corner"
+      ],
+      "bytes": 21504
+    },
+    {
+      "id": "border-straight",
+      "name": "Border Straight",
+      "file": "models/border-straight.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "border",
+        "straight"
+      ],
+      "bytes": 16900
+    },
+    {
+      "id": "bricks",
+      "name": "Bricks",
+      "file": "models/bricks.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "bricks"
+      ],
+      "bytes": 23560
+    },
+    {
+      "id": "character-soldier",
+      "name": "Character Soldier",
+      "file": "models/character-soldier.glb",
+      "category": "characters",
+      "tags": [
+        "medieval",
+        "arena",
+        "character",
+        "soldier"
+      ],
+      "bytes": 225620
+    },
+    {
+      "id": "column",
+      "name": "Column",
+      "file": "models/column.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "column"
+      ],
+      "bytes": 27520
+    },
+    {
+      "id": "column-damaged",
+      "name": "Column Damaged",
+      "file": "models/column-damaged.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "column",
+        "damaged"
+      ],
+      "bytes": 24688
+    },
+    {
+      "id": "floor",
+      "name": "Floor",
+      "file": "models/floor.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "floor"
+      ],
+      "bytes": 12176
+    },
+    {
+      "id": "floor-detail",
+      "name": "Floor Detail",
+      "file": "models/floor-detail.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "floor",
+        "detail"
+      ],
+      "bytes": 16856
+    },
+    {
+      "id": "stairs",
+      "name": "Stairs",
+      "file": "models/stairs.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "stairs"
+      ],
+      "bytes": 15624
+    },
+    {
+      "id": "stairs-corner",
+      "name": "Stairs Corner",
+      "file": "models/stairs-corner.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "stairs",
+        "corner"
+      ],
+      "bytes": 19132
+    },
+    {
+      "id": "stairs-corner-inner",
+      "name": "Stairs Corner Inner",
+      "file": "models/stairs-corner-inner.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "stairs",
+        "corner",
+        "inner"
+      ],
+      "bytes": 17960
+    },
+    {
+      "id": "statue",
+      "name": "Statue",
+      "file": "models/statue.glb",
+      "category": "props",
+      "tags": [
+        "medieval",
+        "arena",
+        "statue"
+      ],
+      "bytes": 61388
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "file": "models/tree.glb",
+      "category": "nature",
+      "tags": [
+        "medieval",
+        "arena",
+        "tree"
+      ],
+      "bytes": 44532
+    },
+    {
+      "id": "trophy",
+      "name": "Trophy",
+      "file": "models/trophy.glb",
+      "category": "props",
+      "tags": [
+        "medieval",
+        "arena",
+        "trophy"
+      ],
+      "bytes": 34132
+    },
+    {
+      "id": "wall",
+      "name": "Wall",
+      "file": "models/wall.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "wall"
+      ],
+      "bytes": 26380
+    },
+    {
+      "id": "wall-corner",
+      "name": "Wall Corner",
+      "file": "models/wall-corner.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "wall",
+        "corner"
+      ],
+      "bytes": 32856
+    },
+    {
+      "id": "wall-gate",
+      "name": "Wall Gate",
+      "file": "models/wall-gate.glb",
+      "category": "architecture",
+      "tags": [
+        "medieval",
+        "arena",
+        "wall",
+        "gate"
+      ],
+      "bytes": 41444
+    },
+    {
+      "id": "weapon-rack",
+      "name": "Weapon Rack",
+      "file": "models/weapon-rack.glb",
+      "category": "props",
+      "tags": [
+        "medieval",
+        "arena",
+        "weapon",
+        "rack"
+      ],
+      "bytes": 30436
+    },
+    {
+      "id": "weapon-spear",
+      "name": "Weapon Spear",
+      "file": "models/weapon-spear.glb",
+      "category": "weapons",
+      "tags": [
+        "medieval",
+        "arena",
+        "weapon",
+        "spear"
+      ],
+      "bytes": 17528
+    },
+    {
+      "id": "weapon-sword",
+      "name": "Weapon Sword",
+      "file": "models/weapon-sword.glb",
+      "category": "weapons",
+      "tags": [
+        "medieval",
+        "arena",
+        "weapon",
+        "sword"
+      ],
+      "bytes": 19720
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "id": "kenney-music-jingles",
+  "name": "Kenney Short Music Jingles",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "Kenney Vleugels (Kenney.nl)",
+  "source_url": "https://github.com/zuujis-cc0/opengameart-kenney-sound-effect/tree/main/85-short-music-jingles",
+  "source_commit_or_version": "675577412f226513294863c9a4ef8271f46cd7f2 (Music Jingles, mirrored from https://opengameart.org/content/85-short-music-jingles)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "85-short-music-jingles/jingleSounds_Kenney/license.txt in https://github.com/zuujis-cc0/opengameart-kenney-sound-effect at commit 675577412f226513294863c9a4ef8271f46cd7f2: 'License (CC0)'",
+  "items": [
+    {
+      "id": "kenney-music-jingles-jingles-hit03",
+      "name": "Jingle Hit 3",
+      "file": "jingles/jingles_HIT03.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-hit",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 13944,
+      "seconds": 0.746
+    },
+    {
+      "id": "kenney-music-jingles-jingles-hit09",
+      "name": "Jingle Hit 9",
+      "file": "jingles/jingles_HIT09.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-hit",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 15477,
+      "seconds": 0.746
+    },
+    {
+      "id": "kenney-music-jingles-jingles-nes03",
+      "name": "Jingle NES 3",
+      "file": "jingles/jingles_NES03.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-nes",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 16573,
+      "seconds": 0.604
+    },
+    {
+      "id": "kenney-music-jingles-jingles-nes08",
+      "name": "Jingle NES 8",
+      "file": "jingles/jingles_NES08.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-nes",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 16534,
+      "seconds": 0.621
+    },
+    {
+      "id": "kenney-music-jingles-jingles-nes13",
+      "name": "Jingle NES 13",
+      "file": "jingles/jingles_NES13.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-nes",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 25177,
+      "seconds": 1.048
+    },
+    {
+      "id": "kenney-music-jingles-jingles-pizza02",
+      "name": "Jingle Pizza 2",
+      "file": "jingles/jingles_PIZZA02.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-pizza",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 16360,
+      "seconds": 0.956
+    },
+    {
+      "id": "kenney-music-jingles-jingles-pizza07",
+      "name": "Jingle Pizza 7",
+      "file": "jingles/jingles_PIZZA07.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-pizza",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 19137,
+      "seconds": 1.324
+    },
+    {
+      "id": "kenney-music-jingles-jingles-sax03",
+      "name": "Jingle Sax 3",
+      "file": "jingles/jingles_SAX03.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-sax",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 19785,
+      "seconds": 1.119
+    },
+    {
+      "id": "kenney-music-jingles-jingles-sax10",
+      "name": "Jingle Sax 10",
+      "file": "jingles/jingles_SAX10.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-sax",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 13565,
+      "seconds": 0.639
+    },
+    {
+      "id": "kenney-music-jingles-jingles-steel04",
+      "name": "Jingle Steel 4",
+      "file": "jingles/jingles_STEEL04.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-steel",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 14951,
+      "seconds": 0.909
+    },
+    {
+      "id": "kenney-music-jingles-jingles-steel12",
+      "name": "Jingle Steel 12",
+      "file": "jingles/jingles_STEEL12.ogg",
+      "category": "jingles",
+      "tags": [
+        "jingle-steel",
+        "jingles",
+        "kenney"
+      ],
+      "bytes": 18971,
+      "seconds": 1.256
+    }
+  ]
+}

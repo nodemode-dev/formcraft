@@ -1,0 +1,182 @@
+{
+  "id": "kenney-casino-audio",
+  "name": "Kenney Casino Audio (cards, dice, chips)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "Kenney Vleugels (Kenney.nl)",
+  "source_url": "https://github.com/zuujis-cc0/opengameart-kenney-sound-effect/tree/main/54-casino-sound-effects-cards-dice-chips",
+  "source_commit_or_version": "675577412f226513294863c9a4ef8271f46cd7f2 (Casino Audio, mirrored from https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "54-casino-sound-effects-cards-dice-chips/kenney_casino-audio/License.txt in https://github.com/zuujis-cc0/opengameart-kenney-sound-effect at commit 675577412f226513294863c9a4ef8271f46cd7f2: 'License (Creative Commons Zero, CC0)'",
+  "items": [
+    {
+      "id": "kenney-casino-audio-card-slide-1",
+      "name": "Card Slide 1",
+      "file": "foley/card-slide-1.ogg",
+      "category": "foley",
+      "tags": [
+        "card-slide",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 8833,
+      "seconds": 0.601
+    },
+    {
+      "id": "kenney-casino-audio-card-slide-5",
+      "name": "Card Slide 5",
+      "file": "foley/card-slide-5.ogg",
+      "category": "foley",
+      "tags": [
+        "card-slide",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 9180,
+      "seconds": 0.601
+    },
+    {
+      "id": "kenney-casino-audio-card-place-1",
+      "name": "Card Place 1",
+      "file": "foley/card-place-1.ogg",
+      "category": "foley",
+      "tags": [
+        "card-place",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 9624,
+      "seconds": 0.689
+    },
+    {
+      "id": "kenney-casino-audio-card-place-3",
+      "name": "Card Place 3",
+      "file": "foley/card-place-3.ogg",
+      "category": "foley",
+      "tags": [
+        "card-place",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 11503,
+      "seconds": 0.883
+    },
+    {
+      "id": "kenney-casino-audio-card-shuffle",
+      "name": "Card Shuffle 0",
+      "file": "foley/card-shuffle.ogg",
+      "category": "foley",
+      "tags": [
+        "card-shuffle",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 30002,
+      "seconds": 3.063
+    },
+    {
+      "id": "kenney-casino-audio-card-fan-1",
+      "name": "Card Shuffle 1",
+      "file": "foley/card-fan-1.ogg",
+      "category": "foley",
+      "tags": [
+        "card-shuffle",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 12489,
+      "seconds": 0.721
+    },
+    {
+      "id": "kenney-casino-audio-chip-lay-1",
+      "name": "Chips 1",
+      "file": "foley/chip-lay-1.ogg",
+      "category": "foley",
+      "tags": [
+        "chips",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 5720,
+      "seconds": 0.172
+    },
+    {
+      "id": "kenney-casino-audio-chips-collide-2",
+      "name": "Chips 2",
+      "file": "foley/chips-collide-2.ogg",
+      "category": "foley",
+      "tags": [
+        "chips",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 5987,
+      "seconds": 0.23
+    },
+    {
+      "id": "kenney-casino-audio-chips-handle-3",
+      "name": "Chips 3",
+      "file": "foley/chips-handle-3.ogg",
+      "category": "foley",
+      "tags": [
+        "chips",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 6261,
+      "seconds": 0.23
+    },
+    {
+      "id": "kenney-casino-audio-chips-stack-2",
+      "name": "Chips 2",
+      "file": "foley/chips-stack-2.ogg",
+      "category": "foley",
+      "tags": [
+        "chips",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 5642,
+      "seconds": 0.172
+    },
+    {
+      "id": "kenney-casino-audio-dice-shake-1",
+      "name": "Dice 1",
+      "file": "foley/dice-shake-1.ogg",
+      "category": "foley",
+      "tags": [
+        "dice",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 19388,
+      "seconds": 1.481
+    },
+    {
+      "id": "kenney-casino-audio-dice-throw-2",
+      "name": "Dice 2",
+      "file": "foley/dice-throw-2.ogg",
+      "category": "foley",
+      "tags": [
+        "dice",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 7545,
+      "seconds": 0.402
+    },
+    {
+      "id": "kenney-casino-audio-die-throw-1",
+      "name": "Dice 1",
+      "file": "foley/die-throw-1.ogg",
+      "category": "foley",
+      "tags": [
+        "dice",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 8410,
+      "seconds": 0.532
+    }
+  ]
+}

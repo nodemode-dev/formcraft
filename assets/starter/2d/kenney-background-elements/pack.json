@@ -1,0 +1,585 @@
+{
+  "id": "kenney-background-elements",
+  "name": "Background Elements (Kenney)",
+  "kind": "sprite",
+  "licence": "CC0-1.0",
+  "author": "Kenney Vleugels (kenney.nl)",
+  "source_url": "https://opengameart.org/content/background-elements",
+  "source_commit_or_version": "OpenGameArt upload zip, License.txt inside zip dated in archive; retrieved 2026-11-28",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "LICENSE.txt in the downloaded zip (copied verbatim) states CC0 and links creativecommons.org/publicdomain/zero/1.0/; also https://opengameart.org/content/background-elements lists CC0",
+  "items": [
+    {
+      "id": "flat-castle",
+      "name": "Castle",
+      "file": "flat-castle.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x170"
+      ],
+      "bytes": 5514
+    },
+    {
+      "id": "flat-castle-wall",
+      "name": "Castle Wall",
+      "file": "flat-castle-wall.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x90"
+      ],
+      "bytes": 2938
+    },
+    {
+      "id": "flat-cloud1",
+      "name": "Cloud1",
+      "file": "flat-cloud1.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "189x127"
+      ],
+      "bytes": 770
+    },
+    {
+      "id": "flat-cloud2",
+      "name": "Cloud2",
+      "file": "flat-cloud2.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x121"
+      ],
+      "bytes": 3728
+    },
+    {
+      "id": "flat-cloud3",
+      "name": "Cloud3",
+      "file": "flat-cloud3.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "176x121"
+      ],
+      "bytes": 732
+    },
+    {
+      "id": "flat-cloud4",
+      "name": "Cloud4",
+      "file": "flat-cloud4.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x104"
+      ],
+      "bytes": 3694
+    },
+    {
+      "id": "flat-cloud5",
+      "name": "Cloud5",
+      "file": "flat-cloud5.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x108"
+      ],
+      "bytes": 3806
+    },
+    {
+      "id": "flat-cloud6",
+      "name": "Cloud6",
+      "file": "flat-cloud6.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x100"
+      ],
+      "bytes": 3626
+    },
+    {
+      "id": "flat-cloud7",
+      "name": "Cloud7",
+      "file": "flat-cloud7.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x97"
+      ],
+      "bytes": 3496
+    },
+    {
+      "id": "flat-cloud8",
+      "name": "Cloud8",
+      "file": "flat-cloud8.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x109"
+      ],
+      "bytes": 3608
+    },
+    {
+      "id": "flat-cloud9",
+      "name": "Cloud9",
+      "file": "flat-cloud9.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x108"
+      ],
+      "bytes": 3602
+    },
+    {
+      "id": "flat-clouds1",
+      "name": "Clouds1",
+      "file": "flat-clouds1.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x40"
+      ],
+      "bytes": 1904
+    },
+    {
+      "id": "flat-clouds2",
+      "name": "Clouds2",
+      "file": "flat-clouds2.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x47"
+      ],
+      "bytes": 1834
+    },
+    {
+      "id": "flat-fence",
+      "name": "Fence",
+      "file": "flat-fence.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "128x88"
+      ],
+      "bytes": 634
+    },
+    {
+      "id": "flat-fence-piece",
+      "name": "Fence Piece",
+      "file": "flat-fence-piece.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "110x86"
+      ],
+      "bytes": 486
+    },
+    {
+      "id": "flat-grass1",
+      "name": "Grass1",
+      "file": "flat-grass1.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "26x29"
+      ],
+      "bytes": 226
+    },
+    {
+      "id": "flat-grass2",
+      "name": "Grass2",
+      "file": "flat-grass2.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "38x35"
+      ],
+      "bytes": 266
+    },
+    {
+      "id": "flat-hills1",
+      "name": "Hills1",
+      "file": "flat-hills1.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x25"
+      ],
+      "bytes": 1544
+    },
+    {
+      "id": "flat-hills2",
+      "name": "Hills2",
+      "file": "flat-hills2.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x25"
+      ],
+      "bytes": 1544
+    },
+    {
+      "id": "flat-house-front-short",
+      "name": "House Front Short",
+      "file": "flat-house-front-short.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "102x115"
+      ],
+      "bytes": 316
+    },
+    {
+      "id": "flat-house-front-tall",
+      "name": "House Front Tall",
+      "file": "flat-house-front-tall.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "102x174"
+      ],
+      "bytes": 318
+    },
+    {
+      "id": "flat-house-side-short",
+      "name": "House Side Short",
+      "file": "flat-house-side-short.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "189x115"
+      ],
+      "bytes": 316
+    },
+    {
+      "id": "flat-house-side-tall",
+      "name": "House Side Tall",
+      "file": "flat-house-side-tall.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "174x174"
+      ],
+      "bytes": 304
+    },
+    {
+      "id": "flat-mountain1",
+      "name": "Mountain1",
+      "file": "flat-mountain1.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "179x192"
+      ],
+      "bytes": 3704
+    },
+    {
+      "id": "flat-mountain2",
+      "name": "Mountain2",
+      "file": "flat-mountain2.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x187"
+      ],
+      "bytes": 3720
+    },
+    {
+      "id": "flat-mountain3",
+      "name": "Mountain3",
+      "file": "flat-mountain3.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "118x192"
+      ],
+      "bytes": 3408
+    },
+    {
+      "id": "flat-piramid",
+      "name": "Piramid",
+      "file": "flat-piramid.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x148"
+      ],
+      "bytes": 3294
+    },
+    {
+      "id": "flat-pointy-mountains",
+      "name": "Pointy Mountains",
+      "file": "flat-pointy-mountains.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x32"
+      ],
+      "bytes": 2096
+    },
+    {
+      "id": "flat-sky",
+      "name": "Sky",
+      "file": "flat-sky.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x192"
+      ],
+      "bytes": 46
+    },
+    {
+      "id": "flat-temple",
+      "name": "Temple",
+      "file": "flat-temple.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "192x113"
+      ],
+      "bytes": 2606
+    },
+    {
+      "id": "flat-tower",
+      "name": "Tower",
+      "file": "flat-tower.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "56x192"
+      ],
+      "bytes": 2152
+    },
+    {
+      "id": "flat-tree01",
+      "name": "Tree01",
+      "file": "flat-tree01.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "89x192"
+      ],
+      "bytes": 4210
+    },
+    {
+      "id": "flat-tree02",
+      "name": "Tree02",
+      "file": "flat-tree02.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "107x192"
+      ],
+      "bytes": 3792
+    },
+    {
+      "id": "flat-tree03",
+      "name": "Tree03",
+      "file": "flat-tree03.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "48x105"
+      ],
+      "bytes": 472
+    },
+    {
+      "id": "flat-tree04",
+      "name": "Tree04",
+      "file": "flat-tree04.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "84x192"
+      ],
+      "bytes": 4244
+    },
+    {
+      "id": "flat-tree05",
+      "name": "Tree05",
+      "file": "flat-tree05.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "70x144"
+      ],
+      "bytes": 410
+    },
+    {
+      "id": "flat-tree06",
+      "name": "Tree06",
+      "file": "flat-tree06.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "53x144"
+      ],
+      "bytes": 310
+    },
+    {
+      "id": "flat-tree07",
+      "name": "Tree07",
+      "file": "flat-tree07.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "72x192"
+      ],
+      "bytes": 4106
+    },
+    {
+      "id": "flat-tree08",
+      "name": "Tree08",
+      "file": "flat-tree08.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "40x192"
+      ],
+      "bytes": 1096
+    },
+    {
+      "id": "flat-tree09",
+      "name": "Tree09",
+      "file": "flat-tree09.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "46x192"
+      ],
+      "bytes": 1282
+    },
+    {
+      "id": "flat-tree10",
+      "name": "Tree10",
+      "file": "flat-tree10.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "44x192"
+      ],
+      "bytes": 1216
+    },
+    {
+      "id": "flat-tree11",
+      "name": "Tree11",
+      "file": "flat-tree11.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "90x192"
+      ],
+      "bytes": 3794
+    },
+    {
+      "id": "flat-tree12",
+      "name": "Tree12",
+      "file": "flat-tree12.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "107x192"
+      ],
+      "bytes": 4164
+    },
+    {
+      "id": "flat-tree13",
+      "name": "Tree13",
+      "file": "flat-tree13.webp",
+      "category": "flat",
+      "tags": [
+        "sprite",
+        "background elements",
+        "flat",
+        "107x192"
+      ],
+      "bytes": 3918
+    }
+  ]
+}

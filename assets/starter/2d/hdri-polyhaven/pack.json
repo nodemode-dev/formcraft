@@ -1,0 +1,223 @@
+{
+  "id": "hdri-polyhaven",
+  "name": "HDRI environments (Poly Haven)",
+  "kind": "hdri",
+  "licence": "CC0-1.0",
+  "author": "Poly Haven (polyhaven.com) artists: Greg Zaal, Jarod Guest, Oliksiy Yakovlyev, Sergej Majboroda and others (per-item by: tags)",
+  "source_url": "https://polyhaven.com/hdris",
+  "source_commit_or_version": "api.polyhaven.com snapshot, 1k hdr and tonemapped JPG (resized to 1024x512), retrieved 2026-11-28",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://polyhaven.com/license (statement copied to LICENSE.txt)",
+  "items": [
+    {
+      "id": "kloofendal_misty_morning_puresky-preview",
+      "name": "Kloofendal Misty Morning Puresky (tone-mapped 1k JPEG)",
+      "file": "kloofendal_misty_morning_puresky_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "skies",
+        "natural light",
+        "by:Greg Zaal"
+      ],
+      "bytes": 12241
+    },
+    {
+      "id": "kloofendal_misty_morning_puresky-hdr",
+      "name": "Kloofendal Misty Morning Puresky (1k Radiance HDR)",
+      "file": "kloofendal_misty_morning_puresky_1k.hdr",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "linear",
+        "outdoor",
+        "skies",
+        "natural light",
+        "by:Greg Zaal"
+      ],
+      "bytes": 702293
+    },
+    {
+      "id": "kloppenheim_01_puresky-preview",
+      "name": "Kloppenheim 01 Puresky (tone-mapped 1k JPEG)",
+      "file": "kloppenheim_01_puresky_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "skies",
+        "nature",
+        "by:Greg Zaal",
+        "by:Jarod Guest"
+      ],
+      "bytes": 14292
+    },
+    {
+      "id": "kloppenheim_01_puresky-hdr",
+      "name": "Kloppenheim 01 Puresky (1k Radiance HDR)",
+      "file": "kloppenheim_01_puresky_1k.hdr",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "radiance",
+        "linear",
+        "outdoor",
+        "skies",
+        "nature",
+        "by:Greg Zaal",
+        "by:Jarod Guest"
+      ],
+      "bytes": 861984
+    },
+    {
+      "id": "ferndale_studio_06-preview",
+      "name": "Ferndale Studio 06 (tone-mapped 1k JPEG)",
+      "file": "ferndale_studio_06_1k.jpg",
+      "category": "studio",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "studio",
+        "indoor",
+        "artificial light",
+        "by:Dimitrios Savva",
+        "by:Greg Zaal"
+      ],
+      "bytes": 25006
+    },
+    {
+      "id": "white_studio_02-preview",
+      "name": "White Studio 02 (tone-mapped 1k JPEG)",
+      "file": "white_studio_02_1k.jpg",
+      "category": "studio",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "studio",
+        "indoor",
+        "artificial light",
+        "by:Grzegorz Wronkowski"
+      ],
+      "bytes": 29147
+    },
+    {
+      "id": "golden_bay-preview",
+      "name": "Golden Bay (tone-mapped 1k JPEG)",
+      "file": "golden_bay_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "night",
+        "urban",
+        "by:Greg Zaal"
+      ],
+      "bytes": 70446
+    },
+    {
+      "id": "snowy_park_01-preview",
+      "name": "Snowy Park 01 (tone-mapped 1k JPEG)",
+      "file": "snowy_park_01_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "nature",
+        "midday",
+        "by:Oliksiy Yakovlyev"
+      ],
+      "bytes": 75083
+    },
+    {
+      "id": "goegap-preview",
+      "name": "Goegap (tone-mapped 1k JPEG)",
+      "file": "goegap_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "nature",
+        "midday",
+        "by:Greg Zaal"
+      ],
+      "bytes": 67788
+    },
+    {
+      "id": "bismarckturm-preview",
+      "name": "Bismarckturm (tone-mapped 1k JPEG)",
+      "file": "bismarckturm_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "nature",
+        "sunrise-sunset",
+        "by:Andreas Mischok"
+      ],
+      "bytes": 83905
+    },
+    {
+      "id": "small_harbour_sunset-preview",
+      "name": "Small Harbour Sunset (tone-mapped 1k JPEG)",
+      "file": "small_harbour_sunset_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "skies",
+        "natural light",
+        "by:Greg Zaal",
+        "by:Jarod Guest"
+      ],
+      "bytes": 70709
+    },
+    {
+      "id": "lakeside-preview",
+      "name": "Lakeside (tone-mapped 1k JPEG)",
+      "file": "lakeside_1k.jpg",
+      "category": "outdoor",
+      "tags": [
+        "hdri",
+        "equirect",
+        "1k",
+        "tonemapped",
+        "outdoor",
+        "nature",
+        "morning-afternoon",
+        "by:Greg Zaal"
+      ],
+      "bytes": 80548
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "id": "kaykit-adventurer-gear",
+  "name": "KayKit Adventurer Gear",
+  "kind": "3d",
+  "licence": "CC0-1.0",
+  "author": "Kay Lousberg (www.kaylousberg.com), KayKit",
+  "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+  "source_commit_or_version": "1.0 (git 672074b73ba276876a19e8816ecdc5241817ab47)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt (also README.md 'License' section)",
+  "items": [
+    {
+      "id": "axe-1handed",
+      "name": "Axe 1handed",
+      "file": "models/axe-1handed.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "axe",
+        "1handed"
+      ],
+      "bytes": 29028
+    },
+    {
+      "id": "axe-2handed",
+      "name": "Axe 2handed",
+      "file": "models/axe-2handed.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "axe",
+        "2handed"
+      ],
+      "bytes": 38460
+    },
+    {
+      "id": "crossbow-2handed",
+      "name": "Crossbow 2handed",
+      "file": "models/crossbow-2handed.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "crossbow",
+        "2handed"
+      ],
+      "bytes": 52976
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "file": "models/dagger.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "dagger"
+      ],
+      "bytes": 25728
+    },
+    {
+      "id": "sword-1handed",
+      "name": "Sword 1handed",
+      "file": "models/sword-1handed.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "sword",
+        "1handed"
+      ],
+      "bytes": 28832
+    },
+    {
+      "id": "sword-2handed",
+      "name": "Sword 2handed",
+      "file": "models/sword-2handed.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "sword",
+        "2handed"
+      ],
+      "bytes": 35492
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "file": "models/staff.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "staff"
+      ],
+      "bytes": 36284
+    },
+    {
+      "id": "wand",
+      "name": "Wand",
+      "file": "models/wand.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "wand"
+      ],
+      "bytes": 23664
+    },
+    {
+      "id": "shield-round",
+      "name": "Shield Round",
+      "file": "models/shield-round.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "shield",
+        "round"
+      ],
+      "bytes": 27588
+    },
+    {
+      "id": "shield-square",
+      "name": "Shield Square",
+      "file": "models/shield-square.glb",
+      "category": "weapons",
+      "tags": [
+        "fantasy",
+        "shield",
+        "square"
+      ],
+      "bytes": 26304
+    },
+    {
+      "id": "quiver",
+      "name": "Quiver",
+      "file": "models/quiver.glb",
+      "category": "props",
+      "tags": [
+        "fantasy",
+        "quiver"
+      ],
+      "bytes": 31956
+    },
+    {
+      "id": "arrow-bundle",
+      "name": "Arrow Bundle",
+      "file": "models/arrow-bundle.glb",
+      "category": "props",
+      "tags": [
+        "fantasy",
+        "arrow",
+        "bundle"
+      ],
+      "bytes": 33420
+    },
+    {
+      "id": "spellbook-open",
+      "name": "Spellbook Open",
+      "file": "models/spellbook-open.glb",
+      "category": "props",
+      "tags": [
+        "fantasy",
+        "spellbook",
+        "open"
+      ],
+      "bytes": 32844
+    },
+    {
+      "id": "mug-full",
+      "name": "Mug Full",
+      "file": "models/mug-full.glb",
+      "category": "props",
+      "tags": [
+        "fantasy",
+        "mug",
+        "full"
+      ],
+      "bytes": 32276
+    }
+  ]
+}

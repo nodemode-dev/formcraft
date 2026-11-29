@@ -1,0 +1,2678 @@
+{
+  "id": "kenney-space-shooter-redux",
+  "name": "Space Shooter Redux (Kenney)",
+  "kind": "sprite",
+  "licence": "CC0-1.0",
+  "author": "Kenney Vleugels (kenney.nl)",
+  "source_url": "https://opengameart.org/content/space-shooter-redux",
+  "source_commit_or_version": "OpenGameArt upload zip, License.txt inside zip dated in archive; retrieved 2026-11-28",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "LICENSE.txt in the downloaded zip (copied verbatim) states CC0 and links creativecommons.org/publicdomain/zero/1.0/; also https://opengameart.org/content/space-shooter-redux lists CC0",
+  "items": [
+    {
+      "id": "png-playership1-blue",
+      "name": "Playership1 Blue",
+      "file": "png-playership1-blue.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "99x75"
+      ],
+      "bytes": 1888
+    },
+    {
+      "id": "png-playership1-green",
+      "name": "Playership1 Green",
+      "file": "png-playership1-green.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "99x75"
+      ],
+      "bytes": 1902
+    },
+    {
+      "id": "png-playership1-orange",
+      "name": "Playership1 Orange",
+      "file": "png-playership1-orange.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "99x75"
+      ],
+      "bytes": 1726
+    },
+    {
+      "id": "png-playership1-red",
+      "name": "Playership1 Red",
+      "file": "png-playership1-red.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "99x75"
+      ],
+      "bytes": 1912
+    },
+    {
+      "id": "png-playership2-blue",
+      "name": "Playership2 Blue",
+      "file": "png-playership2-blue.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "112x75"
+      ],
+      "bytes": 2944
+    },
+    {
+      "id": "png-playership2-green",
+      "name": "Playership2 Green",
+      "file": "png-playership2-green.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "112x75"
+      ],
+      "bytes": 2950
+    },
+    {
+      "id": "png-playership2-orange",
+      "name": "Playership2 Orange",
+      "file": "png-playership2-orange.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "112x75"
+      ],
+      "bytes": 2754
+    },
+    {
+      "id": "png-playership2-red",
+      "name": "Playership2 Red",
+      "file": "png-playership2-red.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "112x75"
+      ],
+      "bytes": 2848
+    },
+    {
+      "id": "png-playership3-blue",
+      "name": "Playership3 Blue",
+      "file": "png-playership3-blue.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "98x75"
+      ],
+      "bytes": 2098
+    },
+    {
+      "id": "png-playership3-green",
+      "name": "Playership3 Green",
+      "file": "png-playership3-green.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "98x75"
+      ],
+      "bytes": 2100
+    },
+    {
+      "id": "png-playership3-orange",
+      "name": "Playership3 Orange",
+      "file": "png-playership3-orange.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "98x75"
+      ],
+      "bytes": 1858
+    },
+    {
+      "id": "png-playership3-red",
+      "name": "Playership3 Red",
+      "file": "png-playership3-red.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "98x75"
+      ],
+      "bytes": 2044
+    },
+    {
+      "id": "png-ufoblue",
+      "name": "Ufoblue",
+      "file": "png-ufoblue.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "91x91"
+      ],
+      "bytes": 1990
+    },
+    {
+      "id": "png-ufogreen",
+      "name": "Ufogreen",
+      "file": "png-ufogreen.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "91x91"
+      ],
+      "bytes": 2004
+    },
+    {
+      "id": "png-ufored",
+      "name": "Ufored",
+      "file": "png-ufored.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "91x91"
+      ],
+      "bytes": 2008
+    },
+    {
+      "id": "png-ufoyellow",
+      "name": "Ufoyellow",
+      "file": "png-ufoyellow.webp",
+      "category": "png",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "png",
+        "91x91"
+      ],
+      "bytes": 1988
+    },
+    {
+      "id": "meteors-meteorbrown-big1",
+      "name": "Meteorbrown Big1",
+      "file": "meteors-meteorbrown-big1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "101x84"
+      ],
+      "bytes": 1054
+    },
+    {
+      "id": "meteors-meteorbrown-big2",
+      "name": "Meteorbrown Big2",
+      "file": "meteors-meteorbrown-big2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "120x98"
+      ],
+      "bytes": 1434
+    },
+    {
+      "id": "meteors-meteorbrown-big3",
+      "name": "Meteorbrown Big3",
+      "file": "meteors-meteorbrown-big3.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "89x82"
+      ],
+      "bytes": 1034
+    },
+    {
+      "id": "meteors-meteorbrown-big4",
+      "name": "Meteorbrown Big4",
+      "file": "meteors-meteorbrown-big4.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "98x96"
+      ],
+      "bytes": 1196
+    },
+    {
+      "id": "meteors-meteorbrown-med1",
+      "name": "Meteorbrown Med1",
+      "file": "meteors-meteorbrown-med1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "43x43"
+      ],
+      "bytes": 576
+    },
+    {
+      "id": "meteors-meteorbrown-med3",
+      "name": "Meteorbrown Med3",
+      "file": "meteors-meteorbrown-med3.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "45x40"
+      ],
+      "bytes": 508
+    },
+    {
+      "id": "meteors-meteorbrown-small1",
+      "name": "Meteorbrown Small1",
+      "file": "meteors-meteorbrown-small1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "28x28"
+      ],
+      "bytes": 406
+    },
+    {
+      "id": "meteors-meteorbrown-small2",
+      "name": "Meteorbrown Small2",
+      "file": "meteors-meteorbrown-small2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "29x26"
+      ],
+      "bytes": 388
+    },
+    {
+      "id": "meteors-meteorbrown-tiny1",
+      "name": "Meteorbrown Tiny1",
+      "file": "meteors-meteorbrown-tiny1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "18x18"
+      ],
+      "bytes": 248
+    },
+    {
+      "id": "meteors-meteorbrown-tiny2",
+      "name": "Meteorbrown Tiny2",
+      "file": "meteors-meteorbrown-tiny2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "16x15"
+      ],
+      "bytes": 228
+    },
+    {
+      "id": "meteors-meteorgrey-big1",
+      "name": "Meteorgrey Big1",
+      "file": "meteors-meteorgrey-big1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "101x84"
+      ],
+      "bytes": 1036
+    },
+    {
+      "id": "meteors-meteorgrey-big2",
+      "name": "Meteorgrey Big2",
+      "file": "meteors-meteorgrey-big2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "120x98"
+      ],
+      "bytes": 1420
+    },
+    {
+      "id": "meteors-meteorgrey-big3",
+      "name": "Meteorgrey Big3",
+      "file": "meteors-meteorgrey-big3.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "89x82"
+      ],
+      "bytes": 1020
+    },
+    {
+      "id": "meteors-meteorgrey-big4",
+      "name": "Meteorgrey Big4",
+      "file": "meteors-meteorgrey-big4.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "98x96"
+      ],
+      "bytes": 1180
+    },
+    {
+      "id": "meteors-meteorgrey-med1",
+      "name": "Meteorgrey Med1",
+      "file": "meteors-meteorgrey-med1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "43x43"
+      ],
+      "bytes": 560
+    },
+    {
+      "id": "meteors-meteorgrey-med2",
+      "name": "Meteorgrey Med2",
+      "file": "meteors-meteorgrey-med2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "45x40"
+      ],
+      "bytes": 496
+    },
+    {
+      "id": "meteors-meteorgrey-small1",
+      "name": "Meteorgrey Small1",
+      "file": "meteors-meteorgrey-small1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "28x28"
+      ],
+      "bytes": 392
+    },
+    {
+      "id": "meteors-meteorgrey-small2",
+      "name": "Meteorgrey Small2",
+      "file": "meteors-meteorgrey-small2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "29x26"
+      ],
+      "bytes": 372
+    },
+    {
+      "id": "meteors-meteorgrey-tiny1",
+      "name": "Meteorgrey Tiny1",
+      "file": "meteors-meteorgrey-tiny1.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "18x18"
+      ],
+      "bytes": 232
+    },
+    {
+      "id": "meteors-meteorgrey-tiny2",
+      "name": "Meteorgrey Tiny2",
+      "file": "meteors-meteorgrey-tiny2.webp",
+      "category": "meteors",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "meteors",
+        "16x15"
+      ],
+      "bytes": 214
+    },
+    {
+      "id": "lasers-laserblue01",
+      "name": "Laserblue01",
+      "file": "lasers-laserblue01.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x54"
+      ],
+      "bytes": 480
+    },
+    {
+      "id": "lasers-laserblue02",
+      "name": "Laserblue02",
+      "file": "lasers-laserblue02.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 180
+    },
+    {
+      "id": "lasers-laserblue03",
+      "name": "Laserblue03",
+      "file": "lasers-laserblue03.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 158
+    },
+    {
+      "id": "lasers-laserblue04",
+      "name": "Laserblue04",
+      "file": "lasers-laserblue04.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 186
+    },
+    {
+      "id": "lasers-laserblue05",
+      "name": "Laserblue05",
+      "file": "lasers-laserblue05.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 156
+    },
+    {
+      "id": "lasers-laserblue06",
+      "name": "Laserblue06",
+      "file": "lasers-laserblue06.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 468
+    },
+    {
+      "id": "lasers-laserblue07",
+      "name": "Laserblue07",
+      "file": "lasers-laserblue07.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 412
+    },
+    {
+      "id": "lasers-laserblue08",
+      "name": "Laserblue08",
+      "file": "lasers-laserblue08.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 504
+    },
+    {
+      "id": "lasers-laserblue09",
+      "name": "Laserblue09",
+      "file": "lasers-laserblue09.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 442
+    },
+    {
+      "id": "lasers-laserblue10",
+      "name": "Laserblue10",
+      "file": "lasers-laserblue10.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "37x37"
+      ],
+      "bytes": 480
+    },
+    {
+      "id": "lasers-laserblue11",
+      "name": "Laserblue11",
+      "file": "lasers-laserblue11.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "38x37"
+      ],
+      "bytes": 416
+    },
+    {
+      "id": "lasers-laserblue12",
+      "name": "Laserblue12",
+      "file": "lasers-laserblue12.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 176
+    },
+    {
+      "id": "lasers-laserblue13",
+      "name": "Laserblue13",
+      "file": "lasers-laserblue13.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 158
+    },
+    {
+      "id": "lasers-laserblue14",
+      "name": "Laserblue14",
+      "file": "lasers-laserblue14.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 178
+    },
+    {
+      "id": "lasers-laserblue15",
+      "name": "Laserblue15",
+      "file": "lasers-laserblue15.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 156
+    },
+    {
+      "id": "lasers-laserblue16",
+      "name": "Laserblue16",
+      "file": "lasers-laserblue16.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x54"
+      ],
+      "bytes": 530
+    },
+    {
+      "id": "lasers-lasergreen01",
+      "name": "Lasergreen01",
+      "file": "lasers-lasergreen01.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "37x38"
+      ],
+      "bytes": 396
+    },
+    {
+      "id": "lasers-lasergreen02",
+      "name": "Lasergreen02",
+      "file": "lasers-lasergreen02.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 170
+    },
+    {
+      "id": "lasers-lasergreen03",
+      "name": "Lasergreen03",
+      "file": "lasers-lasergreen03.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 148
+    },
+    {
+      "id": "lasers-lasergreen04",
+      "name": "Lasergreen04",
+      "file": "lasers-lasergreen04.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 176
+    },
+    {
+      "id": "lasers-lasergreen05",
+      "name": "Lasergreen05",
+      "file": "lasers-lasergreen05.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 148
+    },
+    {
+      "id": "lasers-lasergreen06",
+      "name": "Lasergreen06",
+      "file": "lasers-lasergreen06.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 184
+    },
+    {
+      "id": "lasers-lasergreen07",
+      "name": "Lasergreen07",
+      "file": "lasers-lasergreen07.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 158
+    },
+    {
+      "id": "lasers-lasergreen08",
+      "name": "Lasergreen08",
+      "file": "lasers-lasergreen08.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 186
+    },
+    {
+      "id": "lasers-lasergreen09",
+      "name": "Lasergreen09",
+      "file": "lasers-lasergreen09.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 158
+    },
+    {
+      "id": "lasers-lasergreen10",
+      "name": "Lasergreen10",
+      "file": "lasers-lasergreen10.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x54"
+      ],
+      "bytes": 532
+    },
+    {
+      "id": "lasers-lasergreen11",
+      "name": "Lasergreen11",
+      "file": "lasers-lasergreen11.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x54"
+      ],
+      "bytes": 494
+    },
+    {
+      "id": "lasers-lasergreen12",
+      "name": "Lasergreen12",
+      "file": "lasers-lasergreen12.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 476
+    },
+    {
+      "id": "lasers-lasergreen13",
+      "name": "Lasergreen13",
+      "file": "lasers-lasergreen13.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 428
+    },
+    {
+      "id": "lasers-lasergreen14",
+      "name": "Lasergreen14",
+      "file": "lasers-lasergreen14.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 490
+    },
+    {
+      "id": "lasers-lasergreen15",
+      "name": "Lasergreen15",
+      "file": "lasers-lasergreen15.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 432
+    },
+    {
+      "id": "lasers-lasergreen16",
+      "name": "Lasergreen16",
+      "file": "lasers-lasergreen16.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "37x37"
+      ],
+      "bytes": 428
+    },
+    {
+      "id": "lasers-laserred01",
+      "name": "Laserred01",
+      "file": "lasers-laserred01.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x54"
+      ],
+      "bytes": 490
+    },
+    {
+      "id": "lasers-laserred02",
+      "name": "Laserred02",
+      "file": "lasers-laserred02.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 178
+    },
+    {
+      "id": "lasers-laserred03",
+      "name": "Laserred03",
+      "file": "lasers-laserred03.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 156
+    },
+    {
+      "id": "lasers-laserred04",
+      "name": "Laserred04",
+      "file": "lasers-laserred04.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 194
+    },
+    {
+      "id": "lasers-laserred05",
+      "name": "Laserred05",
+      "file": "lasers-laserred05.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 164
+    },
+    {
+      "id": "lasers-laserred06",
+      "name": "Laserred06",
+      "file": "lasers-laserred06.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x37"
+      ],
+      "bytes": 478
+    },
+    {
+      "id": "lasers-laserred07",
+      "name": "Laserred07",
+      "file": "lasers-laserred07.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x37"
+      ],
+      "bytes": 422
+    },
+    {
+      "id": "lasers-laserred08",
+      "name": "Laserred08",
+      "file": "lasers-laserred08.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 510
+    },
+    {
+      "id": "lasers-laserred09",
+      "name": "Laserred09",
+      "file": "lasers-laserred09.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "48x46"
+      ],
+      "bytes": 448
+    },
+    {
+      "id": "lasers-laserred10",
+      "name": "Laserred10",
+      "file": "lasers-laserred10.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "37x36"
+      ],
+      "bytes": 434
+    },
+    {
+      "id": "lasers-laserred11",
+      "name": "Laserred11",
+      "file": "lasers-laserred11.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "37x37"
+      ],
+      "bytes": 396
+    },
+    {
+      "id": "lasers-laserred12",
+      "name": "Laserred12",
+      "file": "lasers-laserred12.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 176
+    },
+    {
+      "id": "lasers-laserred13",
+      "name": "Laserred13",
+      "file": "lasers-laserred13.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 156
+    },
+    {
+      "id": "lasers-laserred14",
+      "name": "Laserred14",
+      "file": "lasers-laserred14.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x57"
+      ],
+      "bytes": 190
+    },
+    {
+      "id": "lasers-laserred15",
+      "name": "Laserred15",
+      "file": "lasers-laserred15.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "9x57"
+      ],
+      "bytes": 164
+    },
+    {
+      "id": "lasers-laserred16",
+      "name": "Laserred16",
+      "file": "lasers-laserred16.webp",
+      "category": "lasers",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "lasers",
+        "13x54"
+      ],
+      "bytes": 538
+    },
+    {
+      "id": "effects-fire00",
+      "name": "Fire00",
+      "file": "effects-fire00.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x40"
+      ],
+      "bytes": 156
+    },
+    {
+      "id": "effects-fire01",
+      "name": "Fire01",
+      "file": "effects-fire01.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 452
+    },
+    {
+      "id": "effects-fire02",
+      "name": "Fire02",
+      "file": "effects-fire02.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x32"
+      ],
+      "bytes": 500
+    },
+    {
+      "id": "effects-fire03",
+      "name": "Fire03",
+      "file": "effects-fire03.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x34"
+      ],
+      "bytes": 388
+    },
+    {
+      "id": "effects-fire04",
+      "name": "Fire04",
+      "file": "effects-fire04.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 484
+    },
+    {
+      "id": "effects-fire05",
+      "name": "Fire05",
+      "file": "effects-fire05.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 576
+    },
+    {
+      "id": "effects-fire06",
+      "name": "Fire06",
+      "file": "effects-fire06.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 444
+    },
+    {
+      "id": "effects-fire07",
+      "name": "Fire07",
+      "file": "effects-fire07.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 536
+    },
+    {
+      "id": "effects-fire08",
+      "name": "Fire08",
+      "file": "effects-fire08.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x40"
+      ],
+      "bytes": 198
+    },
+    {
+      "id": "effects-fire09",
+      "name": "Fire09",
+      "file": "effects-fire09.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x40"
+      ],
+      "bytes": 228
+    },
+    {
+      "id": "effects-fire10",
+      "name": "Fire10",
+      "file": "effects-fire10.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x40"
+      ],
+      "bytes": 162
+    },
+    {
+      "id": "effects-fire11",
+      "name": "Fire11",
+      "file": "effects-fire11.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 470
+    },
+    {
+      "id": "effects-fire12",
+      "name": "Fire12",
+      "file": "effects-fire12.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x32"
+      ],
+      "bytes": 484
+    },
+    {
+      "id": "effects-fire13",
+      "name": "Fire13",
+      "file": "effects-fire13.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x34"
+      ],
+      "bytes": 374
+    },
+    {
+      "id": "effects-fire14",
+      "name": "Fire14",
+      "file": "effects-fire14.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 494
+    },
+    {
+      "id": "effects-fire15",
+      "name": "Fire15",
+      "file": "effects-fire15.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 566
+    },
+    {
+      "id": "effects-fire16",
+      "name": "Fire16",
+      "file": "effects-fire16.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 454
+    },
+    {
+      "id": "effects-fire17",
+      "name": "Fire17",
+      "file": "effects-fire17.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "14x31"
+      ],
+      "bytes": 540
+    },
+    {
+      "id": "effects-fire18",
+      "name": "Fire18",
+      "file": "effects-fire18.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x41"
+      ],
+      "bytes": 194
+    },
+    {
+      "id": "effects-fire19",
+      "name": "Fire19",
+      "file": "effects-fire19.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "16x41"
+      ],
+      "bytes": 238
+    },
+    {
+      "id": "effects-shield1",
+      "name": "Shield1",
+      "file": "effects-shield1.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "133x108"
+      ],
+      "bytes": 828
+    },
+    {
+      "id": "effects-shield2",
+      "name": "Shield2",
+      "file": "effects-shield2.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "143x119"
+      ],
+      "bytes": 1218
+    },
+    {
+      "id": "effects-shield3",
+      "name": "Shield3",
+      "file": "effects-shield3.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "144x137"
+      ],
+      "bytes": 2062
+    },
+    {
+      "id": "effects-speed",
+      "name": "Speed",
+      "file": "effects-speed.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "7x108"
+      ],
+      "bytes": 134
+    },
+    {
+      "id": "effects-star1",
+      "name": "Star1",
+      "file": "effects-star1.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "25x24"
+      ],
+      "bytes": 198
+    },
+    {
+      "id": "effects-star2",
+      "name": "Star2",
+      "file": "effects-star2.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "25x24"
+      ],
+      "bytes": 190
+    },
+    {
+      "id": "effects-star3",
+      "name": "Star3",
+      "file": "effects-star3.webp",
+      "category": "effects",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "effects",
+        "24x24"
+      ],
+      "bytes": 204
+    },
+    {
+      "id": "parts-beam0",
+      "name": "Beam0",
+      "file": "parts-beam0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x31"
+      ],
+      "bytes": 280
+    },
+    {
+      "id": "parts-beam1",
+      "name": "Beam1",
+      "file": "parts-beam1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x20"
+      ],
+      "bytes": 268
+    },
+    {
+      "id": "parts-beam2",
+      "name": "Beam2",
+      "file": "parts-beam2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "38x31"
+      ],
+      "bytes": 370
+    },
+    {
+      "id": "parts-beam3",
+      "name": "Beam3",
+      "file": "parts-beam3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "29x29"
+      ],
+      "bytes": 336
+    },
+    {
+      "id": "parts-beam4",
+      "name": "Beam4",
+      "file": "parts-beam4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x17"
+      ],
+      "bytes": 240
+    },
+    {
+      "id": "parts-beam5",
+      "name": "Beam5",
+      "file": "parts-beam5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x25"
+      ],
+      "bytes": 422
+    },
+    {
+      "id": "parts-beam6",
+      "name": "Beam6",
+      "file": "parts-beam6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x23"
+      ],
+      "bytes": 296
+    },
+    {
+      "id": "parts-beamlong1",
+      "name": "Beamlong1",
+      "file": "parts-beamlong1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "15x67"
+      ],
+      "bytes": 172
+    },
+    {
+      "id": "parts-beamlong2",
+      "name": "Beamlong2",
+      "file": "parts-beamlong2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "25x64"
+      ],
+      "bytes": 320
+    },
+    {
+      "id": "parts-cockpitblue-0",
+      "name": "Cockpitblue 0",
+      "file": "parts-cockpitblue-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 958
+    },
+    {
+      "id": "parts-cockpitblue-1",
+      "name": "Cockpitblue 1",
+      "file": "parts-cockpitblue-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x40"
+      ],
+      "bytes": 396
+    },
+    {
+      "id": "parts-cockpitblue-2",
+      "name": "Cockpitblue 2",
+      "file": "parts-cockpitblue-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x56"
+      ],
+      "bytes": 714
+    },
+    {
+      "id": "parts-cockpitblue-3",
+      "name": "Cockpitblue 3",
+      "file": "parts-cockpitblue-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "60x61"
+      ],
+      "bytes": 678
+    },
+    {
+      "id": "parts-cockpitblue-4",
+      "name": "Cockpitblue 4",
+      "file": "parts-cockpitblue-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "47x67"
+      ],
+      "bytes": 448
+    },
+    {
+      "id": "parts-cockpitblue-5",
+      "name": "Cockpitblue 5",
+      "file": "parts-cockpitblue-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "48x75"
+      ],
+      "bytes": 744
+    },
+    {
+      "id": "parts-cockpitblue-6",
+      "name": "Cockpitblue 6",
+      "file": "parts-cockpitblue-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x67"
+      ],
+      "bytes": 728
+    },
+    {
+      "id": "parts-cockpitblue-7",
+      "name": "Cockpitblue 7",
+      "file": "parts-cockpitblue-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x71"
+      ],
+      "bytes": 698
+    },
+    {
+      "id": "parts-cockpitgreen-0",
+      "name": "Cockpitgreen 0",
+      "file": "parts-cockpitgreen-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 968
+    },
+    {
+      "id": "parts-cockpitgreen-1",
+      "name": "Cockpitgreen 1",
+      "file": "parts-cockpitgreen-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x40"
+      ],
+      "bytes": 408
+    },
+    {
+      "id": "parts-cockpitgreen-2",
+      "name": "Cockpitgreen 2",
+      "file": "parts-cockpitgreen-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x56"
+      ],
+      "bytes": 730
+    },
+    {
+      "id": "parts-cockpitgreen-3",
+      "name": "Cockpitgreen 3",
+      "file": "parts-cockpitgreen-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "60x61"
+      ],
+      "bytes": 682
+    },
+    {
+      "id": "parts-cockpitgreen-4",
+      "name": "Cockpitgreen 4",
+      "file": "parts-cockpitgreen-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "47x67"
+      ],
+      "bytes": 452
+    },
+    {
+      "id": "parts-cockpitgreen-5",
+      "name": "Cockpitgreen 5",
+      "file": "parts-cockpitgreen-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x67"
+      ],
+      "bytes": 728
+    },
+    {
+      "id": "parts-cockpitgreen-6",
+      "name": "Cockpitgreen 6",
+      "file": "parts-cockpitgreen-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x71"
+      ],
+      "bytes": 714
+    },
+    {
+      "id": "parts-cockpitgreen-7",
+      "name": "Cockpitgreen 7",
+      "file": "parts-cockpitgreen-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "48x75"
+      ],
+      "bytes": 762
+    },
+    {
+      "id": "parts-cockpitred-0",
+      "name": "Cockpitred 0",
+      "file": "parts-cockpitred-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 978
+    },
+    {
+      "id": "parts-cockpitred-1",
+      "name": "Cockpitred 1",
+      "file": "parts-cockpitred-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x40"
+      ],
+      "bytes": 400
+    },
+    {
+      "id": "parts-cockpitred-2",
+      "name": "Cockpitred 2",
+      "file": "parts-cockpitred-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x56"
+      ],
+      "bytes": 732
+    },
+    {
+      "id": "parts-cockpitred-3",
+      "name": "Cockpitred 3",
+      "file": "parts-cockpitred-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "60x61"
+      ],
+      "bytes": 702
+    },
+    {
+      "id": "parts-cockpitred-4",
+      "name": "Cockpitred 4",
+      "file": "parts-cockpitred-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "47x67"
+      ],
+      "bytes": 462
+    },
+    {
+      "id": "parts-cockpitred-5",
+      "name": "Cockpitred 5",
+      "file": "parts-cockpitred-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "48x75"
+      ],
+      "bytes": 762
+    },
+    {
+      "id": "parts-cockpitred-6",
+      "name": "Cockpitred 6",
+      "file": "parts-cockpitred-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x67"
+      ],
+      "bytes": 726
+    },
+    {
+      "id": "parts-cockpitred-7",
+      "name": "Cockpitred 7",
+      "file": "parts-cockpitred-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x71"
+      ],
+      "bytes": 728
+    },
+    {
+      "id": "parts-cockpityellow-0",
+      "name": "Cockpityellow 0",
+      "file": "parts-cockpityellow-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "40x40"
+      ],
+      "bytes": 394
+    },
+    {
+      "id": "parts-cockpityellow-1",
+      "name": "Cockpityellow 1",
+      "file": "parts-cockpityellow-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "60x61"
+      ],
+      "bytes": 666
+    },
+    {
+      "id": "parts-cockpityellow-2",
+      "name": "Cockpityellow 2",
+      "file": "parts-cockpityellow-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "47x67"
+      ],
+      "bytes": 454
+    },
+    {
+      "id": "parts-cockpityellow-3",
+      "name": "Cockpityellow 3",
+      "file": "parts-cockpityellow-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "48x75"
+      ],
+      "bytes": 752
+    },
+    {
+      "id": "parts-cockpityellow-4",
+      "name": "Cockpityellow 4",
+      "file": "parts-cockpityellow-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x67"
+      ],
+      "bytes": 728
+    },
+    {
+      "id": "parts-cockpityellow-5",
+      "name": "Cockpityellow 5",
+      "file": "parts-cockpityellow-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x71"
+      ],
+      "bytes": 718
+    },
+    {
+      "id": "parts-cockpityellow-6",
+      "name": "Cockpityellow 6",
+      "file": "parts-cockpityellow-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x56"
+      ],
+      "bytes": 728
+    },
+    {
+      "id": "parts-cockpityellow-7",
+      "name": "Cockpityellow 7",
+      "file": "parts-cockpityellow-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 976
+    },
+    {
+      "id": "parts-engine1",
+      "name": "Engine1",
+      "file": "parts-engine1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "38x23"
+      ],
+      "bytes": 182
+    },
+    {
+      "id": "parts-engine2",
+      "name": "Engine2",
+      "file": "parts-engine2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x28"
+      ],
+      "bytes": 406
+    },
+    {
+      "id": "parts-engine3",
+      "name": "Engine3",
+      "file": "parts-engine3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "27x22"
+      ],
+      "bytes": 296
+    },
+    {
+      "id": "parts-engine4",
+      "name": "Engine4",
+      "file": "parts-engine4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "49x45"
+      ],
+      "bytes": 494
+    },
+    {
+      "id": "parts-engine5",
+      "name": "Engine5",
+      "file": "parts-engine5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "44x24"
+      ],
+      "bytes": 176
+    },
+    {
+      "id": "parts-gun00",
+      "name": "Gun00",
+      "file": "parts-gun00.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "16x36"
+      ],
+      "bytes": 158
+    },
+    {
+      "id": "parts-gun01",
+      "name": "Gun01",
+      "file": "parts-gun01.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "17x33"
+      ],
+      "bytes": 182
+    },
+    {
+      "id": "parts-gun02",
+      "name": "Gun02",
+      "file": "parts-gun02.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "14x36"
+      ],
+      "bytes": 244
+    },
+    {
+      "id": "parts-gun03",
+      "name": "Gun03",
+      "file": "parts-gun03.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "20x41"
+      ],
+      "bytes": 316
+    },
+    {
+      "id": "parts-gun04",
+      "name": "Gun04",
+      "file": "parts-gun04.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "16x41"
+      ],
+      "bytes": 160
+    },
+    {
+      "id": "parts-gun05",
+      "name": "Gun05",
+      "file": "parts-gun05.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "21x41"
+      ],
+      "bytes": 312
+    },
+    {
+      "id": "parts-gun06",
+      "name": "Gun06",
+      "file": "parts-gun06.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "17x38"
+      ],
+      "bytes": 182
+    },
+    {
+      "id": "parts-gun07",
+      "name": "Gun07",
+      "file": "parts-gun07.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "14x41"
+      ],
+      "bytes": 244
+    },
+    {
+      "id": "parts-gun08",
+      "name": "Gun08",
+      "file": "parts-gun08.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "10x47"
+      ],
+      "bytes": 198
+    },
+    {
+      "id": "parts-gun09",
+      "name": "Gun09",
+      "file": "parts-gun09.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "20x52"
+      ],
+      "bytes": 264
+    },
+    {
+      "id": "parts-gun10",
+      "name": "Gun10",
+      "file": "parts-gun10.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "20x52"
+      ],
+      "bytes": 260
+    },
+    {
+      "id": "parts-scratch1",
+      "name": "Scratch1",
+      "file": "parts-scratch1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "21x16"
+      ],
+      "bytes": 160
+    },
+    {
+      "id": "parts-scratch2",
+      "name": "Scratch2",
+      "file": "parts-scratch2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "21x16"
+      ],
+      "bytes": 218
+    },
+    {
+      "id": "parts-scratch3",
+      "name": "Scratch3",
+      "file": "parts-scratch3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "16x12"
+      ],
+      "bytes": 160
+    },
+    {
+      "id": "parts-turretbase-big",
+      "name": "Turretbase Big",
+      "file": "parts-turretbase-big.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "41x41"
+      ],
+      "bytes": 506
+    },
+    {
+      "id": "parts-turretbase-small",
+      "name": "Turretbase Small",
+      "file": "parts-turretbase-small.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "26x26"
+      ],
+      "bytes": 342
+    },
+    {
+      "id": "parts-wingblue-0",
+      "name": "Wingblue 0",
+      "file": "parts-wingblue-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "45x78"
+      ],
+      "bytes": 936
+    },
+    {
+      "id": "parts-wingblue-1",
+      "name": "Wingblue 1",
+      "file": "parts-wingblue-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "37x72"
+      ],
+      "bytes": 832
+    },
+    {
+      "id": "parts-wingblue-2",
+      "name": "Wingblue 2",
+      "file": "parts-wingblue-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "26x84"
+      ],
+      "bytes": 730
+    },
+    {
+      "id": "parts-wingblue-3",
+      "name": "Wingblue 3",
+      "file": "parts-wingblue-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 984
+    },
+    {
+      "id": "parts-wingblue-4",
+      "name": "Wingblue 4",
+      "file": "parts-wingblue-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x80"
+      ],
+      "bytes": 696
+    },
+    {
+      "id": "parts-wingblue-5",
+      "name": "Wingblue 5",
+      "file": "parts-wingblue-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x69"
+      ],
+      "bytes": 886
+    },
+    {
+      "id": "parts-wingblue-6",
+      "name": "Wingblue 6",
+      "file": "parts-wingblue-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x74"
+      ],
+      "bytes": 840
+    },
+    {
+      "id": "parts-wingblue-7",
+      "name": "Wingblue 7",
+      "file": "parts-wingblue-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x83"
+      ],
+      "bytes": 1046
+    },
+    {
+      "id": "parts-winggreen-0",
+      "name": "Winggreen 0",
+      "file": "parts-winggreen-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "45x78"
+      ],
+      "bytes": 958
+    },
+    {
+      "id": "parts-winggreen-1",
+      "name": "Winggreen 1",
+      "file": "parts-winggreen-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "37x72"
+      ],
+      "bytes": 850
+    },
+    {
+      "id": "parts-winggreen-2",
+      "name": "Winggreen 2",
+      "file": "parts-winggreen-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "26x84"
+      ],
+      "bytes": 744
+    },
+    {
+      "id": "parts-winggreen-3",
+      "name": "Winggreen 3",
+      "file": "parts-winggreen-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 1010
+    },
+    {
+      "id": "parts-winggreen-4",
+      "name": "Winggreen 4",
+      "file": "parts-winggreen-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x80"
+      ],
+      "bytes": 706
+    },
+    {
+      "id": "parts-winggreen-5",
+      "name": "Winggreen 5",
+      "file": "parts-winggreen-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x69"
+      ],
+      "bytes": 912
+    },
+    {
+      "id": "parts-winggreen-6",
+      "name": "Winggreen 6",
+      "file": "parts-winggreen-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x74"
+      ],
+      "bytes": 852
+    },
+    {
+      "id": "parts-winggreen-7",
+      "name": "Winggreen 7",
+      "file": "parts-winggreen-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x83"
+      ],
+      "bytes": 1068
+    },
+    {
+      "id": "parts-wingred-0",
+      "name": "Wingred 0",
+      "file": "parts-wingred-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "26x84"
+      ],
+      "bytes": 762
+    },
+    {
+      "id": "parts-wingred-1",
+      "name": "Wingred 1",
+      "file": "parts-wingred-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "37x72"
+      ],
+      "bytes": 854
+    },
+    {
+      "id": "parts-wingred-2",
+      "name": "Wingred 2",
+      "file": "parts-wingred-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 1010
+    },
+    {
+      "id": "parts-wingred-3",
+      "name": "Wingred 3",
+      "file": "parts-wingred-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x80"
+      ],
+      "bytes": 718
+    },
+    {
+      "id": "parts-wingred-4",
+      "name": "Wingred 4",
+      "file": "parts-wingred-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x69"
+      ],
+      "bytes": 928
+    },
+    {
+      "id": "parts-wingred-5",
+      "name": "Wingred 5",
+      "file": "parts-wingred-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x74"
+      ],
+      "bytes": 872
+    },
+    {
+      "id": "parts-wingred-6",
+      "name": "Wingred 6",
+      "file": "parts-wingred-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x83"
+      ],
+      "bytes": 1066
+    },
+    {
+      "id": "parts-wingred-7",
+      "name": "Wingred 7",
+      "file": "parts-wingred-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "45x78"
+      ],
+      "bytes": 964
+    },
+    {
+      "id": "parts-wingyellow-0",
+      "name": "Wingyellow 0",
+      "file": "parts-wingyellow-0.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "45x78"
+      ],
+      "bytes": 910
+    },
+    {
+      "id": "parts-wingyellow-1",
+      "name": "Wingyellow 1",
+      "file": "parts-wingyellow-1.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "37x72"
+      ],
+      "bytes": 820
+    },
+    {
+      "id": "parts-wingyellow-2",
+      "name": "Wingyellow 2",
+      "file": "parts-wingyellow-2.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "26x84"
+      ],
+      "bytes": 732
+    },
+    {
+      "id": "parts-wingyellow-3",
+      "name": "Wingyellow 3",
+      "file": "parts-wingyellow-3.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x75"
+      ],
+      "bytes": 950
+    },
+    {
+      "id": "parts-wingyellow-4",
+      "name": "Wingyellow 4",
+      "file": "parts-wingyellow-4.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x80"
+      ],
+      "bytes": 692
+    },
+    {
+      "id": "parts-wingyellow-5",
+      "name": "Wingyellow 5",
+      "file": "parts-wingyellow-5.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "51x69"
+      ],
+      "bytes": 888
+    },
+    {
+      "id": "parts-wingyellow-6",
+      "name": "Wingyellow 6",
+      "file": "parts-wingyellow-6.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "42x74"
+      ],
+      "bytes": 826
+    },
+    {
+      "id": "parts-wingyellow-7",
+      "name": "Wingyellow 7",
+      "file": "parts-wingyellow-7.webp",
+      "category": "parts",
+      "tags": [
+        "sprite",
+        "space shooter redux",
+        "parts",
+        "43x83"
+      ],
+      "bytes": 1016
+    }
+  ]
+}

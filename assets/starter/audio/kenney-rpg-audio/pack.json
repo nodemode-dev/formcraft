@@ -1,0 +1,390 @@
+{
+  "id": "kenney-rpg-audio",
+  "name": "Kenney RPG Audio (foley)",
+  "kind": "audio",
+  "licence": "CC0-1.0",
+  "author": "Kenney Vleugels (Kenney.nl)",
+  "source_url": "https://github.com/zuujis-cc0/opengameart-kenney-sound-effect/tree/main/50-rpg-sound-effects",
+  "source_commit_or_version": "675577412f226513294863c9a4ef8271f46cd7f2 (50 RPG sound effects, mirrored from https://opengameart.org/content/50-rpg-sound-effects)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "50-rpg-sound-effects/RPGsounds_Kenney/license.txt in https://github.com/zuujis-cc0/opengameart-kenney-sound-effect at commit 675577412f226513294863c9a4ef8271f46cd7f2: 'License (CC0)'",
+  "items": [
+    {
+      "id": "kenney-rpg-audio-bookflip1",
+      "name": "Book Flip 1",
+      "file": "foley/bookFlip1.ogg",
+      "category": "foley",
+      "tags": [
+        "book-flip",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 18248,
+      "seconds": 0.769
+    },
+    {
+      "id": "kenney-rpg-audio-bookflip3",
+      "name": "Book Flip 3",
+      "file": "foley/bookFlip3.ogg",
+      "category": "foley",
+      "tags": [
+        "book-flip",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 9077,
+      "seconds": 0.231
+    },
+    {
+      "id": "kenney-rpg-audio-bookopen",
+      "name": "Book Flip 0",
+      "file": "foley/bookOpen.ogg",
+      "category": "foley",
+      "tags": [
+        "book-flip",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 8273,
+      "seconds": 0.154
+    },
+    {
+      "id": "kenney-rpg-audio-bookclose",
+      "name": "Book Flip 0",
+      "file": "foley/bookClose.ogg",
+      "category": "foley",
+      "tags": [
+        "book-flip",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 9292,
+      "seconds": 0.231
+    },
+    {
+      "id": "kenney-rpg-audio-bookplace1",
+      "name": "Book Flip 1",
+      "file": "foley/bookPlace1.ogg",
+      "category": "foley",
+      "tags": [
+        "book-flip",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 9901,
+      "seconds": 0.277
+    },
+    {
+      "id": "kenney-rpg-audio-cloth1",
+      "name": "Cloth 1",
+      "file": "foley/cloth1.ogg",
+      "category": "foley",
+      "tags": [
+        "cloth",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 16508,
+      "seconds": 0.661
+    },
+    {
+      "id": "kenney-rpg-audio-cloth3",
+      "name": "Cloth 3",
+      "file": "foley/cloth3.ogg",
+      "category": "foley",
+      "tags": [
+        "cloth",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 12432,
+      "seconds": 0.477
+    },
+    {
+      "id": "kenney-rpg-audio-clothbelt",
+      "name": "Cloth 0",
+      "file": "foley/clothBelt.ogg",
+      "category": "foley",
+      "tags": [
+        "cloth",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 21491,
+      "seconds": 0.723
+    },
+    {
+      "id": "kenney-rpg-audio-dooropen-1",
+      "name": "Door Open 1",
+      "file": "foley/doorOpen_1.ogg",
+      "category": "foley",
+      "tags": [
+        "door-open",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 22848,
+      "seconds": 0.919
+    },
+    {
+      "id": "kenney-rpg-audio-dooropen-2",
+      "name": "Door Open 2",
+      "file": "foley/doorOpen_2.ogg",
+      "category": "foley",
+      "tags": [
+        "door-open",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 30280,
+      "seconds": 1.413
+    },
+    {
+      "id": "kenney-rpg-audio-doorclose-1",
+      "name": "Door Close 1",
+      "file": "foley/doorClose_1.ogg",
+      "category": "foley",
+      "tags": [
+        "door-close",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 18564,
+      "seconds": 0.675
+    },
+    {
+      "id": "kenney-rpg-audio-doorclose-3",
+      "name": "Door Close 3",
+      "file": "foley/doorClose_3.ogg",
+      "category": "foley",
+      "tags": [
+        "door-close",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 20889,
+      "seconds": 0.714
+    },
+    {
+      "id": "kenney-rpg-audio-creak1",
+      "name": "Creak 1",
+      "file": "foley/creak1.ogg",
+      "category": "foley",
+      "tags": [
+        "creak",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 15761,
+      "seconds": 0.661
+    },
+    {
+      "id": "kenney-rpg-audio-creak3",
+      "name": "Creak 3",
+      "file": "foley/creak3.ogg",
+      "category": "foley",
+      "tags": [
+        "creak",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 10408,
+      "seconds": 0.338
+    },
+    {
+      "id": "kenney-rpg-audio-footstep00",
+      "name": "Footstep 0",
+      "file": "foley/footstep00.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "footstep",
+        "kenney"
+      ],
+      "bytes": 9475,
+      "seconds": 0.249
+    },
+    {
+      "id": "kenney-rpg-audio-footstep03",
+      "name": "Footstep 3",
+      "file": "foley/footstep03.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "footstep",
+        "kenney"
+      ],
+      "bytes": 10559,
+      "seconds": 0.269
+    },
+    {
+      "id": "kenney-rpg-audio-footstep06",
+      "name": "Footstep 6",
+      "file": "foley/footstep06.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "footstep",
+        "kenney"
+      ],
+      "bytes": 9885,
+      "seconds": 0.242
+    },
+    {
+      "id": "kenney-rpg-audio-footstep09",
+      "name": "Footstep 9",
+      "file": "foley/footstep09.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "footstep",
+        "kenney"
+      ],
+      "bytes": 9356,
+      "seconds": 0.215
+    },
+    {
+      "id": "kenney-rpg-audio-handlecoins",
+      "name": "Coins 0",
+      "file": "foley/handleCoins.ogg",
+      "category": "foley",
+      "tags": [
+        "coins",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 25394,
+      "seconds": 0.846
+    },
+    {
+      "id": "kenney-rpg-audio-handlecoins2",
+      "name": "Coins 2",
+      "file": "foley/handleCoins2.ogg",
+      "category": "foley",
+      "tags": [
+        "coins",
+        "foley",
+        "kenney"
+      ],
+      "bytes": 13094,
+      "seconds": 0.338
+    },
+    {
+      "id": "kenney-rpg-audio-dropleather",
+      "name": "Leather 0",
+      "file": "foley/dropLeather.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "leather"
+      ],
+      "bytes": 11695,
+      "seconds": 0.415
+    },
+    {
+      "id": "kenney-rpg-audio-handlesmallleather",
+      "name": "Leather 0",
+      "file": "foley/handleSmallLeather.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "leather"
+      ],
+      "bytes": 10492,
+      "seconds": 0.338
+    },
+    {
+      "id": "kenney-rpg-audio-drawknife1",
+      "name": "Knife 1",
+      "file": "foley/drawKnife1.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "knife"
+      ],
+      "bytes": 11134,
+      "seconds": 0.4
+    },
+    {
+      "id": "kenney-rpg-audio-knifeslice",
+      "name": "Knife 0",
+      "file": "foley/knifeSlice.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "knife"
+      ],
+      "bytes": 15532,
+      "seconds": 0.6
+    },
+    {
+      "id": "kenney-rpg-audio-chop",
+      "name": "Knife 0",
+      "file": "foley/chop.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "knife"
+      ],
+      "bytes": 9370,
+      "seconds": 0.24
+    },
+    {
+      "id": "kenney-rpg-audio-metalclick",
+      "name": "Metal 0",
+      "file": "foley/metalClick.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "metal"
+      ],
+      "bytes": 13615,
+      "seconds": 0.446
+    },
+    {
+      "id": "kenney-rpg-audio-metallatch",
+      "name": "Metal 0",
+      "file": "foley/metalLatch.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "metal"
+      ],
+      "bytes": 10208,
+      "seconds": 0.261
+    },
+    {
+      "id": "kenney-rpg-audio-metalpot1",
+      "name": "Metal 1",
+      "file": "foley/metalPot1.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "metal"
+      ],
+      "bytes": 31619,
+      "seconds": 1.46
+    },
+    {
+      "id": "kenney-rpg-audio-metalpot3",
+      "name": "Metal 3",
+      "file": "foley/metalPot3.ogg",
+      "category": "foley",
+      "tags": [
+        "foley",
+        "kenney",
+        "metal"
+      ],
+      "bytes": 23142,
+      "seconds": 0.907
+    }
+  ]
+}

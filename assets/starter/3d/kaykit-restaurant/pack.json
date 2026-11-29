@@ -1,0 +1,485 @@
+{
+  "id": "kaykit-restaurant",
+  "name": "KayKit Restaurant Bits",
+  "kind": "3d",
+  "licence": "CC0-1.0",
+  "author": "Kay Lousberg (www.kaylousberg.com), KayKit",
+  "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0",
+  "source_commit_or_version": "1.0 (git 153c8a7535b48237854cb54ff6890679f8c574d1)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0/blob/153c8a7535b48237854cb54ff6890679f8c574d1/LICENSE.txt (also README.md 'License' section)",
+  "items": [
+    {
+      "id": "bowl",
+      "name": "Bowl",
+      "file": "models/bowl.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "bowl"
+      ],
+      "bytes": 30712
+    },
+    {
+      "id": "chair-a",
+      "name": "Chair A",
+      "file": "models/chair-a.glb",
+      "category": "furniture",
+      "tags": [
+        "restaurant",
+        "chair"
+      ],
+      "bytes": 39320
+    },
+    {
+      "id": "chair-b",
+      "name": "Chair B",
+      "file": "models/chair-b.glb",
+      "category": "furniture",
+      "tags": [
+        "restaurant",
+        "chair"
+      ],
+      "bytes": 39320
+    },
+    {
+      "id": "chair-stool",
+      "name": "Chair Stool",
+      "file": "models/chair-stool.glb",
+      "category": "furniture",
+      "tags": [
+        "restaurant",
+        "chair",
+        "stool"
+      ],
+      "bytes": 32432
+    },
+    {
+      "id": "crate",
+      "name": "Crate",
+      "file": "models/crate.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "crate"
+      ],
+      "bytes": 31412
+    },
+    {
+      "id": "crate-tomatoes",
+      "name": "Crate Tomatoes",
+      "file": "models/crate-tomatoes.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "crate",
+        "tomatoes"
+      ],
+      "bytes": 104356
+    },
+    {
+      "id": "cuttingboard",
+      "name": "Cuttingboard",
+      "file": "models/cuttingboard.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "cuttingboard"
+      ],
+      "bytes": 24584
+    },
+    {
+      "id": "dishrack-plates",
+      "name": "Dishrack Plates",
+      "file": "models/dishrack-plates.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "dishrack",
+        "plates"
+      ],
+      "bytes": 60376
+    },
+    {
+      "id": "door-a",
+      "name": "Door A",
+      "file": "models/door-a.glb",
+      "category": "architecture",
+      "tags": [
+        "restaurant",
+        "door"
+      ],
+      "bytes": 34188
+    },
+    {
+      "id": "extractorhood",
+      "name": "Extractorhood",
+      "file": "models/extractorhood.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "extractorhood"
+      ],
+      "bytes": 34284
+    },
+    {
+      "id": "floor-kitchen",
+      "name": "Floor Kitchen",
+      "file": "models/floor-kitchen.glb",
+      "category": "architecture",
+      "tags": [
+        "restaurant",
+        "floor",
+        "kitchen"
+      ],
+      "bytes": 25584
+    },
+    {
+      "id": "food-burger",
+      "name": "Food Burger",
+      "file": "models/food-burger.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "burger"
+      ],
+      "bytes": 84780
+    },
+    {
+      "id": "food-dinner",
+      "name": "Food Dinner",
+      "file": "models/food-dinner.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "dinner"
+      ],
+      "bytes": 67216
+    },
+    {
+      "id": "food-stew",
+      "name": "Food Stew",
+      "file": "models/food-stew.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "stew"
+      ],
+      "bytes": 45408
+    },
+    {
+      "id": "food-vegetableburger",
+      "name": "Food Vegetableburger",
+      "file": "models/food-vegetableburger.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "vegetableburger"
+      ],
+      "bytes": 91872
+    },
+    {
+      "id": "food-ingredient-carrot",
+      "name": "Food Ingredient Carrot",
+      "file": "models/food-ingredient-carrot.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "carrot"
+      ],
+      "bytes": 32544
+    },
+    {
+      "id": "food-ingredient-cheese",
+      "name": "Food Ingredient Cheese",
+      "file": "models/food-ingredient-cheese.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "cheese"
+      ],
+      "bytes": 32516
+    },
+    {
+      "id": "food-ingredient-tomato",
+      "name": "Food Ingredient Tomato",
+      "file": "models/food-ingredient-tomato.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "tomato"
+      ],
+      "bytes": 35780
+    },
+    {
+      "id": "food-ingredient-potato",
+      "name": "Food Ingredient Potato",
+      "file": "models/food-ingredient-potato.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "potato"
+      ],
+      "bytes": 25956
+    },
+    {
+      "id": "food-ingredient-onion",
+      "name": "Food Ingredient Onion",
+      "file": "models/food-ingredient-onion.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "onion"
+      ],
+      "bytes": 32792
+    },
+    {
+      "id": "food-ingredient-lettuce",
+      "name": "Food Ingredient Lettuce",
+      "file": "models/food-ingredient-lettuce.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "food",
+        "ingredient",
+        "lettuce"
+      ],
+      "bytes": 37440
+    },
+    {
+      "id": "fridge-a",
+      "name": "Fridge A",
+      "file": "models/fridge-a.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "fridge"
+      ],
+      "bytes": 51040
+    },
+    {
+      "id": "jar-a-medium",
+      "name": "Jar A Medium",
+      "file": "models/jar-a-medium.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "jar",
+        "medium"
+      ],
+      "bytes": 29644
+    },
+    {
+      "id": "ketchup",
+      "name": "Ketchup",
+      "file": "models/ketchup.glb",
+      "category": "food",
+      "tags": [
+        "restaurant",
+        "ketchup"
+      ],
+      "bytes": 28888
+    },
+    {
+      "id": "kitchencabinet",
+      "name": "Kitchencabinet",
+      "file": "models/kitchencabinet.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "kitchencabinet"
+      ],
+      "bytes": 29768
+    },
+    {
+      "id": "kitchencounter-sink-backsplash",
+      "name": "Kitchencounter Sink Backsplash",
+      "file": "models/kitchencounter-sink-backsplash.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "kitchencounter",
+        "sink",
+        "backsplash"
+      ],
+      "bytes": 52316
+    },
+    {
+      "id": "kitchencounter-straight-a",
+      "name": "Kitchencounter Straight A",
+      "file": "models/kitchencounter-straight-a.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "kitchencounter",
+        "straight"
+      ],
+      "bytes": 30780
+    },
+    {
+      "id": "kitchencounter-outercorner",
+      "name": "Kitchencounter Outercorner",
+      "file": "models/kitchencounter-outercorner.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "kitchencounter",
+        "outercorner"
+      ],
+      "bytes": 24780
+    },
+    {
+      "id": "kitchentable-a",
+      "name": "Kitchentable A",
+      "file": "models/kitchentable-a.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "kitchentable"
+      ],
+      "bytes": 34128
+    },
+    {
+      "id": "knife",
+      "name": "Knife",
+      "file": "models/knife.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "knife"
+      ],
+      "bytes": 27012
+    },
+    {
+      "id": "menu",
+      "name": "Menu",
+      "file": "models/menu.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "menu"
+      ],
+      "bytes": 27852
+    },
+    {
+      "id": "oven",
+      "name": "Oven",
+      "file": "models/oven.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "oven"
+      ],
+      "bytes": 57832
+    },
+    {
+      "id": "pan-a",
+      "name": "Pan A",
+      "file": "models/pan-a.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "pan"
+      ],
+      "bytes": 33468
+    },
+    {
+      "id": "plate",
+      "name": "Plate",
+      "file": "models/plate.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "plate"
+      ],
+      "bytes": 28600
+    },
+    {
+      "id": "pot-a-stew",
+      "name": "Pot A Stew",
+      "file": "models/pot-a-stew.glb",
+      "category": "props",
+      "tags": [
+        "restaurant",
+        "pot",
+        "stew"
+      ],
+      "bytes": 49476
+    },
+    {
+      "id": "stove-multi",
+      "name": "Stove Multi",
+      "file": "models/stove-multi.glb",
+      "category": "kitchen",
+      "tags": [
+        "restaurant",
+        "stove",
+        "multi"
+      ],
+      "bytes": 77108
+    },
+    {
+      "id": "table-round-a-decorated",
+      "name": "Table Round A Decorated",
+      "file": "models/table-round-a-decorated.glb",
+      "category": "furniture",
+      "tags": [
+        "restaurant",
+        "table",
+        "round",
+        "decorated"
+      ],
+      "bytes": 195040
+    },
+    {
+      "id": "wall",
+      "name": "Wall",
+      "file": "models/wall.glb",
+      "category": "architecture",
+      "tags": [
+        "restaurant",
+        "wall"
+      ],
+      "bytes": 27716
+    },
+    {
+      "id": "wall-doorway",
+      "name": "Wall Doorway",
+      "file": "models/wall-doorway.glb",
+      "category": "architecture",
+      "tags": [
+        "restaurant",
+        "wall",
+        "doorway"
+      ],
+      "bytes": 32720
+    },
+    {
+      "id": "wall-window-open",
+      "name": "Wall Window Open",
+      "file": "models/wall-window-open.glb",
+      "category": "architecture",
+      "tags": [
+        "restaurant",
+        "wall",
+        "window",
+        "open"
+      ],
+      "bytes": 33804
+    }
+  ]
+}

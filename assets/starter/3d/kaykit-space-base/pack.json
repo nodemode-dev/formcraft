@@ -1,0 +1,401 @@
+{
+  "id": "kaykit-space-base",
+  "name": "KayKit Space Base Bits",
+  "kind": "3d",
+  "licence": "CC0-1.0",
+  "author": "Kay Lousberg (www.kaylousberg.com), KayKit",
+  "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+  "source_commit_or_version": "1.0 (git 6dfbcac9927d06283752c4defd4882cfe0d29666)",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/LICENSE.txt (also README.md 'License' section)",
+  "items": [
+    {
+      "id": "basemodule-a",
+      "name": "Basemodule A",
+      "file": "models/basemodule-a.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule"
+      ],
+      "bytes": 64208
+    },
+    {
+      "id": "basemodule-b",
+      "name": "Basemodule B",
+      "file": "models/basemodule-b.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule"
+      ],
+      "bytes": 66920
+    },
+    {
+      "id": "basemodule-c",
+      "name": "Basemodule C",
+      "file": "models/basemodule-c.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule"
+      ],
+      "bytes": 68424
+    },
+    {
+      "id": "basemodule-d",
+      "name": "Basemodule D",
+      "file": "models/basemodule-d.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule"
+      ],
+      "bytes": 77800
+    },
+    {
+      "id": "basemodule-e",
+      "name": "Basemodule E",
+      "file": "models/basemodule-e.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule"
+      ],
+      "bytes": 74636
+    },
+    {
+      "id": "basemodule-garage",
+      "name": "Basemodule Garage",
+      "file": "models/basemodule-garage.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "basemodule",
+        "garage"
+      ],
+      "bytes": 77420
+    },
+    {
+      "id": "cargo-a",
+      "name": "Cargo A",
+      "file": "models/cargo-a.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "cargo"
+      ],
+      "bytes": 34016
+    },
+    {
+      "id": "cargo-b-stacked",
+      "name": "Cargo B Stacked",
+      "file": "models/cargo-b-stacked.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "cargo",
+        "stacked"
+      ],
+      "bytes": 55692
+    },
+    {
+      "id": "cargodepot-a",
+      "name": "Cargodepot A",
+      "file": "models/cargodepot-a.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "cargodepot"
+      ],
+      "bytes": 81384
+    },
+    {
+      "id": "containers-a",
+      "name": "Containers A",
+      "file": "models/containers-a.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "containers"
+      ],
+      "bytes": 41472
+    },
+    {
+      "id": "containers-c",
+      "name": "Containers C",
+      "file": "models/containers-c.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "containers"
+      ],
+      "bytes": 41472
+    },
+    {
+      "id": "drill-structure",
+      "name": "Drill Structure",
+      "file": "models/drill-structure.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "drill",
+        "structure"
+      ],
+      "bytes": 96208
+    },
+    {
+      "id": "lander-a",
+      "name": "Lander A",
+      "file": "models/lander-a.glb",
+      "category": "vehicles",
+      "tags": [
+        "scifi",
+        "space",
+        "lander"
+      ],
+      "bytes": 108420
+    },
+    {
+      "id": "lander-b",
+      "name": "Lander B",
+      "file": "models/lander-b.glb",
+      "category": "vehicles",
+      "tags": [
+        "scifi",
+        "space",
+        "lander"
+      ],
+      "bytes": 98592
+    },
+    {
+      "id": "landingpad-large",
+      "name": "Landingpad Large",
+      "file": "models/landingpad-large.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "landingpad",
+        "large"
+      ],
+      "bytes": 54628
+    },
+    {
+      "id": "landingpad-small",
+      "name": "Landingpad Small",
+      "file": "models/landingpad-small.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "landingpad",
+        "small"
+      ],
+      "bytes": 53636
+    },
+    {
+      "id": "rock-a",
+      "name": "Rock A",
+      "file": "models/rock-a.glb",
+      "category": "nature",
+      "tags": [
+        "scifi",
+        "space",
+        "rock"
+      ],
+      "bytes": 28800
+    },
+    {
+      "id": "rocks-a",
+      "name": "Rocks A",
+      "file": "models/rocks-a.glb",
+      "category": "nature",
+      "tags": [
+        "scifi",
+        "space",
+        "rocks"
+      ],
+      "bytes": 32332
+    },
+    {
+      "id": "roofmodule-solarpanels",
+      "name": "Roofmodule Solarpanels",
+      "file": "models/roofmodule-solarpanels.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "roofmodule",
+        "solarpanels"
+      ],
+      "bytes": 43624
+    },
+    {
+      "id": "solarpanel",
+      "name": "Solarpanel",
+      "file": "models/solarpanel.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "solarpanel"
+      ],
+      "bytes": 33820
+    },
+    {
+      "id": "spacetruck",
+      "name": "Spacetruck",
+      "file": "models/spacetruck.glb",
+      "category": "vehicles",
+      "tags": [
+        "scifi",
+        "space",
+        "spacetruck"
+      ],
+      "bytes": 80052
+    },
+    {
+      "id": "spacetruck-large",
+      "name": "Spacetruck Large",
+      "file": "models/spacetruck-large.glb",
+      "category": "vehicles",
+      "tags": [
+        "scifi",
+        "space",
+        "spacetruck",
+        "large"
+      ],
+      "bytes": 98276
+    },
+    {
+      "id": "spacetruck-trailer",
+      "name": "Spacetruck Trailer",
+      "file": "models/spacetruck-trailer.glb",
+      "category": "vehicles",
+      "tags": [
+        "scifi",
+        "space",
+        "spacetruck",
+        "trailer"
+      ],
+      "bytes": 63204
+    },
+    {
+      "id": "structure-low",
+      "name": "Structure Low",
+      "file": "models/structure-low.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "structure",
+        "low"
+      ],
+      "bytes": 53212
+    },
+    {
+      "id": "structure-tall",
+      "name": "Structure Tall",
+      "file": "models/structure-tall.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "structure",
+        "tall"
+      ],
+      "bytes": 68676
+    },
+    {
+      "id": "terrain-low",
+      "name": "Terrain Low",
+      "file": "models/terrain-low.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "terrain",
+        "low"
+      ],
+      "bytes": 27880
+    },
+    {
+      "id": "terrain-slope",
+      "name": "Terrain Slope",
+      "file": "models/terrain-slope.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "terrain",
+        "slope"
+      ],
+      "bytes": 28492
+    },
+    {
+      "id": "terrain-tall",
+      "name": "Terrain Tall",
+      "file": "models/terrain-tall.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "terrain",
+        "tall"
+      ],
+      "bytes": 27880
+    },
+    {
+      "id": "tunnel-straight-a",
+      "name": "Tunnel Straight A",
+      "file": "models/tunnel-straight-a.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "tunnel",
+        "straight"
+      ],
+      "bytes": 66116
+    },
+    {
+      "id": "windturbine-low",
+      "name": "Windturbine Low",
+      "file": "models/windturbine-low.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "windturbine",
+        "low"
+      ],
+      "bytes": 72152
+    },
+    {
+      "id": "windturbine-tall",
+      "name": "Windturbine Tall",
+      "file": "models/windturbine-tall.glb",
+      "category": "scifi",
+      "tags": [
+        "scifi",
+        "space",
+        "windturbine",
+        "tall"
+      ],
+      "bytes": 57940
+    }
+  ]
+}

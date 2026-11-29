@@ -1,0 +1,60 @@
+{
+ "name": "Fabric palettes",
+ "palettes": [
+  {
+   "name": "Fabric030",
+   "source": "ambientCG fabric030",
+   "colors": [
+    "#5b5b5b",
+    "#5a5a5a",
+    "#5c5c5c",
+    "#5d5d5d",
+    "#5a5b5a"
+   ]
+  },
+  {
+   "name": "Fabric045",
+   "source": "ambientCG fabric045",
+   "colors": [
+    "#c2c1bf",
+    "#c4c4c1",
+    "#c6c5c3",
+    "#c8c8c5",
+    "#bebebc"
+   ]
+  },
+  {
+   "name": "Carpet009",
+   "source": "ambientCG carpet009",
+   "colors": [
+    "#beac88",
+    "#ccc6b0",
+    "#c1b290",
+    "#baa883",
+    "#bbab86"
+   ]
+  },
+  {
+   "name": "Leather011",
+   "source": "ambientCG leather011",
+   "colors": [
+    "#45100f",
+    "#420d0c",
+    "#461312",
+    "#461110",
+    "#3d0707"
+   ]
+  },
+  {
+   "name": "Wicker001",
+   "source": "ambientCG wicker001",
+   "colors": [
+    "#8b694f",
+    "#78482b",
+    "#8c6b51",
+    "#8d6d53",
+    "#876248"
+   ]
+  }
+ ]
+}

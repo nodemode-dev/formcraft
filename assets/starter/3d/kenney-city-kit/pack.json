@@ -1,0 +1,208 @@
+{
+  "id": "kenney-city-kit",
+  "name": "Kenney City Builder Kit",
+  "kind": "3d",
+  "licence": "CC0-1.0",
+  "author": "Kenney (www.kenney.nl)",
+  "source_url": "https://github.com/KenneyNL/Starter-Kit-City-Builder",
+  "source_commit_or_version": "git 4535092b740b378b700efd9df9e27a631815b84a",
+  "retrieved": "2026-11-28",
+  "licence_evidence": "https://github.com/KenneyNL/Starter-Kit-City-Builder/blob/4535092b740b378b700efd9df9e27a631815b84a/README.md (License section)",
+  "items": [
+    {
+      "id": "building-garage",
+      "name": "Building Garage",
+      "file": "models/building-garage.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "building",
+        "garage"
+      ],
+      "bytes": 29384
+    },
+    {
+      "id": "building-small-a",
+      "name": "Building Small A",
+      "file": "models/building-small-a.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "building",
+        "small"
+      ],
+      "bytes": 49840
+    },
+    {
+      "id": "building-small-b",
+      "name": "Building Small B",
+      "file": "models/building-small-b.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "building",
+        "small"
+      ],
+      "bytes": 59944
+    },
+    {
+      "id": "building-small-c",
+      "name": "Building Small C",
+      "file": "models/building-small-c.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "building",
+        "small"
+      ],
+      "bytes": 80268
+    },
+    {
+      "id": "building-small-d",
+      "name": "Building Small D",
+      "file": "models/building-small-d.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "building",
+        "small"
+      ],
+      "bytes": 49528
+    },
+    {
+      "id": "grass",
+      "name": "Grass",
+      "file": "models/grass.glb",
+      "category": "nature",
+      "tags": [
+        "city",
+        "tile",
+        "grass"
+      ],
+      "bytes": 14784
+    },
+    {
+      "id": "grass-trees",
+      "name": "Grass Trees",
+      "file": "models/grass-trees.glb",
+      "category": "nature",
+      "tags": [
+        "city",
+        "tile",
+        "grass",
+        "trees"
+      ],
+      "bytes": 48336
+    },
+    {
+      "id": "grass-trees-tall",
+      "name": "Grass Trees Tall",
+      "file": "models/grass-trees-tall.glb",
+      "category": "nature",
+      "tags": [
+        "city",
+        "tile",
+        "grass",
+        "trees",
+        "tall"
+      ],
+      "bytes": 57192
+    },
+    {
+      "id": "pavement",
+      "name": "Pavement",
+      "file": "models/pavement.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "pavement"
+      ],
+      "bytes": 13800
+    },
+    {
+      "id": "pavement-fountain",
+      "name": "Pavement Fountain",
+      "file": "models/pavement-fountain.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "pavement",
+        "fountain"
+      ],
+      "bytes": 24256
+    },
+    {
+      "id": "road-corner",
+      "name": "Road Corner",
+      "file": "models/road-corner.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "road",
+        "corner"
+      ],
+      "bytes": 21276
+    },
+    {
+      "id": "road-intersection",
+      "name": "Road Intersection",
+      "file": "models/road-intersection.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "road",
+        "intersection"
+      ],
+      "bytes": 23320
+    },
+    {
+      "id": "road-split",
+      "name": "Road Split",
+      "file": "models/road-split.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "road",
+        "split"
+      ],
+      "bytes": 19580
+    },
+    {
+      "id": "road-straight",
+      "name": "Road Straight",
+      "file": "models/road-straight.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "road",
+        "straight"
+      ],
+      "bytes": 16324
+    },
+    {
+      "id": "road-straight-lightposts",
+      "name": "Road Straight Lightposts",
+      "file": "models/road-straight-lightposts.glb",
+      "category": "city",
+      "tags": [
+        "city",
+        "tile",
+        "road",
+        "straight",
+        "lightposts"
+      ],
+      "bytes": 28392
+    }
+  ]
+}

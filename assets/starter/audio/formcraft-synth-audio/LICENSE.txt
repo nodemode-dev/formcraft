@@ -1,0 +1,14 @@
+CC0 1.0 Universal (Public Domain Dedication)
+
+To the extent possible under law, NodeAgentc, Inc. (FormCraft) has waived all
+copyright and related or neighboring rights to the files in this folder.
+The files are original works generated procedurally with Python, numpy and
+ffmpeg for the FormCraft project. They contain no third-party material.
+
+You can copy, modify, distribute and use the works, even for commercial
+purposes, all without asking permission.
+
+Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Deed: https://creativecommons.org/publicdomain/zero/1.0/
+
+Author: NodeAgentc, Inc. (FormCraft)
