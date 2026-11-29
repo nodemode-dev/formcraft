@@ -4,7 +4,16 @@ import { commands } from '../engine/commands';
 import { shortcuts } from '../engine/shortcuts';
 import { studios, type Studio } from '../engine/studios';
 import { APP_NAME, VERSION } from '../version';
-import { anyDialogOpen } from './dialogs';
+import { ApiError } from '../io/api';
+import { createProject, deleteProject, getProject, type ProjectSummary } from '../io/api-projects';
+import { anyDialogOpen, confirmAction } from './dialogs';
+import { mountWelcome } from './first-run';
+import { ContextMenu } from './library/context-menu';
+import { listDemos, openDemo as openDemo0, type Demo } from './projects/demos';
+import { revealFile, revealLabel } from './projects/disk';
+import { showProject } from './projects/session';
+import { projectStore } from './projects/store';
+import { DESCRIBE, mountToolMenu } from './tool-menu';
 import { el, escapeHtml, mountOnce, patchList, q, setAttr, setClass, setHidden, setText } from './dom';
 import { HomeFiles } from './home-files';
 import { onLanguage, t } from './i18n';
@@ -14,7 +23,6 @@ import { RecentProjects } from './projects/recent';
 import { onProjectShown } from './projects/session';
 import { LATER, tileBadge } from './projects/tiles';
 import { toast } from './toasts';
-import { EXAMPLES } from './tools/background-change/examples';
 
 export type HomePage = 'start' | 'recent' | 'library' | 'outputs';
 
@@ -50,22 +58,21 @@ const HEADS: Record<Exclude<HomePage, 'start'>, { title: string; sub: string }> 
   outputs: { title: 'Outputs', sub: 'Pictures, video, audio and models you generated.' },
 };
 
-const BLURB: Record<string, string> = {
-  create: 'Generate images, video, audio, 3D and worlds.',
-  canvas: 'Compose and retouch pictures on a 2D canvas.',
-  scene: 'Stage models, lights and cameras in 3D.',
-  board: 'Gather references and ideas on a free-form board.',
-  edit: 'Cut clips and sound together on a timeline.',
-  angles: 'See one picture from a new camera angle.',
-  'remove-background': 'Cut a subject out of its background.',
-  'remove-region': 'Erase part of a picture and fill the gap.',
-  'frame-extractor': 'Pull still frames out of a video.',
-  'background-change': 'Put a subject in a new setting.',
-  storyboard: 'Plan shots and lay them out in order.',
-  'mesh-tools': 'Split a 3D model into parts or rebuild its mesh.',
-};
+const BLURB = DESCRIBE;
 
-const FORMATS = ['PNG', 'JPEG', 'WEBP', 'GIF', 'MP4', 'MOV', 'WEBM', 'MP3', 'WAV', 'GLB', 'FBX', 'OBJ', 'SPLAT'];
+interface Make { id: string; cmd: string; icon: string; label: string; line: string; studio: string }
+
+const MAKE: readonly Make[] = [
+  { id: 'image', cmd: 'page-image', icon: 'image', label: 'Image', line: 'Describe a picture and generate it.', studio: 'create' },
+  { id: 'video', cmd: 'page-video', icon: 'video', label: 'Video', line: 'Turn a prompt or a picture into a clip.', studio: 'create' },
+  { id: 'audio', cmd: 'page-audio', icon: 'audio', label: 'Audio', line: 'Make a song, a sound effect or a voice.', studio: 'create' },
+  { id: 'object', cmd: 'page-object', icon: 'cube', label: '3D model', line: 'Turn a picture into a textured model.', studio: 'create' },
+  { id: 'scene', cmd: 'studio-scene', icon: 'scene', label: '3D scene', line: 'Stage models, lights and a camera, then render.', studio: 'scene' },
+  { id: 'world', cmd: 'page-world', icon: 'globe', label: 'World', line: 'Turn a picture into a world you can walk.', studio: 'create' },
+  { id: 'edit', cmd: 'studio-edit', icon: 'edit', label: 'Edit a video', line: 'Cut clips and sound on a timeline.', studio: 'edit' },
+  { id: 'board', cmd: 'studio-board', icon: 'board', label: 'Board', line: 'Pin references and ideas in one place.', studio: 'board' },
+];
+
 
 export function homeAutoShow(): boolean {
   try {
@@ -111,11 +118,37 @@ function tile(s: Studio, cmd: string): string {
   );
 }
 
-function exampleCard(ex: (typeof EXAMPLES)[number]): string {
+function studioName(id: string): string {
+  return studios.get(id)?.label ?? id;
+}
+
+function makeCard(c: Make): string {
+  const page = studios.get(c.id);
+  const where = studioName(c.studio);
+  const sub = page?.parent ? `, <b ${en(page.label)}>${tx(page.label)}</b>` : '';
   return (
-    `<button class="cv-home-card" type="button" data-example="${escapeHtml(ex.id)}"><span class="cv-home-card-preview" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" src="${escapeHtml(ex.ref)}"></span>` +
-    `<span class="cv-home-card-body">${text(ex.title, 'cv-home-card-name')}${text(ex.blurb, 'cv-home-card-meta')}</span></button>`
+    `<button class="fc-make" type="button" data-cmd="${c.cmd}" data-make="${c.id}"><span class="fc-make-icon">${icon(c.icon, 24)}</span>` +
+    `<span class="fc-make-text">${text(c.label, 'fc-make-title')}${text(c.line, 'fc-make-line')}</span>` +
+    `<span class="fc-make-where"><span ${en('Opens in')}>${tx('Opens in')}</span> <b ${en(where)}>${tx(where)}</b>${sub}</span></button>`
   );
+}
+
+function demoCard(d: Demo): HTMLElement {
+  const studio = d.studio ? studioName(d.studio) : '';
+  const n = el(
+    `<div class="cv-home-card fc-demo" role="listitem"><span class="cv-home-card-preview" aria-hidden="true"><img alt="" decoding="async" draggable="false" hidden></span>` +
+      `<span class="cv-home-card-body"><span class="fc-demo-head"><span class="cv-home-card-name"></span><span class="fc-home-badge" data-tone="muted"${studio ? '' : ' hidden'}>${escapeHtml(t(studio))}</span></span><span class="cv-home-card-meta"></span>` +
+      `<button class="cv-btn cv-btn-primary fc-demo-open" type="button" ${en('Open demo')}>${tx('Open demo')}</button></span></div>`,
+  );
+  n.dataset.demo = d.id;
+  setText(q(n, '.cv-home-card-name'), d.title);
+  setText(q(n, '.cv-home-card-meta'), d.blurb ?? '');
+  if (d.cover) {
+    const img = q<HTMLImageElement>(n, 'img');
+    img.addEventListener('load', () => setHidden(img, false), { once: true });
+    img.src = d.cover;
+  }
+  return n;
 }
 
 function pageHead(p: Exclude<HomePage, 'start'>): string {
@@ -133,7 +166,6 @@ function recentProjectsBlock(): string {
 function homeHtml(open: boolean): string {
   const studioTiles = studios.roots().filter((s) => s.kind === 'studio').map((s) => tile(s, `studio-${s.id}`)).join('');
   const toolTiles = studios.all().filter((s) => s.kind === 'tool').map((s) => tile(s, `tool-${s.id}`)).join('');
-  const chips = FORMATS.map((f) => `<span class="cv-home-format">${f}</span>`).join('');
   const nav = NAV.map(navItem).join('');
   const create = CREATE.map((c) => cmdItem(c.cmd, c.icon, c.label)).join('');
   return (
@@ -154,20 +186,16 @@ function homeHtml(open: boolean): string {
     `<div class="cv-home-main">` +
     `<div class="cv-home-narrow"><button class="cv-home-nav-item cv-home-back" type="button" data-back hidden>${icon('chevronLeft', 16)}${text('Back')}</button>${nav}</div>` +
     `<div class="cv-home-page" data-page="start">` +
-    `<div class="cv-home-head"><div><h1 class="cv-home-title"></h1>${text('Pick a studio, bring in files, or start a project.', 'cv-home-sub', 'p')}</div>` +
-    `<div class="cv-home-head-actions"><button class="cv-btn" type="button" data-cmd="open">${icon('folderOpen', 14)}${text('Open project...')}</button></div></div>` +
-    `<div class="cv-home-hero"><span class="cv-home-hero-icon">${icon('create', 26)}</span>` +
-    `<div class="cv-home-hero-text">${text('Start from a prompt, a picture or a scene', 'cv-home-hero-title', 'div')}` +
-    `${text('Describe what you want and generate it, bring in an image or video to work from, or set up a 3D scene. Everything you make stays in your local library.', 'cv-home-hero-sub', 'div')}` +
-    `<div class="cv-home-formats">${chips}</div></div>` +
-    `<div class="cv-home-hero-actions">` +
-    `<button class="cv-home-action is-primary" type="button" data-cmd="new">${icon('newFile', 16)}${text('New project', 'cv-home-label')}<kbd class="cv-key" data-keys="new" hidden></kbd></button>` +
-    `<button class="cv-home-action" type="button" data-cmd="import">${icon('upload', 16)}${text('Import...', 'cv-home-label')}<kbd class="cv-key" data-keys="import" hidden></kbd></button>` +
-    `<button class="cv-home-action is-ghost" type="button" data-a="agents">${icon('agent', 16)}${text('Use your agent', 'cv-home-label')}</button>` +
-    `</div></div>` +
-    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Projects', 'cv-home-section-title', 'h2')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot" data-slot="projects-start"></div></section>` +
-    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Examples', 'cv-home-section-title', 'h2')}${text('Each opens in Background change with its clip, picture and prompt', 'cv-home-card-meta')}</div><div class="cv-home-cards">${EXAMPLES.map(exampleCard).join('')}</div></section>` +
-    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Studios', 'cv-home-section-title', 'h2')}</div><div class="fc-home-tiles is-studios">${studioTiles}</div></section>` +
+    `<div class="cv-home-head"><div><h1 class="cv-home-title"></h1>${text('What do you want to make?', 'cv-home-sub fc-home-ask', 'p')}</div>` +
+    `<div class="cv-home-head-actions"><button class="cv-btn" type="button" data-cmd="new">${icon('newFile', 14)}${text('New project')}<kbd class="cv-key" data-keys="new" hidden></kbd></button>` +
+    `<button class="cv-btn" type="button" data-cmd="open">${icon('folderOpen', 14)}${text('Open project...')}</button>` +
+    `<button class="cv-btn" type="button" data-cmd="import">${icon('upload', 14)}${text('Import...')}</button></div></div>` +
+    `<div class="fc-make-grid" role="list">${MAKE.map(makeCard).join('')}</div>` +
+    `<section class="cv-home-section"><div class="cv-home-section-head">${text('Continue', 'cv-home-section-title', 'h2')}${text('Right-click a project for more', 'cv-home-card-meta')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot fc-home-continue" data-slot="projects-start"></div></section>` +
+    `<section class="cv-home-section fc-home-demos" hidden><div class="cv-home-section-head">${text('Demos', 'cv-home-section-title', 'h2')}${text('Ready-made projects that open without a key', 'cv-home-card-meta')}</div><div class="cv-home-cards fc-demo-list" role="list"></div></section>` +
+    `<section class="cv-home-section"><button class="fc-home-starter" type="button" data-starter-open=""><span class="fc-make-icon">${icon('spShapes', 24)}</span>` +
+    `<span class="fc-make-text">${text('Starter library', 'fc-make-title')}${text('Free CC0 models, pictures, skies, clips and sounds to use in any project.', 'fc-make-line')}</span>${icon('chevronRight', 16)}</button></section>` +
+    `<section class="cv-home-section"><div class="cv-home-section-head">${text('All studios', 'cv-home-section-title', 'h2')}${text('Open the menu at the top left from anywhere to switch', 'cv-home-card-meta')}</div><div class="fc-home-tiles is-studios">${studioTiles}</div></section>` +
     `<section class="cv-home-section"><div class="cv-home-section-head">${text('Tools', 'cv-home-section-title', 'h2')}</div><div class="fc-home-tiles is-tools">${toolTiles}</div></section>` +
     `<section class="cv-home-section"><div class="cv-home-section-head">${text('Recent files', 'cv-home-section-title', 'h2')}<button class="cv-btn cv-btn-ghost" type="button" data-v="recent" ${en('See all')}>${tx('See all')}</button></div><div class="cv-home-slot" data-slot="start"></div></section>` +
     `</div>` +
@@ -259,14 +287,58 @@ export function mountHome(m: ShellMounts): HomeApi {
     });
   };
 
-  const useExample = (id: string): void => {
-    hide();
-    void Promise.resolve(commands.run('tool-background-change')).then(() => {
-      const host = m.hosts.get('background-change');
-      host?.querySelector<HTMLElement>('[data-tab="examples"]')?.click();
-      host?.querySelector<HTMLElement>(`.fc-vfx-ex[data-id="${CSS.escape(id)}"] .fc-vfx-ex-use`)?.click();
-    });
+  const demoSection = q(root, '.fc-home-demos');
+  const demoList = q(root, '.fc-demo-list');
+  let demos: Demo[] = [];
+  const loadDemos = async (): Promise<void> => {
+    const list = await listDemos();
+    demos = list;
+    patchList(demoList, list, { key: (d) => d.id, create: demoCard, update: (n, d) => setText(q(n, '.cv-home-card-name'), d.title) });
+    setHidden(demoSection, !list.length);
   };
+
+  const openDemo = async (id: string): Promise<void> => {
+    if (await openDemo0(id)) hide();
+  };
+
+  const explore = (): void => {
+    if (demos[0]) void openDemo(demos[0].id);
+    else void commands.run('studio-scene').then(() => hide());
+  };
+
+  const projectMenu = new ContextMenu();
+  const duplicate = async (p: ProjectSummary): Promise<void> => {
+    try {
+      const full = await getProject(p.id);
+      const copy = await createProject({ kind: full.kind, name: t('{name} copy').replace('{name}', full.name), doc: full.doc });
+      projectStore.upsert(copy);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : t('The project could not be duplicated.'), 'error', { key: 'project-dup-failed' });
+    }
+  };
+  const remove = async (p: ProjectSummary): Promise<void> => {
+    const ok = await confirmAction('Delete project', t('Delete "{name}"? The pictures and clips it used stay in your library.').replace('{name}', p.name), 'Delete', true);
+    if (!ok) return;
+    try {
+      await deleteProject(p.id);
+      projectStore.remove(p.id);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : t('The project could not be deleted.'), 'error', { key: 'project-delete-failed' });
+    }
+  };
+  root.addEventListener('contextmenu', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.fc-rp-card');
+    const p = card?.dataset.key ? projectStore.get(card.dataset.key) : undefined;
+    if (!card || !p) return;
+    e.preventDefault();
+    projectMenu.open(e.clientX, e.clientY, [
+      { id: 'open', label: t('Open'), icon: 'folderOpen', run: () => void showProject(p) },
+      { id: 'reveal', label: p.filePath ? t(revealLabel()) : t('Save the project to a file first.'), disabled: !p.filePath, run: () => void revealFile(p.filePath) },
+      { id: 'duplicate', label: t('Duplicate'), icon: 'copy', run: () => void duplicate(p) },
+      '-',
+      { id: 'delete', label: t('Delete'), icon: 'trash', danger: true, run: () => void remove(p) },
+    ], card.querySelector<HTMLElement>('.fc-rp-open'));
+  });
 
   const navSide = (): void => {
     const bar = q(root, '.cv-home-resizer');
@@ -386,11 +458,12 @@ export function mountHome(m: ShellMounts): HomeApi {
       m.tabs.querySelector<HTMLElement>(`.cv-tab[data-key="${CSS.escape(doc)}"]`)?.click();
       return;
     }
-    const ex = target.closest<HTMLElement>('[data-example]')?.dataset.example;
-    if (ex) {
-      useExample(ex);
+    const demo = target.closest<HTMLElement>('[data-demo]')?.dataset.demo;
+    if (demo) {
+      void openDemo(demo);
       return;
     }
+    if (target.closest('[data-starter-open]')) return;
     const act = target.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (act === 'agents') {
       hooks.openPreferences?.('agents');
@@ -402,7 +475,7 @@ export function mountHome(m: ShellMounts): HomeApi {
     }
     const id = target.closest<HTMLElement>('[data-cmd]')?.dataset.cmd;
     if (!id) return;
-    if (id.startsWith('studio-') || id.startsWith('tool-')) hide();
+    if (id.startsWith('studio-') || id.startsWith('tool-') || id.startsWith('page-')) hide();
     void commands.run(id);
   });
 
@@ -436,6 +509,10 @@ export function mountHome(m: ShellMounts): HomeApi {
   new MutationObserver(sync).observe(m.tabs, { childList: true, subtree: true });
   new MutationObserver(() => setHidden(drop, !!m.drop.hidden || !open)).observe(m.drop, { attributes: true, attributeFilter: ['hidden'] });
 
+  mountToolMenu(m.brand);
+  commands.register(MAKE.map((c) => ({ id: `make-${c.id}`, label: `${t('Make')}: ${t(c.label)}`, group: 'Make', description: c.line, run: () => { hide(); void commands.run(c.cmd); } })));
+  mountWelcome({ explore });
+  void loadDemos();
   navSide();
   paintKeys();
   paintTiles();

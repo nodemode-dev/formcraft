@@ -86,7 +86,7 @@ async function resolve(raw: string): Promise<Media[]> {
 }
 
 export function mountMediaDrawer(root: HTMLElement, host: DrawerHost): void {
-  if (root.querySelector(':scope > .fc-md')) return;
+  if (root.querySelector('.fc-md')) return;
   const wiring = WIRING[host];
   const drawer = el<HTMLElement>(
     `<div class="fc-md"><div class="fc-md-panel" hidden></div>` +
@@ -123,5 +123,11 @@ export function mountMediaDrawer(root: HTMLElement, host: DrawerHost): void {
       void resolve(raw).then((items) => (items.length ? drop(items, clientX, clientY) : undefined)).catch((err) => console.error('[media-drawer] drop', err));
     });
   }
-  root.appendChild(drawer);
+  const dock = host === 'canvas' ? root.querySelector<HTMLElement>(':scope > [data-slot="right"]') : host === 'board' ? root.querySelector<HTMLElement>('.fc-bd-top') : null;
+  if (!dock) {
+    root.appendChild(drawer);
+    return;
+  }
+  drawer.dataset.dock = host;
+  dock.insertBefore(drawer, dock.querySelector('.fc-bd-present'));
 }

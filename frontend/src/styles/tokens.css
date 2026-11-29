@@ -48,8 +48,8 @@
 
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'JetBrains Mono', monospace;
-  --fs-9: 9px;
-  --fs-10: 10px;
+  --fs-9: 11px;
+  --fs-10: 11px;
   --fs-11: 11px;
   --fs-12: 12px;
   --fs-13: 13px;
@@ -131,6 +131,11 @@
   --scene-frame-line: rgba(255, 255, 255, 0.85);
   --scene-frame-guide: rgba(255, 255, 255, 0.15);
   --scene-light-sky: #f5f6f8;
+  --scene-axis-x: #f05a6a;
+  --scene-axis-y: #8bd450;
+  --scene-axis-z: #4f9cf7;
+  --scene-solid: #b8bcc4;
+  --scene-wire: #e6e8ec;
   --fc-board-guide: #f43f5e;
   --cv-mask-rgb: 39, 187, 245;
 

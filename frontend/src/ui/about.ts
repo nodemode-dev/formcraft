@@ -61,10 +61,11 @@ function build(): Dialog {
   }
   d.body.append(
     el(`<p class="cv-dialog-note"><strong>${APP_NAME}</strong> v${VERSION}</p>`),
-    line('A studio for images, video, audio, 3D objects and worlds, with a local library.', 'cv-dialog-note'),
+    line('A studio for images, video, audio, 3D models and worlds, with a local library.', 'cv-dialog-note'),
     grid,
     line('Apache-2.0 · Copyright 2026 NodeAgentc, Inc.', 'cv-note'),
   );
+  d.button('Starter library credits', 'ghost', () => void import('./library/starter/starter-credits').then((m) => m.showStarterCredits()));
   d.button('OK', 'primary', () => d.close());
   put('address', location.origin);
   put('window', `v${VERSION}`);

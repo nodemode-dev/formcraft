@@ -9,8 +9,10 @@ import { ICONS, icon } from './icons';
 import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
 import { buildUpdates } from './prefs-updates';
+import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ConnectionsPanel } from './panels/connections';
+import { FilesOutputPanel } from './panels/files-output';
 import { LibraryFilesPanel } from './panels/library-files';
 import {
   HOLD_RANGE,
@@ -77,7 +79,9 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
   { id: 'workspace', label: 'Workspace', icon: 'viewGrid' },
   { id: 'generation', label: 'Generation', icon: 'create' },
   { id: 'connections', label: 'Connections', icon: 'plug' },
+  { id: 'output', label: 'Files and Output', icon: 'download' },
   { id: 'library', label: 'Library and Files', icon: 'folder' },
+  { id: 'rendering', label: 'Rendering', icon: 'video' },
   { id: 'performance', label: 'Performance', icon: 'pfPerformance' },
   { id: 'keyboard', label: 'Keyboard', icon: 'keyboard' },
   { id: 'sounds', label: 'Alerts and Sounds', icon: 'bell' },
@@ -86,8 +90,9 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
 ];
 
 const ALIASES: Record<string, string> = {
-  files: 'Library and Files',
-  downloads: 'Library and Files',
+  files: 'Files and Output',
+  downloads: 'Files and Output',
+  output: 'Files and Output',
   keys: 'Connections',
   shortcuts: 'Keyboard',
   keybinds: 'Keyboard',
@@ -196,6 +201,7 @@ class PreferencesDialog extends Dialog {
 
   private readonly connections = new ConnectionsPanel();
   private readonly library = new LibraryFilesPanel();
+  private readonly filesOutput = new FilesOutputPanel();
 
   private readonly gpuRow = checkRow('Prefer WebGPU when available', (v) => this.change({ preferWebGpu: v }));
   private readonly gpuNote = el('<p class="cv-note fc-gpu-note" role="status"></p>');
@@ -272,10 +278,21 @@ class PreferencesDialog extends Dialog {
     this.add('Connections',
       grp('Provider keys', this.connections.keys));
 
+    this.add('Files and Output',
+      grp('Output folder', this.filesOutput.output),
+      grp('File names', this.filesOutput.template));
+
     this.add('Library and Files',
-      grp('Downloads', this.library.downloads),
-      grp('File names', this.library.naming),
       grp('Engine data folder', this.library.data));
+
+    const rendering = buildRenderingPrefs();
+    this.add('Rendering',
+      grp('ffmpeg', ...rendering.binaries,
+        nt('formcraft runs ffmpeg as a separate program, the LGPL build from the Form family (formai-binaries) when no other is found. Every downloaded file is checked against the SHA-256 recorded in formcraft.')),
+      grp('Output', ...rendering.defaults,
+        nt('The format and quality the Edit export starts with until you change them there.')),
+      grp('FormEncoder', ...rendering.encoder,
+        nt('Adds Send to FormEncoder to the Edit export and to library items, to encode with its presets.')));
 
     this.add('Performance',
       grp('Graphics and previews',
@@ -296,6 +313,7 @@ class PreferencesDialog extends Dialog {
     this.add('Agents',
       grp('Outside agents', ...agents.access),
       grp('Clients', ...agents.clients),
+      grp('Allowed', ...agents.grants),
       grp('Recent calls', ...agents.activity),
       grp('Connect a client', ...agents.setup));
 
@@ -385,6 +403,7 @@ class PreferencesDialog extends Dialog {
     this.keybinds.refresh();
     void this.connections.refresh();
     void this.library.refresh();
+    void this.filesOutput.refresh();
     void this.loadStrategy();
     const target = resolveSection(section) ?? (this.current || 'General');
     this.open(this.tabOf(target));

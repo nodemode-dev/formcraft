@@ -4,6 +4,7 @@ import { anyDialogOpen } from './dialogs';
 import { el, isMac, q, setAttr, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import { t } from './i18n';
+import { placeFloating, pointTarget } from './position';
 import '../styles/menu.css';
 
 export interface SubMenu {
@@ -181,13 +182,7 @@ export class PopupMenu {
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.panel.scrollTop = 0;
-    const { width: w, height: h } = this.panel.getBoundingClientRect();
-    const fitsRight = x + w <= window.innerWidth - 4;
-    const fitsBelow = y + h <= window.innerHeight - 4;
-    const left = Math.max(4, Math.min(fitsRight ? x : x - w, window.innerWidth - w - 4));
-    const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
-    this.panel.style.left = `${Math.round(left)}px`;
-    this.panel.style.top = `${Math.round(top)}px`;
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start' });
     this.panel.style.visibility = '';
   }
 
@@ -196,15 +191,7 @@ export class PopupMenu {
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.panel.scrollTop = 0;
-    const w = this.panel.offsetWidth;
-    const h = this.panel.offsetHeight;
-    const pad = 4;
-    const right = row.right - 2;
-    const left = row.left - w + 2;
-    const x = right + w <= window.innerWidth - pad ? right : Math.max(pad, left);
-    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
-    this.panel.style.left = `${Math.round(x)}px`;
-    this.panel.style.top = `${Math.round(y)}px`;
+    placeFloating(this.panel, { left: row.left, right: row.right, top: row.top - 4, bottom: row.bottom }, { side: 'right', align: 'start', gap: -2 });
     this.panel.style.visibility = '';
   }
 
