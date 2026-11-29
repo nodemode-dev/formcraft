@@ -6,7 +6,9 @@ import {
   rotateAgentToken,
   stopAgents,
   type AgentActivity,
-  type AgentPolicy,
+  type AgentGrant,
+  type AgentLevel,
+  type AgentsPatch,
   type AgentsState,
 } from '../io/api-agents';
 import { ApiError } from '../io/api';
@@ -19,11 +21,14 @@ import { toast } from './toasts';
 
 const POLL_MS = 1500;
 const SHOWN_CALLS = 30;
-const POLICIES: ReadonlyArray<readonly [AgentPolicy, string]> = [
-  ['allow', 'Allow'],
-  ['ask', 'Ask each time'],
+const POLICIES: ReadonlyArray<readonly [AgentLevel, string]> = [
+  ['ask', 'Ask every time'],
+  ['session', 'Ask once per session'],
+  ['project', 'Always allow in this project'],
+  ['allow', 'Always allow everywhere'],
   ['deny', 'Deny'],
 ];
+const SPEND_DEFAULT = 1;
 const FLAVOURS = ['claude', 'codex', 'cursor', 'antigravity'] as const;
 type Flavour = (typeof FLAVOURS)[number];
 const FLAVOUR_LABEL: Record<Flavour, string> = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' };
@@ -70,7 +75,7 @@ const toneOf = (status: string): string => (/^(ok|done|success|succeeded)$/i.tes
 
 interface ClientRow {
   name: string;
-  policy: AgentPolicy;
+  policy: AgentLevel;
   calls: number | null;
   lastSeen: string | number | null;
 }
@@ -78,6 +83,7 @@ interface ClientRow {
 export class AgentsPanel {
   readonly access: HTMLElement[];
   readonly clients: HTMLElement[];
+  readonly grants: HTMLElement[];
   readonly activity: HTMLElement[];
   readonly setup: HTMLElement[];
 
@@ -87,6 +93,10 @@ export class AgentsPanel {
   private readonly copyPath = button('Copy path', 'ghost');
   private readonly rotate = button('Rotate token', 'ghost');
   private readonly clientList = el('<ul class="fc-ag-list"></ul>');
+  private readonly grantList = el('<ul class="fc-ag-list"></ul>');
+  private readonly spendOn = checkRow('Allow spending without asking', (v) => void this.apply({ spend: { on: v, limitUsd: this.spendLimit() } }));
+  private readonly spendAmount = el<HTMLInputElement>('<input class="cv-input" type="number" min="0.01" max="1000" step="0.01" inputmode="decimal">');
+  private readonly projectNote = el('<p class="cv-note"></p>');
   private readonly callList = el('<ul class="fc-ag-list"></ul>');
   private readonly stop = button('Stop running calls', 'ghost');
   private readonly tabs = el('<div class="fc-ag-tabs" role="tablist"></div>');
@@ -132,7 +142,22 @@ export class AgentsPanel {
       tokenRow,
       note('Agents read this token file from your data folder. Rotating it signs every connected agent out until it starts again.'),
     ];
-    this.clients = [this.clientList, note('Agents are listed by the name they give when they connect. Ask each time shows a prompt in this window for every risky step.')];
+    this.clients = [this.clientList, this.projectNote, note('Agents are listed by the name they give when they connect. Reading never asks. Spending and deleting files outside the project always ask, whatever you choose here.')];
+    const spendRow = el('<label class="cv-field"><span data-en="Up to, in dollars per run"></span></label>');
+    setText(q(spendRow, 'span'), t('Up to, in dollars per run'));
+    spendRow.append(this.spendAmount);
+    this.spendAmount.value = SPEND_DEFAULT.toFixed(2);
+    this.grantList.dataset.empty = t('Nothing is allowed yet.');
+    this.grants = [this.grantList, this.spendOn.el, spendRow, note('Off by default. A generation that costs more than this still asks.')];
+    this.spendAmount.addEventListener('change', () => {
+      if (this.state?.spend?.on) void this.apply({ spend: { on: true, limitUsd: this.spendLimit() } });
+    });
+    this.grantList.addEventListener('click', (e) => {
+      const row = (e.target as Element).closest<HTMLElement>('[data-key]');
+      if (!(e.target as Element).closest('button') || !row?.dataset.key) return;
+      const [client, scope, key] = JSON.parse(row.dataset.key) as [string, AgentGrant['scope'], string];
+      void this.apply({ revoke: { client, scope, key } });
+    });
     this.activity = [stopBar, this.callList];
     this.setup = [this.tabs, cmdField, this.flavourNote, this.code, copyBar];
 
@@ -150,7 +175,7 @@ export class AgentsPanel {
     this.clientList.addEventListener('change', (e) => {
       const sel = e.target as HTMLSelectElement;
       const name = sel.closest<HTMLElement>('[data-key]')?.dataset.key;
-      if (name) void this.apply({ policies: { ...(this.state?.policies ?? {}), [name]: sel.value as AgentPolicy } });
+      if (name) void this.apply({ level: { client: name, level: sel.value as AgentLevel } });
     });
 
     this.paintSnippet();
@@ -159,6 +184,7 @@ export class AgentsPanel {
     onLanguage(() => {
       this.clientList.dataset.empty = t('No agent has connected yet.');
       this.callList.dataset.empty = t('No calls yet.');
+      this.grantList.dataset.empty = t('Nothing is allowed yet.');
       this.paintState();
       this.paintSnippet();
     });
@@ -194,7 +220,12 @@ export class AgentsPanel {
     this.paintState();
   }
 
-  private async apply(patch: { allowed?: boolean; policies?: Record<string, AgentPolicy> }): Promise<void> {
+  private spendLimit(): number {
+    const v = Number.parseFloat(this.spendAmount.value);
+    return Number.isFinite(v) && v > 0 ? Math.min(1000, Math.round(v * 100) / 100) : SPEND_DEFAULT;
+  }
+
+  private async apply(patch: AgentsPatch): Promise<void> {
     try {
       this.state = await putAgentsState(patch);
     } catch (err) {
@@ -240,8 +271,8 @@ export class AgentsPanel {
     const s = this.state;
     if (!s) return [];
     const seen = new Map<string, ClientRow>();
-    const fallback = s.defaultPolicy ?? 'allow';
-    for (const c of s.clients) seen.set(c.name, { name: c.name, policy: s.policies[c.name] ?? c.policy ?? fallback, calls: c.calls ?? null, lastSeen: c.lastSeen ?? null });
+    const fallback = s.defaultPolicy ?? 'ask';
+    for (const c of s.clients) seen.set(c.name, { name: c.name, policy: c.level ?? s.policies[c.name] ?? c.policy ?? fallback, calls: c.calls ?? null, lastSeen: c.lastSeen ?? null });
     for (const [name, policy] of Object.entries(s.policies)) if (!seen.has(name)) seen.set(name, { name, policy, calls: null, lastSeen: null });
     return Array.from(seen.values());
   }
@@ -271,9 +302,32 @@ export class AgentsPanel {
         setText(q(node, '.fc-ag-client-name'), c.name);
         const parts = [c.calls !== null ? t('{n} calls').replace('{n}', String(c.calls)) : '', c.lastSeen ? `${t('Last seen')} ${clock(c.lastSeen)}` : ''].filter(Boolean);
         setText(q(node, '.fc-ag-client-meta'), parts.join(' - '));
-        setValue(q<HTMLSelectElement>(node, 'select'), c.policy);
+        const select = q<HTMLSelectElement>(node, 'select');
+        const projectOption = select.querySelector<HTMLOptionElement>('option[value="project"]');
+        if (projectOption) projectOption.disabled = !s?.project;
+        setValue(select, c.policy);
       },
     });
+    setText(this.projectNote, s?.project ? t('This project: {name}').replace('{name}', s.project.name) : t('Open or save a project to allow an agent in it.'));
+
+    patchList(this.grantList, s?.grants ?? [], {
+      key: (g) => JSON.stringify([g.client, g.scope, g.key]),
+      create: () => {
+        const li = el('<li class="fc-ag-grant"><div><span class="fc-ag-client-name"></span><span class="fc-ag-client-meta"></span></div></li>');
+        li.append(button('Revoke', 'ghost'));
+        return li;
+      },
+      update: (node, g) => {
+        setText(q(node, '.fc-ag-client-name'), `${g.client}: ${t(g.label)}`);
+        const where = g.scope === 'project' ? t('Project: {name}').replace('{name}', g.project ?? '') : g.scope === 'session' ? t('Until FormCraft closes') : t('Everywhere');
+        setText(q(node, '.fc-ag-client-meta'), where);
+      },
+    });
+    const spend = s?.spend;
+    this.spendOn.set(!!spend?.on);
+    const spendBox = this.spendOn.el.querySelector<HTMLInputElement>('input');
+    if (spendBox) setDisabled(spendBox, !s);
+    if (spend?.on && document.activeElement !== this.spendAmount) setValue(this.spendAmount, spend.limitUsd.toFixed(2));
 
     const shown = this.calls.slice(0, SHOWN_CALLS);
     const counts = new Map<string, number>();

@@ -1,6 +1,27 @@
 import { request, type RequestOptions } from './api';
 
-export type AgentPolicy = 'allow' | 'ask' | 'deny';
+export type AgentPolicy = 'allow' | 'session' | 'ask' | 'deny';
+export type AgentLevel = AgentPolicy | 'project';
+export type ApprovalScope = 'once' | 'session' | 'project' | 'allow';
+export type ApprovalRisk = 'normal' | 'spend' | 'risky';
+
+export interface AgentGrant {
+  client: string;
+  scope: 'allow' | 'project' | 'remembered' | 'session';
+  key: string;
+  label: string;
+  project?: string;
+}
+
+export interface AgentProject {
+  id: string;
+  name: string;
+}
+
+export interface AgentSpend {
+  on: boolean;
+  limitUsd: number;
+}
 
 export interface ToolAnnotations {
   readOnlyHint: boolean;
@@ -50,6 +71,11 @@ export interface BridgeApproval {
   args: Record<string, unknown>;
   client: string;
   costUsd?: number;
+  title?: string;
+  risk?: ApprovalRisk;
+  keepable?: boolean;
+  level?: AgentLevel;
+  project?: AgentProject | null;
 }
 
 export interface BridgeWithdraw {
@@ -75,6 +101,7 @@ export type BridgeAnswer = { ok: true; result: ToolResult } | { ok: false; error
 export interface AgentClient {
   name: string;
   policy?: AgentPolicy;
+  level?: AgentLevel;
   lastSeen?: string | number | null;
   calls?: number;
 }
@@ -86,6 +113,17 @@ export interface AgentsState {
   windowConnected: boolean;
   tokenPath: string;
   defaultPolicy?: AgentPolicy;
+  grants?: AgentGrant[];
+  spend?: AgentSpend;
+  project?: AgentProject | null;
+}
+
+export interface AgentsPatch {
+  allowed?: boolean;
+  policies?: Record<string, AgentPolicy>;
+  level?: { client: string; level: AgentLevel };
+  spend?: AgentSpend;
+  revoke?: { client: string; scope: AgentGrant['scope']; key: string };
 }
 
 export interface AgentActivity {
@@ -99,18 +137,18 @@ export interface AgentActivity {
 
 export const postCatalogue = (body: Catalogue, opts?: RequestOptions): Promise<unknown> => request('POST', '/agents/catalogue', body, opts);
 
-export const nextBridge = (wait: number, opts?: RequestOptions): Promise<BridgeItem | null> =>
-  request<BridgeItem | null>('GET', `/agents/bridge/next?wait=${wait}`, undefined, opts);
+export const nextBridge = (wait: number, opts?: RequestOptions, project?: string | null): Promise<BridgeItem | null> =>
+  request<BridgeItem | null>('GET', `/agents/bridge/next?wait=${wait}${project === undefined ? '' : `&project=${encodeURIComponent(project ?? '')}`}`, undefined, opts);
 
 export const answerBridge = (id: string, body: BridgeAnswer, opts?: RequestOptions): Promise<unknown> =>
   request('POST', `/agents/bridge/${encodeURIComponent(id)}/result`, body, opts);
 
-export const answerApproval = (id: string, allow: boolean, remember = false): Promise<unknown> =>
-  request('POST', `/agents/approvals/${encodeURIComponent(id)}`, remember ? { allow, remember } : { allow });
+export const answerApproval = (id: string, allow: boolean, remember = false, scope: ApprovalScope = 'once', project?: string | null): Promise<unknown> =>
+  request('POST', `/agents/approvals/${encodeURIComponent(id)}`, { allow, ...(remember ? { remember } : {}), ...(scope !== 'once' ? { scope } : {}), ...(project === undefined ? {} : { project: project ?? '' }) });
 
 export const getAgentsState = (opts?: RequestOptions): Promise<AgentsState> => request('GET', '/agents/state', undefined, opts);
 
-export const putAgentsState = (patch: { allowed?: boolean; policies?: Record<string, AgentPolicy> }): Promise<AgentsState> =>
+export const putAgentsState = (patch: AgentsPatch): Promise<AgentsState> =>
   request('PUT', '/agents/state', patch);
 
 export const rotateAgentToken = (): Promise<{ tokenPath: string }> => request('POST', '/agents/token/rotate');

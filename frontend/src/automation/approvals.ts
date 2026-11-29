@@ -1,16 +1,27 @@
 import '../styles/agents.css';
-import { answerApproval, type BridgeApproval } from '../io/api-agents';
-import { Dialog } from '../ui/dialogs';
-import { el, q, setDisabled, setHidden, setText } from '../ui/dom';
-import { t } from '../ui/i18n';
+import { answerApproval, type AgentLevel, type ApprovalScope, type BridgeApproval } from '../io/api-agents';
+import { Dialog, anyDialogOpen } from '../ui/dialogs';
+import { el, q, setDisabled, setHidden, setText, setTitle } from '../ui/dom';
+import { relabel, t } from '../ui/i18n';
+import { activeProjectId } from '../ui/projects/file-commands';
 
 const WAIT_MS = 115000;
 const LINE_MAX = 160;
 const LINES_MAX = 8;
+const CARD_LINES = 2;
+
+export const LEVEL_LABEL: Record<AgentLevel, string> = {
+  ask: 'Ask every time',
+  session: 'Ask once per session',
+  project: 'Always allow in this project',
+  allow: 'Always allow everywhere',
+  deny: 'Deny',
+};
 
 interface Decision {
   allow: boolean;
   remember: boolean;
+  scope?: ApprovalScope;
   withdrawn?: boolean;
 }
 
@@ -93,16 +104,16 @@ class ApprovalDialog extends Dialog {
     if (!w) return;
     this.current = w;
     const { item } = w;
-    setText(this.lead, t('An outside agent wants to run a tool in this window. It waits until you answer.'));
+    setText(this.lead, `${t('An outside agent wants to run a tool in this window. It waits until you answer.')} ${t('Now: {level}').replace('{level}', t(LEVEL_LABEL[item.level ?? 'ask']))}`);
     setText(this.client, item.client);
-    setText(this.tool, item.tool);
+    setText(this.tool, item.title && item.title !== item.tool ? `${item.title} (${item.tool})` : item.tool);
     setText(this.args, summarise(item.args));
     const priced = typeof item.costUsd === 'number';
     setHidden(this.costRow, !priced);
     const price = priced ? `$${(item.costUsd as number).toFixed(2)}` : '';
     if (priced) setText(q(this.costRow, '.fc-ag-val'), price);
     this.remember.checked = false;
-    const offered = priced || item.tool !== 'generate';
+    const offered = item.keepable ?? (priced || item.tool !== 'generate');
     this.keep.style.visibility = offered ? '' : 'hidden';
     setDisabled(this.remember, !offered);
     setText(this.rememberText, t(priced ? 'Remember this choice for {client} up to {cost}' : 'Remember this choice for {client}').replace('{client}', item.client).replace('{cost}', price));
@@ -123,18 +134,139 @@ class ApprovalDialog extends Dialog {
   }
 }
 
+interface Queued extends Waiting {
+  timer: number;
+}
+
+const editable = (node: Element | null): boolean =>
+  !!node && (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || (node instanceof HTMLElement && node.isContentEditable));
+
+function cardButton(english: string, kind: string, run: () => void): HTMLButtonElement {
+  const b = el<HTMLButtonElement>(`<button class="cv-btn${kind ? ` cv-btn-${kind}` : ''}" type="button"></button>`);
+  b.dataset.en = english;
+  setText(b, t(english));
+  b.addEventListener('click', run);
+  return b;
+}
+
+class RequestCard {
+  private readonly root = el('<section class="fc-ag-card" role="alertdialog" aria-live="polite" tabindex="-1" hidden></section>');
+  private readonly heading = el('<span class="fc-ag-card-title" data-en="Agent request"></span>');
+  private readonly count = el('<span class="fc-ag-card-count"></span>');
+  private readonly what = el('<p class="fc-ag-card-what"></p>');
+  private readonly detail = el('<pre class="fc-ag-card-args"></pre>');
+  private readonly level = el('<p class="fc-ag-card-level"></p>');
+  private readonly all = cardButton('Allow all', 'ghost', () => this.allowAll());
+  private readonly project = cardButton('Always allow in this project', 'ghost', () => this.finish(true, 'project'));
+  private readonly session = cardButton('Stop asking for this session', 'ghost', () => this.finish(true, 'session'));
+  private readonly deny = cardButton('Deny', 'ghost', () => this.finish(false));
+  private readonly allow = cardButton('Allow', 'primary', () => this.finish(true));
+  private readonly queue: Queued[] = [];
+
+  constructor() {
+    setText(this.heading, t('Agent request'));
+    const head = el('<div class="fc-ag-card-head"></div>');
+    head.append(this.heading, this.count, this.all);
+    const main = el('<div class="fc-ag-card-bar"></div>');
+    main.append(this.deny, this.project, this.allow);
+    const more = el('<div class="fc-ag-card-bar fc-ag-card-more"></div>');
+    more.append(this.session);
+    this.root.append(head, this.what, this.detail, this.level, main, more);
+    setTitle(this.allow, t('Enter'));
+    setTitle(this.deny, t('Esc'));
+    document.getElementById('overlay-root')?.appendChild(this.root);
+    document.addEventListener('keydown', (e) => this.onKey(e), true);
+  }
+
+  ask(item: BridgeApproval): Promise<Decision> {
+    return new Promise<Decision>((resolve) => {
+      const w: Queued = { item, settle: resolve, timer: 0 };
+      w.timer = window.setTimeout(() => this.settle(w, { allow: false, remember: false }), WAIT_MS);
+      this.queue.push(w);
+      this.paint();
+    });
+  }
+
+  withdraw(id: string): boolean {
+    const w = this.queue.find((x) => x.item.id === id);
+    if (!w) return false;
+    this.settle(w, { allow: false, remember: false, withdrawn: true });
+    return true;
+  }
+
+  private settle(w: Queued, d: Decision): void {
+    const at = this.queue.indexOf(w);
+    if (at < 0) return;
+    this.queue.splice(at, 1);
+    window.clearTimeout(w.timer);
+    w.settle(d);
+    this.paint();
+  }
+
+  private finish(allow: boolean, scope: ApprovalScope = 'once'): void {
+    const w = this.queue[0];
+    if (w) this.settle(w, { allow, remember: false, scope });
+  }
+
+  private allowAll(): void {
+    for (const w of this.queue.slice()) this.settle(w, { allow: true, remember: false });
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (this.root.hidden || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+    const inside = this.root.contains(document.activeElement);
+    if (!inside && (anyDialogOpen() || editable(document.activeElement))) return;
+    if (inside && e.key === 'Enter' && document.activeElement instanceof HTMLButtonElement) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.finish(e.key === 'Enter');
+  }
+
+  private paint(): void {
+    const w = this.queue[0];
+    if (!w) {
+      if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      this.root.hidden = true;
+      return;
+    }
+    const { item } = w;
+    const many = this.queue.length > 1;
+    setText(this.count, many ? t('{n} waiting').replace('{n}', String(this.queue.length)) : '');
+    setHidden(this.all, !many);
+    setText(this.what, t('{client} wants to: {action}').replace('{client}', item.client).replace('{action}', item.title || item.tool));
+    setText(this.detail, [item.tool, ...summarise(item.args).split('\n')].slice(0, CARD_LINES + 1).join('\n'));
+    const level = item.level ?? 'ask';
+    setText(this.level, t('Now: {level}').replace('{level}', t(LEVEL_LABEL[level])));
+    setDisabled(this.project, !item.project);
+    setTitle(this.project, item.project ? t('Project: {name}').replace('{name}', item.project.name) : t('Open or save a project first.'));
+    if (this.root.hidden) {
+      relabel(this.root);
+      this.root.hidden = false;
+    }
+  }
+}
+
 let dialog: ApprovalDialog | null = null;
+let card: RequestCard | null = null;
 
 export function withdrawApproval(id: string): void {
+  if (card?.withdraw(id)) return;
   dialog?.withdraw(id);
 }
 
 export async function handleApproval(item: BridgeApproval): Promise<void> {
-  dialog ??= new ApprovalDialog();
-  const decision = await dialog.ask(item);
+  let decision: Decision;
+  if ((item.risk ?? 'normal') === 'normal' && typeof item.costUsd !== 'number') {
+    card ??= new RequestCard();
+    decision = await card.ask(item);
+  } else {
+    dialog ??= new ApprovalDialog();
+    decision = await dialog.ask(item);
+  }
   if (decision.withdrawn) return;
   try {
-    await answerApproval(item.id, decision.allow, decision.remember);
+    const scope = decision.allow ? decision.scope : 'once';
+    await answerApproval(item.id, decision.allow, decision.remember, scope, scope === 'project' ? await activeProjectId() : undefined);
   } catch (err) {
     console.error('[agents] approval answer', err);
   }
