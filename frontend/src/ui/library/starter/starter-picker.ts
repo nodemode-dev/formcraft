@@ -12,7 +12,7 @@ import { icon } from '../../icons';
 import { ContextMenu, type MenuRow } from '../context-menu';
 import { SEARCH_MS, thumbWidth } from '../grid-shared';
 import { VirtualGrid } from '../virtual-grid';
-import { asMedia, listStarter, starterFileUrl, starterLicenceUrl, starterThumbUrl, type StarterItem, type StarterKind, type StarterPack } from './api-starter';
+import { asMedia, licenceLabel, listStarter, starterFileUrl, starterLicenceUrl, starterThumbUrl, type StarterItem, type StarterKind, type StarterPack } from './api-starter';
 import { dropQueue, onRendered, renderedStamp, wantThumbs } from './starter-thumbs';
 import { addToLibrary, trackStudios, useInStudio } from './starter-use';
 
@@ -35,10 +35,21 @@ const COLUMNS = 6;
 const HOVER_MS = 260;
 const KIND_WORD: Record<StarterKind, string> = { '3d': '3D model', texture: 'Texture', hdri: 'HDRI', image: 'Image', sprite: 'Sprite', video: 'Video', audio: 'Sound' };
 
+const rigged = new Set<string>();
+
 class StarterGrid extends VirtualGrid {}
 Object.defineProperty(StarterGrid.prototype, 'url', {
   value(this: { cols: number }, m: Media): string {
     return starterThumbUrl(m.id, thumbWidth(this.cols)) + renderedStamp(m.id);
+  },
+});
+const baseBind = (VirtualGrid.prototype as unknown as { bind(tile: { node: HTMLElement; badge: HTMLElement }, i: number): void }).bind;
+Object.defineProperty(StarterGrid.prototype, 'bind', {
+  value(this: unknown, tile: { node: HTMLElement; badge: HTMLElement }, i: number): void {
+    baseBind.call(this, tile, i);
+    if (!rigged.has(tile.node.dataset.id ?? '')) return;
+    setText(tile.badge, t('Rigged'));
+    setHidden(tile.badge, false);
   },
 });
 
@@ -94,7 +105,7 @@ class StarterPicker extends Dialog {
         `<div class="fc-st-chips" role="toolbar" aria-label="${t('Categories')}"></div>` +
         `<div class="fc-st-stage"><p class="fc-st-empty" hidden></p>` +
         `<video class="fc-st-preview" muted loop playsinline preload="none" hidden></video></div>` +
-        `<p class="cv-note fc-st-note" data-en="Everything here is CC0: free to use for anything, no credit needed. formcraft keeps the source with each item you add.">${t('Everything here is CC0: free to use for anything, no credit needed. formcraft keeps the source with each item you add.')}</p>` +
+        `<p class="cv-note fc-st-note" data-en="Everything here is CC0 or public domain: free to use for anything, no credit needed. formcraft keeps the source with each item you add.">${t('Everything here is CC0 or public domain: free to use for anything, no credit needed. formcraft keeps the source with each item you add.')}</p>` +
         `</div>`,
     );
     this.tabsEl = q(root, '.fc-lib-tabs');
@@ -205,7 +216,10 @@ class StarterPicker extends Dialog {
       const page = await listStarter({ kinds: this.kinds(), category: this.category, q: this.term, offset: first ? 0 : this.loaded, limit: PAGE });
       if (run !== this.run) return;
       this.packs = new Map(page.packs.map((p) => [p.id, p]));
-      for (const item of page.items) this.items.set(item.uid, item);
+      for (const item of page.items) {
+        this.items.set(item.uid, item);
+        if (item.rigged) rigged.add(item.uid);
+      }
       wantThumbs(page.items);
       const list = page.items.map(asMedia);
       if (first) this.grid.setItems(list, page.total);
@@ -355,6 +369,10 @@ function aboutRow(label: string, value: string): string {
   return `<div class="fc-about-row"><dt>${escapeHtml(t(label))}</dt><dd class="fc-about-val">${value}</dd></div>`;
 }
 
+function evidenceLinks(text: string | undefined): string[] {
+  return [...new Set((text ?? '').match(/https?:\/\/[^\s,;()]+/g) ?? [])].filter((u) => !/[<>{}]/.test(u));
+}
+
 function showAbout(item: StarterItem, pack: StarterPack | undefined): void {
   const d = new Dialog('About this asset', 480);
   const source = pack?.sourceUrl ?? '';
@@ -365,15 +383,19 @@ function showAbout(item: StarterItem, pack: StarterPack | undefined): void {
         aboutRow('Kind', escapeHtml(t(KIND_WORD[item.kind]))) +
         aboutRow('Category', escapeHtml(item.category)) +
         (Object.keys(item.maps ?? {}).length ? aboutRow('Maps', escapeHtml(Object.keys(item.maps).join(', '))) : '') +
+        (item.rigged ? aboutRow('Rig', escapeHtml(t('Rigged'))) : '') +
+        (item.animations?.length ? aboutRow('Animations', escapeHtml(item.animations.join(', '))) : '') +
         aboutRow('Pack', escapeHtml(pack?.name ?? item.pack)) +
-        aboutRow('Licence', `<a class="fc-st-link" href="${starterLicenceUrl(item.pack)}" data-local="1">${escapeHtml(pack?.licence ?? 'CC0-1.0')}</a>`) +
+        aboutRow('Licence', `<a class="fc-st-link" href="${starterLicenceUrl(item.pack)}" data-local="1">${escapeHtml(t(licenceLabel(pack?.licence)))}</a>`) +
+        (evidenceLinks(pack?.licenceEvidence).length ? aboutRow('Licence evidence', evidenceLinks(pack?.licenceEvidence).map((u) => `<a class="fc-st-link" href="${escapeHtml(u)}">${escapeHtml(u)}</a>`).join('<br>')) : '') +
         aboutRow('Author', escapeHtml(pack?.author ?? '')) +
+        (item.sourcePage && /^https?:\/\//.test(item.sourcePage) ? aboutRow('Asset page', `<a class="fc-st-link" href="${escapeHtml(item.sourcePage)}">${escapeHtml(item.sourcePage)}</a>`) : '') +
         aboutRow('Source', /^https?:\/\//.test(source) ? `<a class="fc-st-link" href="${escapeHtml(source)}">${escapeHtml(source)}</a>` : escapeHtml(source)) +
         aboutRow('Version', escapeHtml(pack?.version ?? '')) +
         aboutRow('Retrieved', escapeHtml(pack?.retrieved ?? '')) +
         `</dl>`,
     ),
-    el(`<p class="cv-note">${escapeHtml(t('CC0 needs no credit. formcraft records the licence, author and source on the library item when you add it.'))}</p>`),
+    el(`<p class="cv-note">${escapeHtml(t(!pack || pack.licence === 'CC0-1.0' ? 'CC0 needs no credit. formcraft records the licence, author and source on the library item when you add it.' : 'Public domain needs no credit. formcraft records the licence, author and source on the library item when you add it.'))}</p>`),
   );
   d.body.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a.fc-st-link');

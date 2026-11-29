@@ -32,7 +32,15 @@ export interface StarterItem {
   seconds: number | null;
   maps: Record<string, string>;
   thumb: boolean;
+  material?: string;
+  map?: string;
+  rigged?: boolean;
+  animations?: string[];
+  sourcePage?: string;
 }
+
+const LICENCE_LABEL: Record<string, string> = { 'CC0-1.0': 'CC0 1.0', 'CC-PD-Dedication-1.0-legacy': 'Public domain dedication','public-domain': 'Public domain', 'public-domain-us': 'Public domain (US)' };
+export const licenceLabel = (licence: string | undefined): string => LICENCE_LABEL[licence ?? 'CC0-1.0'] ?? licence ?? 'CC0 1.0';
 
 export interface Counted { name: string; count: number }
 

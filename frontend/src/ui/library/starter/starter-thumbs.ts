@@ -51,11 +51,32 @@ async function one(item: StarterItem): Promise<void> {
   }
 }
 
+function rank(uid: string): number {
+  const tile = document.querySelector<HTMLElement>(`.fc-ls-tile[data-id="${CSS.escape(uid)}"]`);
+  if (!tile) return 2;
+  const r = tile.getBoundingClientRect();
+  const box = tile.closest<HTMLElement>('.fc-ls-scroll')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right ? 0 : 1;
+}
+
+function takeNext(): StarterItem {
+  let best = 0;
+  let bestRank = 3;
+  for (let i = 0; i < queue.length && bestRank > 0; i++) {
+    const r = rank(queue[i].uid);
+    if (r < bestRank) {
+      best = i;
+      bestRank = r;
+    }
+  }
+  return queue.splice(best, 1)[0];
+}
+
 async function drain(): Promise<void> {
   running = true;
   try {
     while (queue.length) {
-      const item = queue.shift() as StarterItem;
+      const item = takeNext();
       queued.delete(item.uid);
       await calm();
       try {

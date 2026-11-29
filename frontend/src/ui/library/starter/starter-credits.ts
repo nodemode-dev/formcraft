@@ -2,7 +2,7 @@ import { openExternal } from '../../board/shell/media';
 import { Dialog } from '../../dialogs';
 import { el, escapeHtml, q, setText } from '../../dom';
 import { t } from '../../i18n';
-import { starterCredits } from './api-starter';
+import { licenceLabel, starterCredits } from './api-starter';
 
 let dialog: Dialog | null = null;
 let list: HTMLElement | null = null;
@@ -38,7 +38,7 @@ async function fill(): Promise<void> {
     box.innerHTML = packs
       .map(
         (p) =>
-          `<li class="fc-st-credit"><strong>${escapeHtml(p.name)}</strong> <span class="fc-st-muted">${escapeHtml(p.licence)} · ${escapeHtml(p.author)} · ${p.count}</span>` +
+          `<li class="fc-st-credit"><strong>${escapeHtml(p.name)}</strong> <span class="fc-st-muted">${escapeHtml(t(licenceLabel(p.licence)))} · ${escapeHtml(p.author)} · ${p.count}</span>` +
           (/^https?:\/\//.test(p.sourceUrl) ? `<a class="fc-st-link" href="${escapeHtml(p.sourceUrl)}">${escapeHtml(p.sourceUrl)}</a>` : `<span>${escapeHtml(p.sourceUrl)}</span>`) +
           `<span class="fc-st-muted">${escapeHtml(p.version)} · ${escapeHtml(p.retrieved)}</span></li>`,
       )

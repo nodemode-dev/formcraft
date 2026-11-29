@@ -19,6 +19,8 @@ log = logging.getLogger("formcraft.starter")
 SECTIONS = ("3d", "2d", "video", "audio")
 KINDS = ("3d", "texture", "hdri", "image", "sprite", "video", "audio")
 LICENCE = "CC0-1.0"
+LICENCES = (LICENCE, "CC-PD-Dedication-1.0-legacy", "public-domain", "public-domain-us")
+KIND_ALIAS = {"model": "3d", "models": "3d"}
 MEDIA_KIND = {"3d": "model", "texture": "image", "hdri": "image", "image": "image", "sprite": "image", "video": "video", "audio": "audio"}
 PACK_TEXT = ("id", "name", "kind", "licence", "author", "source_url", "source_commit_or_version", "retrieved", "licence_evidence")
 ITEM_TEXT = ("id", "name", "file", "category")
@@ -66,6 +68,12 @@ def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _evidence(value) -> list[str]:
+    if isinstance(value, list):
+        return [v.strip() for v in value if _text(v)]
+    return [value.strip()] if _text(value) else []
+
+
 def _inside(base: Path, rel: str) -> Path | None:
     if not _text(rel) or rel.startswith(("/", "\\")) or "\\" in rel:
         return None
@@ -96,6 +104,9 @@ HDR_EXT = {".hdr", ".exr"}
 
 
 def _role(item: dict) -> str:
+    if item.get("map"):
+        named = item["map"]
+        return "color" if named in COLOR_ALIASES else {"metallic": "metalness", "rough": "roughness", "disp": "displacement", "occlusion": "ao"}.get(named, named)
     stem = item["path"].stem.lower().rsplit("_", 1)[-1].rsplit("-", 1)[-1]
     if stem in COLOR_ALIASES or "color" in item["tags"]:
         return "color"
@@ -108,7 +119,7 @@ def _role(item: dict) -> str:
 def _group(items: list[dict]) -> None:
     materials: dict[str, list[dict]] = {}
     for item in items:
-        key = next((tag[9:] for tag in item["tags"] if tag.startswith("material:")), "")
+        key = item.get("material") or next((tag[9:] for tag in item["tags"] if tag.startswith("material:")), "")
         if key and item["kind"] == "texture":
             materials.setdefault(key, []).append(item)
     for parts in materials.values():
@@ -120,10 +131,10 @@ def _group(items: list[dict]) -> None:
         for p in parts:
             if p is not lead:
                 p["hidden"] = True
-        for suffix in (" Color", " Colour", " color", " Albedo", " Basecolor"):
+        for suffix in (" Color", " Colour", " color", " colour", " Albedo", " Basecolor"):
             if lead["name"].endswith(suffix):
                 lead["name"] = lead["name"][: -len(suffix)]
-        lead["tags"] = [t for t in lead["tags"] if t not in MAP_ROLES and not t.startswith("material:")] + ["material"]
+        lead["tags"] = [t for t in lead["tags"] if t not in MAP_ROLES and t not in COLOR_ALIASES and not t.startswith("material:")] + ["material"]
         lead["bytes"] = sum(p["bytes"] for p in parts)
     radiance = {(i["path"].parent, i["path"].stem) for i in items if i["path"].suffix.lower() in HDR_EXT}
     for item in items:
@@ -141,11 +152,16 @@ def _load_pack(section: str, folder: Path, manifest: Path) -> tuple[dict | None,
         return None, [f"{where}: pack.json could not be read ({exc.__class__.__name__})"]
     if not isinstance(raw, dict):
         return None, [f"{where}: pack.json is not an object"]
-    problems = [f"{where}: {key} is missing" for key in PACK_TEXT if not _text(raw.get(key))]
+    if raw.get("kind") in KIND_ALIAS:
+        raw["kind"] = KIND_ALIAS[raw["kind"]]
+    evidence = _evidence(raw.get("licence_evidence"))
+    problems = [f"{where}: {key} is missing" for key in PACK_TEXT if key != "licence_evidence" and not _text(raw.get(key))]
+    if not evidence:
+        problems.append(f"{where}: licence_evidence is missing")
     if raw.get("kind") not in KINDS:
         problems.append(f"{where}: kind must be one of {', '.join(KINDS)}")
-    if raw.get("licence") != LICENCE:
-        problems.append(f"{where}: licence must be {LICENCE}")
+    if raw.get("licence") not in LICENCES:
+        problems.append(f"{where}: licence must be one of {', '.join(LICENCES)}")
     if not isinstance(raw.get("items"), list):
         problems.append(f"{where}: items must be a list")
     if problems:
@@ -186,9 +202,14 @@ def _load_pack(section: str, folder: Path, manifest: Path) -> tuple[dict | None,
             "tags": tags,
             "bytes": entry["bytes"] if isinstance(entry.get("bytes"), int) and entry["bytes"] >= 0 else file.stat().st_size,
             "seconds": seconds if isinstance(seconds, (int, float)) and seconds >= 0 else None,
-            "preview": _preview(file),
+            "preview": (_inside(folder, entry["preview"]) if _text(entry.get("preview")) else None) or _preview(file),
             "maps": {},
             "hidden": False,
+            "material": str(entry["material"]).strip() if _text(entry.get("material")) else "",
+            "map": str(entry["map"]).strip().lower() if _text(entry.get("map")) else "",
+            "rigged": entry.get("rigged") is True,
+            "animations": [str(a).strip() for a in entry["animations"] if _text(a)] if isinstance(entry.get("animations"), list) else [],
+            "sourcePage": str(entry["source_page"]).strip() if _text(entry.get("source_page")) and str(entry["source_page"]).strip().startswith(("https://", "http://")) else "",
         })
     _group(items)
     licence_file = folder / "LICENSE.txt"
@@ -199,12 +220,12 @@ def _load_pack(section: str, folder: Path, manifest: Path) -> tuple[dict | None,
         "name": str(raw["name"]).strip(),
         "kind": raw["kind"],
         "section": section,
-        "licence": LICENCE,
+        "licence": raw["licence"],
         "author": str(raw["author"]).strip(),
         "sourceUrl": str(raw["source_url"]).strip(),
         "version": str(raw["source_commit_or_version"]).strip(),
         "retrieved": str(raw["retrieved"]).strip(),
-        "licenceEvidence": str(raw["licence_evidence"]).strip(),
+        "licenceEvidence": ", ".join(evidence),
         "folder": folder,
         "items": items,
     }
@@ -267,6 +288,7 @@ def item_view(item: dict) -> dict:
         "uid": item["uid"], "id": item["id"], "pack": item["pack"], "name": item["name"], "file": Path(item["file"]).name,
         "kind": item["kind"], "mediaKind": item["mediaKind"], "mime": item["mime"], "category": item["category"],
         "tags": item["tags"], "bytes": item["bytes"], "seconds": item["seconds"], "maps": item["maps"],
+        "material": item["material"], "map": item["map"], "rigged": item["rigged"], "animations": item["animations"], "sourcePage": item["sourcePage"],
         "thumb": item["mediaKind"] != "model" or item["preview"] is not None or _rendered(item).is_file(),
     }
 
@@ -406,6 +428,7 @@ def credit_for(item: dict) -> dict:
         "licence": pack["licence"], "author": pack["author"], "sourceUrl": pack["sourceUrl"], "version": pack["version"],
         "retrieved": pack["retrieved"], "licenceEvidence": pack["licenceEvidence"], "pack": pack["id"], "packName": pack["name"],
         "item": item["id"], "itemName": item["name"], "from": "formcraft starter library",
+        **({"sourcePage": item["sourcePage"]} if item["sourcePage"] else {}),
     }
 
 
