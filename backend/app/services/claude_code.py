@@ -126,13 +126,17 @@ def workdir() -> Path:
     return folder
 
 
-def tab_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None) -> list[str]:
+def through_interpreter(path: str, platform: str | None = None) -> bool:
+    return agent_lookup.windows(platform) and str(path).lower().endswith((".cmd", ".bat"))
+
+
+def tab_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None, platform: str | None = None) -> list[str]:
     cmd = [path, "--mcp-config", mcp_file, "--allowedTools", f"mcp__{TAB_ENTRY}", "--append-system-prompt", NOTE]
     if resume:
         cmd += ["--resume", resume]
-    if prompt:
+    if prompt and not through_interpreter(path, platform):
         cmd.append(prompt)
-    return agent_lookup.start_argv(cmd)
+    return agent_lookup.start_argv(cmd, platform=platform)
 
 
 def status() -> dict:
@@ -162,6 +166,8 @@ def open_tab(prompt: str | None = None, cols: int = 100, rows: int = 30, fresh: 
         revoke(token)
         raise
     session.on_close.append(lambda: revoke(token))
+    if prompt and through_interpreter(found.path):
+        terminal.write(session.id, prompt + "\r")
     return session.describe()
 
 
