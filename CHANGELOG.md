@@ -2,6 +2,26 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.11.1 · 2026-11-29
+
+A hardening release for agents and the local engine, on top of 0.11.0.
+
+### Changed
+
+- Agents: the controls behind Preferences, Agents (approvals, policies, the token, activity and stop) and settings changes are accepted only from the FormCraft window itself. The window works as before.
+- Agents: deleting a folder, a tag or a character, and replacing a project's document, always ask first, whatever the approval level. Replacing a project's document cannot be remembered, so it asks every time. Renames and cover changes still follow the level you chose.
+- The engine accepts the development and preview addresses of the window only in a development build. The desktop app accepts its own window only.
+- Windows: an agent installed as a command script (for example through npm) is started directly where possible. When it cannot be, a launch whose words contain characters the Windows command line would treat specially is refused with a message that says how to pass long text instead.
+
+### Fixed
+
+- Windows: the first prompt of a Claude Code tab started through a command script is typed into the new tab, so it reaches Claude Code as written.
+
+### Checked
+
+- Type check, production build, 1186 frontend tests, 579 engine tests, the engine self-check, the version check, the skills check and the agents check pass on macOS. Engine tests were added for the agent controls, the approvals, the Windows launch and the engine's accepted addresses.
+- Not run: the Windows launch on a Windows machine, the installer, the engine freeze, the desktop build, and a generation against a provider.
+
 ## 0.11.0 · 2026-11-29
 
 Parity and polish on top of 0.10.0, with the starter library re-sourced from the publishers' own websites.
