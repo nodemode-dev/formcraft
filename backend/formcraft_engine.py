@@ -16,6 +16,12 @@ def selfcheck() -> int:
         except Exception as exc:
             info[name.lower()] = f"missing: {exc}"
     try:
+        import keyring.backend
+
+        info["keyring_backends"] = sorted(type(k).__module__.rsplit(".", 1)[-1] for k in keyring.backend.get_all_keyring())
+    except Exception as exc:
+        info["keyring_backends"] = f"missing: {exc}"
+    try:
         import io
         import sqlite3
 

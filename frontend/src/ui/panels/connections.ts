@@ -1,5 +1,5 @@
 import { models } from '../../engine/models';
-import { ApiError, checkKey, deleteKey, getKeys, putKey, type KeyStore, type KeysState, type Provider } from '../../io/api';
+import { ApiError, checkKey, deleteKey, getKeys, putKey, type KeyStore, type KeysState, type Provider, type SystemStore } from '../../io/api';
 import { passwordRow } from '../controls';
 import { el, pendingClass, q, setClass, setDisabled, setHidden, setText } from '../dom';
 import { onLanguage, t } from '../i18n';
@@ -22,6 +22,27 @@ const STORE_NOTE: Record<KeyStore, string> = {
   file: 'Keys are kept in a private file on this computer. formcraft only shows the last four characters.',
 };
 
+const STORED_IN: Record<SystemStore, string> = {
+  keychain: 'Stored in macOS Keychain',
+  'credential-manager': 'Stored in Windows Credential Manager',
+  'secret-service': 'Stored in your system keyring',
+  kwallet: 'Stored in KWallet',
+};
+
+const GOES_TO: Record<SystemStore, string> = {
+  keychain: 'A key you save goes in macOS Keychain',
+  'credential-manager': 'A key you save goes in Windows Credential Manager',
+  'secret-service': 'A key you save goes in your system keyring',
+  kwallet: 'A key you save goes in KWallet',
+};
+
+interface KeyPlace { store: KeyStore | null; system: SystemStore | null }
+
+function placeText(set: boolean, place: KeyPlace): string {
+  if (set) return place.store !== 'file' && place.system ? STORED_IN[place.system] : 'Stored in a file only you can read';
+  return place.system ? GOES_TO[place.system] : 'A key you save goes in a file only you can read';
+}
+
 class KeyRow {
   readonly el: HTMLElement;
   readonly input: HTMLInputElement;
@@ -30,7 +51,9 @@ class KeyRow {
   private readonly test: HTMLButtonElement;
   private readonly state: HTMLElement;
   private readonly link: HTMLElement;
+  private readonly where: HTMLElement;
   private status: { set: boolean; last4: string | null } | null = null;
+  private place: KeyPlace = { store: null, system: null };
   private busy = false;
 
   constructor(
@@ -49,6 +72,7 @@ class KeyRow {
         `<button class="cv-btn cv-btn-ghost" type="button" data-test></button>` +
         `<button class="cv-btn cv-btn-ghost" type="button" data-get>${icon('external', 14)}<span class="fc-lbl"></span></button>` +
         `<span class="fc-key-state" role="status"></span></div>` +
+        `<p class="cv-note fc-key-where">&nbsp;</p>` +
         `<p class="cv-note fc-key-url" hidden></p></div>`,
     );
     this.el.prepend(field.el);
@@ -57,7 +81,8 @@ class KeyRow {
     this.test = q(this.el, '[data-test]');
     this.state = q(this.el, '.fc-key-state');
     this.link = q(this.el, '.fc-key-url');
-    for (const [btn, english] of [[this.save, 'Save'], [this.forget, 'Forget'], [this.test, 'Test']] as const) {
+    this.where = q(this.el, '.fc-key-where');
+    for (const [btn, english] of [[this.save, 'Save'], [this.forget, 'Remove'], [this.test, 'Test']] as const) {
       btn.dataset.en = english;
       setText(btn, t(english));
     }
@@ -80,8 +105,9 @@ class KeyRow {
     onLanguage(() => this.paint());
   }
 
-  show(status: { set: boolean; last4: string | null } | null): void {
+  show(status: { set: boolean; last4: string | null } | null, place: KeyPlace = { store: null, system: null }): void {
     this.status = status;
+    this.place = place;
     this.paint();
   }
 
@@ -95,6 +121,10 @@ class KeyRow {
     const text = !s ? '' : s.set ? (s.last4 ? t('Set, ends with {last4}').replace('{last4}', s.last4) : t('Set')) : t('Not set');
     setText(this.state, text);
     setClass(this.state, 'is-set', !!s?.set);
+    setText(this.where, s ? t(placeText(s.set, this.place)) : ' ');
+    const action = s?.set ? 'Replace' : 'Save';
+    this.save.dataset.en = action;
+    setText(this.save, t(action));
     this.syncButtons();
   }
 
@@ -145,7 +175,7 @@ class KeyRow {
       const state = await deleteKey(this.def.provider);
       this.input.value = '';
       this.onState(state);
-      this.say(`${this.def.name} key forgotten.`);
+      this.say(`${this.def.name} key removed.`);
       void models.refresh();
     });
   }
@@ -218,7 +248,7 @@ export class ConnectionsPanel {
   private apply(state: KeysState): void {
     this.seq++;
     this.store = state.store;
-    KEYS.forEach((def, i) => this.rows[i].show(state[def.provider]));
+    KEYS.forEach((def, i) => this.rows[i].show(state[def.provider], { store: state.stores?.[def.provider] ?? state.store, system: state.system ?? null }));
     this.paintNote();
   }
 

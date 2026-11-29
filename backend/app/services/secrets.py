@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 import uuid
 from pathlib import Path
@@ -84,26 +85,46 @@ def store_name() -> str:
         return "system"
 
 
-def get(name: str) -> str | None:
+def system_name() -> str | None:
+    kr = _store()
+    if not kr:
+        return None
+    if "kwallet" in type(kr).__module__.lower():
+        return "kwallet"
+    if sys.platform == "darwin":
+        return "keychain"
+    if os.name == "nt":
+        return "credential-manager"
+    return "secret-service"
+
+
+def _lookup(name: str) -> tuple[str | None, str | None]:
     with _lock:
         kr = _store()
         if not kr:
-            return _file_all().get(name)
+            value = _file_all().get(name)
+            return value, "file" if value else None
         try:
             value = kr.get_password(SERVICE, name)
         except Exception:
             value = None
         if value:
-            return value
+            return value, "system"
         legacy = _file_all().get(name)
-        if legacy:
-            try:
-                kr.set_password(SERVICE, name, legacy)
-                if kr.get_password(SERVICE, name) == legacy:
-                    _file_clear(name)
-            except Exception:
-                pass
-        return legacy
+        if not legacy:
+            return None, None
+        try:
+            kr.set_password(SERVICE, name, legacy)
+            if kr.get_password(SERVICE, name) == legacy:
+                _file_clear(name)
+                return legacy, "system"
+        except Exception:
+            pass
+        return legacy, "file"
+
+
+def get(name: str) -> str | None:
+    return _lookup(name)[0]
 
 
 def put(name: str, value: str) -> str:
@@ -149,11 +170,12 @@ def status() -> dict:
     with _lock:
         if _status is None:
             fresh: dict = {}
+            stores: dict = {}
             for name in PROVIDERS:
-                value = get(name)
+                value, stores[name] = _lookup(name)
                 fresh[name] = {"set": bool(value), "last4": value[-4:] if value and len(value) >= MIN_LENGTH else None}
-            _status = fresh
-        return {**{k: dict(v) for k, v in _status.items()}, "store": store_name()}
+            _status = {**fresh, "stores": stores}
+        return {**{k: dict(v) for k, v in _status.items()}, "store": store_name(), "system": system_name()}
 
 
 def warm() -> None:

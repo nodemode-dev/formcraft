@@ -74,7 +74,7 @@ extra=()
 if [ -d "$FORMCRAFT_ROOT/backend/app/data" ]; then extra+=(--add-data "$src/backend/app/data${sep}data"); fi
 if [ -f "$FORMCRAFT_ROOT/setup/mcp_stdio.py" ]; then extra+=(--add-data "$src/setup/mcp_stdio.py${sep}."); fi
 if [ -n "${FORMCRAFT_PYI_ARCH:-}" ]; then extra+=(--target-arch "$FORMCRAFT_PYI_ARCH"); fi
-if [ "$os" = windows ]; then extra+=(--collect-all winpty); fi
+if [ "$os" = windows ]; then extra+=(--collect-all winpty --collect-submodules win32ctypes); fi
 mode=--onefile
 if [ "$os" = macos ]; then
   mode=--onedir
@@ -88,7 +88,7 @@ pyinstaller --noconfirm --clean "$mode" --name "$FORMCRAFT_ENGINE_NAME" \
   --add-data "$src/frontend/dist${sep}frontend_dist" \
   --add-data "$src/backend/app/catalogue/data${sep}app/catalogue/data" \
   --add-data "$src/backend/app/pack${sep}app/pack" \
-  --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring \
+  --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring \
   "${extra[@]}" \
   "$src/backend/$FORMCRAFT_ENGINE_ENTRY"
 if [ "$mode" = --onedir ]; then
