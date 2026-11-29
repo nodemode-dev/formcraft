@@ -88,6 +88,7 @@ pyinstaller --noconfirm --clean "$mode" --name "$FORMCRAFT_ENGINE_NAME" \
   --add-data "$src/frontend/dist${sep}frontend_dist" \
   --add-data "$src/backend/app/catalogue/data${sep}app/catalogue/data" \
   --add-data "$src/backend/app/pack${sep}app/pack" \
+  --add-data "$src/THIRD-PARTY-NOTICES.txt${sep}." \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring \
   "${extra[@]}" \
   "$src/backend/$FORMCRAFT_ENGINE_ENTRY"

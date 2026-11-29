@@ -17,7 +17,7 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 
 | Router file | Routes |
 | --- | --- |
-| `system.py` | `GET /health`, `GET /capabilities` |
+| `system.py` | `GET /health`, `GET /capabilities`, `GET /notices` (THIRD-PARTY-NOTICES.txt as text; 404 `no_notices` when a build lacks it) |
 | `models.py` | `GET /models` (paged by `page`) |
 | `plan.py` | `POST /plan` |
 | `costs.py` | `POST /costs/estimate` (provider, model, kind, options, media counts, promptChars) |

@@ -65,6 +65,7 @@ function build(): Dialog {
     grid,
     line('Apache-2.0 · Copyright 2026 NodeAgentc, Inc.', 'cv-note'),
   );
+  d.button('Third-party notices', 'ghost', () => void import('./notices').then((m) => m.showNotices()));
   d.button('Starter library credits', 'ghost', () => void import('./library/starter/starter-credits').then((m) => m.showStarterCredits()));
   d.button('OK', 'primary', () => d.close());
   put('address', location.origin);

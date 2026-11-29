@@ -63,6 +63,15 @@ def dist_dir() -> Path | None:
     return folder if (folder / "index.html").is_file() else None
 
 
+NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
+
+
+def notices_path() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
+    return REPO_DIR / NOTICES_NAME
+
+
 def engine_port() -> int:
     raw = os.environ.get("FORMCRAFT_PORT", "").strip()
     if raw:

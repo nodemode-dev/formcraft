@@ -565,3 +565,10 @@ The owner supplied a new 1024 by 1024 icon (with its own transparent margin). `a
 - logged: v0.8.3 · 2026-11-25
 
 formcompiler's first build of 0.8.3 (2026-11-23) was refused by Apple's notary on both Macs: `Resources/engine/_internal/Python` and `_internal/Python.framework/Python`, "The signature of the binary is invalid". Tauri copies `bundle.resources` one file at a time, so a linked file arrives as a plain copy and a linked folder is left out; PyInstaller links both paths to the framework's library, and a copy of a framework library keeps a signature bound to that framework. `flatten_engine` now runs on the one-folder engine before `sign_engine`: it copies the library to `_internal/Python`, removes the framework, replaces every remaining link with a copy, and refuses an engine that still holds a link, a `.framework` or a Mach-O linking `Python.framework`. It is formvis's `flatten_engine` with `fc_die`; formvis notarizes with it.
+
+### tauri.conf.json · the third-party notices ship with the licences {#notices-resource}
+- refers-to: src-tauri/tauri.conf.json :: bundle.resources; setup/freeze_backend, setup/freeze_backend.bat
+- kind: change
+- logged: v0.11.0 · 2026-11-29
+
+`../THIRD-PARTY-NOTICES.txt` is installed as `licenses/THIRD-PARTY-NOTICES.txt`, beside `LICENSE`, `NOTICE`, `LICENSES.md` and `LGPL-2.1.txt`. Both freeze scripts also pass `--add-data` for it to the engine root, so the frozen engine serves it at `/api/notices` for About formcraft. See the backend log, `notices-v0110`.

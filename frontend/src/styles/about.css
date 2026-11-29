@@ -7,3 +7,4 @@
 .fc-about-mark { flex: none; width: 48px; height: 48px; border-radius: var(--radius-lg); }
 .fc-about-by { color: var(--text-muted); font-size: var(--fs-12); }
 .fc-about-row.is-tall .fc-about-val { display: -webkit-box; height: 2.9em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.fc-notices-text { box-sizing: border-box; height: 360px; max-height: 60vh; margin: 0; padding: var(--space-3); overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-field); color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

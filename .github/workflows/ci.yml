@@ -90,6 +90,8 @@ jobs:
       - name: Engine tests
         working-directory: backend
         run: python -m pytest
+      - name: Third-party notices cover what ships
+        run: python setup/notices.py --check
 
   install:
     name: install (ubuntu-latest)
