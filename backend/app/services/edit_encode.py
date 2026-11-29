@@ -478,7 +478,7 @@ def finish(session_id: str) -> dict:
             _run_mux(session)
         _verify(session)
         with open(session.output, "rb") as stream:
-            item, _ = media.ingest(stream, session.name)
+            item, _ = media.ingest(stream, session.name, salt=session.id)
         return media.fresh(item["id"])
     except ApiError:
         raise

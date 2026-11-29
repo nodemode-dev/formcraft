@@ -2258,3 +2258,12 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Starter and demos (`services/starter.py`, `services/demos.py`).** Read-only catalogues over `assets/starter` and `assets/demos`, found from source and from the packaged app (Tauri resources `starter/` and `demos/`). The packaged lookup is written but no desktop build was run.
 - **Names (`services/naming.py`).** A second copy gets `_1`, `_2`, not `(1)`; names that look executable are refused.
 - Removed code: none.
+
+## 2026-11-29 · v0.11.0 keys, library ids and the starter rules {#parity-v0110}
+
+- **Key index (`services/secrets.py`).** `settings/key-index.json` holds provider names and last four characters, never a key. Status and the key list read it; the keyring is read only for a run or a test. A key saved before 0.11 with no index entry is found by one ask per session at the run gate. Adapted from formvis `backend/app/services/secrets.py` (Apache-2.0).
+- **Library ids (`services/media.py`).** Ids are content hashes, so identical recordings and generated results merged. Those ids are now salted with the job or recording session id; a retry of the same job still lands on one item, and plain imports still dedupe.
+- **Agent grants.** A project grant stores the id and looks the name up when listed.
+- **Starter (`services/starter.py`).** `licence_evidence` may be a string or a list; licences accepted are CC0-1.0 and the public-domain labels; packs carry `material` and `map`, `rigged` and `animations`, `source_page`.
+- **Starter sourcing rule.** Files come from the publisher's own website, two licence statements read there, and never from a site or path whose robots.txt closes it to AI agents (OpenGameArt, Free Nature Stock, itch.io download links). The older scene pack in `app/pack` (KayKit pieces from GitHub, 0.6.0) is not covered by this round and is left as it was.
+- Removed code: none.

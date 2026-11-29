@@ -84,6 +84,7 @@ function watch(): void {
     });
     for (const e of ['added', 'removed', 'changed', 'order', 'env', 'timeline'] as const) ctx.store.on(e, () => touched('scene', ctx.store.dirty));
     ctx.store.on('dirty', (on) => touched('scene', on));
+    void import('../scene/chrome/files').then((m) => m.filesFor(ctx).on(() => touched('scene', ctx.store.dirty)));
   });
   onCanvasReady((ctx) => {
     sources.set('canvas', {
@@ -95,6 +96,7 @@ function watch(): void {
     });
     for (const e of ['base', 'scene', 'results'] as const) ctx.store.on(e, () => touched('canvas', ctx.store.dirty));
     ctx.store.on('dirty', (on) => touched('canvas', on));
+    void import('../canvas/files/files').then((m) => m.filesFor(ctx).on(() => touched('canvas', ctx.store.dirty)));
   });
   window.addEventListener('blur', flushAll);
   document.addEventListener('visibilitychange', () => {
@@ -133,7 +135,7 @@ class RecoverDialog extends Dialog {
 async function recover(list: readonly Held[]): Promise<void> {
   const dialog = new RecoverDialog();
   for (const held of list) {
-    const name = held.name || t(held.kind === 'scene' ? 'Untitled scene' : 'Untitled canvas');
+    const name = (held.projectId ? projectStore.get(held.projectId)?.name : '') || held.name || t(held.kind === 'scene' ? 'Untitled scene' : 'Untitled canvas');
     const answer = await dialog.ask(name);
     if (answer === 'later') continue;
     if (answer === 'restore') {

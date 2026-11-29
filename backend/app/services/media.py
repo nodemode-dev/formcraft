@@ -468,7 +468,7 @@ def _place(tmp: Path, media_id: str, name: str, size: int, source: str, job_id: 
     return to_media(db.one("SELECT * FROM media WHERE id = ?", (media_id,))), True
 
 
-def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None, hidden: bool = False) -> tuple[dict, bool]:
+def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None, hidden: bool = False, salt: str | None = None) -> tuple[dict, bool]:
     tmp = _tmp_path()
     digest = hashlib.sha256()
     size = 0
@@ -487,6 +487,8 @@ def ingest(stream: BinaryIO, name: str | None, *, source: str = "import", job_id
                 out.write(chunk)
         if size == 0:
             raise ApiError(400, "empty_file", "That file is empty.")
+        if salt:
+            digest.update(b"\0" + salt.encode("utf-8"))
         return _place(tmp, digest.hexdigest()[:32], clean_name(name), size, source, job_id, prompt, hidden)
     except OSError as exc:
         raise ApiError(500, "storage_failed", f"Could not copy the file into the library: {exc.strerror or 'disk error'}.") from None
@@ -519,10 +521,11 @@ def import_upload(stream: BinaryIO, filename: str | None, cancel: threading.Even
 
 
 def add_generated(source: bytes | Path, name: str, *, job_id: str | None = None, prompt: str | None = None, cancel: threading.Event | None = None, hidden: bool = False) -> tuple[dict, bool]:
+    salt = job_id or uuid.uuid4().hex
     if isinstance(source, (bytes, bytearray)):
-        return ingest(io.BytesIO(source), name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden)
+        return ingest(io.BytesIO(source), name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden, salt=salt)
     with open(source, "rb") as stream:
-        return ingest(stream, name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden)
+        return ingest(stream, name, source="generated", job_id=job_id, prompt=prompt, cancel=cancel, hidden=hidden, salt=salt)
 
 
 def warn_failed(name: str, err: Exception) -> None:

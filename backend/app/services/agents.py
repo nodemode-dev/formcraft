@@ -288,6 +288,15 @@ def key_label(key: str) -> str:
     return str(found.get("title") or key) if found else key
 
 
+def _project_name(pid: str, stored: str) -> str:
+    from app.services import projects
+
+    try:
+        return projects.get_summary(pid)["name"]
+    except Exception:
+        return stored
+
+
 def _grants(state: dict) -> list[dict]:
     out: list[dict] = []
     for client, policy in sorted(state["policies"].items()):
@@ -295,7 +304,7 @@ def _grants(state: dict) -> list[dict]:
             out.append({"client": client, "scope": "allow", "key": "*", "label": "Always allow everywhere"})
     for pid, entry in sorted(state["projects"].items()):
         for client in entry["clients"]:
-            out.append({"client": client, "scope": "project", "key": pid, "label": "Always allow in this project", "project": entry["name"]})
+            out.append({"client": client, "scope": "project", "key": pid, "label": "Always allow in this project", "project": _project_name(pid, entry["name"])})
     for client, items in sorted(state["remembered"].items()):
         for key in items:
             if _keepable(key):

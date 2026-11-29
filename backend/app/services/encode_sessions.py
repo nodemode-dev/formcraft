@@ -298,7 +298,7 @@ def finish(session_id: str) -> dict:
             raise ApiError(500, "encode_failed", session.failure("The encoder stopped before it finished"))
         _verify(session)
         with open(session.part, "rb") as stream:
-            item, _ = media.ingest(stream, session.name)
+            item, _ = media.ingest(stream, session.name, salt=session.id)
         return media.fresh(item["id"])
     except ApiError:
         raise
