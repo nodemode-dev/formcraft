@@ -7199,3 +7199,25 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **Text.** The dialog shows `THIRD-PARTY-NOTICES.txt` as the engine serves it (`GET /api/notices`, plain text, about 1.1 MB). It is fetched when the dialog first opens, not with About, and only once after it arrives; a failed fetch says where the same file is installed and is asked again on the next opening.
 - **No layout shift.** The box is a `pre` with a fixed 360 px height (at most 60vh) from the first paint and scrolls inside itself, so the text's arrival moves nothing. Colours, border, radius and spacing are tokens.
 - Removed code: none.
+
+## 2026-11-30 · v0.12.0 menus under the title bar, a three-quarter cap and the more-below hint {#menu-cap-v0120}
+
+- refers-to: src/ui/menu.ts :: MENU_SHARE, barFloor, menuCap, PopupMenu.floor, PopupMenu.openUnder, PopupMenu.openBeside, MenuBar.open; src/ui/position.ts :: PlaceOptions.cap, placeFloating
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **Source.** The family fix FORM-MENU-OVERLAP-FIX (guide 1.2.0, from formvis 2.8.3 and 2.8.4), ported by hand. formcraft's menus already went through `placeFloating`, whose safe area starts under `.cv-titlebar`, so a bar menu here never reached the bar. What was missing: the cap was the whole room down to the status bar (about 90% of a 1280 by 800 window), and the 96 px `minHeight` could lift a bar menu off its button in a very short window.
+- **Bar menus.** `MenuBar.open` calls `openUnder(r.left, r.bottom + 4)`. The top is `max(y, barFloor())` (`barFloor` is the safe area's top, the title bar's bottom plus 4) and nothing moves it up; there is no flip. The inline `max-height` is `menuCap(top)`, set while the panel is `visibility: hidden` and before the width is read, so the first painted frame has the final size. `left` is clamped into the safe area.
+- **Cap.** `menuCap(top) = min(floor(0.75 * innerHeight), floor(safeArea().bottom - top))`. The bottom edge stays the status bar's top less 4, as `placeFloating` already used, so menus still never cover the status bar.
+- **Submenus.** `openBeside` passes `cap: menuCap(root floor)` to `placeFloating`, so a submenu takes the same cap and keeps opening beside its row; its top was already clamped to the safe area's top.
+- **placeFloating.** New optional `cap` (screen pixels, like the rest of its maths). The flip and fit use `min(measured, cap)`; the inline `max-height` is set whenever the measured height is above what is placed. Without `cap` it behaves exactly as before.
+- **Resize.** `MenuBar` already closes on `resize`, so the cap follows the window.
+- Removed code, in `MenuBar.open` and `placeFloating`:
+
+```ts
+    b.menu.openAt(r.left, r.bottom + 4);
+```
+
+```ts
+  const natural = panel.offsetHeight * k;
+  if (natural > height) {
+```

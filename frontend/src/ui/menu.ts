@@ -4,7 +4,7 @@ import { anyDialogOpen } from './dialogs';
 import { el, isMac, q, setAttr, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import { t } from './i18n';
-import { placeFloating, pointTarget } from './position';
+import { placeFloating, pointTarget, safeArea } from './position';
 import '../styles/menu.css';
 
 export interface SubMenu {
@@ -20,6 +20,10 @@ export interface MenuDef {
 }
 
 const isSub = (i: MenuItem): i is SubMenu => typeof i === 'object';
+
+const MENU_SHARE = 0.75;
+export const barFloor = (): number => safeArea().top;
+export const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(safeArea().bottom - top)));
 
 export function resolveItems(items: readonly MenuItem[]): MenuItem[] {
   const out: MenuItem[] = [];
@@ -49,6 +53,7 @@ export class PopupMenu {
   private key = '';
   private openSub: PopupMenu | null = null;
   private subTop = 0;
+  private floor: number | null = null;
 
   constructor(private readonly parent: PopupMenu | null = null, standalone = false) {
     this.panel = el<HTMLElement>('<div class="cv-menu" role="menu" tabindex="-1" hidden></div>');
@@ -186,12 +191,29 @@ export class PopupMenu {
     this.panel.style.visibility = '';
   }
 
+  openUnder(x: number, y: number): void {
+    const top = Math.max(y, barFloor());
+    this.floor = top;
+    this.refresh();
+    this.panel.style.visibility = 'hidden';
+    this.panel.hidden = false;
+    this.panel.style.maxHeight = `${menuCap(top)}px`;
+    this.panel.scrollTop = 0;
+    const w = this.panel.offsetWidth;
+    const area = safeArea();
+    const left = Math.max(area.left, Math.min(x, area.right - w));
+    this.panel.style.left = `${Math.round(left)}px`;
+    this.panel.style.top = `${Math.round(top)}px`;
+    this.panel.style.visibility = '';
+  }
+
   private openBeside(row: DOMRect): void {
+    const floor = this.root().floor ?? barFloor();
     this.refresh();
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.panel.scrollTop = 0;
-    placeFloating(this.panel, { left: row.left, right: row.right, top: row.top - 4, bottom: row.bottom }, { side: 'right', align: 'start', gap: -2 });
+    placeFloating(this.panel, { left: row.left, right: row.right, top: row.top - 4, bottom: row.bottom }, { side: 'right', align: 'start', gap: -2, cap: menuCap(floor) });
     this.panel.style.visibility = '';
   }
 
@@ -427,7 +449,7 @@ export class MenuBar {
     setClass(b.btn, 'is-open', true);
     setAttr(b.btn, 'aria-expanded', 'true');
     const r = b.btn.getBoundingClientRect();
-    b.menu.openAt(r.left, r.bottom + 4);
+    b.menu.openUnder(r.left, r.bottom + 4);
     if (keyboard) (b.menu.items()[0] ?? b.menu.panel).focus();
   }
 
