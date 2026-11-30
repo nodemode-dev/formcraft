@@ -90,6 +90,7 @@ export class PopupMenu {
         },
         true,
       );
+      window.addEventListener('resize', () => this.close());
     }
   }
 
@@ -198,11 +199,13 @@ export class PopupMenu {
   }
 
   openAt(x: number, y: number): void {
+    this.floor = barFloor();
     this.refresh();
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.list.scrollTop = 0;
-    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start' });
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', cap: menuCap(this.floor) });
+    showMore(this.panel, this.list, true);
     this.panel.style.visibility = '';
   }
 

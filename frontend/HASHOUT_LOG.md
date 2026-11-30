@@ -7246,3 +7246,27 @@ overflow-y: auto; overscroll-behavior: contain;
       { passive: true },
     );
 ```
+
+- refers-to: src/ui/menu.ts :: PopupMenu.openAt, PopupMenu constructor (standalone resize); src/ui/library/context-menu.ts :: ContextMenu constructor, open, setRows; src/ui/edit/timeline/menu.ts :: openList
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **Point menus found.** Three implementations open at a point: `PopupMenu.openAt` (the outliner row menu, the Canvas right-click menu, the Board toolbar and Canvas layer export menus), `ContextMenu` (library tiles, folders and sidebar, Home project cards, feed results, scene materials, the starter picker) and the Edit timeline's `openList` (clip menu, cross dissolve menu). Each keeps its pointer-corner placement through `placeFloating` (below and right, flipped up or left when there is no room) and gets three changes: the floor (`placeFloating`'s safe area already started under the title bar; `PopupMenu.openAt` now also records `floor = barFloor()` so its submenus cap from it), the cap (`cap: menuCap(barFloor())`, which also decides the flip, so a capped menu that fits below the pointer stays below), and the hint (card and list, `showMore(..., true)` before the first paint, `showMore` on the list's scroll).
+- **Zoom.** `ContextMenu` still passes `scale: zoomOf()`; the cap is in screen pixels like the rest of `placeFloating`, which divides `max-height` by the scale.
+- **Resize.** A standalone `PopupMenu` now closes on `resize`, as `MenuBar`, `ContextMenu` and `openList` already did, so a cap never outlives the window size it was made for.
+- **Not changed.** Button-anchored popovers that are not menus opened at a point (`board/shell/popover.ts`, `scene/chrome/popover.ts`, `scene/timeline/pop.ts`, `jobs-popover.ts`, the Edit speed popover, `tool-menu.ts`, the prompt pickers) keep their own placement; `native-menu.ts` is untouched.
+- Removed code, from `PopupMenu.openAt`, `ContextMenu` and `openList`:
+
+```ts
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start' });
+```
+
+```ts
+    this.panel = el('<div class="cv-menu fc-ls-ctx" role="menu" tabindex="-1" hidden></div>');
+    this.panel.scrollTop = 0;
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf() });
+```
+
+```ts
+  const node = html<HTMLElement>('<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"></div>');
+  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start' });
+```
