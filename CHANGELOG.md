@@ -2,6 +2,25 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.12.0 · 2026-11-30
+
+Menus that stay clear of the title bar and say when there is more to scroll.
+
+### Added
+
+- A long menu that is cut off fades out its bottom rows and shows a small pill with a down arrow while rows remain below. At the last row both fade away, and they come back when you scroll up. A menu that fits shows nothing.
+
+### Fixed
+
+- Menus from the title bar always open just under their button and are at most three quarters of the window tall; the rest scrolls. Before, a long menu in a short window could be lifted off its button.
+- Submenus keep under the title bar and take the same three-quarter limit.
+- Right-click menus (library tiles, folders, Home project cards, results, the outliner, the Canvas, timeline clips) and the toolbar menus opened beside a button keep opening at the pointer, but no longer reach past three quarters of the window, stay under the title bar and show the same pill when rows remain below.
+
+### Checked
+
+- Type check, production build and 1189 frontend tests pass on Linux.
+- Not run: the menus measured in a browser, the hint timings, keyboard checks, the engine tests, the installer and the desktop build.
+
 ## 0.11.1 · 2026-11-29
 
 A hardening release for agents and the local engine, on top of 0.11.0.

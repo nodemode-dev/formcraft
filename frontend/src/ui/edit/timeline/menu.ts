@@ -2,8 +2,9 @@ import { patchElementOp } from '../../../engine/edit/ops-clip';
 import { DISSOLVE_DEFAULT, nextAt, setDissolveOp } from '../../../engine/edit/transitions';
 import { TICKS_PER_SECOND } from '../../../engine/edit/types';
 import { shortcuts } from '../../../engine/shortcuts';
-import { el as html, setText } from '../../dom';
+import { el as html, q, setText } from '../../dom';
 import { t } from '../../i18n';
+import { MENU_MORE, barFloor, menuCap, showMore } from '../../menu';
 import { placeFloating, pointTarget } from '../../position';
 import { selectedElements, splitTargets, type Actions } from './actions';
 import type { Core } from './core';
@@ -105,10 +106,11 @@ export interface ListItem {
 
 export function openList(list: readonly (ListItem | '-')[], x: number, y: number): void {
   closeMenu();
-  const node = html<HTMLElement>('<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"></div>');
+  const node = html<HTMLElement>(`<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"><div class="cv-menu-list" role="none"></div>${MENU_MORE}</div>`);
+  const body = q(node, '.cv-menu-list');
   for (const it of list) {
     if (it === '-') {
-      node.appendChild(html('<div class="cv-menu-sep" role="separator"></div>'));
+      body.appendChild(html('<div class="cv-menu-sep" role="separator"></div>'));
       continue;
     }
     const b = html<HTMLButtonElement>('<button class="cv-menu-item" role="menuitem" type="button"><span class="cv-menu-check"></span><span class="cv-menu-label"></span><span class="cv-menu-keys"></span></button>');
@@ -121,12 +123,14 @@ export function openList(list: readonly (ListItem | '-')[], x: number, y: number
       done();
       it.run();
     });
-    node.appendChild(b);
+    body.appendChild(b);
   }
+  body.addEventListener('scroll', () => showMore(node, body), { passive: true });
   node.addEventListener('contextmenu', (e) => e.preventDefault());
   node.addEventListener('pointerdown', (e) => e.preventDefault());
   (document.getElementById('overlay-root') ?? document.body).appendChild(node);
-  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start' });
+  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start', cap: menuCap(barFloor()) });
+  showMore(node, body, true);
   panel = node;
   const off = (e: Event): void => {
     if (e.target instanceof Node && node.contains(e.target)) return;

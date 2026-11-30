@@ -14,6 +14,7 @@ export interface PlaceOptions {
   gap?: number;
   pad?: number;
   minHeight?: number;
+  cap?: number;
   scale?: number;
 }
 
@@ -67,7 +68,8 @@ export function placeFloating(panel: HTMLElement, target: Target, opts: PlaceOpt
   panel.style.maxHeight = '';
   panel.style.overflowY = '';
   const w = panel.offsetWidth * k;
-  const natural = panel.offsetHeight * k;
+  const full = panel.offsetHeight * k;
+  const natural = Math.min(full, opts.cap ?? full);
   const gapOf = point ? 0 : gap;
   const room = (s: Side): number =>
     s === 'bottom' ? area.bottom - target.bottom - gapOf : s === 'top' ? target.top - area.top - gapOf : s === 'right' ? area.right - target.right - gapOf : target.left - area.left - gapOf;
@@ -91,7 +93,7 @@ export function placeFloating(panel: HTMLElement, target: Target, opts: PlaceOpt
     left = Math.max(area.left, Math.min(left, area.right - w));
   }
   const maxHeight = Math.floor(Math.min(height, area.bottom - area.top) / k);
-  if (natural > height) {
+  if (full > height) {
     panel.style.maxHeight = `${maxHeight}px`;
     panel.style.overflowY = 'auto';
   }

@@ -1,6 +1,7 @@
 import { el, q, setAttr, setDisabled, setText } from '../dom';
 import { t } from '../i18n';
 import { icon } from '../icons';
+import { MENU_MORE, barFloor, menuCap, showMore } from '../menu';
 import { placeFloating, pointTarget } from '../position';
 import { zoomOf } from './grid-shared';
 import '../../styles/menu.css';
@@ -21,13 +22,16 @@ const PAD = 4;
 
 export class ContextMenu {
   readonly panel: HTMLElement;
+  private readonly list: HTMLElement;
   onClose: (() => void) | null = null;
   private rows: Array<{ entry: MenuEntry; node: HTMLButtonElement }> = [];
   private key = '';
   private back: HTMLElement | null = null;
 
   constructor() {
-    this.panel = el('<div class="cv-menu fc-ls-ctx" role="menu" tabindex="-1" hidden></div>');
+    this.panel = el(`<div class="cv-menu fc-ls-ctx" role="menu" tabindex="-1" hidden><div class="cv-menu-list" role="none"></div>${MENU_MORE}</div>`);
+    this.list = q(this.panel, '.cv-menu-list');
+    this.list.addEventListener('scroll', () => showMore(this.panel, this.list), { passive: true });
     document.getElementById('overlay-root')?.appendChild(this.panel);
     this.panel.addEventListener('contextmenu', (e) => e.preventDefault());
     this.panel.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -52,8 +56,9 @@ export class ContextMenu {
     this.back = returnTo;
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
-    this.panel.scrollTop = 0;
-    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf() });
+    this.list.scrollTop = 0;
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf(), cap: menuCap(barFloor()) });
+    showMore(this.panel, this.list, true);
     this.panel.style.visibility = '';
     this.panel.focus({ preventScroll: true });
   }
@@ -82,11 +87,11 @@ export class ContextMenu {
       return;
     }
     this.key = key;
-    this.panel.replaceChildren();
+    this.list.replaceChildren();
     this.rows = [];
     for (const r of clean) {
       if (r === '-') {
-        this.panel.appendChild(el('<div class="cv-menu-sep" role="separator"></div>'));
+        this.list.appendChild(el('<div class="cv-menu-sep" role="separator"></div>'));
         continue;
       }
       const node = el<HTMLButtonElement>(
@@ -102,7 +107,7 @@ export class ContextMenu {
         row.entry.run();
       });
       this.rows.push(row);
-      this.panel.appendChild(node);
+      this.list.appendChild(node);
     }
   }
 

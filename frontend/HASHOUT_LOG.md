@@ -2,7 +2,7 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.11.1
+Current build version: v0.12.0
 Last updated: 2026-11-02 · v0.8.0 command metadata, live edit commands, the automation bridge and 30 window tools, approvals with withdrawal, the Agents and Updates panels, the bridge goodbye beacon, the new icon in the splash and favicon. Before that, v0.7.0 Edit studio (engine/edit, ui/edit: contract, store and operations, renderer, effects, masks and audio mix, preview and transport, timeline, properties and assets panels, studio shell, files and export), the shared media panel in Canvas, Board and Scene (ui/panels), Add to edit in the Scene strip, lightbox and library, and the F1 and F2 fixes. Before that, v0.6.0 Scene studio from scene to shot: worlds as the environment (ui/scene/world), light and materials (view/ibl.ts, view/contact.ts, models keep their materials), the prompt bar and shot results (ui/scene/shot, replacing the Generate panel), generate into the scene (ui/scene/make), the downloadable starter pack (ui/scene/pack). Before that, 2026-11-01 · v0.5.0 Canvas studio (engine/canvas, ui/canvas: stage and tools, files, generate, results, 3D model nodes), Board studio (engine/board, ui/board: shell, grid, inspector, Present, board canvas view), Background change and video region removal (ui/tools/background-change, remove-region video mode), the app.ts wiring and `maskVideo` in io/api.ts. Before that, v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
@@ -7199,3 +7199,74 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - **Text.** The dialog shows `THIRD-PARTY-NOTICES.txt` as the engine serves it (`GET /api/notices`, plain text, about 1.1 MB). It is fetched when the dialog first opens, not with About, and only once after it arrives; a failed fetch says where the same file is installed and is asked again on the next opening.
 - **No layout shift.** The box is a `pre` with a fixed 360 px height (at most 60vh) from the first paint and scrolls inside itself, so the text's arrival moves nothing. Colours, border, radius and spacing are tokens.
 - Removed code: none.
+
+## 2026-11-30 · v0.12.0 menus under the title bar, a three-quarter cap and the more-below hint {#menu-cap-v0120}
+
+- refers-to: src/ui/menu.ts :: MENU_SHARE, barFloor, menuCap, PopupMenu.floor, PopupMenu.openUnder, PopupMenu.openBeside, MenuBar.open; src/ui/position.ts :: PlaceOptions.cap, placeFloating
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **Source.** The family fix FORM-MENU-OVERLAP-FIX (guide 1.2.0, from formvis 2.8.3 and 2.8.4), ported by hand. formcraft's menus already went through `placeFloating`, whose safe area starts under `.cv-titlebar`, so a bar menu here never reached the bar. What was missing: the cap was the whole room down to the status bar (about 90% of a 1280 by 800 window), and the 96 px `minHeight` could lift a bar menu off its button in a very short window.
+- **Bar menus.** `MenuBar.open` calls `openUnder(r.left, r.bottom + 4)`. The top is `max(y, barFloor())` (`barFloor` is the safe area's top, the title bar's bottom plus 4) and nothing moves it up; there is no flip. The inline `max-height` is `menuCap(top)`, set while the panel is `visibility: hidden` and before the width is read, so the first painted frame has the final size. `left` is clamped into the safe area.
+- **Cap.** `menuCap(top) = min(floor(0.75 * innerHeight), floor(safeArea().bottom - top))`. The bottom edge stays the status bar's top less 4, as `placeFloating` already used, so menus still never cover the status bar.
+- **Submenus.** `openBeside` passes `cap: menuCap(root floor)` to `placeFloating`, so a submenu takes the same cap and keeps opening beside its row; its top was already clamped to the safe area's top.
+- **placeFloating.** New optional `cap` (screen pixels, like the rest of its maths). The flip and fit use `min(measured, cap)`; the inline `max-height` is set whenever the measured height is above what is placed. Without `cap` it behaves exactly as before.
+- **Resize.** `MenuBar` already closes on `resize`, so the cap follows the window.
+- Removed code, in `MenuBar.open` and `placeFloating`:
+
+```ts
+    b.menu.openAt(r.left, r.bottom + 4);
+```
+
+```ts
+  const natural = panel.offsetHeight * k;
+  if (natural > height) {
+```
+
+- refers-to: src/ui/menu.ts :: MENU_MORE, showMore, PopupMenu.list, PopupMenu constructor, setItems, items, showSub, openUnder, openBeside; src/styles/menu.css :: .cv-menu, .cv-menu-list, .cv-menu-more, has-more, no-fade
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **More-below hint.** A menu cut off by the cap fades its bottom rows into its own glass and shows a 56 by 12 pill with a down chevron, 6 px above the bottom edge, while rows remain below. It goes in 160 ms at the last row and comes back in 490 ms (the transition of the state being entered runs, so `has-more` carries 490 ms). Nothing shows at the top, a menu that fits shows nothing, and the pill takes no clicks.
+- **Card and list.** The menus are see-through glass, so a gradient over the rows would show as a band and a mask on the panel would fade its glass, border and shadow. The panel is now a card that does not scroll (`display: flex; overflow: hidden` while shown) holding `.cv-menu-list`, which scrolls and carries the mask, plus the pill. `max-height` stays on the panel. Rows, `items()`, `subTop` and every `scrollTop = 0` use the list; the list's `scroll` closes an open submenu and calls `showMore`. Nothing outside the menu files reads the panel's children or `scrollTop` (checked: board toolbar, outliner, canvas tool and layer menus only add a class, a keydown listener, focus or remove the panel).
+- **First frame.** `showMore(panel, list, true)` runs while the panel is still `visibility: hidden`: it sets `no-fade`, sets `has-more`, flushes style, then drops `no-fade`, so the hint is in place on the first painted frame and never fades in on opening. Rows are never rebuilt to measure.
+- **Tokens.** Pill border and background are `--glass-border` and `--glass-bg`, the chevron is `currentColor` on `--text-secondary`. The `#000` in the mask gradient is an alpha mask, not a painted colour. `--menu-more` is a registered `@property` so the mask can animate; where that is not supported it switches without a fade. Reduced motion (the media query here and the tokens' global rule) and `animations-disabled` turn the fades off.
+- **Focus.** `has-more` puts `scroll-padding-block-end: min(88px, 40%)` on the list, so arrowing scrolls the focused row clear of the fade; End reaches the last row, which hides the hint.
+- Removed code, from `.cv-menu` in menu.css and the PopupMenu constructor:
+
+```css
+overflow-y: auto; overscroll-behavior: contain;
+```
+
+```ts
+    this.panel = el<HTMLElement>('<div class="cv-menu" role="menu" tabindex="-1" hidden></div>');
+    this.panel.addEventListener(
+      'scroll',
+      () => {
+        if (this.panel.scrollTop !== this.subTop) this.closeSub();
+      },
+      { passive: true },
+    );
+```
+
+- refers-to: src/ui/menu.ts :: PopupMenu.openAt, PopupMenu constructor (standalone resize); src/ui/library/context-menu.ts :: ContextMenu constructor, open, setRows; src/ui/edit/timeline/menu.ts :: openList
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **Point menus found.** Three implementations open at a point: `PopupMenu.openAt` (the outliner row menu, the Canvas right-click menu, the Board toolbar and Canvas layer export menus), `ContextMenu` (library tiles, folders and sidebar, Home project cards, feed results, scene materials, the starter picker) and the Edit timeline's `openList` (clip menu, cross dissolve menu). Each keeps its pointer-corner placement through `placeFloating` (below and right, flipped up or left when there is no room) and gets three changes: the floor (`placeFloating`'s safe area already started under the title bar; `PopupMenu.openAt` now also records `floor = barFloor()` so its submenus cap from it), the cap (`cap: menuCap(barFloor())`, which also decides the flip, so a capped menu that fits below the pointer stays below), and the hint (card and list, `showMore(..., true)` before the first paint, `showMore` on the list's scroll).
+- **Zoom.** `ContextMenu` still passes `scale: zoomOf()`; the cap is in screen pixels like the rest of `placeFloating`, which divides `max-height` by the scale.
+- **Resize.** A standalone `PopupMenu` now closes on `resize`, as `MenuBar`, `ContextMenu` and `openList` already did, so a cap never outlives the window size it was made for.
+- **Not changed.** Button-anchored popovers that are not menus opened at a point (`board/shell/popover.ts`, `scene/chrome/popover.ts`, `scene/timeline/pop.ts`, `jobs-popover.ts`, the Edit speed popover, `tool-menu.ts`, the prompt pickers) keep their own placement; `native-menu.ts` is untouched.
+- Removed code, from `PopupMenu.openAt`, `ContextMenu` and `openList`:
+
+```ts
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start' });
+```
+
+```ts
+    this.panel = el('<div class="cv-menu fc-ls-ctx" role="menu" tabindex="-1" hidden></div>');
+    this.panel.scrollTop = 0;
+    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf() });
+```
+
+```ts
+  const node = html<HTMLElement>('<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"></div>');
+  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start' });
+```
