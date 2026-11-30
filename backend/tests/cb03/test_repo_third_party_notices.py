@@ -108,3 +108,46 @@ def test_a_frozen_engine_reads_the_copy_bundled_beside_it(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
     assert config.notices_path() == tmp_path / "THIRD-PARTY-NOTICES.txt"
+
+
+def test_crates_published_without_a_licence_file_carry_the_vendored_text(notices):
+    sections = {(s.kind, s.name, s.version): s for s in notices.parse(NOTICES.read_text(encoding="utf-8"))}
+    vendored = ROOT / "setup" / "licence_texts" / "crate"
+    folders = sorted(p.name for p in vendored.iterdir() if p.is_dir())
+    assert folders
+    for folder in folders:
+        name, version = folder.rsplit("-", 1)
+        section = sections[("crate", name, version)]
+        assert "kept in setup/licence_texts" in section.note, folder
+        assert "SOURCE.txt" in [n for n, _ in section.files] and len(section.files) >= 2, folder
+    assert not any(s.note == notices.CRATE_NOTES["no-files"] for s in sections.values())
+
+
+def test_the_vendored_note_names_the_upstream_ref_or_the_spdx_text(notices):
+    upstream = notices.notices_crates.vendored_note(
+        "Upstream licence files\nRepository: https://github.com/a/b\nRef: abc123\nFiles:\n  LICENSE: https://x\n")
+    assert "https://github.com/a/b at abc123" in upstream
+    rebuilt = notices.notices_crates.vendored_note(
+        "reconstructed from SPDX MIT, holders from authors\n\nStandard text: spdx/license-list-data v3.29.0\n")
+    assert "reconstructed from SPDX MIT" in rebuilt and "spdx/license-list-data v3.29.0" in rebuilt
+
+
+def test_vendored_texts_read_the_folder_and_skip_an_absent_one(notices, tmp_path):
+    folder = tmp_path / "demo-1.0.0"
+    folder.mkdir()
+    (folder / "LICENSE-MIT").write_text("MIT text\n", encoding="utf-8")
+    (folder / "SOURCE.txt").write_text("Repository: https://github.com/a/b\nRef: r1\n", encoding="utf-8")
+    files, note = notices.notices_crates.vendored_texts(("demo", "1.0.0"), str(tmp_path))
+    assert [n for n, _ in files] == ["LICENSE-MIT", "SOURCE.txt"] and "at r1" in note
+    assert notices.notices_crates.vendored_texts(("other", "1.0.0"), str(tmp_path)) is None
+
+
+def test_a_crate_left_without_any_licence_text_fails_the_check(notices, monkeypatch, tmp_path):
+    sections = notices.parse(NOTICES.read_text(encoding="utf-8"))
+    for section in sections:
+        if section.kind == "crate" and section.name == "selectors":
+            section.files, section.note = [], notices.CRATE_NOTES["no-files"]
+    cut = tmp_path / "notices.txt"
+    cut.write_text(notices.render(sections), encoding="utf-8")
+    monkeypatch.setattr(notices, "OUT", str(cut))
+    assert any(p.startswith("crate selectors ") and "has no licence text" in p for p in notices.check())

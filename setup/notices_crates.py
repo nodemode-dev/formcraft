@@ -8,6 +8,8 @@ from typing import Dict, List, Optional, Tuple
 ROOT_CRATE = "formcraft"
 LICENCE_PREFIXES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT", "UNLICENSE", "AUTHORS")
 Crate = Tuple[str, str]
+VENDORED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "licence_texts", "crate")
+SOURCE_FILE = "SOURCE.txt"
 
 
 def locked_crates(tauri_dir: str) -> List[Crate]:
@@ -69,12 +71,44 @@ def describe(crate: Crate, metadata: Dict[Crate, dict]) -> dict:
         meta = _from_manifest(manifest) if manifest else {}
     folder = os.path.dirname(meta["manifest_path"]) if meta.get("manifest_path") else None
     files = _licence_files(folder, meta.get("license_file")) if folder and os.path.isdir(folder) else []
+    state = "files" if files else ("no-files" if folder and os.path.isdir(folder) else "missing")
+    vendored = vendored_texts(crate) if not files else None
     return {
         "licence": meta.get("license") or ("see licence file" if meta.get("license_file") else "unknown here"),
         "source": meta.get("repository") or f"https://crates.io/crates/{crate[0]}/{crate[1]}",
-        "files": files,
-        "state": "files" if files else ("no-files" if folder and os.path.isdir(folder) else "missing"),
+        "files": vendored[0] if vendored else files,
+        "state": "vendored" if vendored else state,
+        "note": vendored[1] if vendored else "",
     }
+
+
+def vendored_texts(crate: Crate, root: str = VENDORED) -> Optional[Tuple[List[Tuple[str, str]], str]]:
+    """Licence texts kept in setup/licence_texts for a crate published without any, with a note naming their source."""
+    folder = os.path.join(root, f"{crate[0]}-{crate[1]}")
+    source_path = os.path.join(folder, SOURCE_FILE)
+    if not os.path.isfile(source_path):
+        return None
+    names = sorted(n for n in os.listdir(folder) if n != SOURCE_FILE and os.path.isfile(os.path.join(folder, n)))
+    if not names:
+        return None
+    files = []
+    for name in [*names, SOURCE_FILE]:
+        with open(os.path.join(folder, name), "r", encoding="utf-8") as handle:
+            files.append((name, handle.read()))
+    return files, vendored_note(files[-1][1])
+
+
+def vendored_note(source: str) -> str:
+    lines = [line.strip() for line in source.splitlines()]
+    lead = "The published crate carries no licence file; the text below is kept in setup/licence_texts and is "
+    if lines and lines[0].startswith("reconstructed"):
+        standard = next((line.split(": ", 1)[1] for line in lines if line.startswith("Standard text: ")), "the SPDX list")
+        return lead + f"{lines[0]} ({standard}); no licence file exists upstream. SOURCE.txt below gives the details."
+    repo = next((line.split(": ", 1)[1] for line in lines if line.startswith("Repository: ")), "its repository")
+    refs = [line.split(": ", 1)[1] for line in lines if line.startswith("Ref: ")]
+    later = f", with texts added upstream later at {refs[1]}" if len(refs) > 1 else ""
+    ref = refs[0] if refs else "an unrecorded ref"
+    return lead + f"the upstream licence text from {repo} at {ref}{later}. SOURCE.txt below names each file."
 
 
 def _licence_files(folder: str, named: Optional[str]) -> List[Tuple[str, str]]:
