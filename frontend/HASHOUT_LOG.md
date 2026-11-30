@@ -7221,3 +7221,28 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
   const natural = panel.offsetHeight * k;
   if (natural > height) {
 ```
+
+- refers-to: src/ui/menu.ts :: MENU_MORE, showMore, PopupMenu.list, PopupMenu constructor, setItems, items, showSub, openUnder, openBeside; src/styles/menu.css :: .cv-menu, .cv-menu-list, .cv-menu-more, has-more, no-fade
+- kind: rationale
+- logged: v0.12.0 · 2026-11-30
+- **More-below hint.** A menu cut off by the cap fades its bottom rows into its own glass and shows a 56 by 12 pill with a down chevron, 6 px above the bottom edge, while rows remain below. It goes in 160 ms at the last row and comes back in 490 ms (the transition of the state being entered runs, so `has-more` carries 490 ms). Nothing shows at the top, a menu that fits shows nothing, and the pill takes no clicks.
+- **Card and list.** The menus are see-through glass, so a gradient over the rows would show as a band and a mask on the panel would fade its glass, border and shadow. The panel is now a card that does not scroll (`display: flex; overflow: hidden` while shown) holding `.cv-menu-list`, which scrolls and carries the mask, plus the pill. `max-height` stays on the panel. Rows, `items()`, `subTop` and every `scrollTop = 0` use the list; the list's `scroll` closes an open submenu and calls `showMore`. Nothing outside the menu files reads the panel's children or `scrollTop` (checked: board toolbar, outliner, canvas tool and layer menus only add a class, a keydown listener, focus or remove the panel).
+- **First frame.** `showMore(panel, list, true)` runs while the panel is still `visibility: hidden`: it sets `no-fade`, sets `has-more`, flushes style, then drops `no-fade`, so the hint is in place on the first painted frame and never fades in on opening. Rows are never rebuilt to measure.
+- **Tokens.** Pill border and background are `--glass-border` and `--glass-bg`, the chevron is `currentColor` on `--text-secondary`. The `#000` in the mask gradient is an alpha mask, not a painted colour. `--menu-more` is a registered `@property` so the mask can animate; where that is not supported it switches without a fade. Reduced motion (the media query here and the tokens' global rule) and `animations-disabled` turn the fades off.
+- **Focus.** `has-more` puts `scroll-padding-block-end: min(88px, 40%)` on the list, so arrowing scrolls the focused row clear of the fade; End reaches the last row, which hides the hint.
+- Removed code, from `.cv-menu` in menu.css and the PopupMenu constructor:
+
+```css
+overflow-y: auto; overscroll-behavior: contain;
+```
+
+```ts
+    this.panel = el<HTMLElement>('<div class="cv-menu" role="menu" tabindex="-1" hidden></div>');
+    this.panel.addEventListener(
+      'scroll',
+      () => {
+        if (this.panel.scrollTop !== this.subTop) this.closeSub();
+      },
+      { passive: true },
+    );
+```
