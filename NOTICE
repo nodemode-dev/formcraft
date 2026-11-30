@@ -11,7 +11,8 @@ Third-party material
 
 Every third-party item that ships with formcraft or builds it is listed in LICENSES.md with
 its version, licence, where it ships and what the licence asks of us. These obligations must
-travel with the app.
+travel with the app. THIRD-PARTY-NOTICES.txt, installed beside this file, holds the full
+licence text (copyright lines, conditions and disclaimer) of each of them.
 
 MPL-2.0, unmodified. The Rust crates cssparser, cssparser-macros, dtoa-short, option-ext and
 selectors (linked into the desktop binary), the Python package certifi with its cacert.pem

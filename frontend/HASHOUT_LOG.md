@@ -7191,3 +7191,11 @@ Checked in a real Chrome against the engine: a reload keeps the dock working (th
 - refers-to: src/automation/approvals.ts :: ApprovalDialog; src/io/api-agents.ts :: BridgeApproval
 - **Remember box.** The dialog reads main's `keepable` only. The engine now sends `keepable: false` for replacing a project's document (see the backend log, `agents-hardening-merge`), so the box is hidden and disabled for it as the entry of 2026-11-28 above describes; the `rememberable` field that entry names is gone.
 - Removed code: `const offered = item.rememberable !== false && (priced || item.tool !== 'generate');` in `approvals.ts` and `rememberable?: boolean;` in `BridgeApproval`.
+
+## 2026-11-29 · About formcraft, Third-party notices {#notices-v0110}
+
+- refers-to: src/ui/notices.ts (new) :: showNotices, fillNotices; src/ui/about.ts :: build; src/io/api.ts :: noticesText; src/styles/about.css :: .fc-notices-text; tests/unit/ui/notices.test.ts
+- **Button.** About formcraft has a Third-party notices button before Starter library credits; it loads `ui/notices.ts` on demand, which opens its own dialog.
+- **Text.** The dialog shows `THIRD-PARTY-NOTICES.txt` as the engine serves it (`GET /api/notices`, plain text, about 1.1 MB). It is fetched when the dialog first opens, not with About, and only once after it arrives; a failed fetch says where the same file is installed and is asked again on the next opening.
+- **No layout shift.** The box is a `pre` with a fixed 360 px height (at most 60vh) from the first paint and scrolls inside itself, so the text's arrival moves nothing. Colours, border, radius and spacing are tokens.
+- Removed code: none.

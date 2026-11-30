@@ -52,31 +52,35 @@ def test_a_prompt_left_off_the_command_line_is_typed_into_the_new_tab(monkeypatc
 
 @pytest.mark.parametrize("word", ["a\nb", "a\rb", "a\x00b", "a\x1bb", "a\x7fb", "%PATH%", "a b %c", 'say "hi"', "a&b", "a b & c", "a|b", "a<b", "a>b", "a^b", "a!b", "(a)"])
 def test_a_command_script_refuses_words_the_interpreter_would_read(word):
-    with pytest.raises(LookupError):
+    with pytest.raises(agent_lookup.CommandLineRefused):
         claude_code.tab_argv(r"C:\npm\claude.cmd", "mcp.json", None, word, platform="win32")
 
 
-def test_a_command_script_refuses_a_word_that_is_not_text():
-    assert not claude_code.interpreter_safe([r"C:\npm\claude.cmd", 3])
-    assert not claude_code.interpreter_safe([r"C:\npm\claude.cmd", None])
+def test_a_refusal_is_an_os_error_the_router_answers_with_409():
+    assert issubclass(agent_lookup.CommandLineRefused, OSError)
 
 
 @pytest.mark.parametrize("word", ["a (b)", "(a b)", "a b)", "say \"a b\"", "a b !c", "a\tb^c"])
 def test_a_command_script_refuses_those_words_even_when_they_hold_a_space(word):
-    with pytest.raises(LookupError, match="standard input or a file"):
+    with pytest.raises(agent_lookup.CommandLineRefused, match="standard input or a file"):
         claude_code.tab_argv(r"C:\npm\claude.cmd", "mcp.json", None, word, platform="win32")
 
 
 def test_a_command_script_whose_own_path_holds_parentheses_is_refused():
-    with pytest.raises(LookupError):
+    with pytest.raises(agent_lookup.CommandLineRefused):
         claude_code.tab_argv(r"C:\Program Files (x86)\npm\claude.cmd", "mcp.json", None, platform="win32")
 
 
-@pytest.mark.parametrize("path", [r"C:\Program Files\npm\claude.cmd", r"C:\Users\me\AppData\Roaming\npm\claude.cmd"])
-def test_a_command_script_still_starts_with_ordinary_words(path):
+def test_a_command_script_still_starts_with_ordinary_words():
+    path = r"C:\Users\me\AppData\Roaming\npm\claude.cmd"
     argv = claude_code.tab_argv(path, r"C:\Users\me\data\mcp-1.json", None, "abc-123", platform="win32")
     assert argv[1] == "/c"
     assert argv[2] == path
+
+
+def test_a_command_script_whose_path_has_a_space_is_refused_when_another_word_has_one():
+    with pytest.raises(agent_lookup.CommandLineRefused, match="drop its quotes"):
+        claude_code.tab_argv(r"C:\Program Files\npm\claude.cmd", "mcp.json", None, platform="win32")
 
 
 def test_a_windows_program_keeps_any_characters_in_its_words():
@@ -91,8 +95,8 @@ def test_another_agent_started_as_a_command_script_is_refused_too(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
     ran = []
-    monkeypatch.setattr(agent_lookup, "run", lambda *a, **k: ran.append(a))
-    with pytest.raises(LookupError):
+    monkeypatch.setattr(agent_lookup.subprocess, "run", lambda *a, **k: ran.append(a))
+    with pytest.raises(agent_lookup.CommandLineRefused):
         claude_code.interpreter_argv([r"C:\npm\a&b\codex.cmd"])
     assert agent_programs.claude_signed_in(r"C:\npm\a&b\claude.cmd") is None
     assert ran == []

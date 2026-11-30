@@ -73,6 +73,7 @@
       "../LICENSE": "licenses/LICENSE",
       "../NOTICE": "licenses/NOTICE",
       "../LICENSES.md": "licenses/LICENSES.md",
+      "../THIRD-PARTY-NOTICES.txt": "licenses/THIRD-PARTY-NOTICES.txt",
     "../licenses/LGPL-2.1.txt": "licenses/LGPL-2.1.txt",
       "../setup/form-app.json": "form-app.json",
       "../assets/starter/": "starter/",

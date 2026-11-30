@@ -291,6 +291,17 @@ function query(params: Record<string, string | number | boolean | undefined>): s
 export const health = (opts?: RequestOptions): Promise<Health> => request('GET', '/health', undefined, opts);
 export const capabilities = (opts?: RequestOptions): Promise<Capabilities> => request('GET', '/capabilities', undefined, opts);
 
+export async function noticesText(): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/notices`, { headers: { Accept: 'text/plain' } });
+  } catch {
+    throw new ApiError(0, 'engine_unreachable', 'The engine did not answer.');
+  }
+  if (!res.ok) throw new ApiError(res.status, 'request_failed', `The engine answered with status ${res.status}.`);
+  return res.text();
+}
+
 export const getSettings = (): Promise<Settings> => request('GET', '/settings');
 export const putSettings = (patch: Partial<Settings>): Promise<Settings> => request('PUT', '/settings', patch);
 

@@ -84,3 +84,19 @@ def test_the_switch_does_not_bypass_the_window_key(dock):
     response = client.post("/api/agent/codex/open", json={})
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "window_key_required"
+
+
+@pytest.mark.parametrize(("path", "owner"), [("/api/agent/claude/open", claude_code), ("/api/agent/codex/open", agent_programs)])
+def test_a_start_the_command_interpreter_would_change_is_a_409_that_says_why(dock, monkeypatch, path, owner):
+    from app.services import agent_lookup
+
+    def refuse(*a):
+        raise agent_lookup.CommandLineRefused("A word for this program has one of & | < > ^ ( ) ! % \" or a control character. " + agent_lookup.REFUSAL)
+
+    client, headers = dock
+    settings.update({"agentsAllowed": True})
+    monkeypatch.setattr(owner, "open_tab", refuse)
+    response = client.post(path, json={}, headers=headers)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "command_refused"
+    assert "standard input or a file" in response.json()["error"]["message"]
