@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formai.studio/"><b>formai.studio</b></a> ·
+  <a href="https://formai.tools/"><b>formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -113,9 +113,9 @@ Agents are off until you allow them in Preferences, Agents. A request shows as a
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormCraft for macOS](https://formai.studio/get/formcraft/macos) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
-| Windows | [Download FormCraft for Windows](https://formai.studio/get/formcraft/windows) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
-| Linux | [Download FormCraft for Linux](https://formai.studio/get/formcraft/linux) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
+| macOS | [Download FormCraft for macOS](https://formai.tools/get/formcraft/macos) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
+| Windows | [Download FormCraft for Windows](https://formai.tools/get/formcraft/windows) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
+| Linux | [Download FormCraft for Linux](https://formai.tools/get/formcraft/linux) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
 
 All FormCraft builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
