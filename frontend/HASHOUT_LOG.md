@@ -7283,3 +7283,9 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/dock-adapter.ts :: OwnKind, KINDS, tabs, agentStatus; src/app.ts :: dock; src/ui/prefs-agents.ts :: FLAVOURS, FLAVOUR_LABEL, FLAVOUR_NOTE; src/ui/home.ts :: AGENTS
 - `OwnKind` is `'antigravity' | 'grok'`; the adapter lists `grok` in `tabs().builtin` and reports it in `agentStatus()`; opening it goes to `/agent/grok/open` like the other programs. Preferences, Agents has a Grok tab whose snippet is the Claude Code JSON, with a note that Grok Build reads `.mcp.json` in the folder it is opened in. Home's agents line names five programs.
 - Removed code: `export type OwnKind = 'antigravity';`, `const dock: Dock<'antigravity'> = new Dock(formcraftDock({`.
+
+## 2026-12-11 · v0.13.0 Install buttons and Install commands {#install-v0130}
+
+- refers-to: src/dock-adapter.ts :: install; src/app.ts :: install-claude, install-codex, install-cursor, install-antigravity, install-grok
+- The adapter's `install(kind, {cols, rows})` posts to `/agents/install` and returns the tab's record, which turns on the dock 2.3.0 Install buttons (More agents row and Claude Code's not-installed note). The command palette has Install Claude Code, Install Codex, Install Cursor, Install Antigravity and Install Grok in the View group, each calling `dock.install(kind)`.
+- Removed code: none.

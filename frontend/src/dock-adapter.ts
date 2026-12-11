@@ -194,6 +194,7 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
       }
       return out;
     },
+    install: async (kind, o) => record(await call<EngineTerminal>('/agents/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
     openSettings: () => host.openSettings(),
   };
 }

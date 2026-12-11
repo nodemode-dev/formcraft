@@ -2338,3 +2338,11 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Why.** The shell tab on Windows started `COMSPEC` as it stood, or `cmd.exe` when it was unset, so a quoted value (`"C:\Windows\system32\cmd.exe"`) or one naming a missing file failed to start.
 - **Now.** `windows_shell()` gives the person's shell as a list of words: `COMSPEC` with surrounding quotes taken off when it names a file, else Windows PowerShell under `SystemRoot` with `-NoLogo`, else the system's `cmd.exe`. pywinpty quotes the program path itself, however many spaces it has, and the tab's folder, spaced or not, is its own `cwd` argument; the app adds no words for cmd.exe to read.
 - Removed code: `login_shell`'s Windows branch `return [os.environ.get("COMSPEC", "cmd.exe")]`.
+
+## 2026-12-11 · v0.13.0 Install buttons {#install-v0130}
+
+- refers-to: app/routers/terminal.py :: InstallBody, agents_install; app/services/agent_programs.py :: TITLES, reset, _forget_when_done, install_tab; app/services/terminal.py :: show
+- **Route.** `POST /api/agents/install {kind, cols, rows}` (window key, like every dock route) opens a shell tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`: the maker's own install line through PowerShell on Windows and the login shell elsewhere. `terminal.show` puts `$ <line>` at the top of the tab first, so the person sees what runs. A running install tab of the same program is reused. A kind outside the five is 404 `no_such_agent`; a kind with no line for this system is 404 `no_install_command`; no pseudo-terminal is 501 `no_pty`.
+- **Not gated on agents.** Installing a program is the person's own action from the dock, like opening a shell, so it does not need Preferences, Agents switched on.
+- **After it.** A thread waits for the tab to end, then `reset()` makes the finder and both status caches look again, so the dock's next `agentStatus()` sees the new program.
+- Removed code: none.

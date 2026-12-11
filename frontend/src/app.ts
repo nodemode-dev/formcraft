@@ -436,6 +436,11 @@ export function startApp(): void {
     { id: 'view-panels', label: 'Show Panels', group: 'View', keys: ['Mod+Backslash'], enabled: () => studios.activeRoot === 'scene', checked: () => panelsShown(), run: () => showPanels(!panelsShown()) },
     { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
+    { id: 'install-claude', label: 'Install Claude Code', group: 'View', run: () => void dock.install('claude') },
+    { id: 'install-codex', label: 'Install Codex', group: 'View', run: () => void dock.install('codex') },
+    { id: 'install-cursor', label: 'Install Cursor', group: 'View', run: () => void dock.install('cursor') },
+    { id: 'install-antigravity', label: 'Install Antigravity', group: 'View', run: () => void dock.install('antigravity') },
+    { id: 'install-grok', label: 'Install Grok', group: 'View', run: () => void dock.install('grok') },
   ]);
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);
