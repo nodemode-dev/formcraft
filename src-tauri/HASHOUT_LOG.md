@@ -600,3 +600,10 @@ On Linux, inside an AppImage, `desktop_entry::sync` in `setup` (after the Waylan
 - logged: v0.13.0 · 2026-12-11
 
 `ui_scale_get` and `ui_scale_set` keep the interface size in `ui-scale.json` in the app's config folder (50 to 200 %) and set every web view's zoom; `ui_scale::apply` runs first in the main window's `on_page_load`, before the existing handler, so the engine-served page gets the saved zoom as it loads, a reload included. Both commands are listed in `build.rs` and allowed in the capability with `core:webview:allow-set-webview-zoom`, because the page is a remote origin to Tauri.
+
+### src/launch.rs · named_entry only where it is used {#named-entry-cfg}
+- refers-to: src-tauri/src/launch.rs :: named_entry
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+`named_entry` serves the macOS and Windows `locate` only, so every Linux build warned that it was never used. It now carries `#[cfg(any(target_os = "macos", windows))]`; `cargo check` on Linux is clean.
