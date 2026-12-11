@@ -139,12 +139,12 @@ For anyone who wants the web UI in a browser or wants to contribute.
 git clone git@github.com:nodemode-dev/formcraft.git
 cd formcraft
 ./formcraft_oc_install    # backend venv and frontend dependencies
-./formcraft boot          # web UI at http://localhost:5290
+./formcraft boot          # web UI at http://localhost:5400
 ```
 
 `./formcraft boot --desktop` opens the desktop window instead (run `./formcraft install-desktop` once).
 
-On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine listens on `127.0.0.1:8290`, loopback only.
+On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine listens on `127.0.0.1:8400`, loopback only.
 
 | Variable | Purpose |
 |---|---|

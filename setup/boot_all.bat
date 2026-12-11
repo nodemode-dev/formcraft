@@ -34,10 +34,10 @@ if errorlevel 1 exit /b 1
 :havedist
 :skiptauri
 set "FORMCRAFT_DEV=1"
-if not defined FORMCRAFT_PORT set "FORMCRAFT_PORT=8290"
-set "FORMCRAFT_VITE_PORT=5290"
+if not defined FORMCRAFT_PORT set "FORMCRAFT_PORT=8400"
+set "FORMCRAFT_VITE_PORT=5400"
 set "FORMCRAFT_BACKEND_PORT=%FORMCRAFT_PORT%"
-if defined DESKTOP if not "%FORMCRAFT_PORT%"=="8290" goto desktopport
+if defined DESKTOP if not "%FORMCRAFT_PORT%"=="8400" goto desktopport
 if not defined FORMCRAFT_BOOT_WAIT set "FORMCRAFT_BOOT_WAIT=60"
 netstat -ano | findstr /r /c:":%FORMCRAFT_PORT% .*LISTENING" >nul
 if not errorlevel 1 goto busyengine
@@ -119,7 +119,7 @@ exit /b 1
 echo [formcraft] error: the Tauri CLI is missing, run formcraft.bat install-desktop
 exit /b 1
 :desktopport
-echo [formcraft] error: --desktop attaches to the engine on port 8290, clear FORMCRAFT_PORT
+echo [formcraft] error: --desktop attaches to the engine on port 8400, clear FORMCRAFT_PORT
 exit /b 1
 :busyengine
 echo [formcraft] error: port %FORMCRAFT_PORT% is already in use, stop the other process first

@@ -15,7 +15,7 @@ Requirements: git, Python 3.11 or newer (the installer uses Python 3.12 when it 
 ```shell
 chmod +x formcraft formcraft_oc_install
 ./formcraft_oc_install        # checks the requirements, then installs the engine and the window
-./formcraft boot              # engine on 8290 and the window on 5290
+./formcraft boot              # engine on 8400 and the window on 5400
 ./formcraft boot --desktop    # the same, in the desktop window
 ```
 
@@ -27,7 +27,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. `./formcraft
 
 | Command | What it does |
 | --- | --- |
-| `boot [--desktop]` | engine on 8290 (`FORMCRAFT_DEV=1`) and Vite on 5290 together |
+| `boot [--desktop]` | engine on 8400 (`FORMCRAFT_DEV=1`) and Vite on 5400 together |
 | `install`, `install-desktop` | engine virtual environment and frontend packages; Rust and WebKitGTK checks, PyInstaller, Tauri CLI |
 | `engine`, `frontend` | one server only |
 | `build` | production build of the window into `frontend/dist` |
@@ -41,9 +41,9 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. `./formcraft
 
 | Service | Address | Notes |
 | --- | --- | --- |
-| Window (dev) | http://localhost:5290 | Vite with `server.host` false, proxies `/api` |
-| Window (preview) | http://localhost:5291 | `vite preview` |
-| Engine (dev) | http://127.0.0.1:8290 | loopback only. The desktop app lets the engine pick a free port |
+| Window (dev) | http://localhost:5400 | Vite with `server.host` false, proxies `/api` |
+| Window (preview) | http://localhost:5401 | `vite preview` |
+| Engine (dev) | http://127.0.0.1:8400 | loopback only. The desktop app lets the engine pick a free port |
 
 The data folder holds `library`, `thumbs`, `downloads`, `db`, `settings` and `logs`. Its default is the platform's application data folder (`~/Library/Application Support/formcraft`, `%APPDATA%\formcraft`, `~/.local/share/formcraft`). Set `FORMCRAFT_DATA_DIR` or use Preferences, Library and Files to see it. The engine log is `logs/formcraft-engine.log`.
 

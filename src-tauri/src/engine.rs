@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::packaged;
 
-const DEV_PORT: u16 = 8290;
+const DEV_PORT: u16 = 8400;
 const START_LIMIT: Duration = Duration::from_secs(120);
 #[cfg(unix)]
 const STOP_GRACE: Duration = Duration::from_millis(1500);

@@ -109,7 +109,7 @@ exit /b 0
 :usage_text
 echo formcraft.bat [command] [options]
 echo.
-echo   boot [--desktop]    engine (8290) and Vite (5290) in dev mode, each in its own window; --desktop opens the window (it loads the engine-served frontend\dist, built once if missing)
+echo   boot [--desktop]    engine (8400) and Vite (5400) in dev mode, each in its own window; --desktop opens the window (it loads the engine-served frontend\dist, built once if missing)
 echo   install [--lite]    backend venv with pip install, then frontend npm install
 echo   install-desktop     check Rust, install PyInstaller into the venv, add the Tauri CLI to frontend only if missing
 echo   engine              boot the engine only

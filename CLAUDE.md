@@ -8,8 +8,8 @@ Released. The owner approved `DEV_PLAN.md` on 2026-11-01; each build turn lands 
 
 ## Repo layout notes
 
-- `frontend/` is the window (vanilla TypeScript, Vite on 5290). `src/engine/` is DOM-free (commands, shortcuts, studios, jobs); `src/ui/` renders; `src/io/` talks to the engine. `app.ts` owns the shell template and mounts every component once.
-- `backend/` is the local engine (FastAPI on 127.0.0.1, 8290 in dev, port 0 when frozen). It owns jobs, events, the library, keys, settings and ffmpeg. The window never stores a key.
+- `frontend/` is the window (vanilla TypeScript, Vite on 5400). `src/engine/` is DOM-free (commands, shortcuts, studios, jobs); `src/ui/` renders; `src/io/` talks to the engine. `app.ts` owns the shell template and mounts every component once.
+- `backend/` is the local engine (FastAPI on 127.0.0.1, 8400 in dev, port 0 when frozen). It owns jobs, events, the library, keys, settings and ffmpeg. The window never stores a key.
 - `src-tauri/` is the desktop shell. It starts the engine, shows the splash, loads the engine-served window and owns OS integration (single instance, open files, links, folder picker).
 - `setup/` holds the scripts the root `formcraft` command fans out to, including the engine freeze used by `desktop build`.
 - `assets/` holds the icon source (`app-icon/`), which is repository art, and two folders that ship in the installer as Tauri resources: `assets/starter/` (the CC0 starter library, 31 packs, read by `backend/app/services/starter.py`; `CREDITS.md` and `README.md` there say what is in it) and `assets/demos/` (the demo `.fcrft` files, covers and `demos.json`, read by `services/demos.py`). Other runtime files live in `frontend/public/` and `src-tauri/icons/`.

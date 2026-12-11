@@ -28,7 +28,7 @@ DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
 ENGINE_AGENTS = ROOT / "backend" / "app" / "services" / "agents.py"
 LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b"}
-PORT = int(os.environ.get("FORMCRAFT_PORT") or 8290)
+PORT = int(os.environ.get("FORMCRAFT_PORT") or 8400)
 LAUNCHER = ROOT / ("formcraft.bat" if os.name == "nt" else "formcraft")
 USAGE = """usage: ./formcraft agents install [--dry-run]   set up Claude Code, Codex, Cursor, Antigravity and Grok here and in the folder you ran it from
        ./formcraft agents sync [--check]       mirror .claude/skills to .agents/skills and write agents/manifest.json"""
@@ -290,7 +290,7 @@ def install(dry: bool) -> int:
     if not dry:
         print(f"""
 Next:
-  1. Start formcraft: ./formcraft (the window at http://localhost:5290; the engine at http://127.0.0.1:{PORT}).
+  1. Start formcraft: ./formcraft (the window at http://localhost:5400; the engine at http://127.0.0.1:{PORT}).
      Without it, ./formcraft mcp starts a headless engine for the agent and stops it when the agent disconnects.
   2. In formcraft turn on Preferences, Agents, "Let outside agents use formcraft". It is off until you do.
   3. Open Claude Code, Codex, Cursor, Antigravity or Grok in {caller()} and approve the formcraft MCP server.

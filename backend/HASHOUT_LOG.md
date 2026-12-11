@@ -2346,3 +2346,10 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Not gated on agents.** Installing a program is the person's own action from the dock, like opening a shell, so it does not need Preferences, Agents switched on.
 - **After it.** A thread waits for the tab to end, then `reset()` makes the finder and both status caches look again, so the dock's next `agentStatus()` sees the new program.
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 new development ports {#ports-v0130}
+
+- refers-to: app/core/config.py :: FRONTEND_PORT, BACKEND_PORT; frontend vite.config.ts; src-tauri/src/engine.rs :: DEV_PORT; setup/lib.sh, boot_all, boot_all.bat, boot_backend.bat, agents.py; formcraft, formcraft.bat; tests/cb01/test_core_local_guard.py; CLAUDE.md, AGENTS.md, CONTRIBUTING.md, README.md, the wiki and the harness skill
+- **Why.** FormCraft's development ports were FormCAD's too, so the two could not run at the same time from source. The Form family gives every app ports of its own; FormCraft moves: the window 5290 to 5400, the preview 5291 to 5401 (`FRONTEND_PORT + 1`), the engine 8290 to 8400. CORS and the window-origin guard follow `FRONTEND_PORT`, so they moved with it.
+- **What does not change.** The desktop app's engine still picks a free port (port 0) and writes `engine.port`, which the MCP launcher reads first, and the shipped `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` start `./formcraft mcp` over stdio with no port in them, so no saved agent setting holds the old port and nothing needs installing again.
+- Removed code: `FRONTEND_PORT = 5290`, `BACKEND_PORT = 8290`, and 5290, 5291 and 8290 everywhere else they were written.
