@@ -2312,3 +2312,11 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **What is new in it.** Grok (`grok`, folders `~/.grok/bin`, on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`, x.ai's install lines), Cursor's Windows install line, `install_argv(kind)` (PowerShell on Windows, the login shell elsewhere) and `short_name`, which `start_argv` uses for every spaced word that names a file when the program path and another word both hold a space, before it refuses. SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, recorded in `LOOKUP_HASHES` beside 1.0.0 to 1.1.0.
 - **Tests.** The copy test names 1.2.0. The cb03 finder and Claude Code tests pass with the sprint's stand-in for Windows short names as well as without it: every spaced program path they refuse does not exist, so its short name is the path itself on Windows too, and no case changed.
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 Grok, the fifth agent program {#grok-v0130}
+
+- refers-to: app/services/agent_programs.py :: PROGRAMS, OWN_FOLDER, _mcp_file, write_tab_entry, remove_tab_entry, open_tab; app/services/claude_code.py :: OVERRIDES; setup/agents.py :: DOCK, USAGE, install; frontend src/dock-adapter.ts, src/ui/prefs-agents.ts, src/ui/home.ts
+- **Engine.** `PROGRAMS["grok"]` (title Grok, xAI's install line from the finder), `FORMCRAFT_GROK_BIN` in `OVERRIDES`; `GET /api/agent/status` reports it and `POST /api/agent/grok/open` opens it through the same route as Codex, Cursor and Antigravity.
+- **Its MCP entry.** Grok Build reads project `.mcp.json` files in Claude Code's format, so a Grok tab runs in `<data>/agent-tabs/grok/`, as Antigravity's runs in its own folder, with `formcraft_tab` written into that folder's `.mcp.json` as `{"type": "http", "url": <engine>/mcp, "headers": {"x-formcraft-tab": <tab token>}}` at mode 0600, other entries kept, and taken out when the tab closes if the token is still its own. `OWN_FOLDER` names the kinds that get a folder of their own; `_mcp_file`, `write_tab_entry` and `remove_tab_entry` take the kind, Antigravity by default (its entry keeps `serverUrl`).
+- **setup/agents.py.** `./formcraft agents install` already writes the project `.mcp.json` Grok reads, so it gained no file, only the five names in its usage and its closing lines.
+- Removed code: none.

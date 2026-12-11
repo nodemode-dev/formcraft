@@ -35,7 +35,7 @@ export interface HomeApi {
 const AUTO_KEY = 'formcraft.home.autoShow';
 const NAV_W_KEY = 'formcraft.home.nav';
 const NAV_HIDDEN_KEY = 'formcraft.home.navHidden';
-const AGENTS = 'Claude Code, Codex, Cursor, Antigravity';
+const AGENTS = 'Claude Code, Codex, Cursor, Antigravity, Grok';
 const PAGES = ['recent', 'library', 'outputs'] as const;
 const DEMO_CATS: readonly string[] = ['scene', 'canvas', 'board', 'edit'];
 const BRAND = `<img class="cv-home-brand-mark" src="${import.meta.env.BASE_URL}brand-32.png" srcset="${import.meta.env.BASE_URL}brand-32.png 1x, ${import.meta.env.BASE_URL}brand-64.png 2x" width="26" height="26" alt="" decoding="async" draggable="false">`;

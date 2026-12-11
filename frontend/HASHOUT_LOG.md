@@ -7277,3 +7277,9 @@ overflow-y: auto; overscroll-behavior: contain;
 - **What the module adds.** Grok as a further program in `agents.ts` with its own picture, an Install button in the More agents row and in Claude Code's not-installed note when the adapter gives `install`, one install at a time, the program opened in a new tab when its install tab ends and it is now there, and Claude Code as the tab the dock opens on when it is installed (a shell otherwise) unless Chat was the last tab shown. New words `grok`, `install`, `installing`, `installed`; `programMissing`, `notInstalled`, `tourInstalledBody` and `tourReadyBody` changed. The window is English only, so the adapter's `t()` passes them through as before.
 - **Recorded version.** `DOCK.tabs` in `setup/agents.py` and the manifest's dock tab list name `grok`; the engine reports dock contract 2.3.0. `./formcraft agents sync --check`: in step.
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 Grok in the dock and in Preferences, Agents {#grok-v0130}
+
+- refers-to: src/dock-adapter.ts :: OwnKind, KINDS, tabs, agentStatus; src/app.ts :: dock; src/ui/prefs-agents.ts :: FLAVOURS, FLAVOUR_LABEL, FLAVOUR_NOTE; src/ui/home.ts :: AGENTS
+- `OwnKind` is `'antigravity' | 'grok'`; the adapter lists `grok` in `tabs().builtin` and reports it in `agentStatus()`; opening it goes to `/agent/grok/open` like the other programs. Preferences, Agents has a Grok tab whose snippet is the Claude Code JSON, with a note that Grok Build reads `.mcp.json` in the folder it is opened in. Home's agents line names five programs.
+- Removed code: `export type OwnKind = 'antigravity';`, `const dock: Dock<'antigravity'> = new Dock(formcraftDock({`.

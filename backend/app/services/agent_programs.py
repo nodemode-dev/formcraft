@@ -13,7 +13,9 @@ PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "name": "Codex in formcraft", "install": agent_lookup.install("codex"), "config": (".codex", "config.toml")},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "name": "Cursor in formcraft", "install": agent_lookup.install("cursor"), "config": (".cursor", "mcp.json")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "name": "Antigravity in formcraft", "install": agent_lookup.install("antigravity"), "config": (".agents", "mcp_config.json")},
+    "grok": {"bin": "grok", "title": "Grok", "name": "Grok in formcraft", "install": agent_lookup.install("grok"), "config": ("", ".mcp.json")},
 }
+OWN_FOLDER = ("antigravity", "grok")
 TAB_ENTRY = claude_code.TAB_ENTRY
 _cache: dict = {"at": 0.0, "value": None}
 
@@ -52,8 +54,8 @@ def tab_folder(kind: str) -> Path:
     return folder
 
 
-def _mcp_file(folder: Path) -> Path:
-    sub, name = PROGRAMS["antigravity"]["config"]
+def _mcp_file(folder: Path, kind: str = "antigravity") -> Path:
+    sub, name = PROGRAMS[kind]["config"]
     return folder / sub / name
 
 
@@ -72,15 +74,17 @@ def _replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, token: str) -> None:
-    path = _mcp_file(folder)
+def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _mcp_file(folder, kind)
     data = _servers(path)
-    data.setdefault("mcpServers", {})[TAB_ENTRY] = {"serverUrl": terminal.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
+    url = terminal.engine_url() + "/mcp"
+    entry = {"type": "http", "url": url} if kind == "grok" else {"serverUrl": url}
+    data.setdefault("mcpServers", {})[TAB_ENTRY] = entry | {"headers": {claude_code.INAPP_HEADER: token}}
     _replace(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
-    path = _mcp_file(folder)
+def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _mcp_file(folder, kind)
     try:
         data = _servers(path)
         entry = data.get("mcpServers", {}).get(TAB_ENTRY)
@@ -136,21 +140,21 @@ def open_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
     found = claude_code.usable(kind)
     if found.state != "runs":
         raise LookupError(claude_code.said(found))
-    own = tab_folder(kind) if kind == "antigravity" else None
+    own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = own or claude_code.workdir()
     token = claude_code.issue_plain(program["name"])
     try:
         if own:
-            write_tab_entry(own, token)
+            write_tab_entry(own, token, kind)
         wrote = True if own else write_config(kind, folder)
         env = claude_code.child_env(found.path, {TOKEN_VAR: token})
         session = terminal.open_session(str(folder), cols, rows, program["title"], claude_code.interpreter_argv([found.path], env=env), env, kind)
     except BaseException:
         claude_code.revoke(token)
         if own:
-            remove_tab_entry(own, token)
+            remove_tab_entry(own, token, kind)
         raise
     session.on_close.append(lambda: claude_code.revoke(token))
     if own:
-        session.on_close.append(lambda: remove_tab_entry(own, token))
+        session.on_close.append(lambda: remove_tab_entry(own, token, kind))
     return session.describe() | {"mcpConfig": wrote}

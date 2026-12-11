@@ -142,9 +142,13 @@ This goes in `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project.
 
 This goes in `~/.gemini/config/mcp_config.json`. Restart Antigravity, or refresh its MCP list, after you change it.
 
+### Grok
+
+Grok Build (xAI's `grok` program) reads project `.mcp.json` files in Claude Code's format, so the Claude Code entry above in a `.mcp.json` at the root of the folder you open it in is all it needs. A Grok tab in formcraft's own dock gets its own entry: it runs in a folder of its own, whose `.mcp.json` holds `formcraft_tab` for as long as the tab is open.
+
 ### All at once
 
-`./formcraft agents install` writes the Claude Code, Codex and Cursor entries (`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json`) in the formcraft folder and in the folder you ran it from, adds formcraft to Antigravity's `~/.gemini/config/mcp_config.json`, and copies the two skills to `~/.claude/skills`, `~/.agents/skills` and `.agents/skills`. It merges into existing files, keeps every other server, and saves the old file as `.bak-<time>` before changing it. `--dry-run` lists what it would do and writes nothing. `./formcraft agents sync` refreshes the skill copies and `agents/manifest.json`; `sync --check` changes nothing and exits 1 when they are stale.
+`./formcraft agents install` writes the Claude Code (and Grok), Codex and Cursor entries (`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json`) in the formcraft folder and in the folder you ran it from, adds formcraft to Antigravity's `~/.gemini/config/mcp_config.json`, and copies the two skills to `~/.claude/skills`, `~/.agents/skills` and `.agents/skills`. It merges into existing files, keeps every other server, and saves the old file as `.bak-<time>` before changing it. `--dry-run` lists what it would do and writes nothing. `./formcraft agents sync` refreshes the skill copies and `agents/manifest.json`; `sync --check` changes nothing and exits 1 when they are stale.
 
 ## Launcher options
 

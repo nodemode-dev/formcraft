@@ -1,5 +1,5 @@
 import { Dock } from './dock/dock';
-import { AGENTS_ID, formcraftDock, reserveDock } from './dock-adapter';
+import { AGENTS_ID, formcraftDock, reserveDock, type OwnKind } from './dock-adapter';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -411,7 +411,7 @@ export function startApp(): void {
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
   const homeOpen = (): boolean => { const h = m.home.querySelector<HTMLElement>('.cv-home'); return !!h && !h.hidden; };
-  const dock: Dock<'antigravity'> = new Dock(formcraftDock({
+  const dock: Dock<OwnKind> = new Dock(formcraftDock({
     context: () => `formcraft window: studio ${studios.active}`,
     openSettings: () => prefs.show('agents'),
     layerOpen: () => anyDialogOpen(),

@@ -34,7 +34,7 @@ formcraft is released and still being actively developed and tested. The table s
 | Start from a demo or the free CC0 starter library | [[Starter-library-and-demos]] |
 | Find or change a keyboard shortcut | [[Keyboard-shortcuts]] |
 | Set the output folder, file names, ffmpeg or FormEncoder | [[Preferences]] |
-| Let Claude Code, Claude Desktop, Codex, Cursor or Antigravity drive formcraft | [[Agents-and-MCP]] |
+| Let Claude Code, Claude Desktop, Codex, Cursor, Antigravity or Grok drive formcraft | [[Agents-and-MCP]] |
 | Save, move and open `.fcrft` project files | [[Projects-and-files]] |
 | Add fal and World Labs keys | [[Providers-and-keys]] |
 | Cut a release | [[Packaging-and-Release]] and `.docs/BRANCHING.md` |
