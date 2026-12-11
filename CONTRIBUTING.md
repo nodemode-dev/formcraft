@@ -19,7 +19,7 @@ own provider keys. It gets better through real use and real contributions.
 Clone the repository, run `./formcraft_oc_install` once, then `./formcraft boot` (on
 Windows, `formcraft_oc_install.bat` and `formcraft.bat boot`). The first creates the
 engine's Python environment and installs the window's packages; the second starts the
-engine on 127.0.0.1:8290 and the window at http://localhost:5290. You need git, Node.js
+engine on 127.0.0.1:8400 and the window at http://localhost:5400. You need git, Node.js
 20.19+ or 22.12+ and Python 3.11+; the desktop window (`./formcraft boot --desktop`)
 also needs Rust. The README's "Run it from source" section has the details.
 

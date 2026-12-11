@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "formcraft",
   "display_name": "FormCraft",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Drive the FormCraft studio from an agent: generate images, video, audio, 3D and worlds, search the library, manage projects and cut edits.",
   "long_description": "Starts the FormCraft engine in MCP mode over stdio. It attaches to a running FormCraft app when there is one and otherwise runs headless. Generation uses your own provider keys stored in FormCraft; agents must be allowed in FormCraft Preferences.",
   "author": {

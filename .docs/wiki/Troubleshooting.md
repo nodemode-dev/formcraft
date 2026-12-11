@@ -6,12 +6,12 @@ Start with the engine log: `logs/formcraft-engine.log` in the data folder (Prefe
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `./formcraft boot` stops with a port in use | another process holds 8290 or 5290. Stop it, or set `FORMCRAFT_PORT` and `FORMCRAFT_VITE_PORT`. The local guard only accepts the 5290 and 5291 window origins |
+| `./formcraft boot` stops with a port in use | another process holds 8400 or 5400. Stop it, or set `FORMCRAFT_PORT` and `FORMCRAFT_VITE_PORT`. The local guard only accepts the 5400 and 5401 window origins |
 | "Another formcraft is already running on this data folder" | one engine owns a data folder, tracked by `engine.lock`. Close the other window, or point `FORMCRAFT_DATA_DIR` somewhere else for a second copy |
-| `boot --desktop` refuses | it attaches to the engine on 8290, so unset `FORMCRAFT_PORT` |
+| `boot --desktop` refuses | it attaches to the engine on 8400, so unset `FORMCRAFT_PORT` |
 | Installer says Python or Node is too old | Python 3.11 and Node 20.19 (or 22.12) are the minimum. `./formcraft_oc_install --check` lists what is missing |
 | Desktop build cannot find WebKitGTK | install the packages listed in [[Install]]; `./formcraft install-desktop` checks them |
-| The window is blank in a browser | the engine is not running, or the page was opened on a port other than 5290 or 5291 |
+| The window is blank in a browser | the engine is not running, or the page was opened on a port other than 5400 or 5401 |
 
 ## Generation
 

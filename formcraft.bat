@@ -109,7 +109,7 @@ exit /b 0
 :usage_text
 echo formcraft.bat [command] [options]
 echo.
-echo   boot [--desktop]    engine (8290) and Vite (5290) in dev mode, each in its own window; --desktop opens the window (it loads the engine-served frontend\dist, built once if missing)
+echo   boot [--desktop]    engine (8400) and Vite (5400) in dev mode, each in its own window; --desktop opens the window (it loads the engine-served frontend\dist, built once if missing)
 echo   install [--lite]    backend venv with pip install, then frontend npm install
 echo   install-desktop     check Rust, install PyInstaller into the venv, add the Tauri CLI to frontend only if missing
 echo   engine              boot the engine only
@@ -120,7 +120,7 @@ echo   desktop build [--config FILE] [--target TRIPLE]   build the frontend, fre
 echo   selfcheck           engine --selfcheck and the frontend typecheck
 echo   test [interface^|engine]   run the tests: interface (vitest), engine (pytest), or both when no layer is given
 echo   mcp [--attach] [--root DIR] [--read-root DIR] [--where]   MCP server on stdio for agents
-echo   agents install^|sync   set up Claude Code, Codex, Cursor and Antigravity for formcraft (install, --dry-run shows what), or mirror the skills and write agents\manifest.json (sync, --check changes nothing)
+echo   agents install^|sync   set up Claude Code, Codex, Cursor, Antigravity and Grok for formcraft (install, --dry-run shows what), or mirror the skills and write agents\manifest.json (sync, --check changes nothing)
 echo   version             every version site and whether they agree
 echo   help                this text
 exit /b 0

@@ -30,7 +30,7 @@ Tests exist and are run by `./formcraft test` (`./formcraft test interface` for 
 
 Run it for any change that touches the DOM. Use a scratch harness outside the repo.
 
-1. Build (`npm run build`) and serve it from a scratch engine or Vite on a port other than 5290 and 8290 (the guard accepts only the 5290 and 5291 origins, so run the check from those origins on a free machine or ask the owner).
+1. Build (`npm run build`) and serve it from a scratch engine or Vite on a port other than 5400 and 8400 (the guard accepts only the 5400 and 5401 origins, so run the check from those origins on a free machine or ask the owner).
 2. In Chromium over CDP set `Emulation.setCPUThrottlingRate` to 4.
 3. Attach a `MutationObserver` (childList, attributes, characterData, subtree) to the touched subtree and the overlay root, and a layout-shift observer.
 4. Perform the interaction at least three times: open, close, reopen, switch studio, scroll, resize.
@@ -42,7 +42,7 @@ Run it for any change that touches the DOM. Use a scratch harness outside the re
 
 ## Scratch work
 
-Scratch scripts, engines and Vite servers live in `/home/claude/work/scratch/[agent]/`, never in the repo. Engines run on ports other than 8290; Vite on ports other than 5290. A scratch engine uses its own `FORMCRAFT_DATA_DIR` so the owner's library is never touched. A mocked provider replaces fal and World Labs because no keys exist on the build machine.
+Scratch scripts, engines and Vite servers live in `/home/claude/work/scratch/[agent]/`, never in the repo. Engines run on ports other than 8400; Vite on ports other than 5400. A scratch engine uses its own `FORMCRAFT_DATA_DIR` so the owner's library is never touched. A mocked provider replaces fal and World Labs because no keys exist on the build machine.
 
 ## Unverifiable here
 

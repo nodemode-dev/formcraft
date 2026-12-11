@@ -16,6 +16,7 @@ fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 }
 
+#[cfg(any(target_os = "macos", windows))]
 fn named_entry(dir: &Path, wanted: &str) -> Option<PathBuf> {
     std::fs::read_dir(dir)
         .ok()?

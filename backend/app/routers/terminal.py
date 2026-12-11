@@ -10,7 +10,7 @@ from app.core.errors import ApiError
 from app.services import agent_lookup, agent_programs, claude_code, settings, terminal
 
 router = APIRouter(tags=["terminal"])
-DOCK_CONTRACT = "2.2.1"
+DOCK_CONTRACT = "2.3.0"
 AGENTS_OFF = "Agents are off. Turn them on in Preferences, Agents, then try again."
 
 
@@ -37,6 +37,10 @@ class ClaudeBody(BaseModel):
 class AgentBody(BaseModel):
     cols: int = 100
     rows: int = 30
+
+
+class InstallBody(AgentBody):
+    kind: str = Field(..., max_length=40)
 
 
 def _session(sid: str) -> terminal.Session:
@@ -162,6 +166,21 @@ async def agent_open(kind: str, body: AgentBody, request: Request) -> dict:
         raise ApiError(409, "command_refused", str(exc)) from None
     except OSError as exc:
         raise ApiError(500, "terminal_failed", f"{agent_programs.PROGRAMS[kind]['title']} could not start: {exc}") from None
+
+
+@router.post("/agents/install")
+async def agents_install(body: InstallBody, request: Request) -> dict:
+    window_key.require(request)
+    if body.kind not in agent_programs.TITLES:
+        raise ApiError(404, "no_such_agent", "There is no such agent program.")
+    _no_pty()
+    terminal.bind(asyncio.get_running_loop())
+    try:
+        return await run_in_threadpool(agent_programs.install_tab, body.kind, body.cols, body.rows)
+    except LookupError as exc:
+        raise ApiError(404, "no_install_command", str(exc)) from None
+    except OSError as exc:
+        raise ApiError(500, "terminal_failed", f"The installer for {agent_programs.TITLES[body.kind]} could not start: {exc}") from None
 
 
 @router.websocket("/terminal/{sid}/stream")

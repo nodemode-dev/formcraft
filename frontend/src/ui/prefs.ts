@@ -51,7 +51,7 @@ export const DEFAULT_PREFS: Prefs = {
   enterToGenerate: false,
   matchSystem: false,
   themeLight: 'light',
-  themeDark: 'studio',
+  themeDark: 'form-dark',
   uiScale: 1,
   reduceMotion: false,
   rememberStudio: true,
@@ -235,14 +235,6 @@ function followSystemTheme(p: Prefs): void {
 
 export function applyUiPrefs(p: Prefs): void {
   setClass(document.body, 'animations-disabled', p.reduceMotion);
-  const zoom = p.uiScale === 1 ? '' : String(p.uiScale);
-  const root = document.documentElement;
-  if (root.style.zoom !== zoom) {
-    root.style.zoom = zoom;
-    if (zoom) root.style.setProperty('--cv-zoom', zoom);
-    else root.style.removeProperty('--cv-zoom');
-    window.dispatchEvent(new Event('resize'));
-  }
   followSystemTheme(p);
 }
 

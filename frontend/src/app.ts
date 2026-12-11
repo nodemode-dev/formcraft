@@ -1,5 +1,7 @@
 import { Dock } from './dock/dock';
-import { AGENTS_ID, formcraftDock, reserveDock } from './dock-adapter';
+import { AGENTS_ID, formcraftDock, reserveDock, type OwnKind } from './dock-adapter';
+import { startDesktopEntry } from './ui/desktop-entry';
+import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -256,7 +258,10 @@ function registerCommands(): void {
     { id: 'home', label: 'Home', group: 'Go', run: () => (hooks.showHome ? hooks.showHome() : soon('Home')) },
     { id: 'settings', label: 'Preferences...', group: 'App', keys: ['Mod+Comma'], run: () => (hooks.openPreferences ? hooks.openPreferences() : soon('Preferences')) },
     { id: 'about', label: 'About formcraft', group: 'Help', run: showAbout },
-    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'light') },
+    { id: 'zoom-in', label: 'Zoom In', group: 'View', run: () => void zoomIn() },
+    { id: 'zoom-out', label: 'Zoom Out', group: 'View', run: () => void zoomOut() },
+    { id: 'zoom-reset', label: 'Actual Size', group: 'View', run: () => void zoomReset() },
+    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? loadPrefs().themeDark : 'light') },
     { id: 'shortcuts', label: 'Keyboard Shortcuts...', group: 'Help', run: () => (hooks.openPreferences ? hooks.openPreferences('keyboard') : soon('Preferences')) },
   ];
   const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -411,7 +416,7 @@ export function startApp(): void {
   hooks.showHome = () => home.show();
   hooks.openPreferences = (section) => prefs.show(section);
   const homeOpen = (): boolean => { const h = m.home.querySelector<HTMLElement>('.cv-home'); return !!h && !h.hidden; };
-  const dock: Dock<'antigravity'> = new Dock(formcraftDock({
+  const dock: Dock<OwnKind> = new Dock(formcraftDock({
     context: () => `formcraft window: studio ${studios.active}`,
     openSettings: () => prefs.show('agents'),
     layerOpen: () => anyDialogOpen(),
@@ -436,6 +441,11 @@ export function startApp(): void {
     { id: 'view-panels', label: 'Show Panels', group: 'View', keys: ['Mod+Backslash'], enabled: () => studios.activeRoot === 'scene', checked: () => panelsShown(), run: () => showPanels(!panelsShown()) },
     { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
+    { id: 'install-claude', label: 'Install Claude Code', group: 'View', run: () => void dock.install('claude') },
+    { id: 'install-codex', label: 'Install Codex', group: 'View', run: () => void dock.install('codex') },
+    { id: 'install-cursor', label: 'Install Cursor', group: 'View', run: () => void dock.install('cursor') },
+    { id: 'install-antigravity', label: 'Install Antigravity', group: 'View', run: () => void dock.install('antigravity') },
+    { id: 'install-grok', label: 'Install Grok', group: 'View', run: () => void dock.install('grok') },
   ]);
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);
@@ -494,7 +504,7 @@ export function startApp(): void {
   void guardClose();
   void Promise.all([fontsReady(), listenOpenPaths()])
     .then(revealApp)
-    .then(() => import('./automation'))
+    .then(() => { startDesktopEntry(); return import('./automation'); })
     .then((m) => m.startAutomation())
     .catch((err: unknown) => console.error('[agents] start', err));
 }

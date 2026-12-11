@@ -13,6 +13,10 @@ const APP_COMMANDS: &[&str] = &[
     "take_open_paths",
     "app_restart",
     "updater_ready",
+    "desktop_entry_status",
+    "desktop_entry_set",
+    "ui_scale_get",
+    "ui_scale_set",
 ];
 
 fn main() {

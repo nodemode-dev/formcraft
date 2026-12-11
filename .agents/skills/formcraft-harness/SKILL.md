@@ -52,7 +52,7 @@ A task that spans two rows loads both sub-skills, read in the order of the table
 10. Clean room. Build only from the code-free documents in the planning sidecar. Never open, clone, fetch or quote another application's source, assets or strings. The studied application is never named in code, comments, UI text, docs, commit messages, branch names or file names; before a release, search the repo case-insensitively for its name, vendor and hosts (the owner holds the list) and expect zero hits.
 11. Licence policy. Every dependency, weight, font and asset is cleared first and recorded in `NOTICE` and `LICENSES.md`. GPL stays out of the distributed app, AGPL nowhere, LGPL as a separate replaceable binary, MPL files unedited, CC BY credited, CC NC and ND never. No package version newer than two weeks.
 12. Generation runs on two cloud services only, through official APIs and the user's own keys: fal, and World Labs for worlds. ComfyUI may appear as an optional local connection. No captured web sessions, browser emulation or impersonated headers. The window never stores a key.
-13. Vite `server.host` is `false` and every port is explicit. Dev ports: window 5290, preview 5291, engine 8290. The frozen engine uses port 0.
+13. Vite `server.host` is `false` and every port is explicit. Dev ports: window 5400, preview 5401, engine 8400. The frozen engine uses port 0.
 
 ## How to work
 

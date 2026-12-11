@@ -15,7 +15,7 @@ tauri="$(fc_tauri_bin)"
 if [ "$desktop" = 1 ]; then
   fc_rust_ok || fc_die "Rust is not installed, run ./formcraft install-desktop"
   [ -x "$tauri" ] || fc_die "the Tauri CLI is missing, run ./formcraft install-desktop"
-  [ "$FORMCRAFT_ENGINE_PORT" = 8290 ] || fc_die "--desktop attaches to the engine on port 8290, unset FORMCRAFT_PORT"
+  [ "$FORMCRAFT_ENGINE_PORT" = 8400 ] || fc_die "--desktop attaches to the engine on port 8400, unset FORMCRAFT_PORT"
   fc_dev_sidecar
   if [ ! -f frontend/dist/index.html ]; then
     fc_say "frontend/dist is missing and the window loads the engine-served build, building it once"

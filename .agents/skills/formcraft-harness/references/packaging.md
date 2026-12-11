@@ -13,7 +13,7 @@
 
 ## Version sites
 
-`./formcraft version` (`setup/versions.py`) checks every site and exits 1 on disagreement. Required: `src-tauri/tauri.conf.json` (`version`), `frontend/package.json`, `src-tauri/Cargo.toml`, `backend/app/core/config.py` (`VERSION`), `README.md` badge. Optional: `frontend/package-lock.json` (two places), `src-tauri/Cargo.lock`, and from v0.8.0 `setup/form-app.json` and `setup/mcpb/manifest.json`. `frontend/src/version.ts` reads `package.json`. The patch is one digit. Each doc that carries "Current build version" or "Version" (the three `HASHOUT_LOG.md` files, `LICENSES.md`, `NOTICE`, `CHANGELOG.md`) moves with it. The ref name must equal the version in `tauri.conf.json`.
+`./formcraft version` (`setup/versions.py`) checks every site and exits 1 on disagreement. Required: `src-tauri/tauri.conf.json` (`version`), `frontend/package.json`, `src-tauri/Cargo.toml`, `backend/app/core/config.py` (`VERSION`), `README.md` version badge. Optional: `frontend/package-lock.json` (two places), `src-tauri/Cargo.lock`, from v0.8.0 `setup/form-app.json` and `setup/mcpb/manifest.json`, and from v0.13.0 the `README.md` status badge (`status-Live%20--%20vX.Y.Z`). `frontend/src/version.ts` reads `package.json`. The patch is one digit. Each doc that carries "Current build version" or "Version" (the three `HASHOUT_LOG.md` files, `LICENSES.md`, `NOTICE`, `CHANGELOG.md`) moves with it. The ref name must equal the version in `tauri.conf.json`.
 
 ## What formcompiler calls
 

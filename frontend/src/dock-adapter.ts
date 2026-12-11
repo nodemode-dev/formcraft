@@ -41,8 +41,8 @@ export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 
 const RIGHT_FROM = 900;
 export const AGENTS_OFF = 'Agents are off. Turn them on in Preferences, Agents, then try again.';
 export const KEY_HELD = 'Another window holds the formcraft engine\'s key, so this one cannot use the terminal. Use that window, or restart formcraft.';
-export type OwnKind = 'antigravity';
-const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'agent'];
+export type OwnKind = 'antigravity' | 'grok';
+const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'agent'];
 
 export interface DockHost {
   context(): string;
@@ -137,7 +137,7 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
     isDockChord: (e) => agentsChord(e) && !(host.layerOpen() && !inDock(e)),
     chordLabel: () => (shortcuts.has(AGENTS_ID) ? shortcuts.label(AGENTS_ID) : `${isMac ? 'Cmd' : 'Ctrl'}+\``),
     passKey: (e) => mod(e) && e.shiftKey && !e.altKey && e.code === 'Backquote',
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english.replace(/\{(app|noun|start)\}/g, (_m, name: 'app' | 'noun' | 'start') => words[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
@@ -187,13 +187,14 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
       try { said = await call('/agent/status'); } catch { return null; }
       const off = said.agentsAllowed === false ? t(AGENTS_OFF) : '';
       const out: DockAgentStatus<OwnKind> = {};
-      for (const kind of ['claude', 'codex', 'cursor', 'antigravity'] as const) {
+      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const) {
         const s = said[kind];
         const note = off || (s?.installed !== true ? text(s?.said) : '');
         if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...(note ? { note } : {}) };
       }
       return out;
     },
+    install: async (kind, o) => record(await call<EngineTerminal>('/agents/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
     openSettings: () => host.openSettings(),
   };
 }

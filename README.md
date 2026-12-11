@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.12.0" src="https://img.shields.io/badge/version-v0.12.0-eef0f4?style=flat-square">
+  <img alt="version v0.13.0" src="https://img.shields.io/badge/version-v0.13.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-2f7bf5?style=flat-square">
+  <img alt="Status: Live - v0.13.0" src="https://img.shields.io/badge/status-Live%20--%20v0.13.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 49 more when the window is open, for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 49 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -93,11 +93,11 @@
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
 claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register with Claude Code, from the repository folder
-./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
-./formcraft agents install   # writes .mcp.json, .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
+./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
+./formcraft agents install   # writes .mcp.json (Claude Code and Grok), .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 
-Agents are off until you allow them in Preferences, Agents. A request shows as a card in the window that does not block it. Choose per agent: Ask every time, Ask once per session, Always allow in this project, or Always allow everywhere. Spending can be allowed up to a limit you set, and every grant is listed and can be removed. The Agents button at the top right opens the agent dock. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
+Agents are off until you allow them in Preferences, Agents. A request shows as a card in the window that does not block it. Choose per agent: Ask every time, Ask once per session, Always allow in this project, or Always allow everywhere. Spending can be allowed up to a limit you set, and every grant is listed and can be removed. The Agents button at the top right opens the agent dock, with Claude Code, Codex, Cursor, Antigravity, Grok and a terminal in tabs; a program that is not on the computer gets an Install button that runs its maker's installer in a tab, with the command shown. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
 ## Under the hood
 
@@ -139,12 +139,12 @@ For anyone who wants the web UI in a browser or wants to contribute.
 git clone git@github.com:nodemode-dev/formcraft.git
 cd formcraft
 ./formcraft_oc_install    # backend venv and frontend dependencies
-./formcraft boot          # web UI at http://localhost:5290
+./formcraft boot          # web UI at http://localhost:5400
 ```
 
 `./formcraft boot --desktop` opens the desktop window instead (run `./formcraft install-desktop` once).
 
-On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine listens on `127.0.0.1:8290`, loopback only.
+On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine listens on `127.0.0.1:8400`, loopback only.
 
 | Variable | Purpose |
 |---|---|
@@ -153,7 +153,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `FORMCRAFT_MCP_URL` | `formcraft mcp` attaches to the engine at this URL |
 
 > [!IMPORTANT]
-> **Status:** released. All 24 planned phases have landed and only the Linux build has been built and opened so far. The release pipeline also produces macOS and Windows builds, which are newly tested. Generation was checked against the providers' published schemas and a mock, not against the live services. The 0.10 changes (docked Scene layout, native saving, agent approvals, recording) have not been tried on a real Mac or Windows PC yet.
+> **Status:** built and released for macOS, Windows and Linux. All 24 planned phases have landed. Generation runs on fal and World Labs through their official APIs and your own keys.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

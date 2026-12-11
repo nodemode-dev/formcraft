@@ -35,7 +35,7 @@ export interface HomeApi {
 const AUTO_KEY = 'formcraft.home.autoShow';
 const NAV_W_KEY = 'formcraft.home.nav';
 const NAV_HIDDEN_KEY = 'formcraft.home.navHidden';
-const AGENTS = 'Claude Code, Codex, Cursor, Antigravity';
+const AGENTS = 'Claude Code, Codex, Cursor, Antigravity, Grok';
 const PAGES = ['recent', 'library', 'outputs'] as const;
 const DEMO_CATS: readonly string[] = ['scene', 'canvas', 'board', 'edit'];
 const BRAND = `<img class="cv-home-brand-mark" src="${import.meta.env.BASE_URL}brand-32.png" srcset="${import.meta.env.BASE_URL}brand-32.png 1x, ${import.meta.env.BASE_URL}brand-64.png 2x" width="26" height="26" alt="" decoding="async" draggable="false">`;
@@ -166,7 +166,7 @@ function homeHtml(open: boolean): string {
   return (
     `<section class="cv-home" aria-label="${tx('Home')}"${open ? '' : ' hidden'}>` +
     `<nav class="cv-home-nav" aria-label="${tx('Home')}">` +
-    `<div class="cv-home-brand">${BRAND}<span class="cv-home-brand-name" translate="no">${APP_NAME}</span><span class="cv-home-brand-by" translate="no">by nodemode-ai</span></div>` +
+    `<div class="cv-home-brand">${BRAND}<span class="cv-home-brand-name" translate="no">${APP_NAME}</span><span class="cv-home-brand-by" translate="no">by nodemode.ai</span></div>` +
     `${nav}${starter}` +
     `<div class="cv-home-open" hidden><div class="cv-home-nav-sep"></div>${text('Open projects', 'cv-home-nav-title', 'div')}<div class="cv-home-open-list"></div></div>` +
     `<div class="cv-home-nav-sep"></div>${text('Agents', 'cv-home-nav-title', 'div')}` +

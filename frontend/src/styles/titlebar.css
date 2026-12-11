@@ -17,7 +17,7 @@
 .cv-tt-agents.is-running .cv-tt-run { opacity: 1; animation: cv-tt-pulse 1.6s ease-in-out infinite; }
 @keyframes cv-tt-pulse { 50% { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) { .cv-tt-agents.is-running .cv-tt-run { animation: none; } }
-.cv-tt-badge { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); font-size: var(--fs-10); font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--surface-1); pointer-events: none; }
+.cv-tt-badge { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--accent-contrast); font-size: var(--fs-10); font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--surface-1); pointer-events: none; }
 .cv-tt-badge[hidden] { display: none; }
 :root[data-fc-panels="hidden"] .fc-host[data-host="scene"] .fc-sp-panel { display: none; }
 .cv-tt-sun, .cv-tt-moon { display: grid; place-items: center; }

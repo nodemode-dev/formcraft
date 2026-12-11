@@ -572,3 +572,38 @@ formcompiler's first build of 0.8.3 (2026-11-23) was refused by Apple's notary o
 - logged: v0.11.0 · 2026-11-29
 
 `../THIRD-PARTY-NOTICES.txt` is installed as `licenses/THIRD-PARTY-NOTICES.txt`, beside `LICENSE`, `NOTICE`, `LICENSES.md` and `LGPL-2.1.txt`. Both freeze scripts also pass `--add-data` for it to the engine root, so the frozen engine serves it at `/api/notices` for About formcraft. See the backend log, `notices-v0110`.
+
+### windows/hooks.nsh · the installer ends a running engine {#nsis-engine-stop}
+- refers-to: src-tauri/windows/hooks.nsh (new); src-tauri/tauri.conf.json :: bundle.windows.nsis.installerHooks
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+An engine left running (a window that did not quit cleanly, or a hard kill that left the engine no time for its own teardown) held `formcraft-engine.exe` and its folder open, so the NSIS installer stopped with a file-in-use error. `windows/hooks.nsh`, wired through `bundle.windows.nsis.installerHooks`, runs `"$SYSDIR\taskkill.exe" /F /T /IM formcraft-engine.exe` before install and before uninstall, pops its exit code and waits 800 ms. `formcraft-engine.exe` is the one engine name on Windows (`externalBin` and `packaged::ENGINE`). The MSI is unchanged.
+
+### src/system_wayland.rs · the AppImage starts on Wayland desktops {#system-wayland}
+- refers-to: src-tauri/src/system_wayland.rs (new, from FormVis 2.10.1); src-tauri/src/main.rs :: main
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+The AppImage carries libwayland-client, -cursor, -egl and -server from the machine it was built on; on a newer system the Mesa EGL driver needs the newer libwayland-client and WebKitGTK stops with "Could not create default EGL display: EGL_BAD_PARAMETER". `use_system_wayland()` runs first in `main()` on Linux, after the `mcp` subcommand (which exits and opens no window): inside an AppImage, when the system has its own copies, it starts the program once more with them in `LD_PRELOAD`, which the web view's processes inherit. `FORMCRAFT_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. deb, rpm and Flatpak are not affected. The file is FormVis's with the variable and the message prefix renamed; its module notes are FormVis's own and kept as they are, like the shared finder's.
+
+### src/desktop_entry.rs · the AppImage adds itself to the applications menu {#desktop-entry}
+- refers-to: src-tauri/src/desktop_entry.rs (new, the family file); src-tauri/src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, main; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json
+- kind: feature
+- logged: v0.13.0 · 2026-12-11
+
+On Linux, inside an AppImage, `desktop_entry::sync` in `setup` (after the Wayland restart in `main`) writes `~/.local/share/applications/ai.nodemode.formcraft.desktop` with the app's icons the first time it starts and keeps the entry pointing at the AppImage when the file moves; the deb and rpm install their own entry, so it does nothing there. `DESKTOP` names the bundle identifier, FormCraft, the catalogue summary and `Graphics;2DGraphics;3DGraphics;`. `desktop_entry_status` reports the outcome of this start (added, updated, kept, off, failed or none), whether this is an AppImage, whether the entry is on and its path; `desktop_entry_set(on)` removes or writes it and keeps the choice in the config folder. Off Linux both commands answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`. The page is a remote origin to Tauri, so both are listed in `build.rs` and allowed in the capability.
+
+### src/ui_scale.rs · the interface size is the window's page zoom {#ui-scale}
+- refers-to: src-tauri/src/ui_scale.rs (new, the family file); src-tauri/src/main.rs :: open_main, main; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json
+- kind: feature
+- logged: v0.13.0 · 2026-12-11
+
+`ui_scale_get` and `ui_scale_set` keep the interface size in `ui-scale.json` in the app's config folder (50 to 200 %) and set every web view's zoom; `ui_scale::apply` runs first in the main window's `on_page_load`, before the existing handler, so the engine-served page gets the saved zoom as it loads, a reload included. Both commands are listed in `build.rs` and allowed in the capability with `core:webview:allow-set-webview-zoom`, because the page is a remote origin to Tauri.
+
+### src/launch.rs · named_entry only where it is used {#named-entry-cfg}
+- refers-to: src-tauri/src/launch.rs :: named_entry
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+`named_entry` serves the macOS and Windows `locate` only, so every Linux build warned that it was never used. It now carries `#[cfg(any(target_os = "macos", windows))]`; `cargo check` on Linux is clean.

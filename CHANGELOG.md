@@ -2,6 +2,41 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.13.0 · 2026-12-11
+
+The Form family's suite release: Grok as a fifth agent, Install buttons, safer agent starts on Windows, an interface size, the family's themes and a Linux menu entry for the AppImage.
+
+### Added
+
+- Grok (xAI's Grok Build) is the fifth agent program beside Claude Code, Codex, Cursor and Antigravity: in the agent dock, in Preferences, Agents and in `./formcraft agents install`. A Grok tab gets formcraft's tools through a `.mcp.json` in a folder of its own, which is removed when the tab closes.
+- Install buttons: a program that is not on this computer gets an Install button in the agent dock, which runs its maker's official installer in a terminal tab with the command shown, then opens the program when it is there. The command palette has Install Claude Code, Install Codex, Install Cursor, Install Antigravity and Install Grok.
+- The dock opens on Claude Code when it is installed.
+- Interface size in Preferences, Interface: 75, 90, 100, 110, 125 or 150 %, or a custom size from 50 to 200 %. View has Zoom In, Zoom Out and Actual Size. In the desktop app the size is the window's own zoom, so text stays sharp, and it is applied before the window paints. A size chosen in an earlier version carries over.
+- Themes: FORM-DARK and AMOLED Black join the picker, which now offers 26 themes, nine of them light. AMOLED Black is true black on every surface.
+- Linux AppImage: formcraft adds itself to your applications menu the first time it starts and says so once, with a Remove button. Preferences, General, Startup has "Add to the applications menu (AppImage)" to turn it off or on at any time.
+
+### Changed
+
+- New installs start with the FORM-DARK theme and FormCraft's violet accent (`#9f75e7`). If you already chose a theme and accent, they stay exactly as you saved them; the new themes are there to switch to.
+- Text on the accent colour (primary buttons, the active Preferences tab, badges and ticks) turns black or white by contrast, so it stays readable with any accent.
+- Deep Ocean, Rose Noir, Terminal Green and High Contrast leave the theme picker. If one of them is your theme it keeps applying and still shows in the picker.
+- Development ports: the window now runs on 5400 (preview 5401) and the engine on 8400, were 5290, 5291 and 8290, so FormCraft and FormCAD can run at the same time from source. The desktop app still picks a free port, and the agent setups start `./formcraft mcp` with no port in them, so nothing needs installing again.
+- The shared agent finder is 1.2.0 and the shared agent dock 2.3.0.
+- Home and About read "formcraft by nodemode.ai".
+
+### Fixed
+
+- Windows: a Claude Code tab whose words the Windows command line would refuse now starts anyway: its instructions go in a private file, paths use their short names, and a first prompt that cannot be passed is typed into the tab once it is ready.
+- Windows: the terminal tab starts your shell when `COMSPEC` is quoted, points at a missing file or is not set, in any folder, spaces included.
+- Windows: the installer stops a running formcraft engine before it replaces or removes its files, so an update no longer stops with a file-in-use error.
+- Linux: the AppImage starts on Wayland desktops whose Wayland libraries are newer than its own, using the system's copies. `FORMCRAFT_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. deb, rpm and Flatpak are not affected.
+- A prompt sent to a Claude Code tab that is already running arrives as one message, line breaks included.
+
+### Checked
+
+- Engine tests, the finder tests with and without the stand-in for Windows short names, the type check, the production build, the frontend tests, the agents and skills checks, the version check, the engine self-check and `cargo check` of the desktop shell pass on Linux. The window was looked at in Chromium at 75 % and 150 %.
+- Not run here: Windows, macOS, a real Wayland desktop, real installs of the five agent programs and signed builds.
+
 ## 0.12.0 · 2026-11-30
 
 Menus that stay clear of the title bar and say when there is more to scroll.

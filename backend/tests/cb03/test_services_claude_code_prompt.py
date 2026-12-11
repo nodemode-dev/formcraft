@@ -32,7 +32,7 @@ def test_macos_and_linux_still_pass_the_prompt_to_the_program(monkeypatch):
 
 
 @pytest.mark.parametrize(("path", "typed"), [(r"C:\npm\claude.cmd", True), (r"C:\bin\claude.exe", False)])
-def test_a_prompt_left_off_the_command_line_is_typed_into_the_new_tab(monkeypatch, path, typed):
+def test_a_prompt_left_off_the_command_line_is_typed_into_the_new_tab_when_it_is_ready(monkeypatch, path, typed):
     session = SimpleNamespace(id="s1", on_close=[], describe=lambda: {"id": "s1"})
     started = []
     written = []
@@ -44,9 +44,9 @@ def test_a_prompt_left_off_the_command_line_is_typed_into_the_new_tab(monkeypatc
     monkeypatch.setattr(claude_code, "child_env", lambda p=None, extra=None: {})
     monkeypatch.setattr(claude_code, "workdir", lambda: "here")
     monkeypatch.setattr(terminal, "open_session", lambda cwd, cols, rows, title, argv, env, kind: started.append(argv) or session)
-    monkeypatch.setattr(terminal, "write", lambda sid, data: written.append((sid, data)))
+    monkeypatch.setattr(claude_code, "type_when_ready", lambda s, text: written.append((s.id, text)))
     claude_code.open_tab(PROMPT)
-    assert written == ([("s1", PROMPT + "\r")] if typed else [])
+    assert written == ([("s1", PROMPT)] if typed else [])
     assert (PROMPT in started[0]) is not typed
 
 

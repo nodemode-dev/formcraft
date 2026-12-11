@@ -17,7 +17,7 @@
 .fc-so-opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .fc-so-opt:disabled { opacity: 0.55; cursor: default; }
 .fc-so-tick { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--line-3); border-radius: var(--radius-sm); color: transparent; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
-.fc-so-opt[aria-checked="true"] .fc-so-tick { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-so-opt[aria-checked="true"] .fc-so-tick { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-contrast); }
 
 .fc-so-cover { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-6); background: var(--canvas-bg); color: var(--text-primary); text-align: center; }
 .fc-so-cover[hidden] { display: none; }

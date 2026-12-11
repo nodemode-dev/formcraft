@@ -25,7 +25,7 @@
 .fc-mk-select:focus, .fc-mk-num:focus { outline: 0; border-color: var(--accent-color); }
 .fc-mk-note { margin: 0; min-height: 2.8em; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.4; }
 .fc-mk-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.fc-mk-btn.is-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-mk-btn.is-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-contrast); }
 .fc-mk-btn.is-primary:hover { background: var(--accent-color-hover); }
 .fc-mk-btn:disabled { opacity: 0.45; cursor: default; }
 .fc-mk-panel :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }

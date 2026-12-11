@@ -26,11 +26,11 @@ The window talks to the engine only through `frontend/src/io/` (HTTP plus the SS
 
 | Item | Value |
 | --- | --- |
-| Engine dev port | 8290 (`FORMCRAFT_PORT`); frozen engine uses port 0 and prints the uvicorn line the shell parses |
-| Vite dev, preview | 5290, 5291 |
-| Local guard | `backend/app/core/local_guard.py` `LocalGuard`: loopback client, Host and Origin check; accepts only the 5290 and 5291 origins plus the engine origin. A loopback client with no Origin passes |
+| Engine dev port | 8400 (`FORMCRAFT_PORT`); frozen engine uses port 0 and prints the uvicorn line the shell parses |
+| Vite dev, preview | 5400, 5401 |
+| Local guard | `backend/app/core/local_guard.py` `LocalGuard`: loopback client, Host and Origin check; accepts only the 5400 and 5401 origins plus the engine origin. A loopback client with no Origin passes |
 | One engine per data folder | `backend/app/core/runtime.py`: `engine.lock` (pid, token, parent), `AlreadyRunning`, `FORMCRAFT_PARENT_PID` ties an engine to its parent; v0.8.0 adds `engine.port` |
-| Scratch work | use ports other than 8290 and 5290 for scratch engines and Vite so the owner's session is never touched |
+| Scratch work | use ports other than 8400 and 5400 for scratch engines and Vite so the owner's session is never touched |
 
 ## Frontend layout
 

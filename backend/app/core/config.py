@@ -3,9 +3,9 @@ import sys
 from pathlib import Path
 
 APP_NAME = "formcraft"
-VERSION = "0.12.0"
-FRONTEND_PORT = 5290
-BACKEND_PORT = 8290
+VERSION = "0.13.0"
+FRONTEND_PORT = 5400
+BACKEND_PORT = 8400
 SUBFOLDERS = ("library", "thumbs", "downloads", "db", "settings", "logs")
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent

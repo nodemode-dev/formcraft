@@ -1,8 +1,9 @@
 :root {
   color-scheme: dark;
 
-  --accent-color: #7a64f2;
-  --accent-color-dim: #7a64f233;
+  --accent-color: #9f75e7;
+  --accent-color-dim: #9f75e733;
+  --accent-contrast: #000000;
   --accent-color-hover: color-mix(in srgb, var(--accent-color) 82%, #ffffff);
 
   --bg-primary: #111111;
@@ -188,6 +189,15 @@ body.theme-light {
   --danger-text: color-mix(in srgb, var(--danger-fill-hover) 65%, var(--text-primary));
   --shadow-lg: 0 4px 14px rgba(96, 90, 70, 0.16);
   --shadow-window: 0 18px 44px rgba(96, 90, 70, 0.22);
+}
+
+:root.theme-oled {
+  --surface-0: #000000;
+  --surface-1: #000000;
+  --surface-2: #000000;
+  --surface-raised: #000000;
+  --group-head: #000000;
+  --line-0: #000000;
 }
 
 :root {

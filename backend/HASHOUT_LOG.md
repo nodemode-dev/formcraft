@@ -2,7 +2,7 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.12.0
+Current build version: v0.13.0
 Last updated: 2026-11-02 · v0.8.0 engine MCP (dual-era protocol, 44 tools, consent, token, bridge, engine.port, the stdio launcher and mcp mode), the export preview, and the D1 fixes (bridge disconnects and bye, approval keys, withdrawals, root checks before asking, frozen launcher). Before that, B3 v0.7.0 engine (kind edit, /api/edit capability and export sessions with a POST cancel alias, GET /api/media/{id}/probe, /api/sounds with an original synthesised set) and its F2 fix. Before that, A1 v0.6.0 catalogue (Meshy rigging and character models, pages rig and character); W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
@@ -2305,3 +2305,57 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Checking it.** `python setup/notices.py --check` (CI, `tests` job, after the engine tests) fails when a pin differs from its section, an installed shipped package has none, the npm or crate list differs from the lock files either way, the ffmpeg release differs, the runtime or bootloader section is missing or at another pin, or a crate or npm section was written without its texts because its source was not on the machine (a run with the wrong `CARGO_HOME` would otherwise pass with names only). It needs no cargo and no network.
 - **Shipping it.** Both freeze scripts add it to the engine root; `config.notices_path()` reads it from `sys._MEIPASS` when frozen and from the repository otherwise. `GET /api/notices` returns it as `text/plain` with `no-store`, 404 `no_notices` when a build lacks it, 500 past 16 MiB. Tauri installs it under `licenses/` (see the src-tauri log).
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 the shared finder 1.2.0 {#lookup-120}
+
+- refers-to: app/services/agent_lookup.py (1.2.0, the family file byte for byte); setup/agents.py :: LOOKUP_HASHES; tests/cb03/test_services_agent_lookup_windows.py
+- **What is new in it.** Grok (`grok`, folders `~/.grok/bin`, on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`, x.ai's install lines), Cursor's Windows install line, `install_argv(kind)` (PowerShell on Windows, the login shell elsewhere) and `short_name`, which `start_argv` uses for every spaced word that names a file when the program path and another word both hold a space, before it refuses. SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, recorded in `LOOKUP_HASHES` beside 1.0.0 to 1.1.0.
+- **Tests.** The copy test names 1.2.0. The cb03 finder and Claude Code tests pass with the sprint's stand-in for Windows short names as well as without it: every spaced program path they refuse does not exist, so its short name is the path itself on Windows too, and no case changed.
+- Removed code: none.
+
+## 2026-12-11 · v0.13.0 Grok, the fifth agent program {#grok-v0130}
+
+- refers-to: app/services/agent_programs.py :: PROGRAMS, OWN_FOLDER, _mcp_file, write_tab_entry, remove_tab_entry, open_tab; app/services/claude_code.py :: OVERRIDES; setup/agents.py :: DOCK, USAGE, install; frontend src/dock-adapter.ts, src/ui/prefs-agents.ts, src/ui/home.ts
+- **Engine.** `PROGRAMS["grok"]` (title Grok, xAI's install line from the finder), `FORMCRAFT_GROK_BIN` in `OVERRIDES`; `GET /api/agent/status` reports it and `POST /api/agent/grok/open` opens it through the same route as Codex, Cursor and Antigravity.
+- **Its MCP entry.** Grok Build reads project `.mcp.json` files in Claude Code's format, so a Grok tab runs in `<data>/agent-tabs/grok/`, as Antigravity's runs in its own folder, with `formcraft_tab` written into that folder's `.mcp.json` as `{"type": "http", "url": <engine>/mcp, "headers": {"x-formcraft-tab": <tab token>}}` at mode 0600, other entries kept, and taken out when the tab closes if the token is still its own. `OWN_FOLDER` names the kinds that get a folder of their own; `_mcp_file`, `write_tab_entry` and `remove_tab_entry` take the kind, Antigravity by default (its entry keeps `serverUrl`).
+- **setup/agents.py.** `./formcraft agents install` already writes the project `.mcp.json` Grok reads, so it gained no file, only the five names in its usage and its closing lines.
+- Removed code: none.
+
+## 2026-12-11 · v0.13.0 Claude Code on Windows when cmd.exe would refuse its words {#windows-launch-v0130}
+
+- refers-to: app/services/claude_code.py :: EXTRA, BESIDE, PASTE, revoke, _private_file, note_file, spaced, beside, windows_words, type_when_ready, sweep, tab_argv, launch, open_tab; tests/cb03/test_services_claude_code_prompt.py
+- **Why.** A Claude Code tab's words are the MCP settings file, the allowed tools, the system note and maybe a first prompt. Through cmd.exe (a `.cmd` or `.bat` that is not a followable npm, pnpm or bun shim) the finder refuses a spaced program path followed by another spaced word, and every word holding a character cmd.exe reads itself; until now the tab answered 409 `command_refused` and nothing else was tried.
+- **The route, as formpdf's.** `launch` tries the plain words first (the finder already gives spaced paths by their short names where Windows keeps them). On Windows, after a refusal: the note goes in a private file (`agent-tokens/note-<hex>.txt`, 0600) passed with `--append-system-prompt-file`; the program, the MCP settings file (already a 0600 file) and the note file take their short names; when the settings or note path still has a space they are copied into `.formcraft-tab/` in the tab's folder and passed relatively. When those words still cannot pass with the prompt, the tab starts without it.
+- **The first prompt.** A prompt that cannot go on the command line (through cmd.exe, or refused) is typed into the tab by `type_when_ready`: once the tab's output has been still for 1.5 s (45 s at most) it is written as one bracketed paste and Enter, so a multi-line prompt is one message. Before, it was written at once, before Claude Code was reading.
+- **Cleaning up.** Every extra file is kept under the tab's token in `EXTRA` and removed with the token (and `.formcraft-tab/` when it is empty); `sweep` removes stale note files with stale settings files at start.
+- **Other programs.** Codex, Cursor, Antigravity and Grok start with the program path alone (their MCP entries are files in the tab's folder), so the finder's own rules are all they need.
+- **Test.** The typed-prompt test now checks that the prompt is handed to `type_when_ready` rather than written at once.
+- Removed code: in `open_tab`, `session = terminal.open_session(str(workdir()), cols, rows, title, tab_argv(found.path, mcp_file, prompt or None, resume, env=env), env, "claude")` and `if prompt and through_interpreter(found.path, env=env): terminal.write(session.id, prompt + "\r")`; in `revoke`, `if path is not None: try: path.unlink() except OSError: pass`.
+
+## 2026-12-11 · v0.13.0 the shell tab on Windows {#windows-shell-v0130}
+
+- refers-to: app/services/terminal.py :: windows_shell, login_shell, _spawn
+- **Why.** The shell tab on Windows started `COMSPEC` as it stood, or `cmd.exe` when it was unset, so a quoted value (`"C:\Windows\system32\cmd.exe"`) or one naming a missing file failed to start.
+- **Now.** `windows_shell()` gives the person's shell as a list of words: `COMSPEC` with surrounding quotes taken off when it names a file, else Windows PowerShell under `SystemRoot` with `-NoLogo`, else the system's `cmd.exe`. pywinpty quotes the program path itself, however many spaces it has, and the tab's folder, spaced or not, is its own `cwd` argument; the app adds no words for cmd.exe to read.
+- Removed code: `login_shell`'s Windows branch `return [os.environ.get("COMSPEC", "cmd.exe")]`.
+
+## 2026-12-11 · v0.13.0 Install buttons {#install-v0130}
+
+- refers-to: app/routers/terminal.py :: InstallBody, agents_install; app/services/agent_programs.py :: TITLES, reset, _forget_when_done, install_tab; app/services/terminal.py :: show
+- **Route.** `POST /api/agents/install {kind, cols, rows}` (window key, like every dock route) opens a shell tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`: the maker's own install line through PowerShell on Windows and the login shell elsewhere. `terminal.show` puts `$ <line>` at the top of the tab first, so the person sees what runs. A running install tab of the same program is reused. A kind outside the five is 404 `no_such_agent`; a kind with no line for this system is 404 `no_install_command`; no pseudo-terminal is 501 `no_pty`.
+- **Not gated on agents.** Installing a program is the person's own action from the dock, like opening a shell, so it does not need Preferences, Agents switched on.
+- **After it.** A thread waits for the tab to end, then `reset()` makes the finder and both status caches look again, so the dock's next `agentStatus()` sees the new program.
+- Removed code: none.
+
+## 2026-12-11 · v0.13.0 new development ports {#ports-v0130}
+
+- refers-to: app/core/config.py :: FRONTEND_PORT, BACKEND_PORT; frontend vite.config.ts; src-tauri/src/engine.rs :: DEV_PORT; setup/lib.sh, boot_all, boot_all.bat, boot_backend.bat, agents.py; formcraft, formcraft.bat; tests/cb01/test_core_local_guard.py; CLAUDE.md, AGENTS.md, CONTRIBUTING.md, README.md, the wiki and the harness skill
+- **Why.** FormCraft's development ports were FormCAD's too, so the two could not run at the same time from source. The Form family gives every app ports of its own; FormCraft moves: the window 5290 to 5400, the preview 5291 to 5401 (`FRONTEND_PORT + 1`), the engine 8290 to 8400. CORS and the window-origin guard follow `FRONTEND_PORT`, so they moved with it.
+- **What does not change.** The desktop app's engine still picks a free port (port 0) and writes `engine.port`, which the MCP launcher reads first, and the shipped `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` start `./formcraft mcp` over stdio with no port in them, so no saved agent setting holds the old port and nothing needs installing again.
+- Removed code: `FRONTEND_PORT = 5290`, `BACKEND_PORT = 8290`, and 5290, 5291 and 8290 everywhere else they were written.
+
+## 2026-12-11 · v0.13.0 a prompt for a running Claude Code tab is one message {#paste-v0130}
+
+- refers-to: app/services/claude_code.py :: open_tab
+- A prompt sent from the dock's ask line while a Claude Code tab was already running was written as typed text and Enter, so each line break in it sent a message of its own. It is now written as one bracketed paste and Enter, as a first prompt typed into a new tab is.
+- Removed code: `terminal.write(running.id, prompt + "\r")`.

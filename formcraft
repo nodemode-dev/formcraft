@@ -9,7 +9,7 @@ usage() {
 
 usage: ./formcraft [command] [options]
 
-  (none) | boot [--desktop]  engine (8290, FORMCRAFT_DEV=1) and Vite (5290) together; --desktop opens the window (it loads the engine-served frontend/dist, built once if missing), otherwise the browser address is printed
+  (none) | boot [--desktop]  engine (8400, FORMCRAFT_DEV=1) and Vite (5400) together; --desktop opens the window (it loads the engine-served frontend/dist, built once if missing), otherwise the browser address is printed
   install [--lite]           backend venv with pip install, then frontend npm install (--lite is accepted, there are no heavy extras yet)
   install-desktop            check Rust (and WebKitGTK on Linux), install PyInstaller into the venv, add the Tauri CLI to frontend/ only if missing
   engine                     boot the engine only, in dev mode with reload (FORMCRAFT_DEV=0 to serve the built window)
@@ -20,12 +20,12 @@ usage: ./formcraft [command] [options]
   selfcheck                  engine --selfcheck and the frontend typecheck
   test [interface|engine]    run the tests: interface (vitest), engine (pytest), or both when no layer is given
   mcp [--attach] [--root DIR] [--read-root DIR] [--where]  MCP server on stdio for agents: attaches to the running engine or starts a headless one, stops it at EOF; stdout carries only protocol lines
-  agents install [--dry-run] set up Claude Code, Codex, Cursor and Antigravity for formcraft, here and in the folder you ran it from (--dry-run shows what it would write)
+  agents install [--dry-run] set up Claude Code, Codex, Cursor, Antigravity and Grok for formcraft, here and in the folder you ran it from (--dry-run shows what it would write)
   agents sync [--check]      mirror the skills to .agents/skills and write agents/manifest.json (--check changes nothing and exits 1 when stale)
   version                   every version site and whether they agree (exit 1 if not)
   help                       this text
 
-environment: FORMCRAFT_PORT (engine port, default 8290), FORMCRAFT_DATA_DIR (data folder), FORMCRAFT_BOOT_WAIT (seconds boot waits for each server, default 60), FORMCRAFT_TARGET (Rust triple for the sidecar name), FORMCRAFT_PYI_ARCH (PyInstaller target arch)
+environment: FORMCRAFT_PORT (engine port, default 8400), FORMCRAFT_DATA_DIR (data folder), FORMCRAFT_BOOT_WAIT (seconds boot waits for each server, default 60), FORMCRAFT_TARGET (Rust triple for the sidecar name), FORMCRAFT_PYI_ARCH (PyInstaller target arch)
 EOF
 }
 cmd="${1:-boot}"

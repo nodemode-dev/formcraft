@@ -32,8 +32,8 @@ def test_origin_key_rejects_values_without_a_scheme_or_host_or_with_a_bad_port()
 
 
 def test_host_of_strips_ports_and_brackets():
-    assert _host_of("LOCALHOST:8290") == "localhost"
-    assert _host_of("[::1]:8290") == "::1"
+    assert _host_of("LOCALHOST:8400") == "localhost"
+    assert _host_of("[::1]:8400") == "::1"
     assert _host_of("::1") == "::1"
     assert _host_of("127.0.0.1") == "127.0.0.1"
 
@@ -71,7 +71,7 @@ def test_a_request_without_origin_is_admitted_unless_marked_cross_site():
     assert not g._permitted(scope(), {"host": HOST, "sec-fetch-site": " Cross-Site "})
 
 
-@pytest.mark.parametrize("host", ["evil.example", "evil.example:8290", "192.168.1.5:8290", "", "localhost.evil.example"])
+@pytest.mark.parametrize("host", ["evil.example", "evil.example:8400", "192.168.1.5:8400", "", "localhost.evil.example"])
 def test_a_host_header_that_is_not_loopback_is_refused(host):
     assert not guard()._permitted(scope(), {"host": host})
 

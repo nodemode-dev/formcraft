@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig } from 'vite';
 
-const FRONTEND_PORT = 5290;
-const BACKEND_PORT = Number(process.env.FORMCRAFT_BACKEND_PORT) || 8290;
+const FRONTEND_PORT = 5400;
+const BACKEND_PORT = Number(process.env.FORMCRAFT_BACKEND_PORT) || 8400;
 
 const proxy = {
   '/api': {
