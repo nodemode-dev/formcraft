@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION_FORM = re.compile(r"^\d+\.\d+\.\d(?:-[0-9A-Za-z.]+)?$")
 CONFIG_PATTERN = r"^VERSION\s*(?::\s*[\w\[\], ]+)?=\s*[\"']([^\"']+)[\"']"
 BADGE_PATTERN = r"badge/version-v?(\d+\.\d+\.\d+(?:--[0-9A-Za-z.]+)?)-"
+STATUS_PATTERN = r"badge/status-Live%20--%20v(\d+\.\d+\.\d+(?:--[0-9A-Za-z.]+)?)-"
 
 
 def read_text(rel):
@@ -59,6 +60,7 @@ OPTIONAL = [
     ("src-tauri/Cargo.lock", cargo_lock_version),
     ("setup/form-app.json", json_version),
     ("setup/mcpb/manifest.json", json_version),
+    ("README.md (status badge)", regex_version(STATUS_PATTERN, fix=True)),
 ]
 
 
