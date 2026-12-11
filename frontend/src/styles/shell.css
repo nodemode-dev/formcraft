@@ -69,8 +69,8 @@ body { font-size: var(--fs-12); line-height: 1.35; }
 .cv-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); height: var(--ctl-md); padding: 0 var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius); background: var(--bg-tertiary); color: var(--text-secondary); font-size: var(--fs-12); cursor: pointer; }
 .cv-btn:hover { background: var(--border-light); color: var(--text-primary); }
 .cv-btn:disabled { opacity: 0.45; cursor: default; }
-.cv-btn-primary { border-color: transparent; background: var(--accent-color); color: var(--text-on-accent); }
-.cv-btn-primary:hover { background: var(--accent-color-hover); color: var(--text-on-accent); }
+.cv-btn-primary { border-color: transparent; background: var(--accent-color); color: var(--accent-contrast); }
+.cv-btn-primary:hover { background: var(--accent-color-hover); color: var(--accent-contrast); }
 .cv-btn-ghost { border-color: transparent; background: transparent; }
 .cv-btn-danger { border-color: transparent; background: var(--danger-fill); color: var(--text-on-accent); }
 .cv-btn-danger:hover { background: var(--danger-fill-hover); color: var(--text-on-accent); }

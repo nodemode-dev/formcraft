@@ -90,7 +90,7 @@
 .fc-scp-meta { display: grid; gap: 2px; min-width: 0; }
 .fc-scp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-13); font-weight: 600; }
 .fc-scp-when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: var(--fs-11); }
-.fc-scp-tick { position: absolute; top: var(--space-3); right: var(--space-3); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-color); color: var(--text-on-accent); opacity: 0; transition: opacity var(--transition-fast); }
+.fc-scp-tick { position: absolute; top: var(--space-3); right: var(--space-3); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-color); color: var(--accent-contrast); opacity: 0; transition: opacity var(--transition-fast); }
 .fc-scp-card.is-selected .fc-scp-tick { opacity: 1; }
 
 @media (max-width: 939px) { .fc-scp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

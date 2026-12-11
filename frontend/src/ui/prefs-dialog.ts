@@ -33,7 +33,7 @@ import {
   type Prefs,
 } from './prefs';
 import { SOUND_EVENTS, sounds, type SoundEvent } from './sounds';
-import { THEMES, onThemeChange, readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml } from './themes';
+import { THEMES, menuThemes, onThemeChange, readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml } from './themes';
 
 const STRATEGY_CHOICES: ReadonlyArray<readonly [string, string]> = [
   ['upgrade', 'Use the next higher value'],
@@ -138,7 +138,8 @@ function cols(...content: HTMLElement[]): HTMLElement {
 }
 
 function themeOptions(light: boolean): Array<readonly [string, string]> {
-  return Object.entries(THEMES)
+  const p = loadPrefs();
+  return menuThemes(readChoice().theme, p.themeLight, p.themeDark)
     .filter(([, th]) => !!th.light === light)
     .map(([id, th]) => [id, th.label] as const);
 }

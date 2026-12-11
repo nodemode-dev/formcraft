@@ -4,6 +4,7 @@ import {
   DEFAULT_ACCENT,
   DEFAULT_INTENSITY,
   DEFAULT_THEME,
+  MENU_THEMES,
   STORAGE_KEY,
   THEMES,
   applyTheme,
@@ -75,9 +76,9 @@ describe('readChoice', () => {
     expect(c.accentColor).toBe(DEFAULT_ACCENT);
   });
 
-  it('migrates the previous appearance, replacing the old default accent', () => {
+  it('migrates the previous appearance, replacing the old default accent with the one it has shown since', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance: 2, theme: 'ocean', accentColor: '#aba0d3', intensity: 0.2 }));
-    expect(readChoice()).toEqual({ theme: 'ocean', accentColor: DEFAULT_ACCENT, intensity: DEFAULT_INTENSITY });
+    expect(readChoice()).toEqual({ theme: 'ocean', accentColor: '#7a64f2', intensity: DEFAULT_INTENSITY });
   });
 
   it('migrates the previous appearance keeping a custom accent', () => {
@@ -207,11 +208,14 @@ describe('theme setters', () => {
 });
 
 describe('themeSwatchesHtml', () => {
-  it('renders one button per theme and marks only the active one', () => {
+  it('renders one button per offered theme, the saved one too when it left the menu, and marks only the active one', () => {
     const host = document.createElement('div');
     host.innerHTML = themeSwatchesHtml('ocean', '#ff0000');
     const buttons = host.querySelectorAll<HTMLElement>('button');
-    expect(buttons).toHaveLength(Object.keys(THEMES).length);
+    expect(MENU_THEMES).toHaveLength(26);
+    expect(MENU_THEMES.every((id) => THEMES[id])).toBe(true);
+    expect(MENU_THEMES).not.toContain('ocean');
+    expect(buttons).toHaveLength(MENU_THEMES.length + 1);
     const active = host.querySelectorAll('.is-active');
     expect(active).toHaveLength(1);
     expect((active[0] as HTMLElement).dataset.themeId).toBe('ocean');

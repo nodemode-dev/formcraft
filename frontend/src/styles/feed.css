@@ -104,7 +104,7 @@
 @keyframes fc-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 .fc-player { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); pointer-events: auto; }
-.fc-pp { display: grid; flex: none; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); cursor: pointer; }
+.fc-pp { display: grid; flex: none; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--accent-contrast); cursor: pointer; }
 .fc-pp:hover { background: var(--accent-color-hover); }
 .fc-pp:focus-visible { outline: 2px solid var(--text-on-accent); outline-offset: 2px; }
 .fc-i-pause { display: none; }
@@ -134,7 +134,7 @@
 .fc-chip { position: absolute; top: var(--space-2); left: var(--space-2); padding: 1px 6px; border-radius: var(--radius-pill); background: var(--bg-scrim); color: var(--text-on-accent); font-size: var(--fs-10); font-variant-numeric: tabular-nums; pointer-events: none; }
 .fc-check { position: absolute; top: var(--space-2); left: var(--space-2); z-index: var(--z-raised); display: none; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--text-on-accent); border-radius: var(--radius-pill); background: var(--bg-scrim); color: transparent; pointer-events: none; }
 .fc-card.is-selecting .fc-check { display: grid; }
-.fc-card.is-selected .fc-check { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-card.is-selected .fc-check { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-contrast); }
 .fc-viewed { position: absolute; top: var(--space-2); left: var(--space-2); display: none; align-items: center; gap: var(--space-1); padding: 1px 6px; border-radius: var(--radius-pill); background: var(--bg-scrim); color: var(--text-on-accent); font-size: var(--fs-10); pointer-events: none; }
 .fc-card.is-viewed:not(.is-selecting) .fc-viewed { display: inline-flex; }
 

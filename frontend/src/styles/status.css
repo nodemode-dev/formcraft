@@ -43,7 +43,7 @@
 .cv-st-jobs-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .cv-st-badge { min-width: 20px; height: 16px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--bg-tertiary); color: var(--text-secondary); font-size: var(--fs-10); line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; visibility: hidden; }
 .cv-st-badge.has-count { visibility: visible; }
-.cv-st-badge.has-active { background: var(--accent-color); color: var(--text-on-accent); }
+.cv-st-badge.has-active { background: var(--accent-color); color: var(--accent-contrast); }
 .cv-st-badge.has-failed { background: var(--danger-fill); color: var(--text-on-accent); }
 
 @media (max-width: 1099px) {

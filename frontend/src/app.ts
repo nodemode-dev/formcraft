@@ -257,7 +257,7 @@ function registerCommands(): void {
     { id: 'home', label: 'Home', group: 'Go', run: () => (hooks.showHome ? hooks.showHome() : soon('Home')) },
     { id: 'settings', label: 'Preferences...', group: 'App', keys: ['Mod+Comma'], run: () => (hooks.openPreferences ? hooks.openPreferences() : soon('Preferences')) },
     { id: 'about', label: 'About formcraft', group: 'Help', run: showAbout },
-    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? 'studio' : 'light') },
+    { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? loadPrefs().themeDark : 'light') },
     { id: 'shortcuts', label: 'Keyboard Shortcuts...', group: 'Help', run: () => (hooks.openPreferences ? hooks.openPreferences('keyboard') : soon('Preferences')) },
   ];
   const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];

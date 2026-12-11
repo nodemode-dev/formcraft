@@ -51,7 +51,7 @@ export const DEFAULT_PREFS: Prefs = {
   enterToGenerate: false,
   matchSystem: false,
   themeLight: 'light',
-  themeDark: 'studio',
+  themeDark: 'form-dark',
   uiScale: 1,
   reduceMotion: false,
   rememberStudio: true,

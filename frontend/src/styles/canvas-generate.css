@@ -102,7 +102,7 @@
 .fc-cg-pk-meta { display: flex; flex-direction: column; min-width: 0; }
 .fc-cg-pk-name { overflow: hidden; font-size: var(--fs-13); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fc-cg-pk-when { color: var(--text-muted); font-size: var(--fs-11); }
-.fc-cg-pk-tick { position: absolute; top: var(--space-3); right: var(--space-3); display: none; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-cg-pk-tick { position: absolute; top: var(--space-3); right: var(--space-3); display: none; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--accent-contrast); }
 .fc-cg-pk-card.is-selected .fc-cg-pk-tick { display: grid; }
 .fc-cg-pk-note { margin: 0; }
 .fc-cg-pk-note[hidden] { display: none; }

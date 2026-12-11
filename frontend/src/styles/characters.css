@@ -23,7 +23,7 @@
 .fc-ch-state { position: absolute; left: var(--space-2); bottom: var(--space-2); display: inline-flex; align-items: center; gap: var(--space-1); max-width: calc(100% - 2 * var(--space-2)); height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--bg-scrim); color: var(--text-primary); font-size: var(--fs-11); white-space: nowrap; }
 .fc-ch-state[hidden] { display: none; }
 .fc-ch-card.is-bad .fc-ch-state { color: var(--danger-text); }
-.fc-ch-tick { position: absolute; top: var(--space-2); left: var(--space-2); display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--text-on-accent); box-shadow: var(--shadow-sm); visibility: hidden; pointer-events: none; }
+.fc-ch-tick { position: absolute; top: var(--space-2); left: var(--space-2); display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--accent-color); color: var(--accent-contrast); box-shadow: var(--shadow-sm); visibility: hidden; pointer-events: none; }
 .fc-ch-card.is-picked .fc-ch-tick { visibility: visible; }
 .fc-ch-acts { position: absolute; top: var(--space-2); right: var(--space-2); display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-lg); background: var(--bg-scrim); opacity: 0; transition: opacity var(--transition-fast); }
 .fc-ch-card:hover .fc-ch-acts, .fc-ch-card:focus-within .fc-ch-acts { opacity: 1; }
