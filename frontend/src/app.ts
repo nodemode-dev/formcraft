@@ -1,6 +1,7 @@
 import { Dock } from './dock/dock';
 import { AGENTS_ID, formcraftDock, reserveDock, type OwnKind } from './dock-adapter';
 import { startDesktopEntry } from './ui/desktop-entry';
+import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -257,6 +258,9 @@ function registerCommands(): void {
     { id: 'home', label: 'Home', group: 'Go', run: () => (hooks.showHome ? hooks.showHome() : soon('Home')) },
     { id: 'settings', label: 'Preferences...', group: 'App', keys: ['Mod+Comma'], run: () => (hooks.openPreferences ? hooks.openPreferences() : soon('Preferences')) },
     { id: 'about', label: 'About formcraft', group: 'Help', run: showAbout },
+    { id: 'zoom-in', label: 'Zoom In', group: 'View', run: () => void zoomIn() },
+    { id: 'zoom-out', label: 'Zoom Out', group: 'View', run: () => void zoomOut() },
+    { id: 'zoom-reset', label: 'Actual Size', group: 'View', run: () => void zoomReset() },
     { id: 'theme-toggle', label: 'Toggle Light and Dark', group: 'View', run: () => setTheme(isLightTheme(readChoice().theme) ? loadPrefs().themeDark : 'light') },
     { id: 'shortcuts', label: 'Keyboard Shortcuts...', group: 'Help', run: () => (hooks.openPreferences ? hooks.openPreferences('keyboard') : soon('Preferences')) },
   ];

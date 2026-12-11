@@ -11,6 +11,7 @@ import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
 import { buildUpdates } from './prefs-updates';
 import { desktopEntryRow } from './desktop-entry';
+import { UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS, readScale, setScale, syncScale } from './ui-scale';
 import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ConnectionsPanel } from './panels/connections';
@@ -21,7 +22,6 @@ import {
   HOLD_RANGE,
   PREVIEW_QUALITIES,
   RAIL_KEY,
-  UI_SCALES,
   clearStoredPreferences,
   homeAutoShow,
   loadPrefs,
@@ -189,7 +189,11 @@ class PreferencesDialog extends Dialog {
   private readonly lightRow = selectRow('Light theme', themeOptions(true), (v) => this.change({ themeLight: v }));
   private readonly darkRow = selectRow('Dark theme', themeOptions(false), (v) => this.change({ themeDark: v }));
   private readonly languageRow = selectRow('Language', LANGUAGES.map(([code, name]) => [code, name] as const), (v) => void setLanguage(v));
-  private readonly scaleRow = selectRow('Interface scale', UI_SCALES, (v) => this.change({ uiScale: Number(v) }));
+  private readonly sizeRow = selectRow('Interface size', [...UI_SCALE_PRESETS.map((s) => [String(s), `${Math.round(s * 100)}%`] as const), ['custom', 'Custom']], (v) => {
+    if (v === 'custom') this.sizeCustom.input.focus();
+    else void setScale(Number(v));
+  });
+  private readonly sizeCustom = numberRow('Custom size (%)', UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5, () => undefined);
   private readonly motionRow = checkRow('Reduce motion', (v) => this.change({ reduceMotion: v }));
 
   private readonly rememberRow = checkRow("Remember each studio's page and layout", (v) => this.change({ rememberStudio: v }));
@@ -228,6 +232,15 @@ class PreferencesDialog extends Dialog {
     q(this.scrim, '.cv-dialog-head').prepend(el(`<span class="cv-prefs-headicon">${icon('settings', 16)}</span>`));
 
     this.buildSwatches();
+    const custom = this.sizeCustom.input;
+    custom.addEventListener('change', () => { if (Number.isFinite(custom.valueAsNumber)) void setScale(custom.valueAsNumber / 100); });
+    const paintSize = (scale: number): void => {
+      this.sizeRow.set((UI_SCALE_PRESETS as readonly number[]).includes(scale) ? String(scale) : 'custom');
+      if (document.activeElement !== custom) this.sizeCustom.set(Math.round(scale * 100));
+    };
+    paintSize(readScale());
+    document.addEventListener(UI_SCALE_EVENT, (e) => paintSize((e as CustomEvent<{ scale: number }>).detail.scale));
+    void syncScale().then(paintSize);
     this.stripLanguageNames();
     for (const { id, label } of SOUND_EVENTS) {
       this.eventRows.set(
@@ -263,10 +276,10 @@ class PreferencesDialog extends Dialog {
         nt('Intensity sets how strongly the accent tints what it marks. 100% is the design as drawn.'),
         this.matchRow.el, cols(this.lightRow.el, this.darkRow.el),
         nt('Match system appearance switches between the light and dark theme chosen here when the appearance of the computer changes. A theme picked by hand stays until the next change of this choice or of the appearance.')),
-      grp('Language and Scale', this.languageRow.el,
+      grp('Language and Size', this.languageRow.el,
         nt('English is the only language for now. More arrive as translations are added.'),
-        this.scaleRow.el,
-        nt('Interface scale zooms the whole window and is kept on this device.')),
+        cols(this.sizeRow.el, this.sizeCustom.el),
+        nt('Interface size zooms the whole window and is kept on this device. View, Zoom In, Zoom Out and Actual Size change it too.')),
       grp('Motion', this.motionRow.el,
         nt('Turns off animated transitions. formcraft also follows the reduce-motion choice of your system.')));
 
@@ -489,7 +502,6 @@ class PreferencesDialog extends Dialog {
     this.lightRow.set(p.themeLight);
     this.darkRow.set(p.themeDark);
     this.languageRow.set(language());
-    this.scaleRow.set(String(p.uiScale));
     this.motionRow.set(p.reduceMotion);
     this.rememberRow.set(p.rememberStudio);
     this.tabsRow.set(p.openAsTabs);
@@ -593,6 +605,7 @@ class PreferencesDialog extends Dialog {
     );
     if (!ok) return;
     clearStoredPreferences();
+    await setScale(1).catch(() => 1);
     location.reload();
   }
 

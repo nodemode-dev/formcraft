@@ -7314,3 +7314,10 @@ overflow-y: auto; overscroll-behavior: contain;
 - **Carried over.** A person who had chosen a size keeps it: when `formai.uiScale` is not stored yet and `prefs.uiScale` is not 1, it is set once from it. `prefs.uiScale` stays in the record so an older copy of the app still reads it.
 - **Test.** The interface preferences test checks that `applyUiPrefs` no longer sets a zoom.
 - Removed code: in `applyUiPrefs`, `const zoom = p.uiScale === 1 ? '' : String(p.uiScale); const root = document.documentElement; if (root.style.zoom !== zoom) { root.style.zoom = zoom; if (zoom) root.style.setProperty('--cv-zoom', zoom); else root.style.removeProperty('--cv-zoom'); window.dispatchEvent(new Event('resize')); }`.
+
+## 2026-12-11 · v0.13.0 Interface size in Preferences and the View menu {#ui-scale-ui-v0130}
+
+- refers-to: src/ui/prefs-dialog.ts :: sizeRow, sizeCustom, constructor (paintSize), Interface, resetAll; src/app.ts :: zoom-in, zoom-out, zoom-reset; src/ui/menus.ts :: View
+- **Preferences.** Interface, Language and Size: "Interface size" offers 75, 90, 100, 110, 125 and 150 % and Custom, beside "Custom size (%)" (50 to 200, steps of 5), applied when the field is committed so typing does not zoom on every key. Both are painted from `readScale()`, from each `formai:ui-scale` event and once from the shell's own value; picking Custom moves the focus to the field. Reset All Preferences returns the size to 100 % before reloading.
+- **View menu and palette.** Zoom In, Zoom Out and Actual Size (steps of 10 %) in View, between the agent items and Toggle Light and Dark. No keys: Ctrl or Cmd with `=` and `-` already size the Canvas brush and with `0` fit the Canvas and reset the Board's zoom, so `scaleChord` is not wired.
+- Removed code: `private readonly scaleRow = selectRow('Interface scale', UI_SCALES, (v) => this.change({ uiScale: Number(v) }));`, `this.scaleRow.set(String(p.uiScale));`, the `UI_SCALES` import, the note "Interface scale zooms the whole window and is kept on this device." and the group name "Language and Scale".
