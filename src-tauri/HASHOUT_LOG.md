@@ -593,3 +593,10 @@ The AppImage carries libwayland-client, -cursor, -egl and -server from the machi
 - logged: v0.13.0 · 2026-12-11
 
 On Linux, inside an AppImage, `desktop_entry::sync` in `setup` (after the Wayland restart in `main`) writes `~/.local/share/applications/ai.nodemode.formcraft.desktop` with the app's icons the first time it starts and keeps the entry pointing at the AppImage when the file moves; the deb and rpm install their own entry, so it does nothing there. `DESKTOP` names the bundle identifier, FormCraft, the catalogue summary and `Graphics;2DGraphics;3DGraphics;`. `desktop_entry_status` reports the outcome of this start (added, updated, kept, off, failed or none), whether this is an AppImage, whether the entry is on and its path; `desktop_entry_set(on)` removes or writes it and keeps the choice in the config folder. Off Linux both commands answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`. The page is a remote origin to Tauri, so both are listed in `build.rs` and allowed in the capability.
+
+### src/ui_scale.rs · the interface size is the window's page zoom {#ui-scale}
+- refers-to: src-tauri/src/ui_scale.rs (new, the family file); src-tauri/src/main.rs :: open_main, main; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json
+- kind: feature
+- logged: v0.13.0 · 2026-12-11
+
+`ui_scale_get` and `ui_scale_set` keep the interface size in `ui-scale.json` in the app's config folder (50 to 200 %) and set every web view's zoom; `ui_scale::apply` runs first in the main window's `on_page_load`, before the existing handler, so the engine-served page gets the saved zoom as it loads, a reload included. Both commands are listed in `build.rs` and allowed in the capability with `core:webview:allow-set-webview-zoom`, because the page is a remote origin to Tauri.

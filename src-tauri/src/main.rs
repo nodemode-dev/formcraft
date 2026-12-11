@@ -17,6 +17,7 @@ mod reveal;
 mod system_wayland;
 mod text_edit;
 mod traffic_lights;
+mod ui_scale;
 mod updater;
 mod window_state;
 
@@ -115,6 +116,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16) {
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let builder = builder.on_page_load(|window, payload| {
+        ui_scale::apply(window.as_ref());
         if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
             opens::hold(window.app_handle());
         }
@@ -179,7 +181,9 @@ fn main() {
             updater::app_restart,
             updater::updater_ready,
             desktop_entry_status,
-            desktop_entry_set
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
         ])
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

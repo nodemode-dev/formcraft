@@ -201,20 +201,17 @@ describe('home and clearing', () => {
 });
 
 describe('applying interface preferences', () => {
-  it('turns animations off and sets the zoom, then clears the zoom at full size', async () => {
+  it('turns animations off and on, and leaves the interface size to ui-scale', async () => {
     const m = await fresh();
     const resize = vi.fn();
     window.addEventListener('resize', resize);
     m.applyUiPrefs({ ...m.DEFAULT_PREFS, reduceMotion: true, uiScale: 1.25 });
     expect(document.body.classList.contains('animations-disabled')).toBe(true);
-    expect(document.documentElement.style.getPropertyValue('--cv-zoom')).toBe('1.25');
-    expect(resize).toHaveBeenCalledTimes(1);
-    m.applyUiPrefs({ ...m.DEFAULT_PREFS, reduceMotion: true, uiScale: 1.25 });
-    expect(resize).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.style.getPropertyValue('zoom')).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--cv-zoom')).toBe('');
     m.applyUiPrefs({ ...m.DEFAULT_PREFS });
     expect(document.body.classList.contains('animations-disabled')).toBe(false);
-    expect(document.documentElement.style.getPropertyValue('--cv-zoom')).toBe('');
-    expect(resize).toHaveBeenCalledTimes(2);
+    expect(resize).not.toHaveBeenCalled();
     window.removeEventListener('resize', resize);
   });
 });
