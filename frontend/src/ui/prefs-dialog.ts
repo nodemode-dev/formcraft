@@ -10,6 +10,7 @@ import { ICONS, icon } from './icons';
 import { LANGUAGES, language, onLanguage, setLanguage, t } from './i18n';
 import { KeybindsPanel } from './keybinds-panel';
 import { buildUpdates } from './prefs-updates';
+import { desktopEntryRow } from './desktop-entry';
 import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ConnectionsPanel } from './panels/connections';
@@ -245,7 +246,8 @@ class PreferencesDialog extends Dialog {
 
     this.add('General',
       grp('Startup', this.homeRow.el, this.reopenRow.el,
-        nt('The Home screen shows when formcraft starts. The brand mark at the top left opens it at any time. With the second choice on, formcraft opens in the studio you last used.')),
+        nt('The Home screen shows when formcraft starts. The brand mark at the top left opens it at any time. With the second choice on, formcraft opens in the studio you last used.'),
+        desktopEntryRow()),
       grp('Behavior', this.enterRow.el,
         nt('With this on, Enter starts a run and Shift and Enter adds a new line. With it off, Enter adds a new line and the Generate button starts the run. Touch screens always add a new line.')),
       grp('Studio Tours', toursButton(),

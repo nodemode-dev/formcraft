@@ -7289,3 +7289,9 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/dock-adapter.ts :: install; src/app.ts :: install-claude, install-codex, install-cursor, install-antigravity, install-grok
 - The adapter's `install(kind, {cols, rows})` posts to `/agents/install` and returns the tab's record, which turns on the dock 2.3.0 Install buttons (More agents row and Claude Code's not-installed note). The command palette has Install Claude Code, Install Codex, Install Cursor, Install Antigravity and Install Grok in the View group, each calling `dock.install(kind)`.
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 the applications menu entry (AppImage) {#desktop-entry-v0130}
+
+- refers-to: src/ui/desktop-entry.ts (new) :: setDesktopEntry, startDesktopEntry, desktopEntryRow; src/app.ts :: startApp; src/ui/prefs-dialog.ts :: General, Startup
+- After the window is revealed, `startDesktopEntry` asks the shell for `desktop_entry_status`. When the AppImage has just added itself to the applications menu it shows one info toast (the app's own toasts) saying so, with a Remove button that calls `desktop_entry_set(false)`. Preferences, General, Startup has "Add to the applications menu (AppImage)", built once, hidden unless the shell says this is an AppImage, and set from each status the shell returns. In a browser tab nothing is asked.
+- Removed code: none.

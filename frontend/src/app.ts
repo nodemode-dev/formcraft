@@ -1,5 +1,6 @@
 import { Dock } from './dock/dock';
 import { AGENTS_ID, formcraftDock, reserveDock, type OwnKind } from './dock-adapter';
+import { startDesktopEntry } from './ui/desktop-entry';
 import { commands, type Command } from './engine/commands';
 import { Emitter } from './engine/emitter';
 import { jobs } from './engine/jobs';
@@ -499,7 +500,7 @@ export function startApp(): void {
   void guardClose();
   void Promise.all([fontsReady(), listenOpenPaths()])
     .then(revealApp)
-    .then(() => import('./automation'))
+    .then(() => { startDesktopEntry(); return import('./automation'); })
     .then((m) => m.startAutomation())
     .catch((err: unknown) => console.error('[agents] start', err));
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The window shows the page the engine serves on 127.0.0.1, a remote origin to Tauri, so the capability lists that address and every app command has an allow permission (build.rs).",
+  "description": "The window shows the page the engine serves on 127.0.0.1, a remote origin to Tauri, so the capability lists that address and every app command has an allow permission (build.rs), on Linux whether the AppImage keeps its entry in the applications menu included.",
   "windows": ["splash", "main"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [
@@ -33,6 +33,8 @@
     "allow-take-open-paths",
     "allow-app-restart",
     "allow-updater-ready",
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set",
     "updater:allow-check",
     "updater:allow-download-and-install"
   ]
