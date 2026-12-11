@@ -28,6 +28,11 @@ let pending = 0;
 let lastHide = 0;
 let installed = false;
 
+function zoomOf(): number {
+  const z = parseFloat(getComputedStyle(document.documentElement).zoom);
+  return Number.isFinite(z) && z > 0 ? z : 1;
+}
+
 function looksLikeKeys(s: string): boolean {
   const v = s.trim();
   return KEY_GLYPHS.test(v) || KEY_NAMES.test(v);
@@ -110,7 +115,7 @@ function reveal(node: Element): void {
   box.hidden = false;
   const r = node.getBoundingClientRect();
   const lower = r.top + r.height / 2 > window.innerHeight / 2;
-  placeFloating(box, r, { side: lower ? 'top' : 'bottom', align: 'center', gap: TIP_GAP, minHeight: 24 });
+  placeFloating(box, r, { side: lower ? 'top' : 'bottom', align: 'center', gap: TIP_GAP, minHeight: 24, scale: zoomOf() });
   box.style.visibility = '';
   node.setAttribute('aria-describedby', 'cv-tip');
 }
