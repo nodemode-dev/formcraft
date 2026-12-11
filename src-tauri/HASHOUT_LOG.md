@@ -572,3 +572,10 @@ formcompiler's first build of 0.8.3 (2026-11-23) was refused by Apple's notary o
 - logged: v0.11.0 · 2026-11-29
 
 `../THIRD-PARTY-NOTICES.txt` is installed as `licenses/THIRD-PARTY-NOTICES.txt`, beside `LICENSE`, `NOTICE`, `LICENSES.md` and `LGPL-2.1.txt`. Both freeze scripts also pass `--add-data` for it to the engine root, so the frozen engine serves it at `/api/notices` for About formcraft. See the backend log, `notices-v0110`.
+
+### windows/hooks.nsh · the installer ends a running engine {#nsis-engine-stop}
+- refers-to: src-tauri/windows/hooks.nsh (new); src-tauri/tauri.conf.json :: bundle.windows.nsis.installerHooks
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+An engine left running (a window that did not quit cleanly, or a hard kill that left the engine no time for its own teardown) held `formcraft-engine.exe` and its folder open, so the NSIS installer stopped with a file-in-use error. `windows/hooks.nsh`, wired through `bundle.windows.nsis.installerHooks`, runs `"$SYSDIR\taskkill.exe" /F /T /IM formcraft-engine.exe` before install and before uninstall, pops its exit code and waits 800 ms. `formcraft-engine.exe` is the one engine name on Windows (`externalBin` and `packaged::ENGINE`). The MSI is unchanged.
