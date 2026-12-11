@@ -7270,3 +7270,10 @@ overflow-y: auto; overscroll-behavior: contain;
   const node = html<HTMLElement>('<div class="cv-menu fc-etl-menu" role="menu" tabindex="-1"></div>');
   placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start' });
 ```
+
+## 2026-12-11 · v0.13.0 the shared dock 2.3.0 {#dock-230}
+
+- refers-to: src/dock/ (every file, copied whole from the family with its MANIFEST.json and CONTRACT.md); setup/agents.py :: DOCK; agents/manifest.json :: dock.tabs; backend app/routers/terminal.py :: DOCK_CONTRACT
+- **What the module adds.** Grok as a further program in `agents.ts` with its own picture, an Install button in the More agents row and in Claude Code's not-installed note when the adapter gives `install`, one install at a time, the program opened in a new tab when its install tab ends and it is now there, and Claude Code as the tab the dock opens on when it is installed (a shell otherwise) unless Chat was the last tab shown. New words `grok`, `install`, `installing`, `installed`; `programMissing`, `notInstalled`, `tourInstalledBody` and `tourReadyBody` changed. The window is English only, so the adapter's `t()` passes them through as before.
+- **Recorded version.** `DOCK.tabs` in `setup/agents.py` and the manifest's dock tab list name `grok`; the engine reports dock contract 2.3.0. `./formcraft agents sync --check`: in step.
+- Removed code: none.

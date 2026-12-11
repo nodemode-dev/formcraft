@@ -10,7 +10,7 @@ from app.core.errors import ApiError
 from app.services import agent_lookup, agent_programs, claude_code, settings, terminal
 
 router = APIRouter(tags=["terminal"])
-DOCK_CONTRACT = "2.2.1"
+DOCK_CONTRACT = "2.3.0"
 AGENTS_OFF = "Agents are off. Turn them on in Preferences, Agents, then try again."
 
 
