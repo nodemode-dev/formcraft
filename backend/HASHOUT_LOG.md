@@ -2305,3 +2305,10 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Checking it.** `python setup/notices.py --check` (CI, `tests` job, after the engine tests) fails when a pin differs from its section, an installed shipped package has none, the npm or crate list differs from the lock files either way, the ffmpeg release differs, the runtime or bootloader section is missing or at another pin, or a crate or npm section was written without its texts because its source was not on the machine (a run with the wrong `CARGO_HOME` would otherwise pass with names only). It needs no cargo and no network.
 - **Shipping it.** Both freeze scripts add it to the engine root; `config.notices_path()` reads it from `sys._MEIPASS` when frozen and from the repository otherwise. `GET /api/notices` returns it as `text/plain` with `no-store`, 404 `no_notices` when a build lacks it, 500 past 16 MiB. Tauri installs it under `licenses/` (see the src-tauri log).
 - Removed code: none.
+
+## 2026-12-11 · v0.13.0 the shared finder 1.2.0 {#lookup-120}
+
+- refers-to: app/services/agent_lookup.py (1.2.0, the family file byte for byte); setup/agents.py :: LOOKUP_HASHES; tests/cb03/test_services_agent_lookup_windows.py
+- **What is new in it.** Grok (`grok`, folders `~/.grok/bin`, on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`, x.ai's install lines), Cursor's Windows install line, `install_argv(kind)` (PowerShell on Windows, the login shell elsewhere) and `short_name`, which `start_argv` uses for every spaced word that names a file when the program path and another word both hold a space, before it refuses. SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, recorded in `LOOKUP_HASHES` beside 1.0.0 to 1.1.0.
+- **Tests.** The copy test names 1.2.0. The cb03 finder and Claude Code tests pass with the sprint's stand-in for Windows short names as well as without it: every spaced program path they refuse does not exist, so its short name is the path itself on Windows too, and no case changed.
+- Removed code: none.

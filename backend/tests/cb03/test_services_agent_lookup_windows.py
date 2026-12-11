@@ -1,4 +1,4 @@
-"""The shared finder's Windows starter (agent_lookup 1.1.0), run on any system: every test passes platform "win32" and a
+"""The shared finder's Windows starter (agent_lookup 1.2.0), run on any system: every test passes platform "win32" and a
 made-up environment, and the shims are plain files in a temporary folder, so nothing is started."""
 
 import pytest
@@ -144,5 +144,5 @@ def test_the_copy_is_the_family_file_recorded_for_its_version():
     agents = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agents)
     raw = (root / "backend" / "app" / "services" / "agent_lookup.py").read_bytes()
-    assert agent_lookup.VERSION == "1.1.0"
+    assert agent_lookup.VERSION == "1.2.0"
     assert agents.LOOKUP_HASHES[agent_lookup.VERSION] == hashlib.sha256(raw).hexdigest()
