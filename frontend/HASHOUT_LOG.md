@@ -7327,3 +7327,11 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/ui/home.ts :: the side panel header (`cv-home-brand`); src/ui/about.ts :: the head line
 - The Home side panel already had FormDeck's header (the formcraft mark at 26 px, the name, the maker line in the muted small size); the maker line now reads "by nodemode.ai", the family's wording, in the header and in About. About already showed the window's version from `version.ts` (`package.json`), beside the engine's.
 - Removed code: `by nodemode-ai` in both lines.
+
+## 2026-12-11 · v0.13.1 the Home side panel's Agents entry {#home-agents-v0131}
+
+- refers-to: src/ui/home.ts :: homeHtml (the `data-a="agents"` button), AGENTS; src/ui/tooltip.ts :: zoomOf, reveal
+- **The label.** The entry showed the five program names on one line in the fixed-width side panel, so it was cut with an ellipsis at every interface size. It now reads "Agents" through `text()` (`data-en`, so `relabel` follows a language change) and keeps its fixed 34 px row, so nothing below it moves. The repo ships English only (`LANGUAGES`), so there is no translation table to extend and no parity check to run.
+- **The names.** The full list is the button's `title`, which the shared tooltip shows on hover and on keyboard focus and links with `aria-describedby="cv-tip"` while shown; the names are program names and are not passed through `t()`.
+- **Tooltip under CSS zoom.** In a browser tab the interface size is CSS `zoom` on the root, and `reveal` placed the tip from zoomed rectangles without `scale`, so at 75 % it sat above the entry it described and at 150 % far below it. `reveal` now passes `scale: zoomOf()` (the computed root zoom, 1 in the desktop app's page zoom) to `placeFloating`, as the library's context menu does. Measured in headless Chrome at 75, 100 and 150 %: the tip sits 8 px from the entry, no layout shift.
+- Removed code: `<span translate="no">${AGENTS}</span>` inside the agents button.
