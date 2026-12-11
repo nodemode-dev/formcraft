@@ -7321,3 +7321,9 @@ overflow-y: auto; overscroll-behavior: contain;
 - **Preferences.** Interface, Language and Size: "Interface size" offers 75, 90, 100, 110, 125 and 150 % and Custom, beside "Custom size (%)" (50 to 200, steps of 5), applied when the field is committed so typing does not zoom on every key. Both are painted from `readScale()`, from each `formai:ui-scale` event and once from the shell's own value; picking Custom moves the focus to the field. Reset All Preferences returns the size to 100 % before reloading.
 - **View menu and palette.** Zoom In, Zoom Out and Actual Size (steps of 10 %) in View, between the agent items and Toggle Light and Dark. No keys: Ctrl or Cmd with `=` and `-` already size the Canvas brush and with `0` fit the Canvas and reset the Board's zoom, so `scaleChord` is not wired.
 - Removed code: `private readonly scaleRow = selectRow('Interface scale', UI_SCALES, (v) => this.change({ uiScale: Number(v) }));`, `this.scaleRow.set(String(p.uiScale));`, the `UI_SCALES` import, the note "Interface scale zooms the whole window and is kept on this device." and the group name "Language and Scale".
+
+## 2026-12-11 · v0.13.0 the Home side panel header and About {#home-brand-v0130}
+
+- refers-to: src/ui/home.ts :: the side panel header (`cv-home-brand`); src/ui/about.ts :: the head line
+- The Home side panel already had FormDeck's header (the formcraft mark at 26 px, the name, the maker line in the muted small size); the maker line now reads "by nodemode.ai", the family's wording, in the header and in About. About already showed the window's version from `version.ts` (`package.json`), beside the engine's.
+- Removed code: `by nodemode-ai` in both lines.

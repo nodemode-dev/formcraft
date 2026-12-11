@@ -166,7 +166,7 @@ function homeHtml(open: boolean): string {
   return (
     `<section class="cv-home" aria-label="${tx('Home')}"${open ? '' : ' hidden'}>` +
     `<nav class="cv-home-nav" aria-label="${tx('Home')}">` +
-    `<div class="cv-home-brand">${BRAND}<span class="cv-home-brand-name" translate="no">${APP_NAME}</span><span class="cv-home-brand-by" translate="no">by nodemode-ai</span></div>` +
+    `<div class="cv-home-brand">${BRAND}<span class="cv-home-brand-name" translate="no">${APP_NAME}</span><span class="cv-home-brand-by" translate="no">by nodemode.ai</span></div>` +
     `${nav}${starter}` +
     `<div class="cv-home-open" hidden><div class="cv-home-nav-sep"></div>${text('Open projects', 'cv-home-nav-title', 'div')}<div class="cv-home-open-list"></div></div>` +
     `<div class="cv-home-nav-sep"></div>${text('Agents', 'cv-home-nav-title', 'div')}` +

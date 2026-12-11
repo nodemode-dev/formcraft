@@ -60,7 +60,7 @@ function build(): Dialog {
     grid.append(node);
   }
   d.body.append(
-    el(`<p class="cv-dialog-note fc-about-head"><img class="fc-about-mark" src="${import.meta.env.BASE_URL}brand-64.png" srcset="${import.meta.env.BASE_URL}brand-64.png 1x, ${import.meta.env.BASE_URL}brand-128.png 2x" width="48" height="48" alt="" decoding="async" draggable="false"><span><strong>${APP_NAME}</strong> v${VERSION}<br><span class="fc-about-by">by nodemode-ai</span></span></p>`),
+    el(`<p class="cv-dialog-note fc-about-head"><img class="fc-about-mark" src="${import.meta.env.BASE_URL}brand-64.png" srcset="${import.meta.env.BASE_URL}brand-64.png 1x, ${import.meta.env.BASE_URL}brand-128.png 2x" width="48" height="48" alt="" decoding="async" draggable="false"><span><strong>${APP_NAME}</strong> v${VERSION}<br><span class="fc-about-by">by nodemode.ai</span></span></p>`),
     line('A studio for images, video, audio, 3D models and worlds, with a local library.', 'cv-dialog-note'),
     grid,
     line('Apache-2.0 · Copyright 2026 NodeAgentc, Inc.', 'cv-note'),
