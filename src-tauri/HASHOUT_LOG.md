@@ -579,3 +579,10 @@ formcompiler's first build of 0.8.3 (2026-11-23) was refused by Apple's notary o
 - logged: v0.13.0 · 2026-12-11
 
 An engine left running (a window that did not quit cleanly, or a hard kill that left the engine no time for its own teardown) held `formcraft-engine.exe` and its folder open, so the NSIS installer stopped with a file-in-use error. `windows/hooks.nsh`, wired through `bundle.windows.nsis.installerHooks`, runs `"$SYSDIR\taskkill.exe" /F /T /IM formcraft-engine.exe` before install and before uninstall, pops its exit code and waits 800 ms. `formcraft-engine.exe` is the one engine name on Windows (`externalBin` and `packaged::ENGINE`). The MSI is unchanged.
+
+### src/system_wayland.rs · the AppImage starts on Wayland desktops {#system-wayland}
+- refers-to: src-tauri/src/system_wayland.rs (new, from FormVis 2.10.1); src-tauri/src/main.rs :: main
+- kind: fix
+- logged: v0.13.0 · 2026-12-11
+
+The AppImage carries libwayland-client, -cursor, -egl and -server from the machine it was built on; on a newer system the Mesa EGL driver needs the newer libwayland-client and WebKitGTK stops with "Could not create default EGL display: EGL_BAD_PARAMETER". `use_system_wayland()` runs first in `main()` on Linux, after the `mcp` subcommand (which exits and opens no window): inside an AppImage, when the system has its own copies, it starts the program once more with them in `LD_PRELOAD`, which the web view's processes inherit. `FORMCRAFT_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. deb, rpm and Flatpak are not affected. The file is FormVis's with the variable and the message prefix renamed; its module notes are FormVis's own and kept as they are, like the shared finder's.

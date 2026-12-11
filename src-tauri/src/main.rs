@@ -11,6 +11,8 @@ mod launch;
 mod opens;
 mod packaged;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod text_edit;
 mod traffic_lights;
 mod updater;
@@ -106,6 +108,8 @@ fn main() {
     if argv.get(1).is_some_and(|word| word == "mcp") {
         std::process::exit(packaged::run_mcp(&argv[2..]));
     }
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .plugin(instance::plugin())
