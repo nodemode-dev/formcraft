@@ -2331,3 +2331,10 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Other programs.** Codex, Cursor, Antigravity and Grok start with the program path alone (their MCP entries are files in the tab's folder), so the finder's own rules are all they need.
 - **Test.** The typed-prompt test now checks that the prompt is handed to `type_when_ready` rather than written at once.
 - Removed code: in `open_tab`, `session = terminal.open_session(str(workdir()), cols, rows, title, tab_argv(found.path, mcp_file, prompt or None, resume, env=env), env, "claude")` and `if prompt and through_interpreter(found.path, env=env): terminal.write(session.id, prompt + "\r")`; in `revoke`, `if path is not None: try: path.unlink() except OSError: pass`.
+
+## 2026-12-11 · v0.13.0 the shell tab on Windows {#windows-shell-v0130}
+
+- refers-to: app/services/terminal.py :: windows_shell, login_shell, _spawn
+- **Why.** The shell tab on Windows started `COMSPEC` as it stood, or `cmd.exe` when it was unset, so a quoted value (`"C:\Windows\system32\cmd.exe"`) or one naming a missing file failed to start.
+- **Now.** `windows_shell()` gives the person's shell as a list of words: `COMSPEC` with surrounding quotes taken off when it names a file, else Windows PowerShell under `SystemRoot` with `-NoLogo`, else the system's `cmd.exe`. pywinpty quotes the program path itself, however many spaces it has, and the tab's folder, spaced or not, is its own `cwd` argument; the app adds no words for cmd.exe to read.
+- Removed code: `login_shell`'s Windows branch `return [os.environ.get("COMSPEC", "cmd.exe")]`.
