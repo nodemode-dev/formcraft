@@ -25,6 +25,7 @@ One version, written with dots and the same everywhere. `./formcraft version` li
 | `src-tauri/Cargo.toml` | yes |
 | `backend/app/core/config.py` `VERSION` | yes |
 | `README.md` version badge (`badge/version-v0.9.0-`) | yes |
+| `README.md` status badge (`badge/status-Live%20--%20v0.9.0-`) | checked when present |
 | `frontend/package-lock.json` (two fields), `src-tauri/Cargo.lock` | checked when present |
 | `setup/form-app.json`, `setup/mcpb/manifest.json` | checked when present |
 
