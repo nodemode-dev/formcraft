@@ -170,7 +170,7 @@ function homeHtml(open: boolean): string {
     `${nav}${starter}` +
     `<div class="cv-home-open" hidden><div class="cv-home-nav-sep"></div>${text('Open projects', 'cv-home-nav-title', 'div')}<div class="cv-home-open-list"></div></div>` +
     `<div class="cv-home-nav-sep"></div>${text('Agents', 'cv-home-nav-title', 'div')}` +
-    `<button class="cv-home-nav-item" type="button" data-a="agents">${icon('agent', 16)}<span translate="no">${AGENTS}</span></button>` +
+    `<button class="cv-home-nav-item" type="button" data-a="agents" title="${escapeHtml(AGENTS)}">${icon('agent', 16)}${text('Agents')}</button>` +
     `<div class="cv-home-nav-foot"><button class="cv-home-nav-item cv-home-back" type="button" data-back hidden>${icon('chevronLeft', 16)}${text('Back')}</button>` +
     `<button class="cv-home-nav-item" type="button" data-a="local" data-en-title="Your projects and library stay on this computer" title="${tx('Your projects and library stay on this computer')}">${icon('lock', 16)}${text('Local only')}</button>` +
     `${cmdItem('settings', 'settings', 'Preferences')}<button class="cv-home-nav-item" type="button" data-cmd="about">${icon('info', 16)}${text('About')}<span class="cv-home-ver" translate="no">v${escapeHtml(VERSION)}</span></button></div>` +

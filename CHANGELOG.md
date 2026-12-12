@@ -2,6 +2,13 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.13.1 · 2026-12-11
+
+### Fixed
+
+- The Home side panel's agents entry reads "Agents" instead of the five program names cut short with an ellipsis; pointing at it or moving to it with the keyboard shows Claude Code, Codex, Cursor, Antigravity and Grok in its tooltip.
+- In a browser tab at an interface size other than 100 %, tooltips sit next to the control they describe instead of above or below it.
+
 ## 0.13.0 · 2026-12-11
 
 The Form family's suite release: Grok as a fifth agent, Install buttons, safer agent starts on Windows, an interface size, the family's themes and a Linux menu entry for the AppImage.
