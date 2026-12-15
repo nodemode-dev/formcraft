@@ -17,6 +17,10 @@ SERVICE = "formcraft"
 PROVIDERS = ("fal", "worldlabs")
 MIN_LENGTH = 8
 MAX_LENGTH = 4096
+SEALED_FILE = "keys.sealed"
+SEAL_KEY_FILE = "keys.key"
+SEAL_TAG = b"fck1"
+_sealing: dict[str, bytes] = {}
 _lock = threading.RLock()
 _status: dict | None = None
 _last: tuple[Path, str] | None = None
@@ -41,22 +45,74 @@ def _file() -> Path:
     return config.subdir("settings") / "keys.json"
 
 
-def _file_all() -> dict:
-    data = durable.read_json(_file(), {}, private=True)
-    return {k: v for k, v in data.items() if isinstance(v, str) and v} if isinstance(data, dict) else {}
+def _sealed_file() -> Path:
+    return config.subdir("settings") / SEALED_FILE
 
 
-def _file_save(data: dict) -> None:
-    path = _file()
+def use_sealing_key(key: bytes) -> None:
+    if len(key) != 32:
+        raise ValueError("the sealing key must be 32 bytes")
+    _sealing["key"] = key
+
+
+def _private_write(path: Path, data: bytes) -> None:
     if os.name != "nt":
         os.chmod(path.parent, 0o700)
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=2)
+        with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as fh:
+            fh.write(data)
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _aead():
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except Exception:
+        return None
+    if "key" not in _sealing:
+        held = config.subdir("settings") / SEAL_KEY_FILE
+        if not held.is_file():
+            _private_write(held, os.urandom(32))
+        key = held.read_bytes()
+        if len(key) != 32:
+            return None
+        _sealing["key"] = key
+    return AESGCM(_sealing["key"])
+
+
+def _unsealed() -> dict:
+    aead = _aead()
+    try:
+        blob = _sealed_file().read_bytes() if aead else b""
+    except OSError:
+        return {}
+    if not blob.startswith(SEAL_TAG) or len(blob) < len(SEAL_TAG) + 28:
+        return {}
+    try:
+        data = json.loads(aead.decrypt(blob[len(SEAL_TAG):len(SEAL_TAG) + 12], blob[len(SEAL_TAG) + 12:], SEAL_TAG))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _file_all() -> dict:
+    data = durable.read_json(_file(), {}, private=True)
+    plain = data if isinstance(data, dict) else {}
+    return {k: v for k, v in {**plain, **_unsealed()}.items() if isinstance(v, str) and v}
+
+
+def _file_save(data: dict) -> None:
+    path = _file()
+    aead = _aead()
+    if aead is not None:
+        nonce = os.urandom(12)
+        _private_write(_sealed_file(), SEAL_TAG + nonce + aead.encrypt(nonce, json.dumps(data).encode("utf-8"), SEAL_TAG))
+        path.unlink(missing_ok=True)
+    else:
+        _private_write(path, json.dumps(data, indent=2).encode("utf-8"))
     path.with_name("keys.json.bak").unlink(missing_ok=True)
 
 
@@ -103,9 +159,10 @@ def where() -> dict:
     kr = _store()
     if kr:
         return {"store": "system", "backend": type(kr).__name__}
+    sealed = _aead() is not None
     if os.name == "nt":
-        return {"store": "file", "backend": "file protected only by the Windows account permissions on its folder"}
-    return {"store": "file", "backend": "file readable only by you"}
+        return {"store": "file", "backend": "encrypted file in your account's folder" if sealed else "file protected only by the Windows account permissions on its folder"}
+    return {"store": "file", "backend": "encrypted file readable only by you" if sealed else "file readable only by you"}
 
 
 def store_name() -> str:
@@ -171,6 +228,16 @@ def _lookup(name: str) -> tuple[str | None, str | None]:
 
 def get(name: str) -> str | None:
     return _lookup(name)[0]
+
+
+def peek(name: str) -> dict:
+    with _lock:
+        if _store():
+            held = _index().get(name)
+            if held:
+                return {"set": True, "last4": held.get("last4") or None, "kept": "system"}
+        value = _file_all().get(name)
+        return {"set": bool(value), "last4": value[-4:] if value and len(value) >= MIN_LENGTH else None, "kept": "file" if value else None}
 
 
 def put(name: str, value: str) -> str:
