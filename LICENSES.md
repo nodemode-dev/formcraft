@@ -102,9 +102,9 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | zipp | 3.23.1 | MIT | Engine on Python below 3.12 only | Keep notice |
 | SecretStorage | 3.5.0 | BSD-3-Clause | Engine on Linux only (Secret Service backend of keyring) | Keep notice |
 | jeepney | 0.9.0 | MIT | Engine on Linux only | Keep notice |
-| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Engine on Linux only (SecretStorage dependency); ships OpenSSL inside its wheel, Apache-2.0 | Keep notice |
-| cffi | 2.1.1 | MIT-0 | Engine on Linux only | None |
-| pycparser | 3.12 | BSD-3-Clause | Engine on Linux only | Keep notice |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Engine on every system (`requirements.txt`, `requirements_macos.txt`): AES-GCM for the keys file when no system keychain answers, and SecretStorage's dependency on Linux; ships OpenSSL inside its wheel, Apache-2.0 | Keep notice |
+| cffi | 2.1.1 | MIT-0 | Engine on every system (cryptography dependency) | None |
+| pycparser | 3.12 | BSD-3-Clause | Engine on every system (cffi dependency) | Keep notice |
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause | Engine on Windows only (keyring Windows backend) | Keep notice |
 | websockets (Copyright (c) Aymeric Augustin and contributors) | 17.4 | BSD-3-Clause | Engine (`requirements.txt`, `requirements_macos.txt`), bundled in the frozen build; the WebSocket protocol under uvicorn for the dock's terminal stream | Reproduce the copyright notice, the three conditions and the disclaimer (`NOTICE`); the licence file is `licenses/LICENSE` inside the installed `websockets-17.4.dist-info` |
 | ptyprocess | 0.7.0 | ISC (its `LICENSE` reads "Ptyprocess is under the ISC license, as code derived from Pexpect") | Engine on macOS and Linux only; runs the dock's shells and agent programs in a pseudo-terminal | Keep notice and licence text |

@@ -62,17 +62,22 @@ object Secrets {
 
     fun key(context: Context): String {
         val file = File(Files.home(context), WRAPPED)
-        val wrap = wrapping()
-        val held = runCatching { file.readBytes() }.getOrNull()
-        if (held != null && held.size > 12) {
+        if (file.exists()) {
+            val held = file.readBytes()
+            val store = KeyStore.getInstance(STORE).apply { load(null) }
+            val wrap = (store.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+                ?: error("the Android Keystore no longer holds the key that protects FormCraft's saved keys; the keys file was left as it is")
             val opened = runCatching {
+                require(held.size > 12)
                 Cipher.getInstance("AES/GCM/NoPadding").run {
                     init(Cipher.DECRYPT_MODE, wrap, GCMParameterSpec(TAG_BITS, held, 0, 12))
                     doFinal(held, 12, held.size - 12)
                 }
             }.getOrNull()
-            if (opened != null && opened.size == 32) return opened.joinToString("") { "%02x".format(it) }
+            check(opened != null && opened.size == 32) { "the key that protects FormCraft's saved keys could not be unwrapped; the keys file was left as it is" }
+            return opened.joinToString("") { "%02x".format(it) }
         }
+        val wrap = wrapping()
         val fresh = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, wrap) }
         val sealed = cipher.iv + cipher.doFinal(fresh)

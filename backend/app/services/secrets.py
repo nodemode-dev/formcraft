@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 from app.core import config, durable
+from app.core.errors import ApiError
 
 SERVICE = "formcraft"
 PROVIDERS = ("fal", "worldlabs")
@@ -67,52 +68,79 @@ def _private_write(path: Path, data: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def key_dir() -> Path:
+    given = os.environ.get("FORMCRAFT_SEAL_DIR", "").strip()
+    if given:
+        return Path(given).expanduser()
+    home = Path.home()
+    if sys.platform == "darwin":
+        return home / "Library" / "Preferences" / "ai.nodemode.formcraft"
+    if os.name == "nt":
+        return Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local") / "formcraft-keys"
+    base = Path(os.environ.get("XDG_CONFIG_HOME") or ".")
+    return (base if base.is_absolute() else home / ".config") / "formcraft"
+
+
+def _unreadable(why: str) -> ApiError:
+    return ApiError(500, "keys_unreadable", f"formcraft could not open its encrypted keys file ({why}). The file is left as it is and no key in it was changed; restore {key_dir() / SEAL_KEY_FILE} or remove {_sealed_file()} and save the keys again.")
+
+
 def _aead():
-    try:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    except Exception:
-        return None
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
     if "key" not in _sealing:
-        held = config.subdir("settings") / SEAL_KEY_FILE
+        folder = key_dir()
+        if folder.resolve() == _sealed_file().parent.resolve():
+            folder = folder / "seal"
+        held = folder / SEAL_KEY_FILE
         if not held.is_file():
+            if _sealed_file().exists():
+                raise _unreadable(f"its key {held} is missing")
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             _private_write(held, os.urandom(32))
         key = held.read_bytes()
         if len(key) != 32:
-            return None
+            raise _unreadable(f"its key {held} is not 32 bytes")
         _sealing["key"] = key
     return AESGCM(_sealing["key"])
 
 
 def _unsealed() -> dict:
-    aead = _aead()
     try:
-        blob = _sealed_file().read_bytes() if aead else b""
-    except OSError:
+        blob = _sealed_file().read_bytes()
+    except FileNotFoundError:
         return {}
+    except OSError as err:
+        raise _unreadable(str(err)) from None
     if not blob.startswith(SEAL_TAG) or len(blob) < len(SEAL_TAG) + 28:
-        return {}
+        raise _unreadable("it is not a formcraft keys file")
     try:
-        data = json.loads(aead.decrypt(blob[len(SEAL_TAG):len(SEAL_TAG) + 12], blob[len(SEAL_TAG) + 12:], SEAL_TAG))
+        data = json.loads(_aead().decrypt(blob[len(SEAL_TAG):len(SEAL_TAG) + 12], blob[len(SEAL_TAG) + 12:], SEAL_TAG))
+    except ApiError:
+        raise
     except Exception:
-        return {}
-    return data if isinstance(data, dict) else {}
+        raise _unreadable("it does not decrypt with its key") from None
+    if not isinstance(data, dict):
+        raise _unreadable("its content is not a list of keys")
+    return data
 
 
 def _file_all() -> dict:
-    data = durable.read_json(_file(), {}, private=True)
+    sealed = _unsealed()
+    data = durable.read_json(_file(), {}, private=True) if _file().exists() else None
     plain = data if isinstance(data, dict) else {}
-    return {k: v for k, v in {**plain, **_unsealed()}.items() if isinstance(v, str) and v}
+    found = {k: v for k, v in {**plain, **sealed}.items() if isinstance(v, str) and v}
+    if data is not None:
+        _file_save(found)
+    return found
 
 
 def _file_save(data: dict) -> None:
     path = _file()
     aead = _aead()
-    if aead is not None:
-        nonce = os.urandom(12)
-        _private_write(_sealed_file(), SEAL_TAG + nonce + aead.encrypt(nonce, json.dumps(data).encode("utf-8"), SEAL_TAG))
-        path.unlink(missing_ok=True)
-    else:
-        _private_write(path, json.dumps(data, indent=2).encode("utf-8"))
+    nonce = os.urandom(12)
+    _private_write(_sealed_file(), SEAL_TAG + nonce + aead.encrypt(nonce, json.dumps(data).encode("utf-8"), SEAL_TAG))
+    path.unlink(missing_ok=True)
     path.with_name("keys.json.bak").unlink(missing_ok=True)
 
 
@@ -159,10 +187,7 @@ def where() -> dict:
     kr = _store()
     if kr:
         return {"store": "system", "backend": type(kr).__name__}
-    sealed = _aead() is not None
-    if os.name == "nt":
-        return {"store": "file", "backend": "encrypted file in your account's folder" if sealed else "file protected only by the Windows account permissions on its folder"}
-    return {"store": "file", "backend": "encrypted file readable only by you" if sealed else "file readable only by you"}
+    return {"store": "file", "backend": "encrypted file readable only by you"}
 
 
 def store_name() -> str:
