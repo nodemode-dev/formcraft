@@ -15,7 +15,13 @@ def is_dev() -> bool:
     return os.environ.get("FORMCRAFT_DEV") == "1"
 
 
+def is_android() -> bool:
+    return os.environ.get("FORMCRAFT_PLATFORM") == "android" or sys.platform == "android"
+
+
 def platform_name() -> str:
+    if is_android():
+        return "android"
     if sys.platform == "darwin":
         return "macos"
     if sys.platform.startswith("win"):
@@ -67,6 +73,9 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def notices_path() -> Path:
+    given = os.environ.get("FORMCRAFT_NOTICES", "").strip()
+    if given:
+        return Path(given)
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
     return REPO_DIR / NOTICES_NAME

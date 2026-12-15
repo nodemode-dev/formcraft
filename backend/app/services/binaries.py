@@ -126,6 +126,8 @@ def sources() -> list[str]:
 
 
 def fetch() -> Path:
+    if ffmpeg_fetch.on_android():
+        raise ValueError("on Android FFmpeg comes inside the app and nothing is downloaded; this build of formcraft does not carry it")
     pins = FILES.get(ffmpeg_fetch.host_triple())
     if not pins:
         raise ValueError(f"no ffmpeg build is recorded for {ffmpeg_fetch.host_triple()}")

@@ -42,8 +42,14 @@ class Found(NamedTuple):
     libs: tuple[Path, ...]
 
 
+def on_android() -> bool:
+    return os.environ.get("FORMCRAFT_PLATFORM") == "android" or sys.platform == "android"
+
+
 def host_triple() -> str:
     arch = "aarch64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
+    if on_android():
+        return f"{arch}-linux-android"
     if sys.platform == "darwin":
         return f"{arch}-apple-darwin"
     if os.name == "nt":
@@ -70,7 +76,9 @@ def source() -> str:
     return f"{base.rstrip('/')}/ffmpeg-lgpl-{RELEASE}-{host_triple()}.tar.gz"
 
 
-def _names(program: str) -> tuple[str, str]:
+def _names(program: str) -> tuple[str, ...]:
+    if on_android():
+        return (f"lib{program}.so",)
     suffix = ".exe" if os.name == "nt" else ""
     return f"{program}{suffix}", f"{program}-{host_triple()}{suffix}"
 
@@ -291,6 +299,8 @@ def fetch() -> Path:
 
 
 def auto_enabled() -> bool:
+    if on_android():
+        return False
     flag = os.environ.get("FORMCRAFT_FFMPEG_AUTO", "")
     if flag in ("0", "1"):
         return flag == "1"

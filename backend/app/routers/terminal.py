@@ -52,7 +52,7 @@ def _session(sid: str) -> terminal.Session:
 
 def _no_pty() -> None:
     if not terminal.available():
-        raise ApiError(501, "no_pty", terminal.NO_PTY)
+        raise ApiError(501, "no_pty", terminal.unavailable())
 
 
 def _agents_on() -> None:
