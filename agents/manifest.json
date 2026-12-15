@@ -150,6 +150,7 @@
       "name": "formcraft-harness",
       "sub_skills": [
         "agent-bridge",
+        "android-providers-menus",
         "catalogue-keeper",
         "command-author",
         "engine-builder",

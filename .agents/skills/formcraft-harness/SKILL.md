@@ -26,6 +26,7 @@ Read `CLAUDE.md` first, then the `HASHOUT_LOG.md` beside the side you touch (`fr
 | MCP tools, the bridge, consent, token, the stdio launcher, `.mcp.json` and client configs | `sub-skills/agent-bridge/SUB-SKILL.md` |
 | Version bump, `tauri.conf.json`, `ci.yml`, `setup/`, updater, file associations, release notes, skills archive | `sub-skills/release-keeper/SUB-SKILL.md` |
 | A dependency, font, model weight, asset, `NOTICE`, `LICENSES.md` | `sub-skills/licence-keeper/SUB-SKILL.md` |
+| Android (`android/`, `setup/build_android`), language model providers and the Assistant, the agent dock's programs, the titlebar and menus per system, FormPortal's apps folder | `sub-skills/android-providers-menus/SUB-SKILL.md` |
 
 A task that spans two rows loads both sub-skills, read in the order of the table. The references are shared:
 

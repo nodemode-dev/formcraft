@@ -13,7 +13,7 @@ formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 e
 
 ## Connect
 
-1. The repo ships `.mcp.json` (Claude Code, and Grok Build reads it too), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor), each launching `./formcraft mcp`; Antigravity reads `~/.gemini/config/mcp_config.json`, and `./formcraft agents install` writes them all. Elsewhere, register the installed `formcraft` executable with the argument `mcp`.
+1. The repo ships `.mcp.json` (Claude Code, and Grok Build reads it too), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor), each launching `./formcraft mcp`; Antigravity reads `~/.gemini/config/mcp_config.json`, OpenCode reads `opencode.json`, and `./formcraft agents install` writes them all. Elsewhere, register the installed `formcraft` executable with the argument `mcp`. On Android there is no `formcraft mcp` command: agents run in Termux and reach the app's engine only through the engine provider of a Form app signed with the same key.
 2. Call `app_status` first. It reports the engine, which provider keys are present (never the key), and whether a window is connected.
 3. Consent is off by default. If a call answers that agents are not allowed, ask the person to open Preferences, Agents, switch agents on and choose allow or ask for this client. Never try to work around it; no tool changes consent, keys or settings.
 4. Window tools answer `window_required` when the app is closed. Ask the person to open formcraft, then retry; do not loop.
@@ -38,6 +38,10 @@ formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 e
 | Projects and files | Projects in `references/tools-by-task.md` |
 | Anything the UI can do with no dedicated tool | `commands_list`, `command_describe`, `command_run` |
 | Failures and what they mean | Errors in `references/tools-by-task.md` |
+
+## The app's own Assistant and menus
+
+formcraft also has an Assistant tab in its agent dock, off until the person turns it on in Preferences, Providers. It uses the language model chosen there (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or a custom OpenAI-compatible address) and runs the same commands as the menus. No MCP tool reads or changes providers, keys or the Assistant switch. The menus are in the window's titlebar on Windows, Linux and Android and in the macOS menu bar; `commands_list` returns the same commands on every system.
 
 ## Default workflow for a generation request
 
