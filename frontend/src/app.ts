@@ -447,7 +447,9 @@ export function startApp(): void {
     { id: 'install-codex', label: 'Install Codex', group: 'View', run: () => void dock.install('codex') },
     { id: 'install-cursor', label: 'Install Cursor', group: 'View', run: () => void dock.install('cursor') },
     { id: 'install-antigravity', label: 'Install Antigravity', group: 'View', run: () => void dock.install('antigravity') },
-    { id: 'install-grok', label: 'Install Grok', group: 'View', run: () => void dock.install('grok') },
+    { id: 'install-grok', label: 'Install Grok Build', group: 'View', run: () => void dock.install('grok') },
+    { id: 'install-opencode', label: 'Install OpenCode', group: 'View', run: () => void dock.install('opencode') },
+    { id: 'install-ollama', label: 'Install Ollama', group: 'View', run: () => void dock.install('ollama') },
   ]);
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);

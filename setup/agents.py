@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """./formcraft agents: set up coding agents for formcraft, and keep the agent files in step with the code.
 
-install writes the MCP entries for Claude Code, Codex, Cursor, Antigravity and Grok (which reads Claude Code's .mcp.json) and copies the skill pack where they read it.
+install writes the MCP entries for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build (which reads Claude Code's .mcp.json) and copies the skill pack where they read it.
 sync mirrors .claude/skills to .agents/skills and writes agents/manifest.json from the MCP tool table; --check changes
 nothing and exits 1 when anything is stale. The agent entries launch ./formcraft mcp, which attaches to the running
 engine or starts a headless one, so no engine address or token goes into any file."""
@@ -23,14 +23,14 @@ TOOL_TABLE = ROOT / "backend" / "app" / "services" / "mcp_tools.py"
 SERVER = ROOT / "backend" / "app" / "routers" / "mcp.py"
 WINDOW_TOOLS = ROOT / "frontend" / "src" / "automation"
 GATED_WINDOW = ("command_run",)
-DOCK = {"present": True, "positions": ["right", "bottom"], "tabs": ["chat", "terminal", "claude", "codex", "cursor", "antigravity", "grok"]}
+DOCK = {"present": True, "positions": ["right", "bottom"], "tabs": ["chat", "terminal", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama", "assistant"]}
 DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
 ENGINE_AGENTS = ROOT / "backend" / "app" / "services" / "agents.py"
 LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b"}
 PORT = int(os.environ.get("FORMCRAFT_PORT") or 8400)
 LAUNCHER = ROOT / ("formcraft.bat" if os.name == "nt" else "formcraft")
-USAGE = """usage: ./formcraft agents install [--dry-run]   set up Claude Code, Codex, Cursor, Antigravity and Grok here and in the folder you ran it from
+USAGE = """usage: ./formcraft agents install [--dry-run]   set up Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build here and in the folder you ran it from
        ./formcraft agents sync [--check]       mirror .claude/skills to .agents/skills and write agents/manifest.json"""
 
 
@@ -112,12 +112,33 @@ def merge_toml(path: Path, block: str, dry: bool, said: list) -> None:
     _write(path, new, dry, said)
 
 
+def merge_opencode(path: Path, portable: bool, dry: bool, said: list) -> None:
+    entry = {"type": "local", "command": ["./formcraft" if portable else str(LAUNCHER), "mcp"], "enabled": True}
+    data: dict = {}
+    if path.exists() and path.read_text(encoding="utf-8").strip():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            said.append(f"  {path} is not valid JSON; left as it is. Add under mcp: {json.dumps({NAME: entry})}")
+            return
+    if not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict):
+        said.append(f"  {path} is not an OpenCode config formcraft can read; left as it is")
+        return
+    if data.get("mcp", {}).get(NAME) == entry:
+        said.append(f"  {path} already set")
+        return
+    data.setdefault("$schema", "https://opencode.ai/config.json")
+    data["mcp"] = {**data.get("mcp", {}), NAME: entry}
+    _write(path, json.dumps(data, indent=2) + "\n", dry, said)
+
+
 def configure(folder: Path, portable: bool, dry: bool, said: list) -> None:
     e = entries(portable)
     said.append(f"{folder}:")
     merge_json(folder / ".mcp.json", e["claude"], dry, said)
     merge_toml(folder / ".codex" / "config.toml", e["codex"], dry, said)
     merge_json(folder / ".cursor" / "mcp.json", e["cursor"], dry, said)
+    merge_opencode(folder / "opencode.json", portable, dry, said)
 
 
 def _files(folder: Path) -> dict:
@@ -293,7 +314,7 @@ Next:
   1. Start formcraft: ./formcraft (the window at http://localhost:5400; the engine at http://127.0.0.1:{PORT}).
      Without it, ./formcraft mcp starts a headless engine for the agent and stops it when the agent disconnects.
   2. In formcraft turn on Preferences, Agents, "Let outside agents use formcraft". It is off until you do.
-  3. Open Claude Code, Codex, Cursor, Antigravity or Grok in {caller()} and approve the formcraft MCP server.
+  3. Open Claude Code, Codex, Cursor, Antigravity, OpenCode or Grok Build in {caller()} and approve the formcraft MCP server.
   4. Ask: "Plan a 5 second video of waves, tell me the cost, then generate it". Anything that spends money asks you in the formcraft window.""")
     return 0
 

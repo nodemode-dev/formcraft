@@ -10,7 +10,8 @@ from app.core import config
 from app.services import agent_lookup, agents, terminal
 
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMCRAFT_CLAUDE_BIN",), "codex": ("FORMCRAFT_CODEX_BIN",), "cursor": ("FORMCRAFT_CURSOR_BIN",), "antigravity": ("FORMCRAFT_ANTIGRAVITY_BIN",), "grok": ("FORMCRAFT_GROK_BIN",)}
+OVERRIDES = {"claude": ("FORMCRAFT_CLAUDE_BIN",), "codex": ("FORMCRAFT_CODEX_BIN",), "cursor": ("FORMCRAFT_CURSOR_BIN",), "antigravity": ("FORMCRAFT_ANTIGRAVITY_BIN",), "grok": ("FORMCRAFT_GROK_BIN",),
+             "opencode": ("FORMCRAFT_OPENCODE_BIN",), "ollama": ("FORMCRAFT_OLLAMA_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 TOKENS: dict[str, Path | None] = {}
