@@ -88,3 +88,7 @@ def stop() -> None:
     server = _HELD.get("server")
     if server is not None:
         server.should_exit = True
+    thread = _HELD.get("thread")
+    _HELD.clear()
+    if thread is not None:
+        thread.join(timeout=10)

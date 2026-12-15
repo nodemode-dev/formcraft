@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 object Files {
     private const val NAME_MAX = 120
     private const val EXTENSION = ".fcrft"
+    private const val SIZE_MAX = 4L * 1024 * 1024 * 1024
     private val unsafe = Regex("[^A-Za-z0-9 ._()-]")
 
     fun home(context: Context): File = context.filesDir.canonicalFile
@@ -30,16 +31,32 @@ object Files {
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
 
     fun bringIn(context: Context, uri: Uri): File? = runCatching {
+        require(uri.scheme == "content")
         val given = displayName(context, uri)?.let { unsafe.replace(it, "_").trim('.', ' ') }.orEmpty()
         val stem = given.ifEmpty { "Project$EXTENSION" }.take(NAME_MAX)
         val name = if (stem.lowercase().endsWith(EXTENSION)) stem else "${stem.substringBeforeLast('.')}$EXTENSION"
         var target = File(inbox(context), name)
         var n = 2
         while (target.exists()) target = File(inbox(context), "${name.removeSuffix(EXTENSION)} ($n)$EXTENSION").also { n++ }
-        context.contentResolver.openInputStream(uri)?.use { input -> FileOutputStream(target).use { input.copyTo(it) } }
-            ?: return null
+        val copied = context.contentResolver.openInputStream(uri)?.use { input -> FileOutputStream(target).use { capped(input, it) } }
+        if (copied != true) {
+            target.delete()
+            return null
+        }
         target
     }.getOrNull()
+
+    private fun capped(input: java.io.InputStream, out: FileOutputStream): Boolean {
+        val buffer = ByteArray(1 shl 16)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return true
+            total += n
+            if (total > SIZE_MAX) return false
+            out.write(buffer, 0, n)
+        }
+    }
 }
 
 object Secrets {

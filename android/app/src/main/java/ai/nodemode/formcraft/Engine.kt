@@ -32,6 +32,10 @@ class Engine(private val context: Context) {
     fun stop() {
         runCatching { Python.getInstance().getModule("formcraft_android").callAttr("stop") }
         EngineProvider.clear()
+        main.post {
+            outcome = null
+            starting = false
+        }
     }
 
     fun whenReady(done: (Result<Address>) -> Unit) {
