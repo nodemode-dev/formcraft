@@ -3,8 +3,10 @@ import { Emitter } from './engine/emitter';
 import { shortcuts } from './engine/shortcuts';
 import { ApiError, request } from './io/api';
 import { HEADER, ensureWindowKey, streamTicket, windowKey } from './io/window-key';
+import { ASSISTANT_LABEL, mountAssistant } from './ui/assistant';
 import { isMac } from './ui/dom';
 import { t } from './ui/i18n';
+import { icon } from './ui/icons';
 
 export const AGENTS_ID = 'view-agents';
 export interface AgentActivity { running: boolean; requests: number }
@@ -47,8 +49,16 @@ const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', '
 export interface DockHost {
   context(): string;
   openSettings(): void;
+  openProviders(): void;
   layerOpen(): boolean;
   firstRun(): boolean;
+}
+
+export function showAssistant(dock: { isOpen(): boolean; toggle(on?: boolean, seed?: 'none'): void }): void {
+  if (!dock.isOpen()) dock.toggle(true, 'none');
+  const label = t(ASSISTANT_LABEL);
+  const tab = Array.from(document.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')).find((x) => x.textContent?.trim() === label);
+  tab?.click();
 }
 
 const call = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
@@ -121,6 +131,7 @@ const path = (id: string): string => `/terminal/${encodeURIComponent(id)}`;
 
 export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
   const words = { app: 'formcraft', noun: 'project', start: './formcraft boot' };
+  const assistantTab = { id: 'assistant', label: t(ASSISTANT_LABEL), icon: icon('agent', 14), mount: (box: HTMLElement) => mountAssistant(box, () => host.openProviders()) };
   return {
     words: { ...words, example: 'make a wide image of a lighthouse at dusk', lead: 'Ask Claude Code about this project' },
     strings: {
@@ -137,7 +148,7 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
     isDockChord: (e) => agentsChord(e) && !(host.layerOpen() && !inDock(e)),
     chordLabel: () => (shortcuts.has(AGENTS_ID) ? shortcuts.label(AGENTS_ID) : `${isMac ? 'Cmd' : 'Ctrl'}+\``),
     passKey: (e) => mod(e) && e.shiftKey && !e.altKey && e.code === 'Backquote',
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'], own: [assistantTab] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english.replace(/\{(app|noun|start)\}/g, (_m, name: 'app' | 'noun' | 'start') => words[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },

@@ -14,6 +14,7 @@ import { desktopEntryRow } from './desktop-entry';
 import { UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS, readScale, setScale, syncScale } from './ui-scale';
 import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
+import { ProvidersPanel } from './prefs-providers';
 import { ConnectionsPanel } from './panels/connections';
 import { FilesOutputPanel } from './panels/files-output';
 import { LibraryFilesPanel } from './panels/library-files';
@@ -89,6 +90,7 @@ export const PREF_SECTIONS: readonly PrefSection[] = [
   { id: 'keyboard', label: 'Keyboard', icon: 'keyboard' },
   { id: 'sounds', label: 'Alerts and Sounds', icon: 'bell' },
   { id: 'agents', label: 'Agents', icon: 'agent' },
+  { id: 'providers', label: 'Providers', icon: 'plug' },
   { id: 'updates', label: 'Updates', icon: 'refresh' },
 ];
 
@@ -340,6 +342,13 @@ class PreferencesDialog extends Dialog {
       grp('Allowed', ...agents.grants),
       grp('Recent calls', ...agents.activity),
       grp('Connect a client', ...agents.setup));
+
+    const providers = new ProvidersPanel(() => this.isOpen);
+    this.add('Providers',
+      grp('Assistant', ...providers.assistant,
+        nt('The Assistant is a tab of the agent dock. You ask it in words and it runs formcraft\'s own commands, the same ones as the menus, through the language model chosen below. It never starts a paid generation. It is off until you turn it on here.')),
+      grp('Language model', ...providers.providers,
+        nt('OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models. Ollama and LM Studio run on your computer or network, so their address can be changed. A key is sent only to its provider\'s address.')));
 
     this.add('Updates', grp('Version', ...buildUpdates()));
 

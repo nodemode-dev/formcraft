@@ -1,5 +1,5 @@
 import { Dock } from './dock/dock';
-import { AGENTS_ID, formcraftDock, reserveDock, type OwnKind } from './dock-adapter';
+import { AGENTS_ID, formcraftDock, reserveDock, showAssistant, type OwnKind } from './dock-adapter';
 import { startDesktopEntry } from './ui/desktop-entry';
 import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { commands, type Command } from './engine/commands';
@@ -419,6 +419,7 @@ export function startApp(): void {
   const dock: Dock<OwnKind> = new Dock(formcraftDock({
     context: () => `formcraft window: studio ${studios.active}`,
     openSettings: () => prefs.show('agents'),
+    openProviders: () => prefs.show('providers'),
     layerOpen: () => anyDialogOpen(),
     firstRun: () => !homeOpen() && !anyDialogOpen(),
   }));
@@ -441,6 +442,7 @@ export function startApp(): void {
     { id: 'view-panels', label: 'Show Panels', group: 'View', keys: ['Mod+Backslash'], enabled: () => studios.activeRoot === 'scene', checked: () => panelsShown(), run: () => showPanels(!panelsShown()) },
     { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
+    { id: 'view-assistant', label: 'Assistant', group: 'View', run: () => showAssistant(dock) },
     { id: 'install-claude', label: 'Install Claude Code', group: 'View', run: () => void dock.install('claude') },
     { id: 'install-codex', label: 'Install Codex', group: 'View', run: () => void dock.install('codex') },
     { id: 'install-cursor', label: 'Install Cursor', group: 'View', run: () => void dock.install('cursor') },

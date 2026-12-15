@@ -84,6 +84,8 @@ from app.routers import starter as starter_router  # noqa: E402
 app.include_router(starter_router.router, prefix="/api")
 from app.routers import demos as demos_router  # noqa: E402
 app.include_router(demos_router.router, prefix="/api")
+from app.routers import providers as providers_router  # noqa: E402
+app.include_router(providers_router.router, prefix="/api")
 app.add_middleware(claude_code.TabBearer)
 
 _dist = config.dist_dir()
