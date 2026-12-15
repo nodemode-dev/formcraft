@@ -15,14 +15,29 @@ def _home() -> Path:
     return Path(os.environ.get("HOME") or os.environ.get("USERPROFILE") or Path.home())
 
 
+def _moved_root(old: Path, new: Path) -> Path:
+    old_folder = old.is_dir() and not old.is_symlink()
+    if new.is_dir() and not new.is_symlink() and old_folder:
+        try:
+            empty = not any(new.iterdir())
+        except OSError:
+            empty = False
+        if empty:
+            return old
+    if os.path.lexists(new):
+        return new
+    if old_folder or (old.is_symlink() and old.is_dir()):
+        return old
+    return new
+
+
 def portal_root() -> Path:
     env = os.environ.get("FORMPORTAL_ROOT", "").strip()
     if env:
         return Path(env)
     if sys.platform == "darwin":
         support = _home() / "Library" / "Application Support"
-        new, old = support / "studio.formai.portal", support / "dev.formai.portal"
-        return old if old.is_dir() and not new.exists() else new
+        return _moved_root(support / "dev.formai.portal", support / "studio.formai.portal")
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA")
         return (Path(base) if base else _home() / "AppData" / "Local") / "FormPortal"

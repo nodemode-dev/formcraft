@@ -9,14 +9,29 @@ fn home() -> PathBuf {
     std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
 }
 
+fn moved_root(old: &Path, new: &Path) -> PathBuf {
+    let old_kind = std::fs::symlink_metadata(old).map(|m| m.file_type()).ok();
+    let old_is_folder = old_kind.is_some_and(|k| k.is_dir());
+    let new_is_folder = std::fs::symlink_metadata(new).is_ok_and(|m| m.file_type().is_dir());
+    if old_is_folder && new_is_folder && std::fs::read_dir(new).is_ok_and(|mut entries| entries.next().is_none()) {
+        return old.to_path_buf();
+    }
+    if std::fs::symlink_metadata(new).is_ok() {
+        return new.to_path_buf();
+    }
+    if old_is_folder || (old_kind.is_some_and(|k| k.is_symlink()) && old.is_dir()) {
+        return old.to_path_buf();
+    }
+    new.to_path_buf()
+}
+
 pub fn portal_root() -> PathBuf {
     if let Some(root) = std::env::var_os("FORMPORTAL_ROOT").filter(|root| !root.is_empty()) {
         return PathBuf::from(root);
     }
     if cfg!(target_os = "macos") {
         let support = home().join("Library").join("Application Support");
-        let (new, old) = (support.join("studio.formai.portal"), support.join("dev.formai.portal"));
-        if old.is_dir() && !new.exists() { old } else { new }
+        moved_root(&support.join("dev.formai.portal"), &support.join("studio.formai.portal"))
     } else if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home().join("AppData").join("Local")).join("FormPortal")
     } else {
