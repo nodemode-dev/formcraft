@@ -8,6 +8,7 @@ mod desktop_entry;
 mod engine;
 mod external;
 mod file_manager;
+mod formportal_paths;
 mod instance;
 mod launch;
 mod opens;

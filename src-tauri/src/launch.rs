@@ -62,10 +62,14 @@ fn locate(app: &str) -> Option<PathBuf> {
     runnable(&opt).then_some(opt)
 }
 
+fn found(app: &str) -> Option<PathBuf> {
+    crate::formportal_paths::program(app).or_else(|| locate(app))
+}
+
 #[tauri::command(async)]
 pub fn find_family_app(app: String) -> Result<Option<String>, String> {
     let app = family(&app)?;
-    Ok(locate(app).map(|found| found.to_string_lossy().into_owned()))
+    Ok(found(app).map(|found| found.to_string_lossy().into_owned()))
 }
 
 fn start(program: &Path, file: &Path) -> Result<(), String> {
@@ -110,6 +114,6 @@ pub fn launch_app_with_path(app: String, path: String) -> Result<(), String> {
     if !file.is_file() {
         return Err("That path is not a file.".to_string());
     }
-    let program = locate(app).ok_or_else(|| format!("{app} is not installed on this computer."))?;
+    let program = found(app).ok_or_else(|| format!("{app} is not installed on this computer."))?;
     start(&program, &file)
 }
