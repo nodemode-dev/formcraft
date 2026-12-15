@@ -607,3 +607,17 @@ On Linux, inside an AppImage, `desktop_entry::sync` in `setup` (after the Waylan
 - logged: v0.13.0 · 2026-12-11
 
 `named_entry` serves the macOS and Windows `locate` only, so every Linux build warned that it was never used. It now carries `#[cfg(any(target_os = "macos", windows))]`; `cargo check` on Linux is clean.
+
+### src/formportal_paths.rs · FormPortal's apps folder {#formportal-paths}
+- refers-to: src-tauri/src/formportal_paths.rs :: portal_root, apps_folder, install_path, program; src-tauri/src/launch.rs :: found
+- kind: feature (contract C1)
+- logged: v0.14.0 · 2026-12-15
+
+FormCut and FormVFX are looked for where FormPortal installed them first: the install path in `installed.json` (stable, beta, nightly), then FormPortal's apps folder for the product (`app_folders`, `apps_folder`, `<root>/apps`), then the places `locate` searched before. On macOS the hit is the `.app` bundle that `open -a` takes; on Windows the `.exe`; on Linux the program or its AppImage.
+
+### src/titlebar.rs · the titlebar decided when the window is built {#titlebar-mode}
+- refers-to: src-tauri/src/titlebar.rs :: mode, desktop_titlebar, script; src-tauri/src/main.rs :: open_main; src-tauri/src/engine.rs :: data_dir; capabilities/default.json
+- kind: feature (contract C4)
+- logged: v0.14.0 · 2026-12-15
+
+Windows and Linux build the main window without decorations, so formcraft's own titlebar is the only one; on Linux `window.desktopTitleBar` in the engine's `settings/settings.json` keeps the desktop's titlebar. The mode reaches the page as `window.__FORMCRAFT_TITLEBAR__` through an initialization script, so the boot script can set the classes before the first paint, and a change applies at the next start, never after load. macOS keeps its overlay title bar and traffic lights and only the global menu bar. `core:window:allow-start-resize-dragging` lets the page's edges resize the undecorated window.

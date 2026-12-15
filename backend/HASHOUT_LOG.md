@@ -2359,3 +2359,18 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - refers-to: app/services/claude_code.py :: open_tab
 - A prompt sent from the dock's ask line while a Claude Code tab was already running was written as typed text and Enter, so each line break in it sent a message of its own. It is now written as one bracketed paste and Enter, as a first prompt typed into a new tab is.
 - Removed code: `terminal.write(running.id, prompt + "\r")`.
+
+## 2026-12-15 · v0.14.0 Android, providers, the dock's new programs and FormPortal's folder {#suite-v0140}
+
+- refers-to: app/services/formportal_paths.py; app/services/formencoder.py :: installed
+- **C1.** `portal_root`, `apps_folder`, `install_path` and `program` read FormPortal's root, `preferences.json` (`app_folders[product]`, then `apps_folder`, then `<root>/apps`) and `installed.json` the way FormPortal does. FormEncoder is looked for there before the fixed places.
+- refers-to: app/services/secrets.py :: _aead, _file_all, _file_save, use_sealing_key, peek
+- **Keys never only in memory, sealed without a keychain.** The fallback file is `settings/keys.sealed`: the tag `fck1`, a 12-byte nonce, then AES-GCM of the JSON with the tag as associated data. The 32-byte key is `settings/keys.key` (0600) on desktop, or given by the Android shell, which keeps it wrapped by an Android Keystore key. A plain `keys.json` is still read and goes away at the next save. Without `cryptography` (it ships only with the Linux and Android engines; macOS and Windows have a keychain) the file stays plain at 0600. The secrets tests read through `_file_all()` now.
+- refers-to: app/services/providers.py; app/routers/providers.py; app/services/settings.py :: SECTIONS, section, set_section
+- **C2.** The family's provider shape under `providers` and `assistant` in `settings.json`; `settings.update` keeps the sections, and `settings.get()` still answers only its six keys. OpenCode is the inference address; a stored `/zen/v1` is kept as the person set it. `wire()` picks responses, messages or chat completions per model. The Assistant loop: `/api/assistant/ask` sends the window's commands as one `run_command` tool, the window runs each call and answers through `/api/assistant/answer`; at most 12 steps, 8 conversations, 30 minutes idle. `/api/providers/ollama` answers the Android dock's Ollama tab.
+- refers-to: app/services/agent_programs.py :: PROGRAMS, ollama_address, ollama_model, opencode_file, open_ollama; app/services/claude_code.py :: OVERRIDES
+- **C3.** OpenCode and Ollama are registered with the shared finder at import, so `agent_lookup.py` keeps its hash; Grok's title is Grok Build. OpenCode reads its MCP server from the private file named by `OPENCODE_CONFIG` (removed with the tab's token). Ollama tabs carry no token: they run a model, they do not call formcraft.
+- refers-to: app/routers/settings.py :: read_window, write_window
+- **C4.** `window.desktopTitleBar` is kept for the shell, which reads it when it builds the window.
+- refers-to: formcraft_android.py; app/core/config.py :: is_android, notices_path; app/services/terminal.py :: available, unavailable; app/services/ffmpeg_fetch.py :: on_android, host_triple, _names, auto_enabled; app/services/binaries.py :: fetch
+- **Android.** The engine runs in a thread inside the app with h11 and wsproto. Terminal tabs are off there. FFmpeg is `libffmpeg.so` in the native library folder, never downloaded. `FORMCRAFT_NOTICES` points at the APK's notices.

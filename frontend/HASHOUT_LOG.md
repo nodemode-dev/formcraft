@@ -7335,3 +7335,17 @@ overflow-y: auto; overscroll-behavior: contain;
 - **The names.** The full list is the button's `title`, which the shared tooltip shows on hover and on keyboard focus and links with `aria-describedby="cv-tip"` while shown; the names are program names and are not passed through `t()`.
 - **Tooltip under CSS zoom.** In a browser tab the interface size is CSS `zoom` on the root, and `reveal` placed the tip from zoomed rectangles without `scale`, so at 75 % it sat above the entry it described and at 150 % far below it. `reveal` now passes `scale: zoomOf()` (the computed root zoom, 1 in the desktop app's page zoom) to `placeFloating`, as the library's context menu does. Measured in headless Chrome at 75, 100 and 150 %: the tip sits 8 px from the entry, no layout shift.
 - Removed code: `<span translate="no">${AGENTS}</span>` inside the agents button.
+
+## 2026-12-15 · v0.14.0 providers, the Assistant, the titlebar and Android {#suite-v0140}
+
+- refers-to: src/io/providers.ts; src/ui/prefs-providers.ts :: ProvidersPanel; src/ui/prefs-dialog.ts :: PREF_SECTIONS
+- **Providers.** Preferences, Providers: the Assistant switch, the provider (which is also the one the Assistant uses), name for a custom entry, address (editable for Ollama, LM Studio and custom ones), model with List Models into a datalist, and the key. The provider select is rebuilt only when the list of providers changes; every other field is set in place.
+- refers-to: src/ui/assistant.ts :: mountAssistant, commandList, runOne; src/dock-adapter.ts :: showAssistant; src/styles/assistant.css
+- **The Assistant** is an app tab of the dock (`tabs().own`). It sends every command except `quit`, `settings`, `report-problem`, itself and risky ones, and runs each call through `commands.run`. View, Assistant finds the tab by its label, because the dock module has no public call to select an app tab.
+- refers-to: src/dock-adapter.ts :: OwnKind, PROGRAMS, LABELS, ALL_AGENTS
+- **Dock programs.** OpenCode and Ollama are further kinds (`label` in the status), Grok's label is Grok Build through `strings.grok`. The shared dock folder is unchanged.
+- refers-to: index.html (boot script); src/ui/caption-buttons.ts :: titleBarMode, CaptionButtons.edges, setDesktopBar; src/ui/native-menu.ts :: wantsNativeMenus; src/styles/tokens.css :: --z-window-edge
+- **Titlebar.** The shell passes `__FORMCRAFT_TITLEBAR__` (`own`, `desktop`, `mac`); the boot script sets `has-caption-buttons` or, on macOS, `has-native-menus` before the first paint. Decorations are the shell's, so the window no longer calls `setDecorations`. The edge layer sits on `--z-window-edge`, above the overlays, 4 px on the sides and 8 px in the corners.
+- Removed code: `CUSTOM_TITLE_KEY`, `storedWant`, `storeWant`, the `custom-title-bar` command, `MENUS_IN_WINDOW_KEY`, `menusInWindow`, `registerMenusInWindow` and the `menus-in-window` command.
+- refers-to: src/ui/android.ts; src/ui/termux.ts; src/ui/ollama-tab.ts; src/styles/android.css; src/app.ts :: desktopOnly
+- **Android.** `data-form` (desktop, tablet, phone) comes from `__FORM_PLATFORM__`, set by the boot script and followed on `form-platform`. The titlebar is the menu row with every menu and scrolls sideways; touch sizes on tablet and phone. The dock offers the Assistant, Termux agents (rows patched in place) and Ollama. `__formcraftOpen` opens a project handed over by the shell; `__formcraftAndroidDone` settles the bridge's calls by token.
