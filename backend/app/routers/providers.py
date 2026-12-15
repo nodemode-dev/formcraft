@@ -86,6 +86,14 @@ async def list_models(body: dict = Body(...)) -> dict:
         raise ApiError(502, "provider_unreachable", str(exc)) from None
 
 
+@router.get("/providers/ollama")
+async def ollama() -> dict:
+    data, _ = stored()
+    p = providers.find(data, "ollama") or {}
+    answers = await asyncio.to_thread(providers.answers, p) if p.get("base_url") else False
+    return {"address": p.get("base_url") or "", "answers": answers, "model": p.get("model") or "", "active": data["active"] == "ollama"}
+
+
 def _tool(commands: list[dict]) -> dict:
     ids = [c["id"] for c in commands]
     lines = "\n".join(f"- {c['id']}: {c['label']}{' (' + c['group'] + ')' if c['group'] else ''}{' [not possible now]' if not c['enabled'] else ''}" for c in commands)

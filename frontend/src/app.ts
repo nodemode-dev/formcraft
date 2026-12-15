@@ -1,5 +1,6 @@
 import { Dock } from './dock/dock';
 import { AGENTS_ID, formcraftDock, reserveDock, showAssistant, type OwnKind } from './dock-adapter';
+import { onAndroid, startAndroid } from './ui/android';
 import { startDesktopEntry } from './ui/desktop-entry';
 import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { commands, type Command } from './engine/commands';
@@ -426,6 +427,7 @@ export function startApp(): void {
   dock.onChange = () => commands.refresh();
   dock.onTab = () => commands.refresh();
   dock.mount(m.root, m.status);
+  const desktopOnly = (): boolean => !onAndroid();
   const PANELS_KEY = 'formcraft.panels';
   const panelsShown = (): boolean => document.documentElement.getAttribute('data-fc-panels') !== 'hidden';
   const showPanels = (on: boolean): void => {
@@ -438,18 +440,18 @@ export function startApp(): void {
   if (savedPanels === 'hidden') document.documentElement.setAttribute('data-fc-panels', 'hidden');
   commands.register([
     { id: AGENTS_ID, label: 'Show Agents', group: 'View', keys: ['Mod+Backquote'], checked: () => dock.isOpen(), run: () => dock.toggle() },
-    { id: 'view-terminal', label: 'Show Terminal', group: 'View', checked: () => dock.isShowing('shell'), run: () => void dock.toggleKind('shell') },
+    { id: 'view-terminal', label: 'Show Terminal', group: 'View', enabled: desktopOnly, checked: () => dock.isShowing('shell'), run: () => void dock.toggleKind('shell') },
     { id: 'view-panels', label: 'Show Panels', group: 'View', keys: ['Mod+Backslash'], enabled: () => studios.activeRoot === 'scene', checked: () => panelsShown(), run: () => showPanels(!panelsShown()) },
-    { id: 'new-terminal', label: 'New Terminal', group: 'View', run: () => void dock.newTerminal() },
-    { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], run: () => void dock.show('claude') },
+    { id: 'new-terminal', label: 'New Terminal', group: 'View', enabled: desktopOnly, run: () => void dock.newTerminal() },
+    { id: 'claude-code', label: 'Claude Code', group: 'View', keys: ['Shift+Mod+Backquote'], enabled: desktopOnly, run: () => void dock.show('claude') },
     { id: 'view-assistant', label: 'Assistant', group: 'View', run: () => showAssistant(dock) },
-    { id: 'install-claude', label: 'Install Claude Code', group: 'View', run: () => void dock.install('claude') },
-    { id: 'install-codex', label: 'Install Codex', group: 'View', run: () => void dock.install('codex') },
-    { id: 'install-cursor', label: 'Install Cursor', group: 'View', run: () => void dock.install('cursor') },
-    { id: 'install-antigravity', label: 'Install Antigravity', group: 'View', run: () => void dock.install('antigravity') },
-    { id: 'install-grok', label: 'Install Grok Build', group: 'View', run: () => void dock.install('grok') },
-    { id: 'install-opencode', label: 'Install OpenCode', group: 'View', run: () => void dock.install('opencode') },
-    { id: 'install-ollama', label: 'Install Ollama', group: 'View', run: () => void dock.install('ollama') },
+    { id: 'install-claude', label: 'Install Claude Code', group: 'View', enabled: desktopOnly, run: () => void dock.install('claude') },
+    { id: 'install-codex', label: 'Install Codex', group: 'View', enabled: desktopOnly, run: () => void dock.install('codex') },
+    { id: 'install-cursor', label: 'Install Cursor', group: 'View', enabled: desktopOnly, run: () => void dock.install('cursor') },
+    { id: 'install-antigravity', label: 'Install Antigravity', group: 'View', enabled: desktopOnly, run: () => void dock.install('antigravity') },
+    { id: 'install-grok', label: 'Install Grok Build', group: 'View', enabled: desktopOnly, run: () => void dock.install('grok') },
+    { id: 'install-opencode', label: 'Install OpenCode', group: 'View', enabled: desktopOnly, run: () => void dock.install('opencode') },
+    { id: 'install-ollama', label: 'Install Ollama', group: 'View', enabled: desktopOnly, run: () => void dock.install('ollama') },
   ]);
   mountCreatePages(m);
   mountTool(m, 'angles', mountAngles);
@@ -505,6 +507,7 @@ export function startApp(): void {
   jobs.start();
   onWarning((w) => toast(w.message, 'warning', { key: `engine-warning:${w.message}` }));
 
+  startAndroid(openPaths);
   void guardClose();
   void Promise.all([fontsReady(), listenOpenPaths()])
     .then(revealApp)
