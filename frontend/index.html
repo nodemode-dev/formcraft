@@ -88,7 +88,11 @@
   if (OLED[theme]) root.classList.add('theme-oled');
   root.style.background = p[0];
   try {
-    if ('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
+    var bar = window.__FORMCRAFT_TITLEBAR__;
+    if ('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) {
+      root.classList.add('has-overlay-titlebar');
+      root.classList.add('has-native-menus');
+    } else if ('__TAURI_INTERNALS__' in window && bar === 'own') root.classList.add('has-caption-buttons');
   } catch (e) { root.classList.remove('has-overlay-titlebar'); }
   if (LIGHT[theme]) {
     root.classList.add('theme-light-pending');

@@ -6,19 +6,9 @@ import { onLanguage, t } from './i18n';
 import { itemsOf, type MenuDef, type MenuItem } from './menu';
 import { APP_NAME } from '../version';
 
-export const MENUS_IN_WINDOW_KEY = 'formcraft.menusInWindow';
-
 export const inTauri = (): boolean => '__TAURI_INTERNALS__' in window;
 
-export function menusInWindow(): boolean {
-  try {
-    return localStorage.getItem(MENUS_IN_WINDOW_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export const wantsNativeMenus = (): boolean => inTauri() && isMac && !menusInWindow();
+export const wantsNativeMenus = (): boolean => inTauri() && isMac;
 
 const KEY_NAMES: Record<string, string> = {
   Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=',

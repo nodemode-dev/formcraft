@@ -313,6 +313,16 @@ fn default_data_dir(handle: &AppHandle) -> String {
     dir.to_string_lossy().into_owned()
 }
 
+pub fn data_dir(handle: &AppHandle) -> String {
+    handle
+        .state::<Engine>()
+        .addr
+        .lock()
+        .ok()
+        .and_then(|slot| slot.as_ref().map(|addr| addr.data_dir.clone()))
+        .unwrap_or_else(|| default_data_dir(handle))
+}
+
 fn publish(handle: &AppHandle, port: u16) {
     let data_dir = reported_data_dir(port).unwrap_or_else(|| default_data_dir(handle));
     let _ = handle.asset_protocol_scope().allow_directory(&data_dir, true);

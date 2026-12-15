@@ -3,7 +3,7 @@ import { commands } from '../engine/commands';
 import { CaptionButtons } from './caption-buttons';
 import { DocTabs } from './doc-tabs';
 import { MenuBar } from './menu';
-import { buildMenus, registerEditCommands, registerMenusInWindow } from './menus';
+import { buildMenus, registerEditCommands } from './menus';
 import { NativeMenus, wantsNativeMenus } from './native-menu';
 import { SaveLabel } from './save-label';
 import { TitleTools } from './titlebar-tools';
@@ -23,7 +23,6 @@ export const titleBar = (): TitleBarHandle | null => mounted;
 export function mountTitleBar(m: ShellMounts): TitleBarHandle {
   if (mounted) return mounted;
   registerEditCommands();
-  registerMenusInWindow();
   new CaptionButtons(m.titlebar);
   const tools = new TitleTools(m.titleTools);
   const tabs = new DocTabs(m.tabs, m.docTitle);

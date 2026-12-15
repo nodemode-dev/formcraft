@@ -1,38 +1,33 @@
 import { commands } from '../engine/commands';
+import { request } from '../io/api';
 import { el, isMac, q, setAttr, setClass, setHidden, setTitle } from './dom';
 import { t } from './i18n';
 import { icon } from './icons';
 import { registerMissing } from './menus';
 import { inTauri } from './native-menu';
+import { toast } from './toasts';
 import '../styles/titlebar.css';
 
-export const CUSTOM_TITLE_KEY = 'formcraft.customTitleBar';
+export type TitleBarMode = 'own' | 'desktop' | 'mac' | 'none';
 
-export const wantsCustomTitleBar = (): boolean => inTauri() && !isMac;
+export function titleBarMode(): TitleBarMode {
+  const given = (window as unknown as { __FORMCRAFT_TITLEBAR__?: unknown }).__FORMCRAFT_TITLEBAR__;
+  if (!inTauri()) return 'none';
+  return given === 'own' || given === 'desktop' || given === 'mac' ? given : isMac ? 'mac' : 'desktop';
+}
+
+export const wantsCustomTitleBar = (): boolean => titleBarMode() === 'own';
+
+const isLinux = /Linux/.test(navigator.platform || navigator.userAgent) && !/Android/.test(navigator.userAgent);
+const EDGES = ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'] as const;
 
 type Win = ReturnType<typeof import('@tauri-apps/api/window').getCurrentWindow>;
-
-function storedWant(): boolean {
-  try {
-    return localStorage.getItem(CUSTOM_TITLE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function storeWant(on: boolean): void {
-  try {
-    localStorage.setItem(CUSTOM_TITLE_KEY, on ? '1' : '0');
-  } catch {
-    return;
-  }
-}
 
 export class CaptionButtons {
   readonly box: HTMLElement;
   private win: Promise<Win> | null = null;
   private on = false;
-  private want = storedWant();
+  private desktopBar = titleBarMode() === 'desktop';
   private maximized = false;
   private looked = false;
   private frame = 0;
@@ -67,17 +62,12 @@ export class CaptionButtons {
     });
     registerMissing([
       {
-        id: 'custom-title-bar',
-        label: 'Custom Title Bar',
+        id: 'desktop-title-bar',
+        label: "Use the Desktop's Titlebar",
         group: 'View',
-        enabled: wantsCustomTitleBar,
-        checked: () => this.on,
-        run: () => {
-          this.want = !this.want;
-          storeWant(this.want);
-          this.sync();
-          commands.refresh();
-        },
+        enabled: () => inTauri() && isLinux,
+        checked: () => this.desktopBar,
+        run: () => this.setDesktopBar(!this.desktopBar),
       },
       { id: 'window-minimize', label: 'Minimize', group: 'Window', enabled: inTauri, run: () => this.act('min') },
       { id: 'window-maximize', label: isMac ? 'Zoom' : 'Maximize', group: 'Window', enabled: inTauri, run: () => this.act('max') },
@@ -89,13 +79,41 @@ export class CaptionButtons {
     return this.on;
   }
 
+  get desktopTitleBar(): boolean {
+    return this.desktopBar;
+  }
+
+  async setDesktopBar(on: boolean): Promise<void> {
+    try {
+      const saved = await request<{ desktopTitleBar: boolean }>('PUT', '/settings/window', { desktopTitleBar: on });
+      this.desktopBar = saved.desktopTitleBar;
+      toast(t(on ? "formcraft uses the desktop's titlebar from the next start." : 'formcraft draws its own titlebar from the next start.'), 'info', { key: 'desktop-title-bar' });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error');
+    }
+    commands.refresh();
+  }
+
   sync(): void {
-    const want = wantsCustomTitleBar() && this.want;
+    const want = wantsCustomTitleBar();
     if (want === this.on) return;
     this.on = want;
     setHidden(this.box, !want);
     setClass(document.documentElement, 'has-caption-buttons', want);
-    void this.use((w) => w.setDecorations(!want)).then(() => this.look());
+    if (want) this.edges();
+    void this.look();
+  }
+
+  private edges(): void {
+    if (document.querySelector('.cv-edges')) return;
+    const box = el(`<div class="cv-edges" aria-hidden="true">${EDGES.map((d) => `<div class="cv-edge" data-edge="${d}"></div>`).join('')}</div>`);
+    box.addEventListener('mousedown', (e) => {
+      const edge = e.target instanceof HTMLElement ? e.target.dataset.edge : undefined;
+      if (e.button !== 0 || !edge || this.maximized) return;
+      e.preventDefault();
+      void this.use((w) => w.startResizeDragging(edge as (typeof EDGES)[number]));
+    });
+    document.body.append(box);
   }
 
   private empty(e: Event): boolean {

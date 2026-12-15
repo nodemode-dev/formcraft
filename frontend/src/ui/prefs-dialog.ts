@@ -1,4 +1,5 @@
 import '../styles/prefs.css';
+import { commands } from '../engine/commands';
 import { promptStore } from '../engine/prompt-store';
 import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
 import { checkRow, colorRow, numberRow, selectRow, sliderRow } from './controls';
@@ -197,6 +198,9 @@ class PreferencesDialog extends Dialog {
   });
   private readonly sizeCustom = numberRow('Custom size (%)', UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5, () => undefined);
   private readonly motionRow = checkRow('Reduce motion', (v) => this.change({ reduceMotion: v }));
+  private readonly titleBarRow = checkRow("Use the desktop's titlebar", () => void commands.run('desktop-title-bar').then(() => this.syncTitleBar()));
+  private readonly titleBarGroup = grp('Window', this.titleBarRow.el,
+    nt("Off, formcraft draws one titlebar with its menus, the window buttons and resize edges, the same on every Linux desktop. On, the desktop draws the titlebar and formcraft's menus sit in a row under it. The change applies the next time formcraft starts."));
 
   private readonly rememberRow = checkRow("Remember each studio's page and layout", (v) => this.change({ rememberStudio: v }));
   private readonly tabsRow = checkRow('Open documents as tabs', (v) => this.change({ openAsTabs: v }));
@@ -283,7 +287,8 @@ class PreferencesDialog extends Dialog {
         cols(this.sizeRow.el, this.sizeCustom.el),
         nt('Interface size zooms the whole window and is kept on this device. View, Zoom In, Zoom Out and Actual Size change it too.')),
       grp('Motion', this.motionRow.el,
-        nt('Turns off animated transitions. formcraft also follows the reduce-motion choice of your system.')));
+        nt('Turns off animated transitions. formcraft also follows the reduce-motion choice of your system.')),
+      this.titleBarGroup);
 
     this.add('Workspace',
       grp('Studios', this.rememberRow.el,
@@ -427,12 +432,19 @@ class PreferencesDialog extends Dialog {
     this.markSection('General');
   }
 
+  private syncTitleBar(): void {
+    const cmd = commands.get('desktop-title-bar');
+    setHidden(this.titleBarGroup, !cmd || !commands.enabled(cmd));
+    if (cmd) this.titleBarRow.set(commands.checked(cmd));
+  }
+
   show(section?: string): void {
     this.prefs = loadPrefs();
     this.syncPrefs();
     this.syncTheme();
     this.syncSounds();
     this.syncGpu();
+    this.syncTitleBar();
     this.keybinds.refresh();
     void this.connections.refresh();
     void this.library.refresh();
