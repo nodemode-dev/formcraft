@@ -73,11 +73,17 @@ fn search(dir: &Path, product: &str, depth: usize) -> Option<PathBuf> {
 }
 
 pub fn program(product: &str) -> Option<PathBuf> {
-    CHANNELS.iter().find_map(|channel| {
-        let found = install_path(product, channel)?;
-        if found.file_name().is_some_and(|name| wanted(&name.to_string_lossy(), product)) && found.exists() {
-            return Some(found);
-        }
-        found.is_dir().then(|| search(&found, product, DEPTH)).flatten()
-    })
+    CHANNELS
+        .iter()
+        .find_map(|channel| {
+            let found = install_path(product, channel)?;
+            if found.file_name().is_some_and(|name| wanted(&name.to_string_lossy(), product)) && found.exists() {
+                return Some(found);
+            }
+            found.is_dir().then(|| search(&found, product, DEPTH)).flatten()
+        })
+        .or_else(|| {
+            let folder = apps_folder(product).join(product);
+            folder.is_dir().then(|| search(&folder, product, DEPTH)).flatten()
+        })
 }
