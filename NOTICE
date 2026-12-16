@@ -165,7 +165,7 @@ recorded per release; LICENSES.md, sections 5 and 11, says so.
 
 ffmpeg. formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads
 FFmpeg 7.1.5 (the LGPL build that the form family publishes at
-https://github.com/nodemode-dev/formcut-binaries/releases/tag/ffmpeg-7.1.5-2), checks every
+https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3), checks every
 file against a SHA-256 recorded in formcraft, installs it in a per-person folder shared with
 the other form apps, and runs it as a separate program. FFmpeg is licensed under the GNU Lesser
 General Public License, version 2.1 or later; this build is configured with --disable-gpl

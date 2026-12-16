@@ -2,6 +2,15 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.14.1 · 2026-12-16
+
+A small fix release.
+
+### Fixed
+
+- The Android app builds again: the Python runtime it is built with now also comes from a second, identical source when the first is busy, and is checked against a fixed fingerprint either way.
+- The Android app is built with FFmpeg inside it, so video and audio work on a phone or tablet: FormCraft now uses FFmpeg release 7.1.5-3, which has an Android build. On a computer, FFmpeg itself is the same; it is downloaded once more into a new folder the first time FormCraft needs it.
+
 ## 0.14.0 · 2026-12-15
 
 FormCraft for Android, a language model Assistant with your own provider, OpenCode and Ollama in the agent dock, and FormCraft's own titlebar on Windows and Linux.

@@ -2,6 +2,11 @@
 
 Rationale for the Android shell, newest first. Times are US Eastern.
 
+## 0.14.1 · 2026-12-16
+
+- `setup/android_wheels.py` takes the Chaquopy runtime zip from Maven Central and, when that fails, from Google's mirror of Maven Central, and checks it against a pinned SHA-256 for 3.13.16-0 either way. In the first formai-build run 37 Android builds asked Maven Central for the same zip at once and several got 429 Too Many Requests (once 404); the mirror serves the identical file, so the hash keeps the second source honest.
+- The FFmpeg record names release 7.1.5-3, which has the aarch64-linux-android build, and pins its nine files, so step 4 of `setup/build_android` finds the archive and places FFmpeg in `jniLibs` instead of stopping. 7.1.5-2 had no Android build.
+
 ## 0.14.0 · 2026-12-15
 
 - The shell is FormPDF's frame with FormCraft's names (contract C5): Kotlin, Chaquopy 17.2.0 with Python 3.13, AGP 8.13.2, Kotlin 2.2.21, Gradle 8.14.3, minSdk 34, targetSdk and compileSdk 35, arm64-v8a only, `applicationId` `ai.nodemode.formcraft` from formcompiler's catalogue.
