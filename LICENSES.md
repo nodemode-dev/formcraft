@@ -209,7 +209,7 @@ Tools used only to drive and watch the app under a virtual display during verifi
 
 ## 6. Downloaded programs {#downloaded}
 
-Not bundled in any installer. The engine downloads them at first run (see section 7). Licences were read from the formcut-binaries record `ffmpeg-licence.json` (release `7.1.5-2`) and its `THIRD-PARTY-NOTICES.txt`, both of which the engine installs beside the programs.
+Not bundled in any installer. The engine downloads them at first run (see section 7). Licences were read from the formcut-binaries record `ffmpeg-licence.json` (release `7.1.5-3`) and its `THIRD-PARTY-NOTICES.txt`, both of which the engine installs beside the programs.
 
 | Item | Version | Licence | Where it ships | Obligation |
 | --- | --- | --- | --- | --- |
@@ -226,7 +226,7 @@ Not bundled in any installer. The engine downloads them at first run (see sectio
 
 ## 7. ffmpeg: the LGPL build downloaded at first run {#ffmpeg}
 
-formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads FFmpeg 7.1.5 (the LGPL build that the form family publishes at https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2), checks every file against a SHA-256 recorded in formcraft (`backend/app/services/ffmpeg_record.py`), installs it in a per-person folder shared with the other form apps (`formcut-binaries/ffmpeg-7.1.5-2`), and runs it as a separate program. FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later; this build is configured with `--disable-gpl --disable-nonfree`, and its libraries are shared and can be replaced by the person who installed it. The licence text, the third-party notices and the build record are installed beside the programs. libopus 1.6.1 and libvpx 1.17.0, compiled into the FFmpeg libraries, are licensed under the BSD 3-Clause licence; on Linux the download also carries libva 2.24.1 and libdrm 2.4.134 (MIT), and on Windows and Linux it carries MIT-licensed codec headers (nv-codec-headers, AMF) compiled in.
+formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads FFmpeg 7.1.5 (the LGPL build that the form family publishes at https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3), checks every file against a SHA-256 recorded in formcraft (`backend/app/services/ffmpeg_record.py`), installs it in a per-person folder shared with the other form apps (`formcut-binaries/ffmpeg-7.1.5-3`), and runs it as a separate program. FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later; this build is configured with `--disable-gpl --disable-nonfree`, and its libraries are shared and can be replaced by the person who installed it. The licence text, the third-party notices and the build record are installed beside the programs. libopus 1.6.1 and libvpx 1.17.0, compiled into the FFmpeg libraries, are licensed under the BSD 3-Clause licence; on Linux the download also carries libva 2.24.1 and libdrm 2.4.134 (MIT), and on Windows and Linux it carries MIT-licensed codec headers (nv-codec-headers, AMF) compiled in.
 
 Source offer. The exact source of the FFmpeg, libopus and libvpx used (ffmpeg-7.1.5.tar.xz, libopus-1.6.1.tar.gz, libvpx-1.17.0.tar.gz, and for Linux libva-2.24.1.tar.bz2 and libdrm-2.4.134.tar.xz) is attached to the same release, beside the binaries, as the record requires; the record (`ffmpeg-licence.json`, installed with the programs) names every upstream download with its SHA-256 and the configure line of each target.
 

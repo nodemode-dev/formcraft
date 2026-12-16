@@ -1391,6 +1391,13 @@ Copied byte for byte from formvis `backend/app/ffmpeg_record.py` (Apache-2.0, sa
 
 The tag is `ffmpeg-<release>` and the archive is `ffmpeg-lgpl-<release>-<triple>.tar.gz` with the whole release name, rebuild number included (`ffmpeg-lgpl-7.1.5-2-x86_64-unknown-linux-gnu.tar.gz`, SHA-256 `ada734c3620f7976e97c4f5a89460e2bdaaa144e7dcf38d03d04e902c8dbad9a`, 12.2 MB, about 28 MB installed). The binaries README writes `<version>` in that name, which is the FFmpeg version only for a first build. To move to a newer release: copy the new `ffmpeg_record.py` from formvis, and check it against the new `ffmpeg-licence.json` the same way.
 
+### ffmpeg_record.py · release 7.1.5-3, with the Android build
+- refers-to: app/services/ffmpeg_record.py :: RELEASE, FILES["aarch64-linux-android"]; THIRD-PARTY-NOTICES.txt (binary: ffmpeg); NOTICE; LICENSES.md sections 6 and 7; setup/build_android step 4
+- kind: fix
+- logged: v0.14.1 · 2026-12-16
+
+formai-binaries published `ffmpeg-7.1.5-3`: the four desktop builds of 7.1.5-2 byte for byte under new archive names, plus `aarch64-linux-android`. 7.1.5-2 had no Android build, so `setup/build_android` stopped at step 4 in the first formai-build run. `RELEASE` is now 7.1.5-3 and the nine Android files are pinned by hand from the published `ffmpeg-licence.json` (whose hash its `SHA256SUMS` lists); the desktop pins are unchanged, since the files are the same, and the table now equals formDAM's `backend/app/ffmpeg_record.py` line for line. The shared install folder carries the release in its name, so a computer that has `formcut-binaries/ffmpeg-7.1.5-2` downloads once more into `ffmpeg-7.1.5-3`. The notices' ffmpeg section is edited to what `setup/notices.py` writes for it, and `NOTICE` now names the formai-binaries release.
+
 ### ffmpeg_fetch.py · where ffmpeg comes from
 - refers-to: app/services/ffmpeg_fetch.py :: locate, _in_folder, _on_path, _family_folders, base_dir, shared_folder
 - kind: rationale

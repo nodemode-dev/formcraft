@@ -16665,10 +16665,10 @@ Source: https://github.com/z-galaxy/zbus/
 [[ file LICENSE: shared text T10 ]]
 
 ==============================================================================
-binary: ffmpeg 7.1.5-2
+binary: ffmpeg 7.1.5-3
 Licence: LGPL-2.1-or-later
-Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2
-Note: Not bundled. When no ffmpeg is found on the computer, the engine downloads this LGPL build (--disable-gpl --disable-nonfree; libopus and libvpx BSD-3-Clause) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2, as separate replaceable programs and libraries. That release carries its own THIRD-PARTY-NOTICES.txt, the LGPL-2.1 licence text and the source code. The LGPL-2.1 text is also installed with formcraft as licenses/LGPL-2.1.txt and is at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. An ffmpeg already on the computer is used instead and keeps its own licence.
+Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3
+Note: Not bundled. When no ffmpeg is found on the computer, the engine downloads this LGPL build (--disable-gpl --disable-nonfree; libopus and libvpx BSD-3-Clause) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3, as separate replaceable programs and libraries. That release carries its own THIRD-PARTY-NOTICES.txt, the LGPL-2.1 licence text and the source code. The LGPL-2.1 text is also installed with formcraft as licenses/LGPL-2.1.txt and is at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. An ffmpeg already on the computer is used instead and keeps its own licence.
 
 ==============================================================================
 Shared licence texts
