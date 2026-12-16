@@ -3,8 +3,13 @@ import { Emitter } from './engine/emitter';
 import { shortcuts } from './engine/shortcuts';
 import { ApiError, request } from './io/api';
 import { HEADER, ensureWindowKey, streamTicket, windowKey } from './io/window-key';
+import { onAndroid } from './ui/android';
+import { ASSISTANT_LABEL, mountAssistant } from './ui/assistant';
+import { OLLAMA_LABEL, mountOllama } from './ui/ollama-tab';
+import { TERMUX_LABEL, mountTermux } from './ui/termux';
 import { isMac } from './ui/dom';
 import { t } from './ui/i18n';
+import { icon } from './ui/icons';
 
 export const AGENTS_ID = 'view-agents';
 export interface AgentActivity { running: boolean; requests: number }
@@ -41,14 +46,25 @@ export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 
 const RIGHT_FROM = 900;
 export const AGENTS_OFF = 'Agents are off. Turn them on in Preferences, Agents, then try again.';
 export const KEY_HELD = 'Another window holds the formcraft engine\'s key, so this one cannot use the terminal. Use that window, or restart formcraft.';
-export type OwnKind = 'antigravity' | 'grok';
-const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'agent'];
+export type OwnKind = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama', 'agent'];
+const PROGRAMS = ['claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] as const;
+const LABELS: Partial<Record<OwnKind, string>> = { opencode: 'OpenCode', ollama: 'Ollama' };
+const ALL_AGENTS = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.';
 
 export interface DockHost {
   context(): string;
   openSettings(): void;
+  openProviders(): void;
   layerOpen(): boolean;
   firstRun(): boolean;
+}
+
+export function showAssistant(dock: { isOpen(): boolean; toggle(on?: boolean, seed?: 'none'): void }): void {
+  if (!dock.isOpen()) dock.toggle(true, 'none');
+  const label = t(ASSISTANT_LABEL);
+  const tab = Array.from(document.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')).find((x) => x.textContent?.trim() === label);
+  tab?.click();
 }
 
 const call = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
@@ -121,12 +137,18 @@ const path = (id: string): string => `/terminal/${encodeURIComponent(id)}`;
 
 export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
   const words = { app: 'formcraft', noun: 'project', start: './formcraft boot' };
+  const assistantTab = { id: 'assistant', label: t(ASSISTANT_LABEL), icon: icon('agent', 14), mount: (box: HTMLElement) => mountAssistant(box, () => host.openProviders()) };
+  const termuxTab = { id: 'termux', label: t(TERMUX_LABEL), icon: icon('terminal', 14), mount: mountTermux };
+  const ollamaTab = { id: 'ollama', label: t(OLLAMA_LABEL), icon: icon('plug', 14), mount: (box: HTMLElement) => mountOllama(box, () => host.openProviders()) };
   return {
     words: { ...words, example: 'make a wide image of a lighthouse at dusk', lead: 'Ask Claude Code about this project' },
     strings: {
       tourPanelBody: 'This panel runs a terminal, and Claude Code and other AI programs that can work on your {noun} for you. It stays out of the way until you open it.',
       empty: 'No terminal is open. Start a shell with the plus button, or Claude Code with the agent button.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a new tab and does it in {app}.',
+      grok: 'Grok Build',
+      tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${ALL_AGENTS}`,
+      tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${ALL_AGENTS}`,
     },
     placement: {
       mode: 'own',
@@ -137,7 +159,9 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
     isDockChord: (e) => agentsChord(e) && !(host.layerOpen() && !inDock(e)),
     chordLabel: () => (shortcuts.has(AGENTS_ID) ? shortcuts.label(AGENTS_ID) : `${isMac ? 'Cmd' : 'Ctrl'}+\``),
     passKey: (e) => mod(e) && e.shiftKey && !e.altKey && e.code === 'Backquote',
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => (onAndroid()
+      ? { builtin: [], own: [assistantTab, termuxTab, ollamaTab] }
+      : { builtin: ['shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [assistantTab] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english.replace(/\{(app|noun|start)\}/g, (_m, name: 'app' | 'noun' | 'start') => words[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
@@ -187,10 +211,11 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
       try { said = await call('/agent/status'); } catch { return null; }
       const off = said.agentsAllowed === false ? t(AGENTS_OFF) : '';
       const out: DockAgentStatus<OwnKind> = {};
-      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const) {
+      for (const kind of PROGRAMS) {
         const s = said[kind];
         const note = off || (s?.installed !== true ? text(s?.said) : '');
-        if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...(note ? { note } : {}) };
+        const label = kind === 'opencode' || kind === 'ollama' ? { label: t(LABELS[kind] ?? kind) } : {};
+        if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...label, ...(note ? { note } : {}) };
       }
       return out;
     },

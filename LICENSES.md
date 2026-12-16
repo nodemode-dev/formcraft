@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.13.1 · 2026-12-11
+Version v0.14.0 · 2026-12-15
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -102,15 +102,17 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | zipp | 3.23.1 | MIT | Engine on Python below 3.12 only | Keep notice |
 | SecretStorage | 3.5.0 | BSD-3-Clause | Engine on Linux only (Secret Service backend of keyring) | Keep notice |
 | jeepney | 0.9.0 | MIT | Engine on Linux only | Keep notice |
-| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Engine on Linux only (SecretStorage dependency); ships OpenSSL inside its wheel, Apache-2.0 | Keep notice |
-| cffi | 2.1.1 | MIT-0 | Engine on Linux only | None |
-| pycparser | 3.12 | BSD-3-Clause | Engine on Linux only | Keep notice |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Engine on every system (`requirements.txt`, `requirements_macos.txt`): AES-GCM for the keys file when no system keychain answers, and SecretStorage's dependency on Linux; ships OpenSSL inside its wheel, Apache-2.0 | Keep notice |
+| cffi | 2.1.1 | MIT-0 | Engine on every system (cryptography dependency) | None |
+| pycparser | 3.12 | BSD-3-Clause | Engine on every system (cffi dependency) | Keep notice |
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause | Engine on Windows only (keyring Windows backend) | Keep notice |
 | websockets (Copyright (c) Aymeric Augustin and contributors) | 17.4 | BSD-3-Clause | Engine (`requirements.txt`, `requirements_macos.txt`), bundled in the frozen build; the WebSocket protocol under uvicorn for the dock's terminal stream | Reproduce the copyright notice, the three conditions and the disclaimer (`NOTICE`); the licence file is `licenses/LICENSE` inside the installed `websockets-17.4.dist-info` |
 | ptyprocess | 0.7.0 | ISC (its `LICENSE` reads "Ptyprocess is under the ISC license, as code derived from Pexpect") | Engine on macOS and Linux only; runs the dock's shells and agent programs in a pseudo-terminal | Keep notice and licence text |
 | pywinpty | 3.0.5 | MIT (from the package's published metadata; the Windows-only wheel is not installed on the machine that wrote this row) | Engine on Windows only; the dock's pseudo-terminal through the Windows console API, a native extension inside the wheel | Keep notice and licence text |
 
 Engine files adapted from the owner's formvis backend are listed in section 8.
+
+The Android app (v0.14.0, `backend/requirements_android.txt`) carries the same engine packages from Chaquopy's index where it builds them, with these differences, all permissive: pillow 11.0.0 (MIT-CMU), cryptography 42.0.8 (Apache-2.0 OR BSD-3-Clause, with OpenSSL, Apache-2.0) and cffi 1.17.1 (MIT) in Chaquopy's Android builds, pydantic 2.14.4 with pydantic-core 2.50.5 (MIT, built for Android by `setup/android_wheels.py`), and wsproto 1.2.0 (MIT) in place of websockets under uvicorn. The shell adds Chaquopy 17.2.0 (MIT) with CPython 3.13 (PSF-2.0), AndroidX AppCompat 1.7.1, Activity 1.10.1 and WebKit 1.14.0 and the Kotlin standard library 2.2.21 (all Apache-2.0). FFmpeg, when the build carries it, is formai-binaries' LGPL build run as a separate program from `jniLibs`, never linked. `setup/notices_android.py` writes the APK's `THIRD-PARTY-NOTICES.txt` from the installed packages' own metadata and licence texts on every build.
 
 httpx and httpcore (added in v0.2.0) bring no other package: anyio, idna, certifi and h11 were already pinned and are listed above, and the optional extras of httpx (`http2`, `brotli`, `zstd`, `socks`, `cli`) are not installed. The provider clients in `backend/app/providers` use them to reach fal and World Labs; the ffmpeg download keeps using the standard library.
 

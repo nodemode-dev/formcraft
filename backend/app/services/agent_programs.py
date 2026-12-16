@@ -3,18 +3,28 @@ import os
 import subprocess
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, claude_code, terminal
+from app.services import agent_lookup, claude_code, providers, settings, terminal
 
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",), mac_files=("Ollama.app/Contents/Resources/ollama",))
+agent_lookup.PROGRAMS["grok"]["title"] = "Grok Build"
 TOKEN_VAR = "FORMCRAFT_TAB_TOKEN"
+OPENCODE_VAR = "OPENCODE_CONFIG"
+OLLAMA_WAIT = 15.0
 CLAUDE_INSTALL = agent_lookup.install("claude")
 PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "name": "Codex in formcraft", "install": agent_lookup.install("codex"), "config": (".codex", "config.toml")},
+    "opencode": {"bin": "opencode", "title": "OpenCode", "name": "OpenCode in formcraft", "install": agent_lookup.install("opencode"), "config": ("", "opencode.json")},
+    "grok": {"bin": "grok", "title": "Grok Build", "name": "Grok Build in formcraft", "install": agent_lookup.install("grok"), "config": ("", ".mcp.json")},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "name": "Cursor in formcraft", "install": agent_lookup.install("cursor"), "config": (".cursor", "mcp.json")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "name": "Antigravity in formcraft", "install": agent_lookup.install("antigravity"), "config": (".agents", "mcp_config.json")},
-    "grok": {"bin": "grok", "title": "Grok", "name": "Grok in formcraft", "install": agent_lookup.install("grok"), "config": ("", ".mcp.json")},
+    "ollama": {"bin": "ollama", "title": "Ollama", "name": "Ollama in formcraft", "install": agent_lookup.install("ollama"), "config": ("", "")},
 }
 OWN_FOLDER = ("antigravity", "grok")
 TITLES = {"claude": "Claude Code", **{kind: program["title"] for kind, program in PROGRAMS.items()}}
@@ -46,8 +56,46 @@ def status(fresh: bool = False) -> dict:
     for kind, program in PROGRAMS.items():
         found = claude_code.located(kind, fresh)
         out[kind] = agent_lookup.answer(found, program["install"], claude_code.otherwise(kind)) | {"signedIn": None, "install": program["install"], "title": program["title"]}
+    if not out["ollama"].get("installed"):
+        address = ollama_address()
+        if providers.answers({"id": "ollama", "name": "Ollama", "base_url": address}):
+            out["ollama"]["said"] = f"An Ollama server answers at {address}. Choose Ollama in Preferences, Providers to use its models in the Assistant tab."
     _cache["value"], _cache["at"] = out, time.time()
     return out
+
+
+def ollama_address() -> str:
+    found = providers.find(providers.normalised(settings.section("providers")), "ollama")
+    return (found or {}).get("base_url") or providers.preset("ollama").base_url
+
+
+def ollama_model(path: str, env: dict) -> str | None:
+    chosen = (providers.find(providers.normalised(settings.section("providers")), "ollama") or {}).get("model")
+    if chosen:
+        return chosen
+    try:
+        out = subprocess.run([path, "list"], env=env, capture_output=True, text=True, timeout=OLLAMA_WAIT, stdin=subprocess.DEVNULL, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    rows = [line.split()[0] for line in (out.stdout or "").splitlines()[1:] if line.strip()]
+    return rows[0] if rows else None
+
+
+def opencode_file(token: str) -> str:
+    folder = config.data_dir() / claude_code.TOKEN_DIR
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    entry = {"type": "remote", "url": terminal.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}, "enabled": True}
+    path = claude_code._private_file(folder / f"opencode-{uuid.uuid4().hex[:16]}.json", json.dumps({"$schema": "https://opencode.ai/config.json", "mcp": {TAB_ENTRY: entry}}, indent=2))
+    claude_code.EXTRA.setdefault(token, []).append(path)
+    return str(path)
+
+
+def open_ollama(found: agent_lookup.Found, cols: int, rows: int) -> dict:
+    env = claude_code.child_env(found.path)
+    model = ollama_model(found.path, env)
+    argv = [found.path, "run", model] if model else [found.path, "list"]
+    session = terminal.open_session(str(claude_code.workdir()), cols, rows, PROGRAMS["ollama"]["title"], claude_code.interpreter_argv(argv, env=env), env, "ollama")
+    return session.describe() | {"mcpConfig": False}
 
 
 def tab_folder(kind: str) -> Path:
@@ -142,14 +190,17 @@ def open_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
     found = claude_code.usable(kind)
     if found.state != "runs":
         raise LookupError(claude_code.said(found))
+    if kind == "ollama":
+        return open_ollama(found, cols, rows)
     own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = own or claude_code.workdir()
     token = claude_code.issue_plain(program["name"])
     try:
         if own:
             write_tab_entry(own, token, kind)
-        wrote = True if own else write_config(kind, folder)
-        env = claude_code.child_env(found.path, {TOKEN_VAR: token})
+        extra = {TOKEN_VAR: token, OPENCODE_VAR: opencode_file(token)} if kind == "opencode" else {TOKEN_VAR: token}
+        wrote = True if own or kind == "opencode" else write_config(kind, folder)
+        env = claude_code.child_env(found.path, extra)
         session = terminal.open_session(str(folder), cols, rows, program["title"], claude_code.interpreter_argv([found.path], env=env), env, kind)
     except BaseException:
         claude_code.revoke(token)

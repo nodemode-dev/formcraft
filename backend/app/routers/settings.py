@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Body, Depends
 
 from app.core import window_key
+from app.core.errors import ApiError
 from app.services import settings
 
 router = APIRouter()
@@ -14,3 +15,21 @@ def read_settings():
 @router.put("/settings", dependencies=[Depends(window_key.require)])
 def write_settings(body: dict = Body(...)):
     return settings.update(body)
+
+
+def _window() -> dict:
+    raw = settings.section("window")
+    return {"desktopTitleBar": raw.get("desktopTitleBar") is True if isinstance(raw, dict) else False}
+
+
+@router.get("/settings/window")
+def read_window():
+    return _window()
+
+
+@router.put("/settings/window", dependencies=[Depends(window_key.require)])
+def write_window(body: dict = Body(...)):
+    if not isinstance(body.get("desktopTitleBar"), bool):
+        raise ApiError(400, "invalid_setting", "desktopTitleBar must be true or false.")
+    settings.set_section("window", {**_window(), "desktopTitleBar": body["desktopTitleBar"]})
+    return _window()

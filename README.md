@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.13.1" src="https://img.shields.io/badge/version-v0.13.1-eef0f4?style=flat-square">
+  <img alt="version v0.14.0" src="https://img.shields.io/badge/version-v0.14.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.13.1" src="https://img.shields.io/badge/status-Live%20--%20v0.13.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.14.0" src="https://img.shields.io/badge/status-Live%20--%20v0.14.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -93,11 +93,15 @@
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
 claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register with Claude Code, from the repository folder
-./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
-./formcraft agents install   # writes .mcp.json (Claude Code and Grok), .codex/config.toml, .cursor/mcp.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
+./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build
+./formcraft agents install   # writes .mcp.json (Claude Code and Grok Build), .codex/config.toml, .cursor/mcp.json, opencode.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 
-Agents are off until you allow them in Preferences, Agents. A request shows as a card in the window that does not block it. Choose per agent: Ask every time, Ask once per session, Always allow in this project, or Always allow everywhere. Spending can be allowed up to a limit you set, and every grant is listed and can be removed. The Agents button at the top right opens the agent dock, with Claude Code, Codex, Cursor, Antigravity, Grok and a terminal in tabs; a program that is not on the computer gets an Install button that runs its maker's installer in a tab, with the command shown. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
+Agents are off until you allow them in Preferences, Agents. A request shows as a card in the window that does not block it. Choose per agent: Ask every time, Ask once per session, Always allow in this project, or Always allow everywhere. Spending can be allowed up to a limit you set, and every grant is listed and can be removed. The Agents button at the top right opens the agent dock, with Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama and a terminal in tabs; a program that is not on the computer gets an Install button that runs its maker's installer in a tab, with the command shown.
+
+**Providers and the Assistant.** Preferences, Providers holds a language model provider: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address, with its model and key (kept in the system password store, or an encrypted file only you can read). Turn on the Assistant there and ask it in words in the dock's Assistant tab: it runs formcraft's own commands, the same ones as the menus, and never starts a paid generation. It is off until you turn it on.
+
+**Menus and titlebar.** On Windows and Linux formcraft draws one titlebar with its menus, the window buttons and resize edges. On Linux, Preferences, Interface, Use the desktop's titlebar (or the same item in the View menu) keeps the desktop's titlebar from the next start, with the menus in a row under it. On macOS the menus are only in the menu bar at the top of the screen. `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
 ## Under the hood
 
@@ -118,6 +122,16 @@ Agents are off until you allow them in Preferences, Agents. A request shows as a
 | Linux | [Download FormCraft for Linux](https://formai.tools/get/formcraft/linux) | [FormCraft releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formcraft-v&expanded=true) |
 
 All FormCraft builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Android
+
+FormCraft for Android (Android 14 and newer, arm64) is the same window and the same engine: the engine runs inside the app and the window is shown full screen. On a wide window with a mouse it has the desktop layout; on tablets it is touch-sized; on phones it is compact. The full menu row is at the top on every device and scrolls sideways when it does not fit.
+
+- **Projects:** open a `.fcrft` from a file manager or share it to FormCraft.
+- **Agents:** the dock has the Assistant (your provider from Preferences, Providers), Ollama by its address (a server on another computer or in Termux), and Claude Code, Codex, OpenCode and Grok Build when they are installed in Termux. Termux needs two steps once, which the dock shows: allow FormCraft to run commands in Termux, and set `allow-external-apps=true` in `~/.termux/termux.properties`.
+- **Not on Android:** terminal tabs, the desktop agent programs, the starter library and the demo projects (to keep the app small), and video export and audio previews that need FFmpeg when the build does not carry it.
+
+Build it with `setup/build_android` (see [`android/README.md`](android/README.md)); releases come from FormCompiler as `formcraft-VERSION-android-arm64.apk`.
 
 ## Getting started
 

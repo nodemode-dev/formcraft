@@ -159,6 +159,7 @@
   --z-home-preview: 10100;
   --z-overlay: 50000;
   --z-overlay-modal: 60000;
+  --z-window-edge: 70000;
   --z-debug: 100000;
 
   --cv-titlebar-h: 40px;

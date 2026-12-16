@@ -1,0 +1,17 @@
+:root[data-form] .cv-app .cv-titlebar { grid-template-columns: minmax(0, 1fr) auto; }
+:root[data-form] .cv-titlebar > .cv-menubar { grid-column: 1; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+:root[data-form] .cv-titlebar > .cv-menubar::-webkit-scrollbar { display: none; }
+:root[data-form] .cv-titlebar > .cv-title-tools { grid-column: 2; }
+:root[data-form] .cv-menu-btn { flex: none; }
+:root[data-form] .cv-titlebar .cv-tb-doc, :root[data-form] .cv-titlebar .cv-tb-app, :root[data-form] .cv-titlebar .cv-tb-save { display: none; }
+
+:root[data-form="tablet"], :root[data-form="phone"] { --cv-titlebar-h: 48px; --cv-status-h: 32px; }
+:root[data-form="tablet"] .cv-menu-btn, :root[data-form="phone"] .cv-menu-btn { height: var(--ctl-xl); padding: 0 var(--space-3); font-size: var(--fs-14); }
+:root[data-form="tablet"] .cv-menu-item, :root[data-form="phone"] .cv-menu-item { height: var(--ctl-xl); font-size: var(--fs-14); }
+:root[data-form="tablet"] .cv-tt-btn, :root[data-form="phone"] .cv-tt-btn { width: var(--ctl-xl); height: var(--ctl-xl); }
+:root[data-form="tablet"] .fc-sw, :root[data-form="phone"] .fc-sw { min-height: var(--ctl-lg); }
+
+:root[data-form="phone"] .cv-doc-tabs { overflow-x: auto; scrollbar-width: none; }
+:root[data-form="phone"] .fc-switcher { flex: none; }
+:root[data-form="phone"] .fc-sw-label { display: none; }
+:root[data-form="phone"] .cv-status { gap: var(--space-2); padding: 0 var(--space-2); }

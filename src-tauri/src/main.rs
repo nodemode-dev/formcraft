@@ -8,6 +8,7 @@ mod desktop_entry;
 mod engine;
 mod external;
 mod file_manager;
+mod formportal_paths;
 mod instance;
 mod launch;
 mod opens;
@@ -16,6 +17,7 @@ mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod text_edit;
+mod titlebar;
 mod traffic_lights;
 mod ui_scale;
 mod updater;
@@ -102,8 +104,11 @@ fn open_main(handle: &tauri::AppHandle, port: u16) {
     };
     let place = window_state::load(handle);
     let (width, height) = window_size(handle, &place);
+    let bar = titlebar::mode(&engine::data_dir(handle));
     let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
         .title("FormCraft")
+        .decorations(bar != "own")
+        .initialization_script(&titlebar::script(bar))
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
         .inner_size(width, height)

@@ -23,6 +23,7 @@ SCROLLBACK = 256 * 1024
 MIN_COLS, MIN_ROWS = 10, 4
 MAX_COLS, MAX_ROWS = 500, 200
 NO_PTY = "This engine has no terminal support: install the engine's requirements again (ptyprocess, or pywinpty on Windows)."
+ON_ANDROID = "Terminal tabs are not on Android. Claude Code, Codex, OpenCode and Grok Build run in Termux; the agent dock starts them there."
 
 
 class Session:
@@ -64,7 +65,11 @@ _loop: asyncio.AbstractEventLoop | None = None
 
 
 def available() -> bool:
-    return PtyProcess is not None
+    return PtyProcess is not None and not config.is_android()
+
+
+def unavailable() -> str:
+    return ON_ANDROID if config.is_android() else NO_PTY
 
 
 def bind(loop: asyncio.AbstractEventLoop) -> None:

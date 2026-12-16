@@ -9,7 +9,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PAGE = "https://formencoder.formai.studio/"
+from app.services import formportal_paths
+
+PAGE ="https://formencoder.formai.studio/"
 DEFAULT_PORT = 8270
 LOCAL_HEADER = "x-formencoder-local"
 SOURCE_HEADER = "x-formencoder-source"
@@ -64,6 +66,9 @@ def installed() -> str | None:
     exe = shutil.which("formencoder")
     if exe:
         return exe
+    portal = formportal_paths.program("formencoder", ("formencoder", "FormEncoder"))
+    if portal is not None:
+        return str(portal)
     places: list[Path] = []
     if sys.platform == "darwin":
         for root in (Path("/Applications"), Path.home() / "Applications"):

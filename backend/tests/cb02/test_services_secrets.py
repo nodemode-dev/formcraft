@@ -39,6 +39,10 @@ def _keys_file(data_dir):
     return data_dir / "settings" / "keys.json"
 
 
+def _sealed_file(data_dir):
+    return data_dir / "settings" / secrets.SEALED_FILE
+
+
 def _use(monkeypatch, ring):
     monkeypatch.setattr(secrets, "_store", lambda: ring)
     return ring
@@ -48,14 +52,16 @@ def test_without_a_system_store_keys_go_to_the_private_file(data_dir):
     assert secrets.where()["store"] == "file"
     assert secrets.put("fal", "abcdefgh1234") == "file"
     assert secrets.get("fal") == "abcdefgh1234"
-    assert json.loads(_keys_file(data_dir).read_text()) == {"fal": "abcdefgh1234"}
+    assert secrets._file_all() == {"fal": "abcdefgh1234"}
+    assert b"abcdefgh1234" not in _sealed_file(data_dir).read_bytes()
+    assert not _keys_file(data_dir).exists()
     assert not (data_dir / "settings" / "keys.json.bak").exists()
 
 
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="posix permissions")
 def test_the_key_file_is_readable_only_by_the_owner(data_dir):
     secrets.put("fal", "abcdefgh1234")
-    assert os.stat(_keys_file(data_dir)).st_mode & 0o077 == 0
+    assert os.stat(_sealed_file(data_dir)).st_mode & 0o077 == 0
 
 
 def test_delete_removes_only_the_named_key(data_dir):
@@ -136,7 +142,7 @@ def test_a_system_store_that_fails_to_save_falls_back_to_the_file(data_dir, monk
 def test_a_system_store_that_does_not_keep_the_value_falls_back_to_the_file(data_dir, monkeypatch):
     _use(monkeypatch, FakeRing(lossy=True))
     assert secrets.put("fal", "abcdefgh1234") == "file"
-    assert json.loads(_keys_file(data_dir).read_text())["fal"] == "abcdefgh1234"
+    assert secrets._file_all()["fal"] == "abcdefgh1234"
 
 
 def test_a_file_key_moves_into_the_system_store_on_read(data_dir, monkeypatch):
@@ -144,14 +150,14 @@ def test_a_file_key_moves_into_the_system_store_on_read(data_dir, monkeypatch):
     ring = _use(monkeypatch, FakeRing())
     assert secrets.get("fal") == "abcdefgh1234"
     assert ring.data[(secrets.SERVICE, "fal")] == "abcdefgh1234"
-    assert "fal" not in json.loads(_keys_file(data_dir).read_text())
+    assert "fal" not in secrets._file_all()
 
 
 def test_a_file_key_stays_in_the_file_when_migration_fails(data_dir, monkeypatch):
     secrets.put("fal", "abcdefgh1234")
     _use(monkeypatch, FakeRing(broken_set=True))
     assert secrets.get("fal") == "abcdefgh1234"
-    assert json.loads(_keys_file(data_dir).read_text())["fal"] == "abcdefgh1234"
+    assert secrets._file_all()["fal"] == "abcdefgh1234"
 
 
 def test_delete_clears_both_stores_and_tolerates_a_missing_system_entry(data_dir, monkeypatch):

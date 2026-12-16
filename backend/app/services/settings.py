@@ -12,6 +12,7 @@ from app.services import naming
 
 FILE_VERSION = 1
 KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation", "strategy", "agentsAllowed")
+SECTIONS = ("providers", "assistant", "window")
 STRATEGIES = ("upgrade", "downgrade", "strict")
 DEFAULT_STRATEGY = "upgrade"
 _lock = threading.RLock()
@@ -125,8 +126,25 @@ def update(partial: dict) -> dict:
             if not isinstance(partial["agentsAllowed"], bool):
                 raise ApiError(400, "invalid_setting", "agentsAllowed must be true or false.")
             stored["agentsAllowed"] = partial["agentsAllowed"]
-        durable.write_json(_file(), {"version": FILE_VERSION, **stored})
+        durable.write_json(_file(), {"version": FILE_VERSION, **_sections(), **stored})
     return get()
+
+
+def _sections() -> dict:
+    data = durable.read_json(_file(), {})
+    return {name: data[name] for name in SECTIONS if isinstance(data, dict) and name in data}
+
+
+def section(name: str) -> object:
+    with _lock:
+        return _sections().get(name)
+
+
+def set_section(name: str, value: object) -> None:
+    if name not in SECTIONS:
+        raise ApiError(400, "unknown_setting", f"There is no setting called {name}.")
+    with _lock:
+        durable.write_json(_file(), {"version": FILE_VERSION, **_sections(), name: value, **_stored()})
 
 
 def download_dir() -> Path:

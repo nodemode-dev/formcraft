@@ -2,6 +2,30 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.14.0 · 2026-12-15
+
+FormCraft for Android, a language model Assistant with your own provider, OpenCode and Ollama in the agent dock, and FormCraft's own titlebar on Windows and Linux.
+
+### Added
+
+- Android: FormCraft for Android 14 and newer, the same window and engine running inside the app. On a wide window with a mouse it has the desktop layout, on tablets it is touch-sized, on phones it is compact, and the full menu row is at the top on every device, scrolling sideways when it does not fit. A `.fcrft` opens from a file manager or by sharing it to FormCraft.
+- Android: the agent dock has the Assistant, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build when they are installed in Termux, with the two Termux setup steps shown until they are done.
+- Preferences, Providers: choose a language model provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address), its model from the provider's list, and its key.
+- Assistant: a new tab in the agent dock (and View, Assistant) where you ask in words and it runs FormCraft's own commands, the same ones as the menus. It is off until you turn it on in Preferences, Providers, and it never starts a paid generation.
+- Agents: OpenCode and Ollama join the agent dock, its More agents menu and the Install commands, and `./formcraft agents install` sets up OpenCode too.
+- Linux: Preferences, Interface, "Use the desktop's titlebar" (also in the View menu) keeps your desktop's titlebar from the next start, with FormCraft's menus in a row under it.
+
+### Changed
+
+- Windows and Linux: FormCraft draws its own titlebar with the menus, the window buttons and resize edges from the first moment the window shows. The View menu's Custom Title Bar item is gone.
+- macOS: the menus are only in the menu bar at the top of the screen; the View menu's Menus in Window item is gone.
+- Agents: Grok is now named Grok Build everywhere.
+- Send to FormCut, FormVFX and FormEncoder find the apps where FormPortal installed them, including an apps folder you chose in FormPortal.
+
+### Improved
+
+- Keys: on a computer with no system password store, your keys are kept in an encrypted file only you can read, instead of a plain one, with its key kept apart from it. A plain file from an earlier version is encrypted the first time FormCraft reads it. If the encrypted file cannot be opened, FormCraft says so and leaves it untouched.
+
 ## 0.13.1 · 2026-12-11
 
 ### Fixed
