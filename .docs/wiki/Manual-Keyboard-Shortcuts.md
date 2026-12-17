@@ -43,7 +43,12 @@ Export writes your changes and the preset you chose to a small JSON file. Import
 | Close the project in the studio | Mod+W |
 | Preferences | Mod+Comma |
 | Show or hide Agents | Mod+Backquote |
+| Open Claude Code in the agent dock (desktop only) | Mod+Shift+Backquote |
 | Show or hide the Scene panels | Mod+Backslash |
+| Show Library (the floating Library window) | Mod+Alt+L |
+| Browse Library... | Mod+Shift+L |
+| Show Jobs (the Jobs list in the title bar) | Mod+Alt+J |
+| Undo, redo in a text field | Mod+Z, Mod+Shift+Z or Mod+Y |
 | Quit | Mod+Q |
 
 ## Scene studio
@@ -102,16 +107,8 @@ These are the FormCraft preset keys. Some act only in Build mode or only in Reco
 | Board: undo, redo in the grid | Mod+Z, Mod+Shift+Z |
 | Board: export the board as a picture (free canvas) | Mod+Shift+E |
 
-## Source map
+## On Android
 
-| Path | What lives there |
-| --- | --- |
-| `frontend/src/engine/shortcuts.ts` | the registry, overrides, import and export |
-| `frontend/src/engine/shortcut-presets.ts` | the three presets |
-| `frontend/src/ui/keybinds-panel.ts` | Preferences, Keyboard |
-| `frontend/src/ui/cheatsheet.ts` | the cheatsheet |
+With a keyboard connected to an Android tablet or Chromebook the same keys work, with Ctrl as Mod. Without a keyboard, use the menus and the command search instead; the cheatsheet needs a held Ctrl key, so open it from Help, Shortcut Cheatsheet.
 
-## Contract
-
-- An action is registered once, with its default keys. Presets and your changes only override keys, never add actions.
-- The cheatsheet, Preferences and the agent command catalogue read the same registry.
+How the shortcut registry works is described for developers in [[Frontend-Shell]].

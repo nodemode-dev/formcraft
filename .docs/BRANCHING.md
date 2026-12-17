@@ -10,7 +10,7 @@ formcraft uses a short branch model so the release machinery can read it. Versio
 | `feat/<area>-<topic>`, `fix/<area>-<topic>`, `docs/<topic>` | one change each, branched from `main` | merged into `main` and deleted; areas are `engine`, `window`, `shell`, `setup`, `agents`, `docs` |
 | `compile_v<version>` | a release cut, for example `compile_v0.9.0` or `compile_v0.9.0-beta.1` | created from a commit on `main`; the version files must equal `<version>`; never force pushed; never rewritten after formcompiler has built it |
 
-Tags are `v*.*.*` and live on the release line only. A fix to a released version goes to `main` first and is then cut as the next version on a new `compile_v*` branch.
+Main is the release branch. Tags are `v*.*.*` with dots, live on main only, and are set by formcompiler at the gated commit when it drafts the release. A fix to a released version goes to `main` first and is then cut as the next version on a new `compile_v*` branch.
 
 ## Commits
 
@@ -22,23 +22,22 @@ Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, s
 2. Make single-region edits, update the `HASHOUT_LOG.md` beside the code and, when a contract changes, its page in `.docs/wiki/`.
 3. Run `./formcraft selfcheck` and `./formcraft version`.
 4. Open a pull request into `main`. CI must be green.
-5. Merge, delete the branch, and publish the wiki if pages changed (see `.docs/wiki/Home.md`).
+5. Merge with a merge commit, through the owner's `fpush` or `formpr`, which sign the commits first. Never squash and never rebase-merge. Delete the branch. The `wiki` workflow publishes `.docs/wiki/` when it changed (see `.docs/wiki/Home.md`).
 
 ## The sign-and-push flow for a release
 
 The owner holds the signing keys; nothing is signed from this repository.
 
-1. On `main`, bump every version site together and write the `CHANGELOG.md` section. `./formcraft version` must exit 0.
-2. Wait for `ci.yml` to pass on the release commit.
-3. Create the branch from that commit and push it:
+1. The last commit of the series is `chore(release): X.Y.Z, <summary>`: it bumps every version site together and writes the `CHANGELOG.md` section. `./formcraft version` must exit 0.
+2. The pull request merges into `main` with a merge commit once `ci.yml` passes.
+3. The owner runs `formai-build`, which creates or moves `compile_vX.Y.Z` to main's head. By hand, the same is:
 
 ```shell
-git switch -c compile_v0.9.0
-git push origin compile_v0.9.0
+git push origin main:refs/heads/compile_v0.14.1
 ```
 
-4. formcompiler sees the new branch, checks the version file equals the ref and that `ci.yml` succeeded, builds each platform, signs and notarises with the owner's secrets, signs the updater payload with the updater key, and publishes a draft release, `latest.json` and the checksums.
-5. The owner installs from the draft on each operating system, then publishes it. FormPortal picks it up.
+4. formcompiler's watch sees the new branch, checks the ref, the commit on main, the version file and that `ci.yml` succeeded, builds each platform and the experimental Android extra, signs and notarises with the owner's secrets, and drafts the release `vX.Y.Z` on this repository with the files and their checksum list.
+5. The owner installs from the draft, then publishes it. The publishing pipeline copies it to the download store and the catalogue, and FormPortal picks it up. The full flow is on the wiki's Releasing page.
 
 For a first run, use a beta ref such as `compile_v0.9.0-beta.1` with matching version files, and read the artifact table before cutting the stable branch.
 

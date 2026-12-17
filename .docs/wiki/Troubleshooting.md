@@ -1,24 +1,27 @@
 # Troubleshooting
 
-Start with the engine log: `logs/formcraft-engine.log` in the data folder (Preferences, Library and Files shows where it is). It rotates at about one megabyte and keeps three files.
+Start with the engine log: formcraft-engine.log in the logs folder of the data folder (Help, Show Logs Folder opens it) (Preferences, Library and Files shows where it is). It rotates at about one megabyte and keeps three files.
 
 ## Starting up
 
 | Symptom | Cause and fix |
 | --- | --- |
 | `./formcraft boot` stops with a port in use | another process holds 8400 or 5400. Stop it, or set `FORMCRAFT_PORT` and `FORMCRAFT_VITE_PORT`. The local guard only accepts the 5400 and 5401 window origins |
-| "Another formcraft is already running on this data folder" | one engine owns a data folder, tracked by `engine.lock`. Close the other window, or point `FORMCRAFT_DATA_DIR` somewhere else for a second copy |
+| "Another formcraft is already running on this data folder" | one engine owns a data folder, tracked by a lock file (engine.lock) in it. Close the other window, or point `FORMCRAFT_DATA_DIR` somewhere else for a second copy |
 | `boot --desktop` refuses | it attaches to the engine on 8400, so unset `FORMCRAFT_PORT` |
 | Installer says Python or Node is too old | Python 3.11 and Node 20.19 (or 22.12) are the minimum. `./formcraft_oc_install --check` lists what is missing |
-| Desktop build cannot find WebKitGTK | install the packages listed in [[Install]]; `./formcraft install-desktop` checks them |
+| Desktop build cannot find WebKitGTK | install the packages listed in [[Getting-Started]]; `./formcraft install-desktop` checks them |
+| `boot` uses ports 5290 or 8290 in an old note | since v0.13.0 the window runs on 5400 (preview 5401) and the engine on 8400, so formcraft and FormCAD can run from source at the same time |
 | The window is blank in a browser | the engine is not running, or the page was opened on a port other than 5400 or 5401 |
 
 ## Generation
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Generate is disabled or says no key | add a key in Preferences, Connections and press Test. See [[Providers-and-keys]] |
-| Connections says "Stored in a file only you can read" | the computer has no system keyring the engine can use. The key works, and moves to the keyring by itself once one is available |
+| Generate is disabled or says no key | add a key in Preferences, Connections and press Test. See [[Manual-Providers-and-Keys]] |
+| Connections says "Stored in a file only you can read" | the computer has no system keyring the engine can use. The key works, kept in an encrypted file, and moves to the keyring by itself once one is available |
+| formcraft says the keys file cannot be opened | the encrypted keys file (v0.14.0 and later) could not be decrypted, usually because its separate key is missing or changed. The message names both files: restore the key file it names, or remove the keys file it names and save your keys again in Preferences, Connections |
+| The Assistant says to choose a model or has no address | set the provider, its model and key in Preferences, Providers, and turn on the Assistant there. See [[Manual-Agents-and-Assistant]] |
 | A run fails with a balance or content message | the provider refused; the Jobs list in the status bar explains it in plain words |
 | Generate waits for a choice | the model does not offer the size or length you asked for and Preferences, Generation is set to Stop and tell me |
 | A job stays queued after a restart | jobs recover after a restart without being sent twice; check the status bar's Jobs list, then the log |
@@ -59,5 +62,16 @@ See [[Agents-and-MCP]] for the full setup.
 | --- | --- |
 | Preferences, Updates cannot check | the build has no updater public key or feed yet. Update through FormPortal |
 | An installed app will not open on macOS | the first run of an unsigned dev build is blocked by Gatekeeper; release builds are signed and notarised |
+
+## Android
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `setup/build_android` stops while fetching the Chaquopy runtime | before v0.14.1 the build took it from Maven Central only, and many builds at once got 429 Too Many Requests. Since v0.14.1 `setup/android_wheels.py` falls back to Google's mirror and checks the pinned SHA-256 either way. A hash mismatch stops the build on purpose |
+| `setup/build_android` stops at the FFmpeg step | the FFmpeg record named release 7.1.5-2, which has no Android build. v0.14.1 names 7.1.5-3. `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without FFmpeg, and the engine then says video is not available |
+| The app does not start and says the keys could not be opened | the engine's keys file is sealed with a key wrapped by the Android Keystore. If the Keystore entry is gone (for example after a restore to another device), the start fails with a plain message instead of making a new key over the old one. Clearing the app's data starts fresh, without the keys |
+| The Termux agents tab shows two setup steps | allow FormCraft to run commands in Termux when Android asks, and put `allow-external-apps=true` in the Termux properties file (in the .termux folder of Termux's home), then restart Termux |
+| A saved project is not in Downloads or Files | FormCraft v0.14.1 has no Android save sheet (ACTION_CREATE_DOCUMENT) yet, so projects stay in the app's own storage. See [[Manual-Android]] |
+| A `.fcrft` shared from another app does not open | only `content:` addresses are accepted and the file is copied with a 4 GB limit; a `file:` link or a larger file is refused |
 
 If none of this helps, open an issue with the version (`./formcraft version`), the operating system and the last lines of the engine log. Never paste a key.

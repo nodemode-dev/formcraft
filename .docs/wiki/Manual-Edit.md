@@ -1,6 +1,6 @@
 # Edit studio
 
-The Edit studio is a multi-track video editor. An edit is a project: it autosaves, reopens from Home and travels as an `.fcrft` file with its media (see [[Projects-and-files]]).
+The Edit studio is a multi-track video editor. An edit is a project: it autosaves, reopens from Home and travels as an `.fcrft` file with its media (see [[Manual-Projects-and-Files]]).
 
 ## Layout
 
@@ -54,20 +54,8 @@ Export writes MP4 or WebM to disk and to the library, in the output folder from 
 
 ## Bringing media in
 
-Add to edit appears on Scene shots, in the lightbox and in the Library. The shared media panel also feeds Canvas, Board and Scene. Open in formcut and Send to formvfx hand files to those family apps when they are installed; only files are sent for now.
+Add to edit appears on Scene shots, in the lightbox and in the Library. The shared media panel also feeds Canvas, Board and Scene. Open in formcut and Send to formvfx hand files to those family apps when they are installed; formcraft finds them where FormPortal installed them, including an apps folder you chose in FormPortal. Only files are sent for now.
 
-## Source map
-
-| Path | What lives there |
-| --- | --- |
-| `frontend/src/engine/edit/` | the DOM-free document, store, history, tracks, keyframes, masks, speed and the action table (`actions.ts`) |
-| `frontend/src/ui/edit/` | the studio: `assets/`, `preview/`, `props/`, `timeline/`, `export/`, `commands.ts` |
-| `backend/app/routers/edit.py`, `services/edit_encode.py`, `encode_sessions.py` | the encoder check and engine-side export |
-
-## Contract
-
-- Time is stored in ticks, 120000 per second, so frame boundaries never drift.
-- A timeline action calls the store, never the DOM, and is one undo step. Agents and keys use the same action.
-- New actions are added to `EDIT_ACTIONS` with a label, a group and default keys, and are covered by the agent catalogue (see [[Agents-and-MCP]]).
+The code behind this studio is described for developers in [[Studio-Internals]].
 
 Not yet: captions, a keyframe marquee, a track context menu, freeze frame, replace media and the volume line. The two preview preferences (WebGPU and preview quality) are not read by anything.

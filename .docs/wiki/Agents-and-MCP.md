@@ -7,10 +7,10 @@ formcraft includes a Model Context Protocol (MCP) server, so a coding or chat ag
 | Part | Where | Job |
 | --- | --- | --- |
 | Launcher | `formcraft mcp` (`setup/mcp_stdio.py`, Python standard library only) | speaks MCP on standard input and output and forwards each message to the engine over loopback HTTP. It keeps no state |
-| Server | the engine, `POST /mcp` and `/api/agents/*` (`backend/app/routers/mcp.py`, `routers/agents.py`, `services/agents.py`, `services/mcp_protocol.py`, `services/mcp_tools.py`) | the tool table, consent, token, activity, approvals and job waiting. The protocol is written by hand with no SDK dependency |
+| Server | the engine, `POST /mcp` and `/api/agents/*` (`backend/app/routers/mcp.py`, `backend/app/routers/agents.py`, `backend/app/services/agents.py`, `backend/app/services/mcp_protocol.py`, `backend/app/services/mcp_tools.py`) | the tool table, consent, token, activity, approvals and job waiting. The protocol is written by hand with no SDK dependency |
 | Bridge | engine queue plus a long-poll from the window (`frontend/src/automation/`) | runs the tools that only the window can run, because the studio stores and the renderer live there |
 
-The server speaks two protocol generations: the stateless `2026-07-28` revision (`server/discover`, version in `_meta`) and the handshake revisions such as `2025-11-25` (`initialize`, `notifications/initialized`, `ping`). It offers tools, plus a few resources and prompts.
+The server speaks two protocol generations: the stateless `2026-07-28` revision (the server/discover method, version in `_meta`) and the handshake revisions such as `2025-11-25` (`initialize`, then the notifications/initialized notice, and `ping`). It offers tools, plus a few resources and prompts.
 
 ## Engine tools and window tools
 
@@ -29,7 +29,7 @@ Engine tools work with the window closed. Window tools need the app open and ans
 | Window: Scene animation and output | `scene_mode`, `scene_timeline_get`, `scene_keys_set`, `scene_keys_delete`, `scene_timeline_set`, `scene_capture`, `scene_record_start`, `scene_record_status`, `scene_record_stop`, `scene_save`, `scene_export`, `scene_open` |
 | Window: Canvas, Board | `canvas_state`, `canvas_add_image`, `board_state`, `board_add_items` |
 
-That is 44 engine tools and 49 window tools. Every tool has a title, a description and the four annotation hints (read-only, destructive, idempotent, open-world); a tool that writes anything, a library item included, is never marked read-only. `commands_list` shows the same command catalogue the window uses, with a description, parameters, whether the command changes anything and whether it is risky. Prefer a studio tool over a command: commands follow what is selected and open in the window, the tools do not. The scene tools need no selection, open panel or mode: `scene_keys_set` keys any object at any time in one batch, `scene_record_start` switches to Record mode by itself and keeps the selection, and `scene_schema` describes the scene, keyframe and `.fcrft` formats so an agent never has to read the app's code. Materials are arguments, not separate tools: `scene_add`, `scene_add_many` and `scene_update` take `metalness`, `roughness`, `opacity`, `emissive`, `emissiveStrength`, `tiling`, `colorMapId`, `normalMapId`, `roughnessMapId` and `materialMediaId` (a material from the starter library, by its library id), and `scene_update` also takes `envMapId`, `envIntensity`, `envRotation` and `envBackground` for the saved environment image. When a command cannot run, `command_describe` and `command_run` say which condition is missing and name the tool to call instead. Window tools appear in `tools/list` once the window has mirrored them; a change fires `notifications/tools/list_changed`.
+That is 44 engine tools and 49 window tools. Every tool has a title, a description and the four annotation hints (read-only, destructive, idempotent, open-world); a tool that writes anything, a library item included, is never marked read-only. `commands_list` shows the same command catalogue the window uses, with a description, parameters, whether the command changes anything and whether it is risky. Prefer a studio tool over a command: commands follow what is selected and open in the window, the tools do not. The scene tools need no selection, open panel or mode: `scene_keys_set` keys any object at any time in one batch, `scene_record_start` switches to Record mode by itself and keeps the selection, and `scene_schema` describes the scene, keyframe and `.fcrft` formats so an agent never has to read the app's code. Materials are arguments, not separate tools: `scene_add`, `scene_add_many` and `scene_update` take `metalness`, `roughness`, `opacity`, `emissive`, `emissiveStrength`, `tiling`, `colorMapId`, `normalMapId`, `roughnessMapId` and `materialMediaId` (a material from the starter library, by its library id), and `scene_update` also takes `envMapId`, `envIntensity`, `envRotation` and `envBackground` for the saved environment image. When a command cannot run, `command_describe` and `command_run` say which condition is missing and name the tool to call instead. Window tools appear in the tools/list answer once the window has mirrored them; a change sends the notifications/tools/list_changed notice.
 
 Never exposed: provider keys (reading, writing or testing them), engine settings, encode sessions, cover uploads and the agent routes themselves.
 
@@ -95,7 +95,7 @@ In a clone of this repository, `.mcp.json` already runs `./formcraft mcp` for th
 
 ### Claude Desktop
 
-Edit `claude_desktop_config.json` (Settings, Developer, Edit Config), then restart Claude Desktop completely.
+Edit claude_desktop_config.json (Settings, Developer, Edit Config), then restart Claude Desktop completely.
 
 ```json
 {
@@ -142,13 +142,37 @@ This goes in `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project.
 
 This goes in `~/.gemini/config/mcp_config.json`. Restart Antigravity, or refresh its MCP list, after you change it.
 
-### Grok
+### Grok Build
 
-Grok Build (xAI's `grok` program) reads project `.mcp.json` files in Claude Code's format, so the Claude Code entry above in a `.mcp.json` at the root of the folder you open it in is all it needs. A Grok tab in formcraft's own dock gets its own entry: it runs in a folder of its own, whose `.mcp.json` holds `formcraft_tab` for as long as the tab is open.
+Grok Build (xAI's `grok` program) reads project `.mcp.json` files in Claude Code's format, so the Claude Code entry above in a `.mcp.json` at the root of the folder you open it in is all it needs. A Grok Build tab in formcraft's own dock gets its own entry: it runs in a folder of its own, whose `.mcp.json` holds `formcraft_tab` for as long as the tab is open.
+
+### OpenCode
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "formcraft": { "type": "local", "command": ["/path/to/formcraft", "mcp"], "enabled": true }
+  }
+}
+```
+
+This goes in an opencode.json file in the project folder. `./formcraft agents install` writes it for you (since v0.14.0).
 
 ### All at once
 
-`./formcraft agents install` writes the Claude Code (and Grok), Codex and Cursor entries (`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json`) in the formcraft folder and in the folder you ran it from, adds formcraft to Antigravity's `~/.gemini/config/mcp_config.json`, and copies the two skills to `~/.claude/skills`, `~/.agents/skills` and `.agents/skills`. It merges into existing files, keeps every other server, and saves the old file as `.bak-<time>` before changing it. `--dry-run` lists what it would do and writes nothing. `./formcraft agents sync` refreshes the skill copies and `agents/manifest.json`; `sync --check` changes nothing and exits 1 when they are stale.
+`./formcraft agents install` writes the Claude Code (and Grok Build), Codex, Cursor and OpenCode entries (`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json`, opencode.json) in the formcraft folder and in the folder you ran it from, adds formcraft to Antigravity's `~/.gemini/config/mcp_config.json`, and copies the two skills to `~/.claude/skills`, `~/.agents/skills` and `.agents/skills`. It merges into existing files, keeps every other server, and saves the old file as `.bak-<time>` before changing it. `--dry-run` lists what it would do and writes nothing. `./formcraft agents sync` refreshes the skill copies and `agents/manifest.json`; `sync --check` changes nothing and exits 1 when they are stale.
+
+## The agent dock
+
+The dock is a panel inside the window (View, Show Agents, Mod+Backquote) that runs agents next to the studios, docked on the right or at the bottom. Its code is the family's shared dock in `frontend/src/dock/` (contract in `frontend/src/dock/CONTRACT.md`), wired to formcraft by `frontend/src/dock-adapter.ts`.
+
+| Where | Tabs |
+| --- | --- |
+| Desktop | a shell terminal, Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama (each started as its own program, with an Install button and the maker's install command when it is missing), plus the Assistant |
+| Android | the Assistant, Termux agents (Claude Code, Codex, OpenCode and Grok Build inside Termux, see [[Android]]) and Ollama by its address. No shell terminal and no desktop programs |
+
+A program tab started from the dock gets formcraft's tools through a config of its own, so it does not need the entries below. The Assistant (`frontend/src/ui/assistant.ts`) is not an MCP client: it sends your request to the language model set in Preferences, Providers (`backend/app/services/providers.py`) and runs formcraft's own commands, the same ones as the menus. It is off until turned on, it never runs a risky command, and it never starts a paid generation. The user-facing description is [[Manual-Agents-and-Assistant]].
 
 ## Launcher options
 
