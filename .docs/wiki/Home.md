@@ -2,34 +2,56 @@
 
 formcraft is the form family's scene and generation studio. It generates images, video, audio, 3D objects and explorable worlds from your own provider keys, stages them in a 2D canvas, a moodboard and a 3D scene, and cuts the results in a built-in multi-track video editor. Everything lives in a local library on your own computer. There is no account and there are no credits.
 
-Version 0.13.x · Tauri 2 shell, vanilla TypeScript with Vite and Three.js, a Python FastAPI engine · macOS, Windows and Linux · built by two people and their coding agents.
+**Current version:** v0.14.1 · **Stack:** Tauri 2 shell (Rust), vanilla TypeScript with Vite and Three.js, a Python FastAPI engine, a Kotlin and Chaquopy Android shell · **Platforms:** macOS, Windows, Linux, Android (in testing) · built by two people and their coding agents.
 
-The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit it there, in the same change as the code it describes, and publish it to the GitHub wiki. Do not edit pages in the GitHub web interface: the next publish overwrites them.
+The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit it there, in the same change as the code it describes. Do not edit pages in the GitHub web interface: the next publish overwrites them.
 
 ## Status at a glance
 
-formcraft is built and released for macOS, Windows and Linux, compiled and published by FormCompiler. Every studio (Create, Canvas, Board, Scene and Edit), the library and `.fcrft` projects, the starter library and demos, and the agents over MCP are in the release. The in-app updater starts updating on its own once the owner's signing key and the published update feed are in place.
+| Area | State |
+| --- | --- |
+| Desktop app on macOS, Windows and Linux | Stable, released by formcompiler (v0.14.1) |
+| Studios: Create, Canvas, Scene, Board, Edit, the Tools and the Library | Stable |
+| `.fcrft` projects, autosave and recovery | Stable |
+| Starter library and demos | Stable on the desktop; not in the Android app |
+| Agents over MCP, the agent dock | Stable on the desktop |
+| Assistant with your own language model provider | New in v0.14.0, **in testing** |
+| Android app | New in v0.14.0, **in testing**: the APK is in the release but has not been run on a physical device; it has no save sheet (ACTION_CREATE_DOCUMENT) yet, see [[Android]] |
+| Generation against the live providers | Checked against published schemas and a mock, not in CI |
+| In-app updater | **Not on** until formcompiler writes the updater public key into the build |
+| Interface languages | English only |
 
 ## Where to go
 
 | If you want to | Read |
 | --- | --- |
-| Install and start formcraft | [[Install]] |
-| Know what each studio does | [[Studios]] |
-| Stage, move around and record a 3D scene | [[Scene-studio]] |
-| Cut a video | [[Edit-studio]] |
-| Start from a demo or the free CC0 starter library | [[Starter-library-and-demos]] |
-| Find or change a keyboard shortcut | [[Keyboard-shortcuts]] |
-| Set the output folder, file names, ffmpeg or FormEncoder | [[Preferences]] |
-| Let Claude Code, Claude Desktop, Codex, Cursor, Antigravity or Grok drive formcraft | [[Agents-and-MCP]] |
-| Save, move and open `.fcrft` project files | [[Projects-and-files]] |
-| Add fal and World Labs keys | [[Providers-and-keys]] |
-| Cut a release | [[Packaging-and-Release]] and `.docs/BRANCHING.md` |
+| Use formcraft: the manual's overview and index | [[User-Manual]] |
+| Know what each studio does | [[Manual-Studios]] |
+| Stage, move around and record a 3D scene | [[Manual-Scene]] |
+| Cut a video | [[Manual-Edit]] |
+| Find any menu item | [[Manual-Menus]] |
+| Find or change a keyboard shortcut | [[Manual-Keyboard-Shortcuts]] |
+| Save, move and open `.fcrft` project files | [[Manual-Projects-and-Files]] |
+| Add fal and World Labs keys, or a language model provider | [[Manual-Providers-and-Keys]] |
+| Set the output folder, file names, ffmpeg or FormEncoder | [[Manual-Preferences]] |
+| Start from a demo or the free CC0 starter library | [[Manual-Starter-Library-and-Demos]] |
+| Use the agent dock and the Assistant | [[Manual-Agents-and-Assistant]] |
+| Use formcraft on a phone or tablet | [[Manual-Android]] |
+| Install, run from source and build | [[Getting-Started]] |
+| See how the parts fit | [[Architecture]] |
+| Change the window's shell, menus or shortcuts | [[Frontend-Shell]] |
+| Change a studio | [[Studio-Internals]] |
+| Change the engine | [[Engine]] |
+| Change the desktop shell | [[Desktop-Shell]] |
+| Build or change the Android app | [[Android]] |
+| Let Claude Code, Claude Desktop, Codex, Cursor, Antigravity, Grok Build or OpenCode drive formcraft | [[Agents-and-MCP]] |
+| Follow the conventions and pass CI | [[Development-Workflow]] and `.docs/BRANCHING.md` |
+| Cut a release | [[Releasing]] |
 | Fix something that does not work | [[Troubleshooting]] |
 
-## Publishing this wiki
+## Editing this wiki
 
-The workflow `.github/workflows/wiki.yml` publishes `.docs/wiki/` to the GitHub wiki on every push to `main` that changes it, and can be started by hand from the Actions tab. The wiki must have one first page created in the GitHub web interface once, or the workflow stops and says so. To publish by hand instead, run these from a clone of the code repository, once the change is merged.
+The source of truth is `.docs/wiki/`. The workflow `.github/workflows/wiki.yml` publishes it to the GitHub wiki on every push to `main` that changes it, and can be started by hand from the Actions tab; it mirrors the folder, so a page removed or renamed here is removed from the GitHub wiki too, and direct edits in the GitHub wiki UI are overwritten. The wiki must have one first page created in the GitHub web interface once, or the workflow stops and says so. To publish by hand instead, run these from a clone of the code repository, once the change is merged.
 
 ```shell
 git clone https://github.com/nodemode-dev/formcraft.wiki.git ../formcraft.wiki

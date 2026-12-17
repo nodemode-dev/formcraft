@@ -51,7 +51,7 @@ The axis gizmo at the top right of the viewport shows where the view is pointing
 | Back, Left, Bottom | Alt+1, Alt+3, Alt+7 (Option on a Mac), or Ctrl+numpad 1, 3, 7 (Command on a Mac) |
 | Perspective or orthographic | 5, or the Persp button |
 
-View presets and Home are off while you look through a camera. The same actions are in the command search and can be rebound in Preferences, Keyboard, see [[Keyboard-shortcuts]].
+View presets and Home are off while you look through a camera. The same actions are in the command search and can be rebound in Preferences, Keyboard, see [[Manual-Keyboard-Shortcuts]].
 
 ## Display modes
 
@@ -92,21 +92,10 @@ A recording needs an H.264 encoder. On Linux the downloaded ffmpeg has none, so 
 
 ## Saving
 
-A scene is a project. File, Save (Mod+S), Save As and Save a Copy are described in [[Projects-and-files]]. The title bar shows Saved, Edited or Saving. A scene with unsaved changes is kept in a recovery copy, and formcraft offers to restore it the next time it starts.
+A scene is a project. File, Save (Mod+S), Save As and Save a Copy are described in [[Manual-Projects-and-Files]]. The title bar shows Saved, Edited or Saving. A scene with unsaved changes is kept in a recovery copy, and formcraft offers to restore it the next time it starts.
 
-## Source map
+## On a touch screen
 
-| Path | What lives there |
-| --- | --- |
-| `frontend/src/engine/scene/` | the DOM-free scene: `store.ts`, `actions.ts` (the key table), `viewport.ts` (display state), `material.ts`, `env-map.ts`, `tl-batch.ts` (keys in batches) |
-| `frontend/src/ui/scene/panels/dock.ts` | the docked columns, grips and Reset layout |
-| `frontend/src/ui/scene/view/` | the viewport, navigation, the axis gizmo (`navui.ts`) and the display menu (`display.ts`) |
-| `frontend/src/ui/scene/output/` | Capture and Record, the cover, the review |
-| `frontend/src/ui/scene/materials/` | the Material and Environment sections |
-| `backend/app/services/encode_sessions.py` | the engine side of a recording |
+On Android the Scene studio has the same panels. The studio has no touch gestures of its own (no pinch to zoom, no two-finger pan), so on a phone or tablet without a mouse use the axis gizmo's view presets, the Home button and the toolbar buttons to move around, or connect a mouse and keyboard. Recording needs the FFmpeg that the Android app carries. This has not been checked on a device yet, see [[Manual-Android]].
 
-## Contract
-
-- A scene action goes through `SCENE_ACTIONS` with a label, group, keys and a gate, so Preferences, the cheatsheet and the agent catalogue see it.
-- Display state is the viewport's, never the document's.
-- Recording must always be stoppable: every wait has a limit and Stop returns within a moment.
+The code behind this studio is described for developers in [[Studio-Internals]].

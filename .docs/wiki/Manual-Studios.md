@@ -8,7 +8,7 @@ The window is a set of studios you switch between from the studio switcher, the 
 | Canvas | Mod+2 | A layered 2D canvas for painting, masks and composites |
 | Scene | Mod+3 | A 3D stage for blocking out shots |
 | Board | Mod+4 | A moodboard of pictures, videos, notes, colours and links |
-| Edit | Mod+5 | A multi-track video editor, see [[Edit-studio]] |
+| Edit | Mod+5 | A multi-track video editor, see [[Manual-Edit]] |
 | Library | Mod+6 | Everything you made or imported |
 
 ## Create
@@ -21,7 +21,7 @@ Start from files, the library or a blank canvas in nine sizes. Paint, erase, dra
 
 ## Scene
 
-Stand inside a World Labs world at true scale or on a set. Place rigged characters and props (generated from a prompt or picture in the scene, or from the CC0 starter library), pose them, and add up to six cameras. Describe the shot in the prompt bar and Generate from the camera. Capture saves a PNG, Record renders an MP4 at the timeline's frame rate, and a still can become a clip. The studio is docked, with resizable columns and a Reset layout, you move around it with orbit, pan, zoom and fly controls and view presets, and objects can show as wireframe or bounding boxes. See [[Scene-studio]] for the controls, the display modes and recording.
+Stand inside a World Labs world at true scale or on a set. Place rigged characters and props (generated from a prompt or picture in the scene, or from the CC0 starter library), pose them, and add up to six cameras. Describe the shot in the prompt bar and Generate from the camera. Capture saves a PNG, Record renders an MP4 at the timeline's frame rate, and a still can become a clip. The studio is docked, with resizable columns and a Reset layout, you move around it with orbit, pan, zoom and fly controls and view presets, and objects can show as wireframe or bounding boxes. See [[Manual-Scene]] for the controls, the display modes and recording.
 
 ## Board
 
@@ -33,29 +33,18 @@ Tools are single-purpose pages in the studio switcher: Angles (an orbit sphere f
 
 ## Library
 
-Folders (nested, coloured, starred), tags, favourites, hidden items, characters, search, sort, marquee selection, a context menu and bulk actions over a grid that stays smooth at ten thousand items. Imports and results are stored by content with thumbnails and posters. Saved copies never overwrite a file. The Starter entry in the sidebar opens the bundled CC0 starter library, see [[Starter-library-and-demos]].
+Folders (nested, coloured, starred), tags, favourites, hidden items, characters, search, sort, marquee selection, a context menu and bulk actions over a grid that stays smooth at ten thousand items. Imports and results are stored by content with thumbnails and posters. Saved copies never overwrite a file. The Starter entry in the sidebar opens the bundled CC0 starter library, see [[Manual-Starter-Library-and-Demos]].
 
 ## Home, menus and notices
 
-Home asks "What do you want to make?" and lists Continue (your recent projects), Demos, the Starter library, every studio and tool, and recent files. Click the logo at the top left, from any studio, for one menu of every studio and tool with a line about each. The Agents button at the top right opens the agent dock, and the View menu has Show Agents, Show Panels (Scene), Show Terminal and a Claude Code terminal. The Jobs list in the status bar groups jobs as Running, Waiting, Done and Failed.
+Home asks "What do you want to make?" and lists Continue (your recent projects), Demos, the Starter library, every studio and tool, and recent files. Click the logo at the top left, from any studio, for one menu of every studio and tool with a line about each. The Agents button at the top right opens the agent dock, and the View menu has Show Agents, Show Panels (Scene), Show Library, Show Terminal, New Terminal, Claude Code and Assistant (see [[Manual-Agents-and-Assistant]]). Every menu is listed in [[Manual-Menus]]. The Jobs list in the status bar groups jobs as Running, Waiting, Done and Failed.
 
-The Jobs button in the title bar (Ctrl+Alt+J) shows a count of running and waiting jobs and opens a short list with Cancel, Retry, Edit prompt, Open result and Recreate; Scene recordings and Edit exports appear there too, and Open full list shows them all. When you press Generate and the model's provider has no key, a key sheet opens over the prompt box: paste the key, Test it and press Save and generate, and your prompt stays as it was if you press Esc. The Media button in Scene, Canvas and Board (or View, Show Library) opens a floating Library window with Library, Starter and Outputs tabs. Move it by its title and resize it from any edge; each studio remembers where you put it. Drag an item onto the studio, or double-click it, to use it there: a starter HDRI becomes the scene environment, a texture the material of the object under it.
+The Jobs button in the title bar (Mod+Alt+J, the command Show Jobs) shows a count of running and waiting jobs and opens a short list with Cancel, Retry, Edit prompt, Open result and Recreate; Scene recordings and Edit exports appear there too, and Open full list shows them all. When you press Generate and the model's provider has no key, a key sheet opens over the prompt box: paste the key, Test it and press Save and generate, and your prompt stays as it was if you press Esc. The Media button in Scene, Canvas and Board (or View, Show Library) opens a floating Library window with Library, Starter and Outputs tabs. Move it by its title and resize it from any edge; each studio remembers where you put it. Drag an item onto the studio, or double-click it, to use it there: a starter HDRI becomes the scene environment, a texture the material of the object under it.
 
 Each studio shows a short tour the first time it opens, one control at a time, and never covers the control it points at. Esc leaves it. Help has Tour This Studio, Getting Started, Open a Demo, What's New, Report a Problem and Show Logs Folder, and Preferences, General, Studio Tours has Show the Tours Again. Notices appear in a strip kept free at the bottom, above the status bar, at most three at a time, so they do not cover the studio. Hovering a notice keeps it up. Hover a button for a tooltip with its shortcut. Menus, tooltips and pop-ups place themselves inside the window, below the title bar and above the status bar, so they do not collide.
 
-## Source map
+## On Android
 
-| Path | What lives there |
-| --- | --- |
-| `frontend/src/app.ts` | the shell, the studio list and the base commands |
-| `frontend/src/engine/` | DOM-free stores and registries: `studios.ts`, `commands.ts`, `shortcuts.ts`, `scene/`, `canvas/`, `board/`, `edit/` |
-| `frontend/src/ui/create`, `canvas`, `scene`, `board`, `edit`, `tools`, `library` | the studios' interfaces |
-| `frontend/src/ui/home.ts`, `tool-menu.ts`, `first-run.ts` | Home, the all-studios menu and the welcome |
-| `frontend/src/ui/position.ts`, `tooltip.ts`, `toasts.ts` | the one placement helper for menus and pop-ups, the one tooltip, and notices |
-| `backend/app/routers/` | one router per area, for example `generate.py`, `media.py`, `projects.py` |
+The same studios are on Android. On a tablet the controls are touch-sized and on a phone the layout is compact; the menu row stays at the top and scrolls sideways when it does not fit. The starter library and the demos are not in the Android app. See [[Manual-Android]].
 
-## Contract for a new studio
-
-- Register it in `app.ts` with `studios.register`, mount it lazily, and keep its state in a DOM-free store under `frontend/src/engine/`.
-- Register every user action as a command with a label and group, and every key through the shortcut registry, so Preferences and the agent catalogue see it.
-- Build the interface once and patch it in place. Colours, spacing and every `z-index` come from the tokens file; icons are inline `currentColor` SVG.
+The code behind the studios is described for developers in [[Frontend-Shell]] and [[Studio-Internals]].

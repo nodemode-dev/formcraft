@@ -1,24 +1,35 @@
 **Start**
 
 - [[Home]]
-- [[Install]]
-- [[Troubleshooting]]
+- [[Getting-Started]]
+- [[Architecture]]
 
-**Use**
+**User Manual**
 
-- [[Studios]]
-- [[Scene-studio]]
-- [[Edit-studio]]
-- [[Starter-library-and-demos]]
-- [[Projects-and-files]]
-- [[Providers-and-keys]]
-- [[Preferences]]
-- [[Keyboard-shortcuts]]
+- [[User-Manual]]
+- [[Manual-Studios]]
+- [[Manual-Scene]]
+- [[Manual-Edit]]
+- [[Manual-Menus]]
+- [[Manual-Keyboard-Shortcuts]]
+- [[Manual-Projects-and-Files]]
+- [[Manual-Providers-and-Keys]]
+- [[Manual-Preferences]]
+- [[Manual-Starter-Library-and-Demos]]
+- [[Manual-Agents-and-Assistant]]
+- [[Manual-Android]]
 
-**Agents**
+**Subsystems**
 
+- [[Frontend-Shell]]
+- [[Studio-Internals]]
+- [[Engine]]
+- [[Desktop-Shell]]
 - [[Agents-and-MCP]]
+- [[Android]]
 
-**Release**
+**Operations**
 
-- [[Packaging-and-Release]]
+- [[Development-Workflow]]
+- [[Releasing]]
+- [[Troubleshooting]]

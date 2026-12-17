@@ -34,7 +34,7 @@ That is 17 packs, 653 items and about 118 MB, which every installer carries. `as
 
 ### Where it comes from
 
-Every pack comes from its publisher's own website or API: Poly Haven, ambientCG, the Met, the Cleveland Museum of Art, the Art Institute of Chicago, Negative Space, the Prelinger Archives and CC0 audio on the Internet Archive. Nothing comes from a GitHub mirror, and nothing was fetched from a site whose `robots.txt` asks AI agents not to, which is why some earlier packs were taken out. Each licence was confirmed by two statements read on the publisher's site, normally the site-wide licence page and the item's own page or API record naming CC0 for that item. Both addresses and the date are kept in the pack's `pack.json` under `licence_evidence`, the statement as fetched is at the top of its `LICENSE.txt`, and About this asset links to them. The Prelinger clips carry the Creative Commons Public Domain Dedication and show "Public domain dedication"; everything else is CC0 1.0.
+Every pack comes from its publisher's own website or API: Poly Haven, ambientCG, the Met, the Cleveland Museum of Art, the Art Institute of Chicago, Negative Space, the Prelinger Archives and CC0 audio on the Internet Archive. Nothing comes from a GitHub mirror, and nothing was fetched from a site whose robots.txt file asks AI agents not to, which is why some earlier packs were taken out. Each licence was confirmed by two statements read on the publisher's site, normally the site-wide licence page and the item's own page or API record naming CC0 for that item. Both addresses and the date are kept in the pack's `pack.json` under `licence_evidence`, the statement as fetched is at the top of its `LICENSE.txt`, and About this asset links to them. The Prelinger clips carry the Creative Commons Public Domain Dedication and show "Public domain dedication"; everything else is CC0 1.0.
 
 ### Using it
 
@@ -47,25 +47,8 @@ Every pack comes from its publisher's own website or API: Poly Haven, ambientCG,
 
 If a pack has no CC0 licence text, or an item's file is missing, the engine skips it and writes the reason in its log, and the rest still load. A build with no starter folder says "No starter packs are in this build."
 
+The Android app does not carry the starter library or the demos, to keep the app file small, so on Android the Starter entry says "No starter packs are in this build." and the list of demos is empty.
+
 The two agent tools `starter_pack_status` and `starter_pack_install` belong to the older optional download pack. They do not read the bundled starter library.
 
-## Source map
-
-| Path | What lives there |
-| --- | --- |
-| `assets/starter/` | the packs: `3d`, `2d`, `video`, `audio`, each pack with `pack.json` and `LICENSE.txt` |
-| `assets/demos/` | the demo projects, covers and `demos.json` |
-| `backend/app/services/starter.py`, `routers/starter.py` | reading the packs and the `/api/starter` routes |
-| `backend/app/services/demos.py`, `routers/demos.py` | the `/api/demos` routes and making a copy |
-| `frontend/src/ui/library/starter/` | the picker, credits, thumbnails and Use in current studio |
-| `frontend/src/ui/home.ts`, `first-run.ts` | the Demos list and the welcome |
-| `src-tauri/tauri.conf.json` | the resources that put both folders in the installer |
-
-## Where the engine looks
-
-The starter folder: `FORMCRAFT_STARTER_DIR` when set, then the app's resource folder `starter`, then `assets/starter` in a clone. The demos: `FORMCRAFT_DEMOS_DIR` when set, then the app's resource folder `demos`, then `assets/demos` in a clone. The starter folder is kept out of the frozen engine on purpose, because the Linux and Windows engines unpack their data on every start.
-
-## Contract
-
-- Only CC0 1.0 content goes into `assets/starter/`. A pack needs `pack.json`, `LICENSE.txt` and a source, and is recorded in `NOTICE` and `LICENSES.md`.
-- A demo is original work, made for formcraft, and opens without a key.
+Where the engine finds these folders, and the rules for adding a pack or a demo, are in [[Engine]].

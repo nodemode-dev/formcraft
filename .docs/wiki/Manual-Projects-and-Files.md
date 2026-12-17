@@ -9,7 +9,7 @@ A `.fcrft` file is a zip archive.
 | Member | Contents |
 | --- | --- |
 | `manifest.json` | `format` (`fcrft`), `version`, `app`, `appVersion`, `kind`, `name`, `createdAt`, `updatedAt`, `coverId` and an index of the media files |
-| `project.json` | the studio's document |
+| project.json | the studio's document |
 | `media/<id>.<ext>` | every library file the document uses, named by a 32 character hexadecimal id |
 
 Export writes to a hidden `.part` file and then renames it, so a failed export never leaves a half-written project. Import is hardened: it checks the manifest, limits the number of entries, sizes and compression ratios, rejects paths that leave the archive, and keeps the id of media that is identical to media already in your library. A scene exported and opened on another computer keeps its characters' reference pictures. An export also writes `<file>.preview.webp` beside the project (at most 256 KB, made from the cover) so FormPortal can show a preview.
@@ -49,26 +49,15 @@ Closing the window with unsaved work asks first: Save, Discard changes or Cancel
 
 ## Media
 
-Imports and results go into one content-addressed library under the data folder, so the same file is stored once. Downloads and saved copies follow the output folder and file name template in Preferences, Files and Output, and never overwrite. See [[Preferences]].
+Imports and results go into one content-addressed library under the data folder, so the same file is stored once. Downloads and saved copies follow the output folder and file name template in Preferences, Files and Output, and never overwrite. See [[Manual-Preferences]].
 
 ## Agents
 
 `projects_list`, `projects_get`, `projects_create`, `projects_update`, `projects_export`, `projects_import` and `projects_delete` work on the same projects. A project open in the window reloads when an agent changes it. See [[Agents-and-MCP]].
 
-## Source map
+## On Android
 
-| Path | What lives there |
-| --- | --- |
-| `backend/app/services/projects.py` | kinds, export, import, covers |
-| `backend/app/routers/projects.py` | `/api/projects` routes, and `/api/autosave` for the recovery copies |
-| `frontend/src/ui/projects/file-commands.ts`, `disk.ts`, `autosave.ts` | the File menu commands, writing a file, the recovery copy |
-| `frontend/src/ui/save-label.ts` | the Saved, Edited and Saving label in the title bar |
-| `backend/app/services/media.py`, `library.py` | the content-addressed library |
-| `src-tauri/src/opens.rs`, `instance.rs` | open by argument, single instance |
-| `src-tauri/linux/` | MIME type and desktop file for `.fcrft` |
+- Open a `.fcrft` from a file manager (View) or by sharing it to FormCraft (Send). FormCraft copies it into its own storage, in the folder FormCraft/Opened, and opens the copy. Only `.fcrft` files open this way.
+- The family's way to save on Android is Android's own save sheet, ACTION_CREATE_DOCUMENT, where you pick the place. FormCraft v0.14.1 does not have it yet: the Android shell has no save sheet, so Save works as it does in a browser and writes the project into FormCraft's own data folder, in `projects`. Files there are inside the app's private storage and are not visible to other apps. This is a known gap, see [[Android]].
 
-## Contract
-
-- Never rename a field in the manifest or a document. Add fields; readers must tolerate unknown ones.
-- Every write to disk goes through a temporary file and a rename.
-- The extension `.fcrft` and the MIME type `application/x-formcraft-project` must match in `tauri.conf.json`, the Linux MIME file and the release registry entry.
+The code behind projects and files is described for developers in [[Engine]] and [[Desktop-Shell]].
