@@ -1,9 +1,10 @@
-import { ASPECTS, SKYBOXES, type ObjectKind, type SceneObject, type ShapeKey, type Vec3 } from '../engine/scene/types';
+import { ASPECTS, SKYBOXES, type ModelRole, type ObjectKind, type SceneObject, type ShapeKey, type Vec3 } from '../engine/scene/types';
 import { OBJECT_KINDS, SHAPE_KEYS, type NewObjectOptions, type ObjectPatch } from '../engine/scene/objects';
 import { getMedia } from '../io/api';
 import { importBlob } from '../ui/tools/hidden-import';
 import { captureFrame, frameName } from '../ui/scene/generate/frame';
 import { sceneHandle } from './access';
+import { KIT_PROPS, figureRow, findRole, kitModel, mediaRole } from './scene-kit';
 import { ENV_MAP_PROPS, MATERIAL_PROPS, applyEnvMapArgs, materialArgs } from './tools-scene-material';
 import { ADDS, CHANGES, READ_ONLY, ToolError, arr, bool, defineTools, json, num, obj, oneOf, result, round, str, type Args } from './tool';
 
@@ -70,15 +71,16 @@ export function registerSceneTools(): void {
       name: 'scene_state',
       title: 'Read the 3D scene',
       description:
-        'Summarise the open 3D scene in the Scene studio: every object (id, kind, name, position, rotation in degrees, scale, colour, asset), the selection, the active camera, aspect, skybox, sun, the animation timeline size and whether there are unsaved changes. Opens the Scene studio when it is not open.',
+        'Summarise the open 3D scene in the Scene studio: every object (id, kind, name, position, rotation in degrees, scale, colour, asset, and for characters the role, rig, height and what they are attached to), the selection, the active camera, aspect, skybox, sun, the animation timeline size and whether there are unsaved changes. Opens the Scene studio when it is not open.',
       inputSchema: obj({}),
       annotations: READ_ONLY,
       studio: 'scene',
       run: async () => {
-        const { store } = await sceneHandle();
+        const ctx = await sceneHandle();
+        const { store } = ctx;
         const d = store.doc;
         return json({
-          objects: d.objects.map(row),
+          objects: d.objects.map((o) => ({ ...row(o), ...figureRow(ctx, o) })),
           selected: store.selected,
           activeCamera: d.activeCamera,
           aspect: d.aspect,
@@ -98,12 +100,13 @@ export function registerSceneTools(): void {
       name: 'scene_add',
       title: 'Add an object to the scene',
       description:
-        'Add one object to the 3D scene: a primitive shape, a point light, water, a group, another camera (up to six), or a library item placed as an image or video plane, a 3D model or a world splat (give mediaId), with its transform, colour, material and parent in the same call. Units are metres, rotation is degrees. The new object is selected. One undo step. For many objects use scene_add_many.',
+        'Add one object to the 3D scene: a primitive shape, a point light, water, a group, another camera (up to six), or a library item placed as an image or video plane, a 3D model or a world splat (give mediaId), or a mannequin, character, creature, prop or set of the kit (kind model with kitId from scene_kit_list), with its transform, colour, material and parent in the same call. Units are metres, rotation is degrees. The new object is selected. One undo step. For many objects use scene_add_many.',
       inputSchema: obj(
         {
           kind: oneOf(OBJECT_KINDS, 'What to add.'),
           shape: oneOf(SHAPE_KEYS, 'For kind shape: which primitive (default cube).'),
-          mediaId: str('Library item id, required for image, video, model and splat.'),
+          mediaId: str('Library item id, required for image, video, model (unless kitId is given) and splat.'),
+          ...KIT_PROPS,
           name: str('Name for the object.', { maxLength: 80 }),
           position: vec('[x, y, z] in metres.'),
           rotation: vec('[x, y, z] in degrees.'),
@@ -120,7 +123,8 @@ export function registerSceneTools(): void {
       annotations: ADDS,
       studio: 'scene',
       run: async (args) => {
-        const { store } = await sceneHandle();
+        const ctx = await sceneHandle();
+        const { store } = ctx;
         const kind = args.kind as ObjectKind;
         const opts: NewObjectOptions = { name: typeof args.name === 'string' ? args.name : undefined, color: typeof args.color === 'string' ? args.color : undefined };
         if (kind === 'shape') opts.shape = (args.shape as ShapeKey | undefined) ?? 'cube';
@@ -140,8 +144,13 @@ export function registerSceneTools(): void {
         if (rotation) transform.rotation = rotation;
         if (scale) transform.scale = scale;
         if (position || rotation || scale) opts.transform = transform;
-        if (NEEDS_MEDIA.includes(kind)) {
-          if (typeof args.mediaId !== 'string') throw new ToolError('invalid_arguments', `A ${kind} object needs mediaId from the library.`);
+        const fromKit = await kitModel(ctx, args);
+        if (fromKit) {
+          opts.asset = fromKit.asset;
+          opts.role = fromKit.role;
+          opts.name ??= fromKit.name;
+        } else if (NEEDS_MEDIA.includes(kind)) {
+          if (typeof args.mediaId !== 'string') throw new ToolError('invalid_arguments', `A ${kind} object needs mediaId from the library${kind === 'model' ? ', or kitId from scene_kit_list' : ''}.`);
           let media;
           try {
             media = await getMedia(args.mediaId);
@@ -151,10 +160,13 @@ export function registerSceneTools(): void {
           const fits = kind === 'image' ? media.kind === 'image' : kind === 'video' ? media.kind === 'video' : kind === 'model' ? media.kind === 'model' : media.kind === 'splat';
           if (!fits) throw new ToolError('invalid_arguments', `A ${kind} object needs a library item of that kind, but this one is ${media.kind}.`);
           opts.asset = { $media: media.id };
+          opts.role = mediaRole(media);
         }
+        if (typeof args.role === 'string' && kind === 'model') opts.role = args.role as ModelRole;
         const made = store.create(kind, opts, 'user');
         if (!made) throw new ToolError('not_added', kind === 'camera' ? 'The scene already has the most cameras (6).' : 'The object could not be added.');
-        return json({ added: row(made) }, `Added ${made.name}.`);
+        if (kind === 'model' && !opts.role) await findRole(ctx, [made.id]);
+        return json({ added: row(store.object(made.id) ?? made) }, `Added ${made.name}.`);
       },
     },
     {

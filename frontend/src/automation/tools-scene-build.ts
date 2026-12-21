@@ -2,9 +2,11 @@ import { lookAtEuler } from '../engine/scene/matrix';
 import { OBJECT_KINDS, SHAPE_KEYS, newObject, type NewObjectOptions, type ObjectPatch } from '../engine/scene/objects';
 import type { SceneStore } from '../engine/scene/store';
 import { worldMatrix } from '../engine/scene/tree';
-import { MAX_CAMERAS, type ObjectKind, type SceneObject, type ShapeKey, type Vec3 } from '../engine/scene/types';
+import { MAX_CAMERAS, type ModelRole, type ObjectKind, type SceneObject, type ShapeKey, type Vec3 } from '../engine/scene/types';
 import { getMedia, type Media } from '../io/api';
+import type { SceneContext } from '../ui/scene/context';
 import { sceneHandle } from './access';
+import { KIT_PROPS, figureRow, findRole, kitModel, mediaRole } from './scene-kit';
 import { ADDS, CHANGES, DESTROYS, READ_ONLY, ToolError, arr, asArgs, bool, defineTools, json, num, obj, oneOf, str, type Args } from './tool';
 import { readVec, row, vec } from './tools-scene';
 import { MATERIAL_PROPS, materialArgs } from './tools-scene-material';
@@ -19,7 +21,8 @@ const ITEM = obj(
     ref: str('Your own short label for this item, so later items in the same call can use it as parent.', { maxLength: 80 }),
     kind: oneOf(OBJECT_KINDS, 'What to add.'),
     shape: oneOf(SHAPE_KEYS, 'For kind shape: which primitive (default cube).'),
-    mediaId: str('Library item id, required for image, video, model and splat.'),
+    mediaId: str('Library item id, required for image, video, model (unless kitId is given) and splat.'),
+    ...KIT_PROPS,
     name: str('Name for the object.', { maxLength: 80 }),
     position: vec('[x, y, z] in metres.'),
     rotation: vec('[x, y, z] in degrees.'),
@@ -40,7 +43,8 @@ function mediaFits(kind: ObjectKind, media: Media): boolean {
   return kind === 'image' ? media.kind === 'image' : kind === 'video' ? media.kind === 'video' : kind === 'model' ? media.kind === 'model' : media.kind === 'splat';
 }
 
-async function buildItem(store: SceneStore, a: Args, at: string, refs: Map<string, Ref>, names: Set<string>, media: Map<string, Media>): Promise<SceneObject> {
+async function buildItem(ctx: SceneContext, a: Args, at: string, refs: Map<string, Ref>, names: Set<string>, media: Map<string, Media>): Promise<SceneObject> {
+  const { store } = ctx;
   const kind = a.kind as ObjectKind;
   const opts: NewObjectOptions = { names };
   if (typeof a.name === 'string') opts.name = a.name;
@@ -64,8 +68,13 @@ async function buildItem(store: SceneStore, a: Args, at: string, refs: Map<strin
   const scale = readVec(a, 'scale');
   if (position || rotation || scale) opts.transform = { ...(position ? { position } : {}), ...(rotation ? { rotation } : {}), ...(scale ? { scale } : {}) };
   else if (kind === 'camera') opts.transform = { position: [...store.doc.view.position], rotation: [...store.doc.view.rotation], scale: [1, 1, 1] };
-  if (NEEDS_MEDIA.includes(kind)) {
-    if (typeof a.mediaId !== 'string') throw new ToolError('invalid_arguments', `${at}: a ${kind} object needs mediaId from the library (library_search).`);
+  const fromKit = await kitModel(ctx, a, at);
+  if (fromKit) {
+    opts.asset = fromKit.asset;
+    opts.role = fromKit.role;
+    opts.name ??= fromKit.name;
+  } else if (NEEDS_MEDIA.includes(kind)) {
+    if (typeof a.mediaId !== 'string') throw new ToolError('invalid_arguments', `${at}: a ${kind} object needs mediaId from the library (library_search)${kind === 'model' ? ', or kitId from scene_kit_list' : ''}.`);
     let item = media.get(a.mediaId);
     if (!item) {
       try {
@@ -77,7 +86,9 @@ async function buildItem(store: SceneStore, a: Args, at: string, refs: Map<strin
     }
     if (!mediaFits(kind, item)) throw new ToolError('invalid_arguments', `${at}: a ${kind} object needs a library item of that kind, but "${a.mediaId}" is ${item.kind}.`);
     opts.asset = { $media: item.id };
+    opts.role = mediaRole(item);
   }
+  if (typeof a.role === 'string' && kind === 'model') opts.role = a.role as ModelRole;
   const made = newObject(kind, opts);
   names.add(made.name);
   if (typeof a.ref === 'string') {
@@ -92,7 +103,8 @@ function worldPosition(store: SceneStore, id: string): Vec3 {
   return [m[12], m[13], m[14]];
 }
 
-function listObjects(store: SceneStore, a: Args): Record<string, unknown> {
+function listObjects(ctx: SceneContext, a: Args): Record<string, unknown> {
+  const { store } = ctx;
   const kind = typeof a.kind === 'string' ? a.kind : '';
   const parent = typeof a.parent === 'string' ? a.parent : undefined;
   const query = typeof a.query === 'string' ? a.query.toLowerCase() : '';
@@ -101,7 +113,7 @@ function listObjects(store: SceneStore, a: Args): Record<string, unknown> {
     if (kind && o.kind !== kind) continue;
     if (parent !== undefined && (parent === 'root' ? o.parent !== null : o.parent !== parent)) continue;
     if (query && !o.name.toLowerCase().includes(query)) continue;
-    const r = row(o);
+    const r = { ...row(o), ...figureRow(ctx, o) } as Record<string, unknown>;
     if (o.kind === 'group') r.children = store.children(o.id).map((c) => c.id);
     if (store.tl.hasKeys(o.id)) r.keyed = true;
     rows.push(r);
@@ -115,7 +127,7 @@ export function registerSceneBuildTools(): void {
       name: 'scene_list_objects',
       title: 'List scene objects',
       description:
-        'List the objects of the open 3D scene with id, name, kind, parent, position (metres), rotation (degrees), scale, colour, material, the children of each group and whether it has keyframes. Filter by kind, parent ("root" for the top level) or name. Opens the Scene studio when it is not open.',
+        'List the objects of the open 3D scene with id, name, kind, parent, position (metres), rotation (degrees), scale, colour, material, the children of each group, whether it has keyframes, and for characters the role, rig, height and what they are attached to. Filter by kind, parent ("root" for the top level) or name. Opens the Scene studio when it is not open.',
       inputSchema: obj({
         kind: oneOf(OBJECT_KINDS, 'Only objects of this kind.'),
         parent: str('Only the direct children of this group id, or "root" for the top level.'),
@@ -124,19 +136,19 @@ export function registerSceneBuildTools(): void {
       annotations: READ_ONLY,
       studio: 'scene',
       run: async (args) => {
-        const { store } = await sceneHandle();
-        return json(listObjects(store, args));
+        return json(listObjects(await sceneHandle(), args));
       },
     },
     {
       name: 'scene_add_many',
       title: 'Add many objects to the scene',
-      description: `Add up to ${BATCH_MAX} objects in one call and one undo step, each with the same fields as scene_add (kind, shape, mediaId, name, position, rotation in degrees, scale, colour, material, light and camera settings). Give a group a ref and later items can use that ref as their parent, so a whole set (for example a corridor of walls, lights and props inside one group) is one call. Nothing is added when any item is wrong; the error names the item. The selection does not change.`,
+      description: `Add up to ${BATCH_MAX} objects in one call and one undo step, each with the same fields as scene_add (kind, shape, mediaId, kitId, role, name, position, rotation in degrees, scale, colour, material, light and camera settings). Give a group a ref and later items can use that ref as their parent, so a whole set (for example a corridor of walls, lights and props inside one group) is one call. Nothing is added when any item is wrong; the error names the item. The selection does not change.`,
       inputSchema: obj({ objects: arr(ITEM, 'The objects to add, in order.', { minItems: 1, maxItems: BATCH_MAX }) }, ['objects']),
       annotations: ADDS,
       studio: 'scene',
       run: async (args) => {
-        const { store } = await sceneHandle();
+        const ctx = await sceneHandle();
+        const { store } = ctx;
         const items = (args.objects as unknown[]).map(asArgs);
         const cameras = items.filter((a) => a.kind === 'camera').length;
         if (store.cameras.length + cameras > MAX_CAMERAS) throw new ToolError('too_many_cameras', `A scene holds at most ${MAX_CAMERAS} cameras; it has ${store.cameras.length} and this list adds ${cameras}.`);
@@ -144,9 +156,11 @@ export function registerSceneBuildTools(): void {
         const names = new Set(store.names());
         const media = new Map<string, Media>();
         const made: SceneObject[] = [];
-        for (let i = 0; i < items.length; i++) made.push(await buildItem(store, items[i], `objects[${i}]`, refs, names, media));
+        for (let i = 0; i < items.length; i++) made.push(await buildItem(ctx, items[i], `objects[${i}]`, refs, names, media));
         const added = store.add(made, 'user', { select: false, label: made.length === 1 ? `Add ${made[0].name}` : `Add ${made.length} objects` });
         if (added.length !== made.length) throw new ToolError('not_added', `Only ${added.length} of ${made.length} objects could be added. Call scene_list_objects to see the scene.`);
+        const unknown = made.filter((o, i) => o.kind === 'model' && o.role === 'object' && typeof items[i].role !== 'string' && o.asset && '$media' in o.asset && !mediaRole(media.get(o.asset.$media) as Media));
+        if (unknown.length) void findRole(ctx, unknown.map((o) => o.id));
         return json(
           { count: added.length, added: made.map((o, i) => ({ ...(typeof items[i].ref === 'string' ? { ref: items[i].ref } : {}), id: added[i], name: o.name, kind: o.kind, ...(o.parent ? { parent: o.parent } : {}) })) },
           `Added ${added.length} objects.`,

@@ -11,7 +11,7 @@
 
 ## Rules
 
-There are 44 engine-direct tools (always available) and 49 window tools (available while the window is open), 93 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 44 engine-direct tools (always available) and 55 window tools (available while the window is open), 99 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 
@@ -101,6 +101,12 @@ These go through the bridge to the open window and are listed only when the wind
 | `scene_select` | W | `SceneStore.select` | no other tool needs a selection |
 | `scene_group`, `scene_ungroup` | W, D | `group`, `ungroup` | |
 | `scene_camera` | W | `update`, `setActiveCamera`, `lookAtEuler` | active, lens, position, look-at |
+| `scene_kit_list` | R | `KitApi.items`, `savedPoses` | mannequins, starter pack characters, props, sets, motions, poses: the ids for `kitId` |
+| `scene_character_get` | R | `Built.skinned`, `Built.parts`, `Built.morphs` | rig, main bones, clips, parts, shapes, attachments of a 3D figure; `characters_*` is about reference characters |
+| `scene_character_set` | W | `SceneStore.update` (`data.parts`, `data.morphs`) | role, skeleton, part looks, shape weights |
+| `scene_character_pose` | W | `ui/scene/pose/rigs` | kit pose, saved pose, rest, or single bones in degrees |
+| `scene_character_clip` | W | `ui/scene/timeline/ops.addClip` | kit motion, a clip of the file, or a library GLB; `removeStripId` |
+| `scene_character_attach` | W | `ui/scene/hand` (`data.attach`) | any object to a bone; null detaches |
 | `scene_mode` | W | `EditorState.setMode` | keeps the selection |
 | `scene_timeline_get` | R | `doc.timeline` | keys with ids, times, transforms, eases |
 | `scene_keys_set` | W | `engine/scene/tl-batch.addKeys`, `commitTimeline` | batch, one undo step, any mode, no selection |
