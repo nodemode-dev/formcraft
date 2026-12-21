@@ -1,3 +1,5 @@
+import { FORM3D_GAME, FORM3D_MHR, FORM3D_MPFB2 } from '../rig/names';
+
 export type Side = 'Left' | 'Right';
 
 export interface Part {
@@ -97,6 +99,18 @@ export const TABLES: Readonly<Record<string, RigTable>> = {
     hide: [/^2H_/, /Offhand$/, /^(Badge|Round|Spike)_Shield$/, /Round_Shield$/, /^Mug$/, /^Spellbook/, /Crossbow/, /^Throwable$/],
   },
   'mixamo-prefixed': { id: 'mixamo-prefixed', label: 'Prefixed Left and Right bones with four-joint fingers', overrides: {}, hide: [] },
+  'form3d-game': { id: 'form3d-game', label: 'Form 3D game skeleton', overrides: FORM3D_GAME, hide: [] },
+  'form3d-mhr': { id: 'form3d-mhr', label: 'Form 3D MHR skeleton', overrides: FORM3D_MHR, hide: [] },
+  'form3d-mpfb2': { id: 'form3d-mpfb2', label: 'Form 3D MPFB2 skeleton', overrides: FORM3D_MPFB2, hide: [] },
 };
+
+const EXACT = ['form3d-game', 'form3d-mhr', 'form3d-mpfb2'] as const;
+const NEEDED = ['Hips', 'Spine', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'];
+
+export function detectRig(names: Iterable<string>): RigTable | null {
+  const have = new Set(names);
+  const id = EXACT.find((key) => NEEDED.every((kit) => have.has(TABLES[key].overrides[kit])));
+  return id ? TABLES[id] : null;
+}
 
 export const tableFor = (id: string | null): RigTable => (id ? TABLES[id] : undefined) ?? TABLES.generic;

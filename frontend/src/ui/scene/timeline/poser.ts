@@ -3,6 +3,7 @@ import type { Pose, Strip } from '../../../engine/scene/types';
 import type { RowWeights } from '../../../engine/scene/timeline';
 import type { KitApi, SkinnedInfo } from '../contract';
 import { normaliseBone } from '../objects/bones';
+import { REST_MORPHS } from '../objects/parts';
 import { prepareClip, rawClip } from './clips';
 
 interface Snap {
@@ -25,6 +26,12 @@ export function clipTime(loop: boolean, local: number, length: number): number {
   return wrapped >= length ? 0 : wrapped;
 }
 
+function eachOwn(node: THREE.Object3D, fn: (node: THREE.Object3D) => void): void {
+  if (node.userData.handBone) return;
+  fn(node);
+  for (const child of node.children) eachOwn(child, fn);
+}
+
 function snapOf(node: THREE.Object3D): Snap {
   return { node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone() };
 }
@@ -44,7 +51,7 @@ export class Poser {
   constructor(info: SkinnedInfo) {
     this.info = info;
     this.mixer = new THREE.AnimationMixer(info.root);
-    info.root.traverse((node) => {
+    eachOwn(info.root, (node) => {
       if (node === info.root) return;
       const at = this.bind.length;
       this.bind.push(snapOf(node));
@@ -54,6 +61,8 @@ export class Poser {
         if (!this.byKey.has(key)) this.byKey.set(key, at);
       }
     });
+    const mapped = info.rig?.bones.get('Hips');
+    if (mapped) this.hipsIndex = this.byName.get(mapped.name) ?? -1;
     for (const bone of info.bones) {
       const key = normaliseBone(bone.name);
       if (this.hipsIndex < 0 && (key === 'hips' || key === 'pelvis')) this.hipsIndex = this.byName.get(bone.name) ?? -1;
@@ -84,6 +93,9 @@ export class Poser {
       s.node.position.copy(s.position);
       s.node.quaternion.copy(s.quaternion);
       s.node.scale.copy(s.scale);
+      const morphs = s.node.userData[REST_MORPHS] as number[] | undefined;
+      const live = morphs ? (s.node as THREE.Mesh).morphTargetInfluences : undefined;
+      if (morphs && live) for (let i = 0; i < live.length; i++) live[i] = morphs[i] ?? 0;
     }
   }
 

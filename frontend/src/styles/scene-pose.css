@@ -1,9 +1,10 @@
 .fc-pz-bar, .fc-pz-pop, .fc-an {
   --pz-y: max(var(--pz-top, 0px), var(--space-3));
   --pz-below: calc(var(--pz-y) + var(--ctl-xl) + var(--space-1));
+  --pz-x: calc(var(--pz-left, 0px) + var(--space-3));
 }
 
-.fc-pz-bar { position: absolute; z-index: var(--z-raised); top: var(--pz-y); left: var(--space-3); display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface-2) 92%, transparent); box-shadow: var(--shadow-sm); backdrop-filter: blur(10px); color: var(--text-secondary); font-size: var(--fs-12); }
+.fc-pz-bar { position: absolute; z-index: var(--z-raised); top: var(--pz-y); left: var(--pz-x); display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface-2) 92%, transparent); box-shadow: var(--shadow-sm); backdrop-filter: blur(10px); color: var(--text-secondary); font-size: var(--fs-12); }
 .fc-pz-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); height: var(--ctl-md); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-12); white-space: nowrap; cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast); }
 .fc-pz-btn[data-act="enter"], .fc-pz-btn[data-act="done"] { min-width: 88px; }
 .fc-pz-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
@@ -12,7 +13,7 @@
 .fc-pz-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .fc-pz-bone { position: absolute; left: calc(100% + var(--space-2)); top: 50%; translate: 0 -50%; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--bg-scrim); color: var(--text-primary); font-size: var(--fs-11); line-height: 1.2; white-space: nowrap; pointer-events: none; }
 
-.fc-pz-pop, .fc-an { position: absolute; z-index: var(--z-raised); left: var(--space-3); top: var(--pz-below); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: var(--shadow-lg); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-pz-pop, .fc-an { position: absolute; z-index: var(--z-raised); left: var(--pz-x); top: var(--pz-below); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: var(--shadow-lg); color: var(--text-primary); font-size: var(--fs-12); }
 .fc-pz-pop { width: min(340px, calc(100% - 2 * var(--space-3))); height: min(540px, calc(100% - var(--pz-below) - var(--space-3))); }
 .fc-an { width: min(460px, calc(100% - 2 * var(--space-3))); height: min(580px, calc(100% - var(--pz-below) - var(--space-3))); transition: opacity var(--transition-fast); }
 

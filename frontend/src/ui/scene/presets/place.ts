@@ -183,6 +183,11 @@ function keepResting(ctx: PlaceParts, id: string, at: Spot): void {
   void restOnFloor(ctx, id, at);
 }
 
+export async function knowCharacter(ctx: PlaceParts, id: string): Promise<void> {
+  const built = await ctx.view.whenBuilt(id);
+  if (built?.skinned?.humanoid && ctx.store.object(id)?.role === 'object') ctx.store.update(id, { role: 'character' }, { history: false });
+}
+
 export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string | null {
   if (!ready(ctx)) return null;
   const at = spot ?? spotInFront(ctx);
@@ -210,6 +215,7 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
     const made = ctx.store.create('model', { name, asset, role: known, transform: { position: [at.x, at.y, at.z], rotation: [0, known === 'character' || known === 'creature' ? facing(ctx, at) : 0, 0] } });
     if (!made) return null;
     keepResting(ctx, made.id, at);
+    if (!role) void knowCharacter(ctx, made.id);
     return made.id;
   }
   if (media.kind === 'splat') {

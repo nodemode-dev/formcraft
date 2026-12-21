@@ -7,7 +7,9 @@ import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 import { openAnimationLibrary } from '../anims';
 import { togglePose } from '../pose';
+import { attachSection } from './attach';
 import { NumInput } from './num-input';
+import { morphSection, partsSection } from './parts';
 import { trimmed } from './numeric';
 import type { EditRun } from './run';
 import { environmentSection, materialSection } from '../materials/section';
@@ -215,5 +217,5 @@ function displaySection(host: SectionHost): Section {
 }
 
 export function buildSections(host: SectionHost): Section[] {
-  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), materialSection(host), displaySection(host), environmentSection(host)];
+  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), partsSection(host), morphSection(host), attachSection(host), materialSection(host), displaySection(host), environmentSection(host)];
 }

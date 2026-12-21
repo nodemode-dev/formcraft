@@ -6,6 +6,7 @@ import { mediaFileUrl } from '../../../io/api';
 import { download } from '../../viewers/download';
 import type { KitApi, SkinnedInfo } from '../contract';
 import { normaliseBone } from '../objects/bones';
+import { kitClipFor } from '../rig/retarget';
 
 const MAX_LIBRARY = 24;
 const library = new Map<string, Promise<THREE.AnimationClip[]>>();
@@ -39,7 +40,8 @@ export interface RawClip {
 
 export async function rawClip(kit: KitApi, source: ClipSource, info: SkinnedInfo | null): Promise<RawClip | null> {
   if ('kit' in source) {
-    const clip = await kit.clip(source.kit);
+    const made = await kit.clip(source.kit);
+    const clip = (info?.rig ? kitClipFor(made, info) : null) ?? made;
     const flag = (clip.userData as { loop?: unknown }).loop;
     return { clip, foreign: false, loop: typeof flag === 'boolean' ? flag : null };
   }
@@ -61,7 +63,7 @@ interface Targets {
 function targetsOf(info: SkinnedInfo): Targets {
   const exact = new Set<string>();
   const byKey = new Map<string, string>();
-  let hips: string | null = null;
+  let hips: string | null = info.rig?.bones.get('Hips')?.name ?? null;
   info.root.traverse((node) => {
     if (node === info.root || !node.name) return;
     exact.add(node.name);

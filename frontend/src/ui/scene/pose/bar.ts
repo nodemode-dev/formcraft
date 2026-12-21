@@ -74,6 +74,16 @@ export class PoseBar {
     };
     new ResizeObserver(set).observe(top);
     set();
+    const { modal } = this.ctx.slots;
+    const { canvas } = this.ctx.view;
+    const beside = (): void => {
+      const box = modal.getBoundingClientRect();
+      const stage = canvas.getBoundingClientRect();
+      if (!box.width || !stage.width || !modal.offsetWidth) return;
+      setStyleVar(modal, '--pz-left', `${Math.max(0, Math.round(((stage.left - box.left) * modal.offsetWidth) / box.width))}px`);
+    };
+    new ResizeObserver(beside).observe(canvas);
+    beside();
   }
 
   private paintBone(): void {

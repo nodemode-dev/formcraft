@@ -4,7 +4,7 @@ const SKIP: ReadonlySet<string> = new Set([
   'twist', 'roll', 'helper', 'corrective', 'deform', 'def', 'org', 'mch', 'tweak', 'ik', 'pole', 'target', 'ctrl', 'control',
   'end', 'top', 'tip', 'thumb', 'index', 'middle', 'ring', 'pinky', 'little', 'finger', 'fingers', 'metacarpal', 'palm',
   'eye', 'eyes', 'eyelid', 'lid', 'lids', 'ear', 'ears', 'jaw', 'tongue', 'teeth', 'tooth', 'lip', 'lips', 'chin', 'brow', 'brows',
-  'cheek', 'cheeks', 'forehead', 'nose', 'temple', 'face',
+  'cheek', 'cheeks', 'forehead', 'nose', 'temple', 'face', 'proc', 'null', 'world', 'subtalar', 'talocrural', 'transversetarsal',
 ]);
 
 const MIN_MAIN = 3;

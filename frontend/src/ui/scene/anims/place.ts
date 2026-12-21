@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { matchingBones } from '../../../engine/scene/bones';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
+import { BONE_NAMES } from '../kit/rig';
 import type { ClipInfo } from './inspect';
 
 const ray = new THREE.Raycaster();
@@ -43,7 +44,8 @@ export function resolveTarget(ctx: SceneContext, id: string | null, x?: number, 
 export function fits(ctx: SceneContext, id: string, info: ClipInfo): boolean {
   const names = boneNames(ctx, id);
   if (!names) return false;
-  return info.keys === null || matchingBones(names, info.keys) > 0;
+  if (info.keys === null || matchingBones(names, info.keys) > 0) return true;
+  return ctx.view.builtFor(id)?.skinned?.rig != null && matchingBones(BONE_NAMES, info.keys) > 0;
 }
 
 export const MISMATCH = (): string => t('This animation does not fit the character\'s skeleton.');

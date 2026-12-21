@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { SkinnedInfo } from '../contract';
+import type { RigMatch, SkinnedInfo } from '../contract';
+import { detectRig } from '../pack/rigtables';
 
 export function normaliseBone(name: string): string {
   const cut = name.lastIndexOf(':');
@@ -40,5 +41,18 @@ export function describeSkinned(root: THREE.Object3D, clips: readonly THREE.Anim
       bones.push(bone);
     }
   }
-  return { root, skeleton: ordered[0], bones, clips, humanoid: isHumanoid(bones.map((b) => b.name)) };
+  const rig = matchRig(bones);
+  return { root, skeleton: ordered[0], bones, clips, humanoid: rig !== null || isHumanoid(bones.map((b) => b.name)), rig };
+}
+
+export function matchRig(bones: readonly THREE.Bone[]): RigMatch | null {
+  const table = detectRig(bones.map((b) => b.name));
+  if (!table) return null;
+  const byName = new Map(bones.map((b) => [b.name, b]));
+  const mapped = new Map<string, THREE.Bone>();
+  for (const [kit, name] of Object.entries(table.overrides)) {
+    const bone = byName.get(name);
+    if (bone) mapped.set(kit, bone);
+  }
+  return { id: table.id, bones: mapped };
 }

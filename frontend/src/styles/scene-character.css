@@ -1,0 +1,25 @@
+.fc-fig { padding-top: var(--space-2); border-top: 1px solid var(--line-1); }
+.fc-fig[hidden], .fc-fig-body[hidden], .fc-fig-morph[hidden] { display: none; }
+.fc-fig-count { font-size: var(--fs-10); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.fc-fig-link { padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--fs-11); cursor: pointer; }
+.fc-fig-link:hover:not(:disabled) { color: var(--text-primary); text-decoration: underline; }
+.fc-fig-link:disabled { opacity: 0.5; cursor: default; }
+.fc-fig-list { display: flex; flex-direction: column; max-height: 216px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-1); border-radius: var(--radius); background: var(--surface-field); padding: var(--space-1); }
+.fc-fig-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) var(--ctl-md); flex: none; align-items: center; gap: var(--space-1); height: var(--ctl-lg); padding: 0 var(--space-1); border-radius: var(--radius-sm); }
+.fc-fig-row:hover { background: var(--bg-hover); }
+.fc-fig-row.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.fc-fig-row.is-off .fc-fig-name { opacity: 0.5; }
+.fc-fig-row .fc-sp-swatch { width: var(--ctl-md); height: var(--space-5); }
+.fc-fig-name { min-width: 0; height: 100%; padding: 0 var(--space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; font-size: var(--fs-12); text-align: left; cursor: pointer; }
+.fc-fig-fold { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--fs-11); cursor: pointer; }
+.fc-fig-fold:hover { color: var(--text-primary); }
+.fc-fig-fold svg { flex: none; transition: transform var(--transition-fast); }
+.fc-fig-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.fc-fig-morphs { max-height: 264px; }
+.fc-fig-morph { flex: none; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr) auto; padding: 0 var(--space-1); }
+.fc-fig-morph .fc-sp-flabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-fig-state { min-width: 0; text-align: right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-fig-fold svg { transition: none; }
+}

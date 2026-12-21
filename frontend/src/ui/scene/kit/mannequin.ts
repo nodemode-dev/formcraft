@@ -60,7 +60,7 @@ export const BODY_SPECS: BodySpec[] = [
   {
     id: 'char.small',
     name: 'Small figure',
-    description: 'A child-sized figure with a large head and short reach, about a metre and a quarter tall.',
+    description: 'A toy-like figure with an outsized head and a short reach, about a metre and a quarter tall.',
     scale: 0.66,
     look: 'smooth',
     limb: 1.08,

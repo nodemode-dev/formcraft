@@ -83,6 +83,8 @@ export function togglePose(ctx: SceneContext): void {
   editor.setPoseTarget(id);
 }
 
+export const rigsOf = (ctx: SceneContext): Rigs => partsOf(ctx).rigs;
+
 export function openPoseLibrary(ctx: SceneContext): void {
   const { library } = partsOf(ctx);
   library.show();

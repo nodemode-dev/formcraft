@@ -1,16 +1,11 @@
-import { boneKey } from '../../../engine/scene/bones';
-import type { Pose } from '../../../engine/scene/types';
 import { confirmAction, promptName } from '../../dialogs';
 import { el, patchList, q, setDisabled, setHidden, setText } from '../../dom';
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import type { SceneContext } from '../context';
 import { poseHips } from '../kit';
-import { pos } from '../kit/rig';
-import { addSaved, fromSaved, onSavedChange, removeSaved, renameSaved, savedPoses, toSaved, MAX_NAME, type SavedPose } from './saved';
-import { anchorUnit, capturePoseOf, type RigInfo, type Rigs } from './rigs';
-
-const KIT_UNIT = pos('Hips')[1];
+import { addSaved, onSavedChange, removeSaved, renameSaved, savedPoses, toSaved, MAX_NAME, type SavedPose } from './saved';
+import { anchorUnit, capturePoseOf, kitPoseFor, savedPoseFor, type RigInfo, type Rigs } from './rigs';
 
 export class PoseLibrary {
   readonly root: HTMLElement;
@@ -204,23 +199,19 @@ export class PoseLibrary {
       this.ctx.toast(t('Starter poses are made for humanoid characters.'), 'warning');
       return;
     }
-    const raw = poseHips(kitId);
-    const unit = anchorUnit(at.rig);
-    const pose: Pose = { rig: 'humanoid', bones: kitPose.bones };
-    if (raw) pose.hips = [(raw[0] / KIT_UNIT) * unit, (raw[1] / KIT_UNIT) * unit, (raw[2] / KIT_UNIT) * unit];
-    this.rigs.apply(at.id, pose);
+    this.rigs.apply(at.id, kitPoseFor(at.rig, kitPose.bones, poseHips(kitId) ?? null));
   }
 
   private applySaved(id: string): void {
     const at = this.ready();
     const saved: SavedPose | undefined = savedPoses().find((p) => p.id === id);
     if (!at || !saved) return;
-    const fits = Object.keys(saved.bones).some((k) => at.rig.byKey.has(boneKey(k)));
-    if (!fits || (saved.rig === 'humanoid' && at.rig.kind !== 'humanoid')) {
+    const pose = savedPoseFor(at.rig, saved);
+    if (!pose) {
       this.ctx.toast(t('This pose does not match the character\'s skeleton.'), 'warning');
       return;
     }
-    this.rigs.apply(at.id, fromSaved(saved, anchorUnit(at.rig)));
+    this.rigs.apply(at.id, pose);
   }
 
   private saveCurrent(): void {
