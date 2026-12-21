@@ -47,6 +47,9 @@
       "sounds_import",
       "starter_pack_status",
       "starter_pack_install",
+      "body_status",
+      "body_sliders",
+      "body_pack_install",
       "edit_capability"
     ],
     "read_only": [
@@ -69,6 +72,8 @@
       "projects_get",
       "sounds_list",
       "starter_pack_status",
+      "body_status",
+      "body_sliders",
       "edit_capability"
     ],
     "approval_gated": [
@@ -83,6 +88,7 @@
       "projects_export",
       "projects_delete",
       "starter_pack_install",
+      "body_pack_install",
       "command_run"
     ],
     "window_tools": [
@@ -125,6 +131,8 @@
       "scene_character_pose",
       "scene_character_clip",
       "scene_character_attach",
+      "scene_character_create",
+      "scene_character_shape",
       "scene_schema",
       "scene_record_start",
       "scene_record_status",

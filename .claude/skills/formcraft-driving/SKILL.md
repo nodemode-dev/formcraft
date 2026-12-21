@@ -9,7 +9,7 @@ metadata:
 
 # Driving formcraft through MCP
 
-formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 engine-direct tools always work, with the app window closed; the 55 window tools work only while the app window is open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
+formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 47 engine-direct tools always work, with the app window closed; the 57 window tools work only while the app window is open. Use only the tool names listed in `references/tools-by-task.md`: the set is frozen and a name that is not there does not exist. If a tool you expect is missing from `tools/list`, say so; do not invent a substitute call.
 
 ## Connect
 
@@ -21,7 +21,7 @@ formcraft exposes one MCP server, started with `formcraft mcp` (stdio). The 44 e
 ## Rules that protect the person
 
 - Money: plan first, then estimate, then generate. `generate` refuses without `acceptCostUsd` at or above the estimate, so show the person the estimate and take their go-ahead before passing it. Reuse one `clientRequestId` for a retry so a repeat never charges twice.
-- Destructive and risky calls (`library_delete`, `projects_delete`, `library_import`, overwriting exports, `starter_pack_install`) ask in the window. Wait for the answer; a denial is final for that call.
+- Destructive and risky calls (`library_delete`, `projects_delete`, `library_import`, overwriting exports, `starter_pack_install`, `body_pack_install`) ask in the window. Wait for the answer; a denial is final for that call.
 - World jobs may still be charged after `job_cancel`. Say so before cancelling one.
 - Prefer reading before writing: `library_search`, `projects_get`, `edit_state`, `scene_state` first.
 - Report errors with their code (`plan_invalid`, `provider_not_configured`, `window_required`) and the fix, not a retry storm.

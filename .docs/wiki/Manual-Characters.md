@@ -8,6 +8,7 @@ Click a character in the scene to see its sections in the inspector on the right
 
 | Source | How |
 | --- | --- |
+| Bodies you shape | Add, New character, or the Characters tab of the presets panel |
 | Mannequins | the Characters tab of the presets panel, always there |
 | Starter pack characters | the same tab, after you install the starter pack |
 | Generated characters | Make, Character, with your own provider key |
@@ -16,6 +17,22 @@ Click a character in the scene to see its sections in the inspector on the right
 A file with a humanoid skeleton becomes a character by itself when you place it. formcraft knows the bone names of the Form apps (the game skeleton, MHR and MPFB2), Mixamo and most other naming styles.
 
 A file may give each point of the skin up to eight bones. The viewport uses four per point: the four the Form apps wrote for that purpose when they are in the file, or else the four strongest.
+
+## Make and shape a character
+
+New character in the Add menu makes an adult body and stands it in front of the camera. The first time, the Characters tab asks you to install the bodies: one download of about 137 MB, checked before it is used and kept in the data folder. Nothing is downloaded until you press Install. Preferences, Library and Files, Character packs shows what is installed, how large it is, where it comes from, and removes it. Characters already in your scenes stay when you remove a pack.
+
+Select the character to see its Character section:
+
+- Base chooses the body it is built from. Momentum Human Rig is the more detailed one and has 72 face shapes. MakeHuman is lighter and has none.
+- The 30 sliders sit in five groups: Body, Torso, Legs, Arms, Head and neck. Drag one, or type a number. Height is in centimetres, age in years from 18 to 90, everything else from -100 to 100 with 0 in the middle. Double-click a slider to put it back.
+- Reset body puts every slider back.
+
+The body changes when you let go of the slider. Pose, motions, parts and attached things stay, and one change is one undo step.
+
+Characters that came as a file have no Character section: shape them in the app that made them.
+
+Making and shaping needs formcraft on a computer. On Android the section says so; characters made on a computer open, pose and animate there as well.
 
 ## Parts
 
@@ -42,6 +59,6 @@ Select a prop, a light, a picture, another model or a group. Attached to, in the
 
 ## What the viewport does and does not do
 
-The Scene viewport is made for staging: it loads, shows, poses and picks finished characters. It does not make bodies, hair or clothing itself, and it draws hair as cards or tubes, not strand by strand. For a final picture with strand hair and full skin shading use FormShot.
+The Scene viewport is made for staging: it loads, shows, poses and picks finished characters. It does not make bodies, hair or clothing itself: bodies are made by formcraft's character engine, which is built on form3d, the 3D library of the Form apps, and arrive in the viewport finished, and it draws hair as cards or tubes, not strand by strand. For a final picture with strand hair and full skin shading use FormShot.
 
 Agents can do all of this too, see [[Agents-and-MCP]].

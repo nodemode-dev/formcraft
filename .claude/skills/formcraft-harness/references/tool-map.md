@@ -11,7 +11,7 @@
 
 ## Rules
 
-There are 44 engine-direct tools (always available) and 55 window tools (available while the window is open), 99 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 47 engine-direct tools (always available) and 57 window tools (available while the window is open), 104 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 
@@ -64,6 +64,9 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | `sounds_import` | W | `POST /api/sounds/{id}/import` | |
 | `starter_pack_status` | R | `GET /api/pack` | |
 | `starter_pack_install` | W N | `POST /api/pack/install` | asks |
+| `body_status` | R | `GET /api/bodies` | whether characters can be made, the bases, the packs |
+| `body_sliders` | R | `GET /api/bodies/sliders` | needs the bodies pack; shown units |
+| `body_pack_install` | W N | `POST /api/bodies/packs/{id}/install` | a job; asks |
 | `edit_capability` | R | `GET /api/edit/capability` | encoder and export capability |
 
 ## Window tools
@@ -107,6 +110,8 @@ These go through the bridge to the open window and are listed only when the wind
 | `scene_character_pose` | W | `ui/scene/pose/rigs` | kit pose, saved pose, rest, or single bones in degrees |
 | `scene_character_clip` | W | `ui/scene/timeline/ops.addClip` | kit motion, a clip of the file, or a library GLB; `removeStripId` |
 | `scene_character_attach` | W | `ui/scene/hand` (`data.attach`) | any object to a bone; null detaches |
+| `scene_character_create` | W | `ui/scene/figure/bake.createCharacter`, `POST /api/bodies/bake` | a new adult body from a base and sliders |
+| `scene_character_shape` | W | `ui/scene/figure/bake.shapeCharacter` | base and sliders of a character made here; one undo step |
 | `scene_mode` | W | `EditorState.setMode` | keeps the selection |
 | `scene_timeline_get` | R | `doc.timeline` | keys with ids, times, transforms, eases |
 | `scene_keys_set` | W | `engine/scene/tl-batch.addKeys`, `commitTimeline` | batch, one undo step, any mode, no selection |

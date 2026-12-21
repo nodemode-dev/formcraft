@@ -49,7 +49,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 55 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 47 engine tools always available and 57 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -71,7 +71,7 @@
       <h3>Lay it out freely</h3>Switch a board to a free canvas with groups, snapping, align and distribute, and arrows that follow their items, present it full screen, or export it as a picture.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><h3>Stage in 3D</h3>The Scene studio has a docked layout: an outliner on the left, an inspector on the right, and a timeline below, all resizable, with Reset layout in the file menu. Move around with the usual 3D editor controls: orbit, pan, zoom, fly, snap to front, side and top views, switch to orthographic, and show the scene as wireframe or bounding boxes, or one object at a time. Select several objects and move or edit them together, copy and paste any object, and frame the shot in camera view with safe-area guides. Give shapes and models materials with texture maps, and light the scene with a saved environment image. Characters from FormCharacter, FormSculpt and other tools come in with their skin, eyes, teeth and hair as separate parts, their face shapes and their own animations; pose them, put motions on them and attach props to any bone. Record renders the timeline to MP4, with optional depth and mask videos.</td>
+    <td width="50%" valign="top"><h3>Stage in 3D</h3>The Scene studio has a docked layout: an outliner on the left, an inspector on the right, and a timeline below, all resizable, with Reset layout in the file menu. Move around with the usual 3D editor controls: orbit, pan, zoom, fly, snap to front, side and top views, switch to orthographic, and show the scene as wireframe or bounding boxes, or one object at a time. Select several objects and move or edit them together, copy and paste any object, and frame the shot in camera view with safe-area guides. Give shapes and models materials with texture maps, and light the scene with a saved environment image. Make adult characters from adjustable bodies with 30 sliders for height, age, build and proportions (one optional download, on a computer, not on Android). Characters from FormCharacter, FormSculpt and other tools come in with their skin, eyes, teeth and hair as separate parts, their face shapes and their own animations; pose them, put motions on them and attach props to any bone. Record renders the timeline to MP4, with optional depth and mask videos.</td>
     <td width="50%" valign="top"><h3>Start from something</h3>Open one of 6 demo projects without a key. Browse the starter library: 653 CC0 and public domain items in 17 packs, 27 of them 3D models and 86 materials, plus HDRI skies, pictures, clips, sounds and music, free for any use, each taken from its publisher's own website. Drag them from the floating Library window onto any studio. Each studio has a short tour, and the Jobs button in the title bar shows what is running. Save a project to a <code>.fcrft</code> file with Save, Save As or Save a Copy; unsaved scenes and canvases are kept and offered back after a crash.</td>
   </tr>
 </table>
@@ -88,7 +88,7 @@
 
 ## Built for agents
 
-`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 55 studio tools while the window is open, 99 in all. An agent can build a scene, place, pose and animate characters, set keyframes, record, save and export it without a selection or an open panel.
+`./formcraft mcp` always serves 47 engine tools (generate, wait on jobs, search the library, manage projects) and adds 57 studio tools while the window is open, 104 in all. An agent can build a scene, make, shape, place, pose and animate characters, set keyframes, record, save and export it without a selection or an open panel.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
@@ -147,7 +147,7 @@ Build it with `setup/build_android` (see [`android/README.md`](android/README.md
 
 For anyone who wants the web UI in a browser or wants to contribute.
 
-**Requires:** git, Node 20.19+ or 22.12+, Python 3.11+. The installer uses Python 3.12 when it is present, since that is the tested version. Desktop builds also need Rust.
+**Requires:** git, Node 20.19+ or 22.12+, Python 3.11+. The installer uses Python 3.12 when it is present, since that is the tested version. Desktop builds and making characters also need Rust: the installer builds the character engine when Rust is there, and `./formcraft characters` builds it later.
 
 ```sh
 git clone git@github.com:nodemode-dev/formcraft.git
@@ -165,6 +165,8 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 | `FORMCRAFT_DATA_DIR` | where the library, jobs, settings and logs live |
 | `FORMCRAFT_PORT` | engine port (`0` picks a free one) |
 | `FORMCRAFT_MCP_URL` | `formcraft mcp` attaches to the engine at this URL |
+| `FORM3D_ARCHIVE` | a local copy of the form3d source pack the character engine builds from |
+| `FORM3D_PACKS` | a folder with local copies of the character packs, used instead of the download |
 
 > [!IMPORTANT]
 > **Status:** built and released for macOS, Windows and Linux. All 24 planned phases have landed. Generation runs on fal and World Labs through their official APIs and your own keys.
@@ -177,6 +179,7 @@ On Windows use `formcraft_oc_install.bat` and `formcraft.bat boot`. The engine l
 |---|---|
 | `frontend/` | the window: vanilla TypeScript, Vite and Three.js |
 | `backend/` | the engine: FastAPI, providers, model catalogue, jobs, library, MCP server |
+| `native/` | the character engine: Rust on form3d, a Python module inside the engine |
 | `src-tauri/` | the desktop shell: Tauri 2 |
 | `setup/` | install, boot, freeze, desktop and MCP scripts behind `./formcraft` |
 | `.claude/skills/` | skills for changing this repo and for driving the app over MCP |
