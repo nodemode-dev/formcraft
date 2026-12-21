@@ -2381,3 +2381,21 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **C4.** `window.desktopTitleBar` is kept for the shell, which reads it when it builds the window.
 - refers-to: formcraft_android.py; app/core/config.py :: is_android, notices_path; app/services/terminal.py :: available, unavailable; app/services/ffmpeg_fetch.py :: on_android, host_triple, _names, auto_enabled; app/services/binaries.py :: fetch
 - **Android.** The engine runs in a thread inside the app with h11 and wsproto. Terminal tabs are off there. FFmpeg is `libffmpeg.so` in the native library folder, never downloaded. `FORMCRAFT_NOTICES` points at the APK's notices.
+
+## 2026-12-21 · v0.16.0 the character engine and the character packs {#bodies-v0160}
+
+- refers-to: native/crates/fcb-core, native/crates/fcb-py; native/form3d.json; setup/form3d.py; setup/engine_build, engine_build.bat
+- **A Python module, not a second process.** `fcb_engine` (PyO3, abi3 from Python 3.11, the engine's own floor) sits in the engine that already runs, as FormSculpt's and FormFabric's modules do. Nothing in it blocks that: no GPU, no thread pool that fights the server, and each call releases the interpreter lock. A second Tauri sidecar would have needed its own start, port, signature and shutdown for no gain.
+- `native/form3d.json` is the record that formai-binaries publishes, copied unchanged. `setup/form3d.py` fetches the pack (or takes `FORM3D_ARCHIVE`), checks the SHA-256, refuses any entry that is not a plain file or folder inside the one top folder, and unpacks to `vendor/`, which git ignores.
+- `profile.release` keeps unwinding: with `panic = "abort"` a panic in a crate would end the whole engine, and PyO3 turns an unwound one into a Python error.
+- `Spec` refuses unknown fields, so a newer caller can never have a setting silently dropped. Sliders arrive in shown units and are clamped by form3d's own table; its age slider starts at 18 and form3d refuses a table that starts lower.
+- `options.correctives` is always sent, and always false: MHR's pose correctives stay off unless a person turns them on, and form3d 0.15.0 has them on by default.
+- The bake writes `form3d_export::game`: the game skeleton's names on both bodies, four influences chosen by form3d over sample poses, face shapes as morph targets. The same names on every base are what lets a pose or a clip survive a change of base. About 0.1 to 0.2 seconds a body here.
+- refers-to: app/services/body_packs.py; app/bodypacks/*.json; app/routers/bodies.py
+- **Packs.** One record per pack, never a list from the network. The download is the starter pack's (`pack.download_file`: resumable, pinned hosts, size and SHA-256), then the tar is unpacked beside its final place and renamed in one step, with `.pack-sha256` as the stamp that makes it count as installed. `FORM3D_PACKS` names a folder with local copies, which are checked the same way. The job's payload key is `packId` because `Meter` writes its progress under `pack`.
+- The records are not under `app/data`: `freeze_backend` maps that folder to another place in the frozen engine.
+- refers-to: app/services/bodies.py :: status, bake, sweep, reason
+- **A body is a hidden library item.** The scene keeps `asset: { $media }` like any model, so projects, `.fcrft` files, Android and undo need nothing new. `meta.bake` is a hash of the module's version, the pack and the cleaned settings, so the same body is made once. `sweep` runs at start only, when no undo history exists, and removes bodies older than a day that no project and no autosave names.
+- `reason()` is the one sentence every surface shows when the module is absent or the system is Android.
+- refers-to: setup/freeze_backend, freeze_backend.bat, install_all, install_all.bat; setup/notices.py :: shipped_crates, form3d_section; setup/versions.py :: workspace_version
+- `install` treats the character engine as optional and says what is missing; `freeze` does not, so a release can never lose the feature unnoticed (`FORMCRAFT_NO_CHARACTERS=1` says it on purpose). The notices cover both lock files and print form3d's own LICENSE, NOTICE and third-party notices. `native/Cargo.toml` is a version site.

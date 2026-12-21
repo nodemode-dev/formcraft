@@ -10,7 +10,8 @@ usage() {
 usage: ./formcraft [command] [options]
 
   (none) | boot [--desktop]  engine (8400, FORMCRAFT_DEV=1) and Vite (5400) together; --desktop opens the window (it loads the engine-served frontend/dist, built once if missing), otherwise the browser address is printed
-  install [--lite]           backend venv with pip install, then frontend npm install (--lite is accepted, there are no heavy extras yet)
+  install [--lite]           backend venv with pip install, the character engine where Rust is installed, then frontend npm install (--lite leaves the character engine out)
+  characters                 build the character engine (Rust) into the backend venv; FORM3D_ARCHIVE names a local form3d pack
   install-desktop            check Rust (and WebKitGTK on Linux), install PyInstaller into the venv, add the Tauri CLI to frontend/ only if missing
   engine                     boot the engine only, in dev mode with reload (FORMCRAFT_DEV=0 to serve the built window)
   frontend                   boot Vite only
@@ -33,6 +34,7 @@ cmd="${1:-boot}"
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;
+  characters) exec setup/engine_build "$@" ;;
   install-desktop) exec setup/install_desktop "$@" ;;
   engine|backend) exec setup/boot_backend "$@" ;;
   frontend) exec setup/boot_frontend "$@" ;;

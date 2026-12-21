@@ -23,13 +23,20 @@ dir /s /b frontend\dist\*.map >nul 2>nul
 if not errorlevel 1 goto havemaps
 :nomaps
 cd /d "%ROOT%\backend"
+if "%FORMCRAFT_NO_CHARACTERS%"=="1" goto havebodies
+python -c "import fcb_engine; from app.core import config; raise SystemExit(fcb_engine.version() != config.VERSION)" >nul 2>nul
+if not errorlevel 1 goto havebodies
+call "%ROOT%\setup\engine_build.bat"
+if errorlevel 1 goto nobodies
+cd /d "%ROOT%\backend"
+:havebodies
 set "EXTRA="
 if exist app\data set EXTRA=--add-data "%ROOT%\backend\app\data;data"
 if exist "%ROOT%\setup\mcp_stdio.py" set EXTRA=%EXTRA% --add-data "%ROOT%\setup\mcp_stdio.py;."
 if defined FORMCRAFT_PYI_ARCH set EXTRA=%EXTRA% --target-arch %FORMCRAFT_PYI_ARCH%
 set EXTRA=%EXTRA% --collect-all winpty
 for %%p in (build\pyinstaller dist-engine) do if exist %%p rmdir /s /q %%p
-pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack" --add-data "%ROOT%\THIRD-PARTY-NOTICES.txt;." --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring --collect-submodules win32ctypes %EXTRA% "%ROOT%\backend\formcraft_engine.py"
+pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack" --add-data "%ROOT%\backend\app\bodypacks;app\bodypacks" --add-data "%ROOT%\THIRD-PARTY-NOTICES.txt;." --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring --collect-submodules win32ctypes %EXTRA% "%ROOT%\backend\formcraft_engine.py"
 if errorlevel 1 exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
 copy /y dist-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" >nul
@@ -45,6 +52,9 @@ exit /b 0
 
 :nosmoke
 echo [formcraft] error: engine mcp mode did not answer a ping
+exit /b 1
+:nobodies
+echo [formcraft] error: the character engine did not build; set FORMCRAFT_NO_CHARACTERS=1 to freeze an engine without it
 exit /b 1
 :novenv
 echo [formcraft] error: backend venv missing, run formcraft.bat install

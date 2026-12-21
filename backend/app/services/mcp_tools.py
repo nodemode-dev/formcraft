@@ -708,6 +708,21 @@ async def starter_pack_install(a, ctx):
     return await _t(svc.pack.start_install, a.get("ids"))
 
 
+@tool("body_status", "Character bases", "Whether characters can be made and shaped here, the character bases to choose from, and which character packs are installed.")
+async def body_status(a, ctx):
+    return await _t(svc.bodies.status)
+
+
+@tool("body_sliders", "Body sliders", "The body sliders with their groups, ranges and defaults in the units people read: centimetres, years, or -100 to 100. Ids that have sides also take .left and .right.")
+async def body_sliders(a, ctx):
+    return await _t(svc.bodies.sliders)
+
+
+@tool("body_pack_install", "Install a character pack", "Download one of the character packs from body_status as a job. The owner is asked to approve.", {"id": _s("Pack id from body_status.")}, ("id",), hint="UN", risky=True)
+async def body_pack_install(a, ctx):
+    return await _t(rts.bodies.install_pack, a["id"])
+
+
 @tool("edit_capability", "Video export capability", "Whether the engine can export video and which formats and limits apply.")
 async def edit_capability(a, ctx):
     return await _t(rts.edit.edit_capability)

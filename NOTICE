@@ -128,6 +128,15 @@ are those of their licence files (more-itertools: Copyright (c) 2012 Erik Rose; 
 Copyright (c) 2017 Thomas Kluyver; keyring and the jaraco packages: their authors).
 LICENSES.md, section 2, lists them.
 
+Character engine. The desktop engine contains form3d 0.15.0, the Form family's 3D library
+(Apache-2.0, Copyright 2026 NodeAgentc, Inc.), compiled with the Rust crates pyo3, glam, serde
+and others (MIT or Apache-2.0). form3d's own NOTICE and third-party notices are printed in
+THIRD-PARTY-NOTICES.txt. The character bodies are not part of the app: the engine downloads the
+form3d-bodies pack when the person asks and checks its SHA-256. It holds the Momentum Human Rig
+(Copyright Meta Platforms, Inc. and affiliates, Apache-2.0) and the MakeHuman base mesh, rig,
+weights and targets from MPFB2 (CC0 1.0), with their licence texts. LICENSES.md, section 2,
+lists them.
+
 The WebAssembly module inside Spark is built from Rust crates whose licences are all permissive
 (MIT, Apache-2.0, Zlib, BSD, ISC, CC0-1.0, Unicode-3.0 or a choice among them); LICENSES.md,
 section 11, lists the audit.

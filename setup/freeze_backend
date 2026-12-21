@@ -60,6 +60,11 @@ python -c "import PyInstaller" 2>/dev/null || fc_die "PyInstaller missing, run .
 [ -f "$FORMCRAFT_ROOT/frontend/dist/index.html" ] || "$FORMCRAFT_ROOT/setup/build_frontend"
 if [ -n "$(find "$FORMCRAFT_ROOT/frontend/dist" -name '*.map' | head -1)" ]; then "$FORMCRAFT_ROOT/setup/build_frontend"; fi
 [ -z "$(find "$FORMCRAFT_ROOT/frontend/dist" -name '*.map' | head -1)" ] || fc_die "frontend/dist still holds source maps, which the engine must not ship"
+if [ "${FORMCRAFT_NO_CHARACTERS:-}" != 1 ]; then
+  ( cd "$FORMCRAFT_ROOT/backend" && python -c "import fcb_engine; from app.core import config; raise SystemExit(fcb_engine.version() != config.VERSION)" ) 2>/dev/null \
+    || "$FORMCRAFT_ROOT/setup/engine_build" \
+    || fc_die "the character engine did not build; set FORMCRAFT_NO_CHARACTERS=1 to freeze an engine without it"
+fi
 os="$(fc_os)"
 triple=""
 if [ "$os" != macos ]; then
@@ -88,6 +93,7 @@ pyinstaller --noconfirm --clean "$mode" --name "$FORMCRAFT_ENGINE_NAME" \
   --add-data "$src/frontend/dist${sep}frontend_dist" \
   --add-data "$src/backend/app/catalogue/data${sep}app/catalogue/data" \
   --add-data "$src/backend/app/pack${sep}app/pack" \
+  --add-data "$src/backend/app/bodypacks${sep}app/bodypacks" \
   --add-data "$src/THIRD-PARTY-NOTICES.txt${sep}." \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring \
   "${extra[@]}" \

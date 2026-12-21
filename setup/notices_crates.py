@@ -12,14 +12,14 @@ VENDORED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "licence_tex
 SOURCE_FILE = "SOURCE.txt"
 
 
-def locked_crates(tauri_dir: str) -> List[Crate]:
+def locked_crates(tauri_dir: str, root_crate: str = ROOT_CRATE) -> List[Crate]:
     with open(os.path.join(tauri_dir, "Cargo.lock"), "rb") as handle:
         packages = tomllib.load(handle)["package"]
     versions: Dict[str, List[str]] = {}
     for package in packages:
         versions.setdefault(package["name"], []).append(package["version"])
     by_key = {(p["name"], p["version"]): p for p in packages}
-    root = next(p for p in packages if p["name"] == ROOT_CRATE)
+    root = next(p for p in packages if p["name"] == root_crate)
     seen, queue = set(), [(root["name"], root["version"])]
     while queue:
         key = queue.pop()
