@@ -40,3 +40,9 @@
 @media (prefers-reduced-motion: reduce) {
   .fc-fig-fold svg { transition: none; }
 }
+.fc-fig-worn { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 22px; }
+.fc-fig-worn .fc-fig-name { height: auto; cursor: default; }
+.fc-fig-detail2 { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-10); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.fc-fig-list[hidden], .fc-fig-own[hidden] { display: none; }
+.fc-fig-note { min-width: 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.35; }
+.fc-fig-fit { min-height: 7rem; }

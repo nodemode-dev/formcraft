@@ -7391,3 +7391,11 @@ overflow-y: auto; overscroll-behavior: contain;
 - `scene_character_create` and `scene_character_shape` check base and slider ids against the engine before anything changes.
 - Renamed: `facing` in `ui/scene/presets/place.ts` is `turnToCamera`, exported for new characters.
 - A new character is framed with `view.frameClear`, the move pose mode makes, once it is built: at the usual distance of a new object a person is too small to see what a slider does. It does nothing in camera view.
+
+## 2026-12-22 · v0.17.0 clothes and accessories {#wearing-v0170}
+
+- refers-to: src/ui/scene/panels/wear.ts; src/engine/scene/character.ts :: cleanWear; src/ui/scene/figure/state.ts :: fit
+- `data.character.wear` is the ordered list of garment ids, skin outwards. Putting on and taking off go through `shapeCharacter`, so they share its undo step, its queue and the swap without a flash. Garments arrive as parts of the model: colour, look and hiding are the Parts section's, not a second set of controls.
+- The same list shows what is attached to the character's bones, because to the person a hat and a shirt are both worn. An accessory stays an object of the scene with `data.attach`.
+- A new character gets the engine's `outfit`. A character from 0.16.0 has no list and stays as it was.
+- `fit` listens for jobs before it starts one: a short job can end before the answer with its id arrives.

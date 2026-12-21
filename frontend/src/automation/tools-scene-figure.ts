@@ -6,6 +6,17 @@ import { ADDS, CHANGES, ToolError, arr, asArgs, bool, defineTools, json, num, ob
 
 const SLIDERS = { type: 'object', description: 'Body slider values by id from body_sliders, in shown units: { "height": 180, "age": 40, "muscle": 30, "forearms.left": 20 }.' };
 
+const WEAR = arr(str('Garment id from garments_list.'), 'Everything the character wears, from the skin outwards; an empty list takes all of it off.', { maxItems: 12 });
+
+async function garments(v: unknown): Promise<string[] | undefined> {
+  if (!Array.isArray(v)) return undefined;
+  const { figureStore } = await import('../ui/scene/figure/state');
+  await figureStore.refresh();
+  const have = new Set((figureStore.snapshot.status?.garments ?? []).map((g) => g.id));
+  for (const id of v) if (!have.has(String(id))) throw new ToolError('invalid_arguments', `No garment "${String(id)}". garments_list lists them.`);
+  return v.map(String);
+}
+
 function numbers(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [id, value] of Object.entries(asArgs(v) as Args)) {
@@ -43,6 +54,7 @@ export function registerSceneFigureTools(): void {
       inputSchema: obj({
         base: str('Base id from body_status; without it, the default base.'),
         sliders: SLIDERS,
+        wear: { ...WEAR, description: `${WEAR.description as string} Without it, the starter outfit.` },
         name: str('Name in the outliner.'),
         position: arr(num('Metres.'), 'Where it stands: [x, y, z].', { minItems: 3, maxItems: 3 }),
       }),
@@ -55,7 +67,8 @@ export function registerSceneFigureTools(): void {
         await known(sliders, base);
         const { createCharacter } = await import('../ui/scene/figure/bake');
         const p = args.position as number[] | undefined;
-        const made = await createCharacter(ctx, { base, sliders, ...(typeof args.name === 'string' && args.name.trim() ? { name: args.name.trim() } : {}), ...(p ? { at: { x: p[0], y: p[1], z: p[2] } } : {}) });
+        const wear = await garments(args.wear);
+        const made = await createCharacter(ctx, { base, sliders, ...(wear ? { wear } : {}), ...(typeof args.name === 'string' && args.name.trim() ? { name: args.name.trim() } : {}), ...(p ? { at: { x: p[0], y: p[1], z: p[2] } } : {}) });
         const o = made.id ? ctx.store.object(made.id) : undefined;
         if (!o) throw new ToolError('not_added', made.error ?? 'The character could not be made.');
         await ctx.view.whenBuilt(o.id);
@@ -66,8 +79,8 @@ export function registerSceneFigureTools(): void {
       name: 'scene_character_shape',
       title: 'Shape a scene character',
       description:
-        'Change the body of a character made in formcraft, one undo step: its base, and any body sliders by id. Sliders not named keep their value; reset true starts again from the defaults. Pose, parts, clips and attached things stay. Characters that came as a file have no body sliders.',
-      inputSchema: obj({ id: str('Object id of the character.'), base: str('Another base id from body_status.'), sliders: SLIDERS, reset: bool('Put every slider back to its default first.') }, ['id']),
+        'Change the body of a character made in formcraft, one undo step: its base, any body sliders by id, and what it wears. Sliders not named keep their value; reset true starts again from the defaults. Garments follow the new body. Pose, parts, clips and attached things stay. Characters that came as a file have no body sliders.',
+      inputSchema: obj({ id: str('Object id of the character.'), base: str('Another base id from body_status.'), sliders: SLIDERS, wear: WEAR, reset: bool('Put every slider back to its default first.') }, ['id']),
       annotations: CHANGES,
       studio: 'scene',
       run: async (args) => {
@@ -79,10 +92,11 @@ export function registerSceneFigureTools(): void {
         if (!now) throw new ToolError('invalid_arguments', `"${o.name}" was not made in formcraft, so it has no body sliders. Make one with scene_character_create.`);
         const base = typeof args.base === 'string' ? args.base : undefined;
         const sliders = args.sliders === undefined ? {} : numbers(args.sliders);
-        if (base === undefined && args.sliders === undefined && args.reset !== true) throw new ToolError('invalid_arguments', 'Give base, sliders or reset.');
+        const wear = await garments(args.wear);
+        if (base === undefined && args.sliders === undefined && !wear && args.reset !== true) throw new ToolError('invalid_arguments', 'Give base, sliders, wear or reset.');
         await known(sliders, base);
         const { shapeCharacter } = await import('../ui/scene/figure/bake');
-        const error = await shapeCharacter(ctx, o.id, { ...(base ? { base } : {}), sliders: { ...(args.reset === true ? {} : now.sliders), ...sliders } }, 'Shape body');
+        const error = await shapeCharacter(ctx, o.id, { ...(base ? { base } : {}), ...(wear ? { wear } : {}), sliders: { ...(args.reset === true ? {} : now.sliders), ...sliders } }, 'Shape body');
         if (error) throw new ToolError('not_changed', error);
         await ctx.view.settled();
         return json({ changed: summary(ctx, ctx.store.object(o.id) as SceneObject) });

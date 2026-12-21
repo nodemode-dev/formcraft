@@ -4,6 +4,8 @@ export const CHARACTER_SCHEMA = 1;
 export const MIN_AGE = 18;
 export const MAX_PARTS = 200;
 export const MAX_MORPHS = 400;
+export const MAX_WORN = 12;
+const GARMENT = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MAX_KEY = 120;
 
 export type HeadModel = 'body' | 'gnm';
@@ -13,6 +15,7 @@ export interface CharacterData {
   base: string;
   sliders: Record<string, number>;
   head: HeadModel;
+  wear: string[];
   [key: string]: unknown;
 }
 
@@ -64,7 +67,12 @@ export function cleanSliders(v: unknown): Record<string, number> {
 
 export function cleanCharacter(v: unknown): CharacterData | null {
   if (!isRecord(v) || typeof v.base !== 'string' || !v.base || v.base.length > 80) return null;
-  return { ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body' };
+  return { ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body', wear: cleanWear(v.wear) };
+}
+
+function cleanWear(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return Array.from(new Set(v.filter((id): id is string => typeof id === 'string' && GARMENT.test(id)))).slice(0, MAX_WORN);
 }
 
 function cleanLook(v: unknown): PartLook | null {

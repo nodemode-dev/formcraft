@@ -17,6 +17,7 @@ export interface FigureSnapshot {
 }
 
 const KIND = 'body-pack-install';
+const FIT = 'garment-fit';
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 function progressOf(job: Job): PackProgress {
@@ -35,6 +36,7 @@ class FigureStore {
   private readonly fns = new Set<() => void>();
   private reading: Promise<void> | null = null;
   private started = false;
+  fitting = false;
 
   get snapshot(): FigureSnapshot {
     return this.snap;
@@ -111,6 +113,33 @@ class FigureStore {
       await installBodyPack(id);
     } catch (err) {
       this.fail(id, err);
+    }
+  }
+
+  async fit(start: () => Promise<{ jobId: string }>, tell: (stage: string) => void): Promise<string> {
+    if (this.fitting) throw new Error('busy');
+    this.fitting = true;
+    const early: Job[] = [];
+    let settle: (job: Job) => void = (job) => void early.push(job);
+    const off = onJob((job) => job.kind === FIT && settle(job));
+    try {
+      const { jobId } = await start();
+      const done = await new Promise<Job>((resolve) => {
+        settle = (job) => {
+          if (job.id !== jobId) return;
+          if (job.status === 'queued' || job.status === 'running') tell(String((job.payload as Record<string, unknown>).stage ?? ''));
+          else resolve(job);
+        };
+        early.forEach(settle);
+      });
+      const garment = (done.payload as Record<string, unknown>).garment;
+      if (done.status !== 'succeeded' || typeof garment !== 'string') throw new Error(done.error?.message ?? done.status);
+      await this.refresh();
+      return garment;
+    } finally {
+      off();
+      this.fitting = false;
+      this.set({});
     }
   }
 

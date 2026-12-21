@@ -14,6 +14,7 @@ import { morphSection, partsSection } from './parts';
 import { trimmed } from './numeric';
 import type { EditRun } from './run';
 import { environmentSection, materialSection } from '../materials/section';
+import { wearSection } from './wear';
 
 export interface SectionHost {
   readonly ctx: SceneContext;
@@ -218,5 +219,5 @@ function displaySection(host: SectionHost): Section {
 }
 
 export function buildSections(host: SectionHost): Section[] {
-  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), figureSection(host), partsSection(host), morphSection(host), attachSection(host), materialSection(host), displaySection(host), environmentSection(host)];
+  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), figureSection(host), wearSection(host), partsSection(host), morphSection(host), attachSection(host), materialSection(host), displaySection(host), environmentSection(host)];
 }
