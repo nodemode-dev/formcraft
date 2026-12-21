@@ -2,6 +2,30 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.16.0 · 2026-12-21
+
+Make adult characters in the Scene studio and shape their bodies.
+
+### Added
+
+- Scene: New character in the Add menu, and two bodies in the Characters tab: the Momentum Human Rig, with 72 face shapes, and MakeHuman.
+- Scene: a Character section in the inspector: change the base, and shape the body with 30 sliders for height, age, build and proportions. Pose, motions, parts and attached things stay, and one change is one undo step.
+- The bodies are one optional download of about 137 MB. formcraft asks first, checks the files and can remove them again in Preferences, Library and Files.
+- Agents: five tools: read the bases and the sliders, install a character pack after you approve, make a character and shape it.
+- `./formcraft characters` builds the character engine from source where Rust is installed.
+
+### Changed
+
+- Scene: when a model gets another file, the old one stays on screen until the new one is ready.
+
+### Coming in 0.19.0
+
+- Blender's human base meshes as the default bodies, GNM heads, drawn eyes and a mouth, and a setting for the pose correctives of the Momentum Human Rig.
+
+### Notes
+
+- Making and shaping characters needs a computer. On Android, characters made on a computer open, pose and animate.
+
 ## 0.15.0 · 2026-12-21
 
 Characters from the Form apps and other tools behave as characters in the Scene studio.

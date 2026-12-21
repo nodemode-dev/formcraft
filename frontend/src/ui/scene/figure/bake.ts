@@ -111,6 +111,7 @@ export async function createCharacter(ctx: FigureParts, options: { base?: string
       data: { character },
     });
     ctx.toast(t('Character added.'), 'success', { key: 'figure-make' });
+    if (made) void ctx.view.whenBuilt(made.id).then((built) => void (built && ctx.view.frameClear(made.id)));
     return { id: made?.id ?? null, error: made ? null : t('The character could not be made.') };
   } catch (err) {
     const error = why(err);
