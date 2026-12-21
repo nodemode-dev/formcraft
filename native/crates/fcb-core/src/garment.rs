@@ -51,8 +51,8 @@ fn floats<const N: usize>(json: &Value, bin: &[u8], index: &Value) -> Result<Vec
         let at = start + i * stride;
         let row = bin.get(at..at + N * 4).ok_or("the garment file is cut short")?;
         let mut v = [0.0f32; N];
-        for (c, b) in v.iter_mut().zip(row.chunks_exact(4)) {
-            *c = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+        for (c, b) in v.iter_mut().zip(row.as_chunks::<4>().0) {
+            *c = f32::from_le_bytes(*b);
             if !c.is_finite() {
                 return Err("the garment file holds a number that is not finite".into());
             }
@@ -128,7 +128,7 @@ impl Garment {
 
     fn close_seams(&mut self, panels: &[u32]) {
         let mut sides: HashMap<(u32, u32), u32> = HashMap::new();
-        for t in self.indices.chunks_exact(3) {
+        for t in self.indices.as_chunks::<3>().0 {
             for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
                 *sides.entry((a.min(b), a.max(b))).or_default() += 1;
             }
@@ -160,8 +160,8 @@ impl Garment {
     fn smooth_normals(&mut self) {
         let key = |p: &[f32; 3]| p.map(|v| (v * 2000.0).round() as i32);
         let mut sums: HashMap<[i32; 3], Vec3> = HashMap::new();
-        for t in self.indices.chunks_exact(3) {
-            let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(self.positions[i as usize]));
+        for t in self.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|i| Vec3::from(self.positions[i as usize]));
             let n = (b - a).cross(c - a);
             for i in t {
                 *sums.entry(key(&self.positions[*i as usize])).or_default() += n;
@@ -229,8 +229,8 @@ pub fn follow(garment: &mut Mesh, from: &Mesh, to: &Mesh) -> Result<(), String> 
     }
     let slab = |y: f32| (y / SLAB_M).floor() as i32;
     let mut slabs: HashMap<i32, Vec<u32>> = HashMap::new();
-    for t in from.indices.chunks_exact(3) {
-        let ys = [t[0], t[1], t[2]].map(|i| slab(from.positions[i as usize][1]));
+    for t in from.indices.as_chunks::<3>().0 {
+        let ys = t.map(|i| slab(from.positions[i as usize][1]));
         for s in ys.iter().min().copied().unwrap_or(0) - 1..=ys.iter().max().copied().unwrap_or(0) + 1 {
             slabs.entry(s).or_default().extend(t);
         }
@@ -251,8 +251,8 @@ pub fn cull_under(inner: &mut Mesh, outer: &Mesh) {
     let cell = |p: Vec3| (p / UNDER_M).floor().as_ivec3();
     let mut grid: HashMap<glam::IVec3, Vec<Vec3>> = HashMap::new();
     let mut put = |p: Vec3| grid.entry(cell(p)).or_default().push(p);
-    for t in outer.indices.chunks_exact(3) {
-        let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(outer.positions[i as usize]));
+    for t in outer.indices.as_chunks::<3>().0 {
+        let [a, b, c] = t.map(|i| Vec3::from(outer.positions[i as usize]));
         for p in [a, b, c, (a + b + c) / 3.0, (a + b) / 2.0, (b + c) / 2.0, (c + a) / 2.0] {
             put(p);
         }
@@ -278,7 +278,7 @@ pub fn cull_under(inner: &mut Mesh, outer: &Mesh) {
     }
     for _ in 0..2 {
         let mut next = open.clone();
-        for t in inner.indices.chunks_exact(3) {
+        for t in inner.indices.as_chunks::<3>().0 {
             if t.iter().any(|i| open[&key(&inner.positions[*i as usize])]) {
                 for i in t {
                     next.insert(key(&inner.positions[*i as usize]), true);
@@ -287,7 +287,7 @@ pub fn cull_under(inner: &mut Mesh, outer: &Mesh) {
         }
         open = next;
     }
-    let keep: Vec<u32> = inner.indices.chunks_exact(3).filter(|t| t.iter().any(|i| open[&key(&inner.positions[*i as usize])])).flatten().copied().collect();
+    let keep: Vec<u32> = inner.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().any(|i| open[&key(&inner.positions[*i as usize])])).flatten().copied().collect();
     if !keep.is_empty() {
         inner.indices = keep;
     }

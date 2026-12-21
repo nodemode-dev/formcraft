@@ -70,8 +70,8 @@ pub fn shorts(body: &Mesh, character: &Character, map: &NameMap) -> Result<Mesh,
     let mut out = Mesh { name: "Shorts".into(), ..Mesh::default() };
     let mut lists = Vec::new();
     let mut seen: HashMap<[i32; 5], u32> = HashMap::new();
-    for t in body.indices.chunks_exact(3) {
-        let ys = [t[0], t[1], t[2]].map(|i| body.positions[i as usize][1]);
+    for t in body.indices.as_chunks::<3>().0 {
+        let ys = t.map(|i| body.positions[i as usize][1]);
         if ys.iter().all(|y| *y < hem - THICK_M) || ys.iter().all(|y| *y > waist + THICK_M) {
             continue;
         }
