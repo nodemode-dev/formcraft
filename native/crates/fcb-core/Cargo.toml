@@ -9,7 +9,11 @@ publish.workspace = true
 
 [dependencies]
 form3d-export.workspace = true
+frg-attach.workspace = true
 frg-body.workspace = true
+frg-core.workspace = true
+frg-weights.workspace = true
+glam.workspace = true
 frg-facesolve.workspace = true
 frg-motion.workspace = true
 serde.workspace = true

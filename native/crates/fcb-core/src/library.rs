@@ -6,14 +6,17 @@ use frg_body::{BodyModel, SliderTable};
 use frg_facesolve::FaceRig;
 use serde_json::{json, Value};
 
+use crate::garment::Garment;
 use crate::spec::Spec;
 
 const HELD: usize = 2;
+const HELD_GARMENTS: usize = 16;
 
 #[derive(Default)]
 pub struct Library {
     models: HashMap<PathBuf, (Arc<BodyModel>, Arc<FaceRig>)>,
     tables: HashMap<PathBuf, Arc<SliderTable>>,
+    garments: HashMap<PathBuf, Arc<Garment>>,
 }
 
 fn read(path: &Path) -> Result<Vec<u8>, String> {
@@ -34,6 +37,20 @@ impl Library {
         }
         self.models.insert(path, held.clone());
         Ok(held)
+    }
+
+    pub fn garment(&mut self, path: &str) -> Result<Arc<Garment>, String> {
+        let path = PathBuf::from(path);
+        if let Some(found) = self.garments.get(&path) {
+            return Ok(found.clone());
+        }
+        let bytes = std::fs::read(&path).map_err(|e| format!("a garment could not be read ({e}); fit it again"))?;
+        let garment = Arc::new(Garment::from_bytes(&bytes)?);
+        if self.garments.len() >= HELD_GARMENTS {
+            self.garments.clear();
+        }
+        self.garments.insert(path, garment.clone());
+        Ok(garment)
     }
 
     pub fn table(&mut self, bodies: &str) -> Result<Arc<SliderTable>, String> {

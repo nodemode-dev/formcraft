@@ -35,6 +35,12 @@ impl Engine {
         self.with(py, |library| fcb_core::sliders(library, bodies)).map(|v| v.to_string())
     }
 
+    fn fit<'py>(&self, py: Python<'py>, spec: &str, glb: &[u8], name: &str) -> PyResult<Bound<'py, PyBytes>> {
+        let spec: Spec = serde_json::from_str(spec).map_err(|e| bad(format!("the character does not read: {e}")))?;
+        let fitted = self.with(py, |library| fcb_core::fit(library, &spec, glb, name))?;
+        Ok(PyBytes::new(py, &fitted))
+    }
+
     fn bake<'py>(&self, py: Python<'py>, spec: &str) -> PyResult<(Bound<'py, PyBytes>, String)> {
         let spec: Spec = serde_json::from_str(spec).map_err(|e| bad(format!("the character does not read: {e}")))?;
         let baked = self.with(py, |library| fcb_core::bake(library, &spec))?;

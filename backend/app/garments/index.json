@@ -1,0 +1,6 @@
+[
+  { "id": "shorts", "name": "Shorts", "bases": ["mhr", "mpfb2"], "from": "formcraft" },
+  { "id": "tshirt", "name": "T-shirt", "bases": ["mhr", "mpfb2"], "from": "FormFabric" },
+  { "id": "skirt", "name": "Skirt", "bases": ["mhr", "mpfb2"], "from": "FormFabric" },
+  { "id": "dress", "name": "Dress", "bases": ["mhr", "mpfb2"], "from": "FormFabric" }
+]

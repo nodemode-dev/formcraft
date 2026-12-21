@@ -723,6 +723,16 @@ async def body_pack_install(a, ctx):
     return await _t(rts.bodies.install_pack, a["id"])
 
 
+@tool("garments_list", "Garments", "The garments a character made here can wear, which bases each one fits, and whether FormFabric is open for fitting more. Put them on with wear in scene_character_create or scene_character_shape.")
+async def garments_list(a, ctx):
+    return await _t(rts.bodies.read_garments)
+
+
+@tool("garment_fit", "Fit a garment", "Have FormFabric, open on this computer, draft a sample garment for a body and drape it, as a job; the finished job's payload.garment is the new garment id. FormFabric asks the person there as well. Refuses when FormFabric has a project open: replace true replaces it. The owner is asked to approve.", {"base": _s("Base id from body_status."), "sliders": _o("The body's sliders, as in scene_character_get character."), "sample": _s("What to draft.", enum=["tshirt", "skirt", "dress"]), "name": _s("Name for the garment."), "replace": _b("Replace the project open in FormFabric.")}, ("base", "sample"), hint="A", risky=True)
+async def garment_fit(a, ctx):
+    return await _t(svc.garments.start, a["base"], a.get("sliders") or {}, a.get("name") or "", a["sample"], None, bool(a.get("replace")))
+
+
 @tool("edit_capability", "Video export capability", "Whether the engine can export video and which formats and limits apply.")
 async def edit_capability(a, ctx):
     return await _t(rts.edit.edit_capability)

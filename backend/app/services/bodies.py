@@ -4,10 +4,11 @@ import hashlib
 import json
 import logging
 import threading
+from pathlib import Path
 
 from app.core import config, db
 from app.core.errors import ApiError
-from app.services import body_packs, media
+from app.services import body_packs, garments, media
 
 try:
     import fcb_engine
@@ -59,6 +60,9 @@ def status() -> dict:
         "packs": packs,
         "bases": [{**base, "installed": base["pack"] in ready} for base in BASES],
         "defaultBase": DEFAULT_BASE,
+        "garments": garments.items() if why is None else [],
+        "outfit": garments.outfit() if why is None else [],
+        "samples": [{"id": key, "name": label} for key, label in garments.SAMPLES.items()],
     }
 
 
@@ -100,14 +104,29 @@ def _clean(base: dict, values: dict) -> dict:
     return out
 
 
-def bake(base: str, values: dict, name: str | None = None) -> dict:
-    run = engine()
+def spec_of(base: str, values: dict, wear: list[str]) -> dict:
+    engine()
     chosen = _base(base)
     where = body_packs.need(chosen["pack"])
-    shape = _clean(chosen, values)
-    spec = {"bodies": str(where), "base": base, "sliders": shape, "expressions": True, "correctives": False}
-    held = body_packs.record(chosen["pack"])
-    stable = json.dumps([SCHEMA, fcb_engine.version(), held["sha256"], {**spec, "bodies": ""}], sort_keys=True, separators=(",", ":"))
+    return {"bodies": str(where), "base": base, "sliders": _clean(chosen, values), "expressions": True, "correctives": False, "wear": garments.worn(wear, base)}
+
+
+def bare(spec: dict) -> bytes:
+    return _call(engine().bake, json.dumps({**spec, "expressions": False, "wear": []}))[0]
+
+
+def fit(spec: dict, cloth: bytes, name: str) -> bytes:
+    return _call(engine().fit, json.dumps(spec), cloth, name)
+
+
+def bake(base: str, values: dict, name: str | None = None, wear: list[str] | None = None) -> dict:
+    run = engine()
+    dressed = garments.clean(wear or [])
+    spec = spec_of(base, values, dressed)
+    shape = spec["sliders"]
+    held = body_packs.record(_base(base)["pack"])
+    told = {**spec, "bodies": "", "wear": [[Path(row["path"]).name, row["name"]] for row in spec["wear"]]}
+    stable = json.dumps([SCHEMA, fcb_engine.version(), held["sha256"], told, dressed], sort_keys=True, separators=(",", ":"))
     key = hashlib.sha256(stable.encode("utf-8")).hexdigest()
     row = db.one("SELECT * FROM media WHERE deleted_at IS NULL AND hidden = 1 AND json_extract(meta, '$.bake') = ?", (key,))
     if row is not None and media.file_path(row).is_file():
@@ -116,7 +135,7 @@ def bake(base: str, values: dict, name: str | None = None) -> dict:
     glb, info = _call(run.bake, json.dumps(spec))
     details = json.loads(info)
     item, _ = media.add_generated(glb, f"{(name or 'Character').strip()[:80] or 'Character'}.glb", hidden=True)
-    character = {"schema": SCHEMA, "base": base, "sliders": shape, "head": "body"}
+    character = {"schema": SCHEMA, "base": base, "sliders": shape, "head": "body", "wear": dressed}
     kept = media.update(item["id"], role="character", meta={"bake": key, "character": character, "info": details})
     return {"media": kept, "info": details, "cached": False}
 

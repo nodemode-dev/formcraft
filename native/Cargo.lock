@@ -7,9 +7,13 @@ name = "fcb-core"
 version = "0.16.0"
 dependencies = [
  "form3d-export",
+ "frg-attach",
  "frg-body",
+ "frg-core",
  "frg-facesolve",
  "frg-motion",
+ "frg-weights",
+ "glam",
  "serde",
  "serde_json",
 ]
@@ -55,6 +59,15 @@ version = "0.17.1"
 dependencies = [
  "frg-core",
  "glam",
+]
+
+[[package]]
+name = "frg-attach"
+version = "0.7.0"
+dependencies = [
+ "glam",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

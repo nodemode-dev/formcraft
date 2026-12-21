@@ -10,9 +10,19 @@ pub struct Base {
 
 pub const BASES: &[Base] = &[Base { id: "mhr", file: "mhr-lod1", motion: "mhr" }, Base { id: "mpfb2", file: "mpfb2", motion: "mpfb" }];
 
+pub const SHORTS: &str = "builtin:shorts";
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Worn {
+    pub path: String,
+    pub name: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Spec {
+    pub wear: Vec<Worn>,
     pub bodies: String,
     pub base: String,
     pub sliders: BTreeMap<String, f32>,

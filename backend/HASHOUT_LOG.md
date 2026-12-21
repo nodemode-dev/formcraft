@@ -2399,3 +2399,17 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - `reason()` is the one sentence every surface shows when the module is absent or the system is Android.
 - refers-to: setup/freeze_backend, freeze_backend.bat, install_all, install_all.bat; setup/notices.py :: shipped_crates, form3d_section; setup/versions.py :: workspace_version
 - `install` treats the character engine as optional and says what is missing; `freeze` does not, so a release can never lose the feature unnoticed (`FORMCRAFT_NO_CHARACTERS=1` says it on purpose). The notices cover both lock files and print form3d's own LICENSE, NOTICE and third-party notices. `native/Cargo.toml` is a version site.
+
+## 2026-12-22 · v0.17.0 garments {#garments-v0170}
+
+- refers-to: native/crates/fcb-core/src/garment.rs :: Garment, follow, cull_under; bake.rs :: bake, fit
+- **A garment is cloth plus the body it was draped on.** `.fcg` holds the points, normals, texture coordinates and triangles with the base and sliders of that body, so the same body can be made again whenever the garment has to move to another one. Skin weights are not stored: form3d's `transfer_garment` gives them on every bake, in the bind pose.
+- `follow` binds each point to the nearest place of the old body with form3d's `frg_attach` and places it on the new one. Both bodies must have the same triangles, so a garment belongs to one base. The nearest search runs over 12 cm slabs of the body instead of all of it; a dress takes about a second.
+- `close_seams` pulls panel edges closer than 8 mm together: FormFabric keeps sewn panels as separate pieces with a few millimetres between them, which shows as holes at the armholes.
+- `cull_under` leaves out triangles of an inner layer that lie under an outer one, except two rings inside its edge. It works for skin under cloth and for cloth under cloth. Cloth and skin have different weights, so without it skin comes through in strong poses.
+- `worn_on` refuses a garment that is more than 12 cm from the body on the median point: a wrong unit or another body.
+- refers-to: native/crates/fcb-core/src/shorts.rs
+- The shorts are cut from the skin between two heights measured from the body's own joints and lifted 1.5 mm, with the skin's weights. They need no fitting, so a character is never without something to wear, whatever its shape.
+- refers-to: app/services/form_link.py; app/services/garments.py :: start, _drape
+- **FormFabric does the clothing.** formcraft sends the bare body and tool calls to FormFabric's MCP on 127.0.0.1 with that app's own agent key, as FormCharacter does, and uses only FormFabric's `Agent/FormCraft` folder, which is emptied afterwards. FormFabric's window asks the person; formcraft shows its refusals unchanged. `sample_load` gets `force` only because the project it replaces is the empty one made two calls earlier; `history_list` is read first, and a project with work in it is replaced only after the person says so in formcraft as well.
+- Starter garments: FormFabric's samples settled for 6 simulated seconds at 14 mm on each base's default body. A garment without a fit for the character's base is left off, not refused, so a change of base always works.
