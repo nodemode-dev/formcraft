@@ -26,6 +26,7 @@ Home asks "What do you want to make?" and lists Continue (your recent projects),
 | --- | --- |
 | [[Manual-Studios]] | Create, Canvas, Scene, Board, Edit, the Tools and the Library, Home, the Jobs list and the tours |
 | [[Manual-Scene]] | the 3D stage: layout, moving around, display modes, materials, capture and record |
+| [[Manual-Characters]] | characters in the 3D stage: parts, face shapes, poses, motions, things attached to a bone |
 | [[Manual-Edit]] | the video editor: timeline, transitions, effects and export |
 | [[Manual-Menus]] | every menu and every item in it |
 | [[Manual-Keyboard-Shortcuts]] | the cheatsheet, changing keys, presets and the default keys |

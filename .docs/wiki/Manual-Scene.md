@@ -73,6 +73,10 @@ Shift or Cmd (Ctrl on Windows and Linux) click in the view or in the outliner ad
 
 Record mode looks through the active camera. The frame shows the picture area, the title and action safe areas, a rule of thirds and the focal length. Align camera to view, in the camera menu, moves the active camera to where you are looking from.
 
+## Characters
+
+Parts, face shapes, poses, motions and things attached to a bone have their own page: [[Manual-Characters]].
+
 ## Materials and environment
 
 Select a shape or a model and open Material in the inspector. You can set colour, metalness, roughness, opacity and glow, pick quick materials, and choose texture maps (colour, normal, roughness) from your library or from the starter library with a tiling control. Under Environment you can choose an HDRI or a panorama picture to light the scene and, if you want, to show as the background, with strength and turn. An environment picture is saved in the scene. A `.hdr` or `.exr` lights it correctly. A tone-mapped picture lights it only approximately. A placed world sets the light itself, so the environment picture applies when the world is removed.

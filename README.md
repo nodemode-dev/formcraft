@@ -49,7 +49,7 @@
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
     <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 49 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 44 engine tools always available and 55 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -71,7 +71,7 @@
       <h3>Lay it out freely</h3>Switch a board to a free canvas with groups, snapping, align and distribute, and arrows that follow their items, present it full screen, or export it as a picture.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><h3>Stage in 3D</h3>The Scene studio has a docked layout: an outliner on the left, an inspector on the right, and a timeline below, all resizable, with Reset layout in the file menu. Move around with the usual 3D editor controls: orbit, pan, zoom, fly, snap to front, side and top views, switch to orthographic, and show the scene as wireframe or bounding boxes, or one object at a time. Select several objects and move or edit them together, copy and paste any object, and frame the shot in camera view with safe-area guides. Give shapes and models materials with texture maps, and light the scene with a saved environment image. Record renders the timeline to MP4, with optional depth and mask videos.</td>
+    <td width="50%" valign="top"><h3>Stage in 3D</h3>The Scene studio has a docked layout: an outliner on the left, an inspector on the right, and a timeline below, all resizable, with Reset layout in the file menu. Move around with the usual 3D editor controls: orbit, pan, zoom, fly, snap to front, side and top views, switch to orthographic, and show the scene as wireframe or bounding boxes, or one object at a time. Select several objects and move or edit them together, copy and paste any object, and frame the shot in camera view with safe-area guides. Give shapes and models materials with texture maps, and light the scene with a saved environment image. Characters from FormCharacter, FormSculpt and other tools come in with their skin, eyes, teeth and hair as separate parts, their face shapes and their own animations; pose them, put motions on them and attach props to any bone. Record renders the timeline to MP4, with optional depth and mask videos.</td>
     <td width="50%" valign="top"><h3>Start from something</h3>Open one of 6 demo projects without a key. Browse the starter library: 653 CC0 and public domain items in 17 packs, 27 of them 3D models and 86 materials, plus HDRI skies, pictures, clips, sounds and music, free for any use, each taken from its publisher's own website. Drag them from the floating Library window onto any studio. Each studio has a short tour, and the Jobs button in the title bar shows what is running. Save a project to a <code>.fcrft</code> file with Save, Save As or Save a Copy; unsaved scenes and canvases are kept and offered back after a crash.</td>
   </tr>
 </table>
@@ -88,7 +88,7 @@
 
 ## Built for agents
 
-`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 49 studio tools while the window is open, 93 in all. An agent can build a scene, set keyframes, record, save and export it without a selection or an open panel.
+`./formcraft mcp` always serves 44 engine tools (generate, wait on jobs, search the library, manage projects) and adds 55 studio tools while the window is open, 99 in all. An agent can build a scene, place, pose and animate characters, set keyframes, record, save and export it without a selection or an open panel.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use

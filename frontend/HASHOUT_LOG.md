@@ -7349,3 +7349,30 @@ overflow-y: auto; overscroll-behavior: contain;
 - Removed code: `CUSTOM_TITLE_KEY`, `storedWant`, `storeWant`, the `custom-title-bar` command, `MENUS_IN_WINDOW_KEY`, `menusInWindow`, `registerMenusInWindow` and the `menus-in-window` command.
 - refers-to: src/ui/android.ts; src/ui/termux.ts; src/ui/ollama-tab.ts; src/styles/android.css; src/app.ts :: desktopOnly
 - **Android.** `data-form` (desktop, tablet, phone) comes from `__FORM_PLATFORM__`, set by the boot script and followed on `form-platform`. The titlebar is the menu row with every menu and scrolls sideways; touch sizes on tablet and phone. The dock offers the Assistant, Termux agents (rows patched in place) and Ollama. `__formcraftOpen` opens a project handed over by the shell; `__formcraftAndroidDone` settles the bridge's calls by token.
+
+## 2026-12-21 · v0.15.0 characters in the scene: skins, parts, shapes, rigs, attachments and tools {#characters-v0150}
+
+- **What JavaScript may do here.** The Scene viewport stays three.js: it loads, shows, poses and picks finished characters. Bodies, garments, hair and skin weights are computed by form3d (Rust), never here.
+- refers-to: src/engine/scene/character.ts :: cleanKnownData, cleanCharacter, cleanParts, cleanMorphs, cleanAttach; src/engine/scene/objects.ts :: cleanData
+- **The document.** Four known keys inside `SceneObject.data`, so `SCENE_FORMAT` stays 1 and an older formcraft keeps them untouched: `character` (how a Form app made it: base, sliders as shown to the person, head model; age is never below 18), `parts` (a look per part key), `morphs` (shape weights) and `attach`. Unknown keys are kept as they are. Cleaning runs before the key sort, so a second pass gives the same text and no false change.
+- refers-to: src/ui/scene/objects/skin.ts :: fourInfluences
+- **More than one weight set.** three skins with four influences. form3d writes its own four-influence palette beside the full sets (`_JOINTS_REDUCED`, `_WEIGHTS_REDUCED`), and that is used when present; otherwise the four largest are kept and normalised. GLTFLoader has already normalised set 0 on its own, so its share is scaled back by what the other sets hold before they are compared.
+- refers-to: src/ui/scene/objects/parts.ts :: collectParts, PartBinder, applyMorphs; src/ui/scene/objects/model.ts
+- **Parts.** One per mesh, keyed by the node name GLTFLoader gives, which is the same on every load. A part takes its own copy of a material only while it has a look; the copy is made again from the shared material whenever the model's own material or a late texture changes (`sync`), and is dropped before the tree is disposed. Shapes start from the file's own weights; `userData.restMorphs` is what the timeline goes back to between clips.
+- refers-to: src/ui/scene/rig/names.ts; src/ui/scene/pack/rigtables.ts :: detectRig; src/ui/scene/objects/bones.ts :: matchRig
+- **Rig names.** Exact tables for the three skeletons form3d writes: the game skeleton, MHR and MPFB2 (from form3d's own `data/game.json` and frg-motion's name maps). `classify` cannot read MHR (`l_lowarm` looks like an upper arm), so the tables are matched whole, before any guessing.
+- refers-to: src/ui/scene/rig/retarget.ts :: KitRetarget, kitClipFor
+- **Starter poses and motions on those rigs.** The kit's rig rests in a T-pose with no bone rotation; form3d's rests in an A-pose with bone axes along the limbs. The kit's world rotation of a bone is applied to that bone's bind rotation, with the arms and legs first turned to the kit's rest direction, hands and fingers following the forearm, and spine, neck, feet and shoulders kept as they are in the body. Hips move by the ratio of hip heights.
+- refers-to: src/ui/scene/pose/rigs.ts :: kitPoseFor, savedPoseFor, capturePoseOf
+- A pose captured on such a rig is tagged with the table's id instead of `humanoid`, so a saved pose is never read in the wrong bone axes.
+- refers-to: src/ui/scene/hand/index.ts :: heldBy, attachToBone, detach, holderOf, watchHands; src/ui/scene/hand/held.ts :: release, letGo; src/ui/scene/timeline/poser.ts :: eachOwn
+- **Attach.** `data.attach` holds the object, the bone and the place in the bone's space; `data.hand` is still read and still written by Put in hand. The bone is stored by its kit name where the rig has a table, so it survives a change of skeleton. A model lets go of what it carries before it is disposed (its tree disposal used to free the carried object's geometry too), and the timeline's snapshot of a character leaves carried objects out.
+- refers-to: src/ui/scene/presets/place.ts :: knowCharacter
+- A model without a role in the library becomes a character when its skeleton is humanoid.
+- refers-to: src/automation/tools-scene-character.ts; src/automation/scene-kit.ts; src/automation/tools-scene.ts; src/automation/tools-scene-build.ts
+- **Tools.** Six new window tools and `kitId` and `role` on `scene_add` and `scene_add_many`. They call the store, the pose rigs, `addClip` and `attachToBone`, the same code as the interface, and load those modules on use so the bridge stays light.
+- refers-to: src/ui/scene/pose/bar.ts :: measure; src/styles/scene-pose.css :: --pz-x
+- **The pose bar.** It was placed from the left edge of the whole studio, so since the docked layout of 0.10 it covered the outliner's header. It is now placed from the canvas's left edge, followed with a ResizeObserver, and the pose and animation panels open under it.
+- refers-to: src/ui/scene/kit/mannequin.ts :: char.small
+- The small mannequin's description no longer calls it child-sized: nothing formcraft offers is a person under 18.
+- Removed code: `KIT_UNIT` and the scaling of starter pose hips in `ui/scene/pose/library.ts` (now `kitPoseFor`).

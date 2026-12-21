@@ -26,6 +26,10 @@ A studio action is an entry in its action table with an id, a label, a group, de
 
 Scene recording renders each timeline frame in order and sends it to the engine's encode session (`/api/scene/encode`, `backend/app/services/encode_sessions.py`), so the video does not depend on how fast the window draws. Edit export does the same through `backend/app/routers/edit.py` and `backend/app/services/edit_encode.py`, or encodes in the window when it can.
 
+### Characters
+
+The Scene viewport is three.js (WebGL) and only loads, shows, poses and picks finished characters. Body shapes, skin weights, garments and hair are computed by form3d, the Form family's Rust engine, and never in the window. A character is a model object whose details sit in its `data` record: `character` (how it was made), `parts`, `morphs` and `attach`, cleaned by `frontend/src/engine/scene/character.ts`. `frontend/src/ui/scene/rig/` holds the bone names of form3d's skeletons and fits the starter poses and motions to them, `frontend/src/ui/scene/objects/parts.ts` and `skin.ts` read the parts, shapes and weights of a file, and `frontend/src/ui/scene/hand/` attaches objects to bones.
+
 ## The contract
 
 1. A scene or edit action goes through `SCENE_ACTIONS` or `EDIT_ACTIONS` with a label, group, keys and a gate, so Preferences, the cheatsheet and the agent catalogue see it.

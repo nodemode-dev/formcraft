@@ -2,6 +2,28 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.15.0 · 2026-12-21
+
+Characters from the Form apps and other tools behave as characters in the Scene studio.
+
+### Added
+
+- Scene: a Parts section for models made of several meshes (skin, eyes, teeth, hair, clothing): show or hide a part, tint it, and set its roughness, metalness and opacity.
+- Scene: a Face shapes section for characters that carry them, with a search box and Reset.
+- Scene: Attached to, in the inspector: fix a prop, a light, a picture, a model or a group to any bone of a character, and it follows every pose and clip.
+- Scene: the starter poses and motions work on characters exported by FormCharacter, FormSculpt and FormRig.
+- Agents: six tools to list the kit, read a character, change its parts and face shapes, pose it, put motions on it and attach things to it. `scene_add` and `scene_add_many` can place mannequins, starter pack characters, creatures, props and sets, and `scene_state` says what each character's rig is.
+
+### Changed
+
+- Scene: a model with a humanoid skeleton becomes a character by itself when you place it.
+
+### Fixed
+
+- Scene: skins that give a point more than four bones no longer lose the extra ones, which could make the skin tear or lag at the joints.
+- Scene: deleting a character no longer breaks an object it was holding.
+- Scene: the Pose, Poses and Animations bar sits over the viewport instead of covering the top of the outliner.
+
 ## 0.14.1 · 2026-12-16
 
 A small fix release.
