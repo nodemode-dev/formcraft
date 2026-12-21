@@ -123,6 +123,8 @@ The character engine (v0.16.0, `native/`, the Python module `fcb_engine`) is for
 | All other crates of `native/Cargo.lock` | see the lock file | Permissive: MIT, Apache-2.0, Zlib, Unlicense OR MIT, Apache-2.0 WITH LLVM-exception | Compiled into the engine or used to build it | Keep the licence texts |
 | maturin | 1.9 or later, below 2 (installed into `backend/venv` by `setup/engine_build`) | MIT OR Apache-2.0 | Build tool only | None for the distribution |
 
+The starter garments in `backend/app/garments` (T-shirt, skirt and dress, each on two bodies) are formcraft's own: FormFabric's sample patterns, drafted and draped with FormFabric 0.65.0 (Apache-2.0, Copyright 2026 NodeAgentc, Inc.) on the default Momentum Human Rig and MakeHuman bodies of the form3d-bodies pack. Apache-2.0. The shorts are made from the body itself.
+
 The character packs are data that the engine downloads only when the person asks, never part of an installer. formcraft records each pack's address, size and SHA-256 in `backend/app/bodypacks`.
 
 | Pack | Version | Licence | What is in it | Obligation |

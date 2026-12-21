@@ -2,6 +2,25 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.17.0 · 2026-12-22
+
+Characters made in formcraft are dressed.
+
+### Added
+
+- Scene: a Wearing section for characters made here: put on and take off shorts, a T-shirt, a skirt, a dress or your own garments. Clothes follow the body's sliders, every pose and every motion, and each is a part you can tint or hide.
+- Scene: fit a garment in FormFabric for exactly this body: a sample it drafts, or a garment from a FormFabric project. FormFabric has to be open on this computer and asks before it acts.
+- Scene: Add accessory picks a model from the library and fixes it to a bone.
+- Agents: two tools to list garments and to fit one, and `wear` when making or shaping a character.
+
+### Changed
+
+- Scene: a new character starts in shorts and a T-shirt.
+
+### Notes
+
+- Hair comes in 0.19.0.
+
 ## 0.16.0 · 2026-12-21
 
 Make adult characters in the Scene studio and shape their bodies.

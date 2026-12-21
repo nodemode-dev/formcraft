@@ -30,6 +30,17 @@ Select the character to see its Character section:
 
 The body changes when you let go of the slider. Pose, motions, parts and attached things stay, and one change is one undo step.
 
+### Clothes and accessories
+
+A new character wears shorts and a T-shirt. The Wearing section lists what it has on, from the skin outwards.
+
+- Put on adds a garment on top: shorts, a T-shirt, a skirt, a dress, or one of your own. The cross takes one off. Each is one undo step.
+- Garments follow the body when you change its sliders, and follow every pose and motion. Skin that a garment covers is left out, so it does not poke through. Two loose garments on top of each other can still cross in places.
+- Each garment is a part: change its colour, roughness and opacity, or hide it, in the Parts section.
+- Fit a garment in FormFabric drafts a T-shirt, skirt or dress for exactly this body, or drapes a garment from a FormFabric project (.ffbrc) on it. FormFabric has to be open on this computer, and it asks you to allow the steps. It needs an empty project: formcraft asks before it replaces one. The finished garment is kept on this computer and is put on at once.
+- A garment fits the base it was made on. After a change of base, a garment of yours is left off until you fit it again.
+- Add accessory picks a model from the library and fixes it to the chosen bone, with its centre on the bone. Drag it where it belongs, then press Attach in its own section.
+
 Characters that came as a file have no Character section: shape them in the app that made them.
 
 Making and shaping needs formcraft on a computer. On Android the section says so; characters made on a computer open, pose and animate there as well.

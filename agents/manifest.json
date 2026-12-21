@@ -50,6 +50,8 @@
       "body_status",
       "body_sliders",
       "body_pack_install",
+      "garments_list",
+      "garment_fit",
       "edit_capability"
     ],
     "read_only": [
@@ -74,6 +76,7 @@
       "starter_pack_status",
       "body_status",
       "body_sliders",
+      "garments_list",
       "edit_capability"
     ],
     "approval_gated": [
@@ -89,6 +92,7 @@
       "projects_delete",
       "starter_pack_install",
       "body_pack_install",
+      "garment_fit",
       "command_run"
     ],
     "window_tools": [
