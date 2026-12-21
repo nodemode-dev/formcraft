@@ -7376,3 +7376,17 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/ui/scene/kit/mannequin.ts :: char.small
 - The small mannequin's description no longer calls it child-sized: nothing formcraft offers is a person under 18.
 - Removed code: `KIT_UNIT` and the scaling of starter pose hips in `ui/scene/pose/library.ts` (now `kitPoseFor`).
+
+## 2026-12-21 · v0.16.0 characters made and shaped in the scene {#characters-v0160}
+
+- refers-to: src/ui/scene/figure/bake.ts :: shapeCharacter, run, createCharacter; src/io/api-bodies.ts
+- **One undo step per change.** Dragging a slider changes only the slider. On release the wanted settings go to the engine, and `asset` and `data.character` are written together when the body is back, so undo and redo swap the finished bodies without asking the engine again. Changes made while a body is being made replace the wanted settings; the loop makes the newest and drops the rest.
+- The window computes no body, skin or weight. It sends settings and places what comes back.
+- refers-to: src/ui/scene/view/objects.ts :: change, start, takeOver
+- **No flash on a new body.** A model whose file changes used to be thrown away first, which showed the placeholder and "Loading" for a moment. The old one now stays, posed and visible, until the new one is built, then both change places in one frame. A second change aborts the first build. Settings changed meanwhile are applied to the new model before it shows.
+- refers-to: src/ui/scene/panels/figure.ts; src/ui/scene/figure/state.ts, pack-row.ts; src/ui/scene/presets/panel.ts :: syncFigures; src/ui/prefs-dialog.ts
+- **The Character section** shows only for objects with `data.character`. Its rows come from the engine's slider table, so the window holds no list of its own. The pack row is one component in the inspector, the Characters tab and Preferences; in the first two it hides once the pack is there.
+- `figure/state.ts` and `pack-row.ts` import nothing of three, because Preferences loads them with the first chunk.
+- refers-to: src/automation/tools-scene-figure.ts
+- `scene_character_create` and `scene_character_shape` check base and slider ids against the engine before anything changes.
+- Renamed: `facing` in `ui/scene/presets/place.ts` is `turnToCamera`, exported for new characters.

@@ -7,6 +7,7 @@ import { registerEditTools } from './tools-edit';
 import { registerSceneTools } from './tools-scene';
 import { registerSceneBuildTools } from './tools-scene-build';
 import { registerSceneCharacterTools } from './tools-scene-character';
+import { registerSceneFigureTools } from './tools-scene-figure';
 import { registerSceneOutputTools } from './tools-scene-io';
 import { registerSceneTimeTools } from './tools-scene-time';
 
@@ -20,6 +21,7 @@ export function startAutomation(): void {
   registerSceneTools();
   registerSceneBuildTools();
   registerSceneCharacterTools();
+  registerSceneFigureTools();
   registerSceneTimeTools();
   registerSceneOutputTools();
   registerCanvasTools();

@@ -35,6 +35,7 @@ interface Entry {
   built: OptionalBuilt | null;
   dead: boolean;
   placeholder: Placeholder | null;
+  next: Entry | null;
 }
 
 const REBUILD: ReadonlySet<keyof SceneObject> = new Set<keyof SceneObject>(['asset', 'kind', 'shape']);
@@ -232,6 +233,10 @@ export class ObjectSync {
     const obj = this.source.object(id);
     if (!entry || !obj) return;
     if (keys.some((k) => REBUILD.has(k))) {
+      if (entry.built && obj.kind === 'model' && !keys.includes('kind')) {
+        this.start(id, 'user', false, entry);
+        return;
+      }
       this.release(entry, true);
       this.entries.delete(id);
       this.start(id, 'user', false);
@@ -258,18 +263,28 @@ export class ObjectSync {
     this.options.requestRender();
   }
 
-  private start(id: string, reason: ChangeReason, entrance = reason === 'user'): void {
+  private start(id: string, reason: ChangeReason, entrance = reason === 'user', shown: Entry | null = null): void {
     const obj = this.source.object(id);
     if (!obj) return;
     const builder = this.byKind.get(obj.kind);
-    const entry: Entry = { id, run: 0, abort: new AbortController(), built: null, dead: false, placeholder: null };
-    this.entries.set(id, entry);
+    const entry: Entry = { id, run: 0, abort: new AbortController(), built: null, dead: false, placeholder: null, next: null };
+    if (shown) {
+      shown.next?.abort.abort();
+      shown.next = entry;
+    } else this.entries.set(id, entry);
+    const current = (): boolean => (shown ? !shown.dead && shown.next === entry && this.entries.get(id) === shown : this.entries.get(id) === entry);
+    const takeOver = (): void => {
+      if (!shown) return;
+      shown.next = null;
+      this.release(shown, true);
+      this.entries.set(id, entry);
+    };
     if (!builder) {
       this.options.failed(obj, new Error(`no builder for ${obj.kind}`));
       return;
     }
     const gen = this.generation;
-    this.showPlaceholder(entry, obj);
+    if (!shown) this.showPlaceholder(entry, obj);
     const env: BuildEnv = {
       mediaUrl: this.options.mediaUrl,
       kit: this.options.kit,
@@ -293,15 +308,19 @@ export class ObjectSync {
     promise.then(
       (built) => {
         this.dropPlaceholder(entry);
-        if (entry.dead || gen !== this.generation || this.entries.get(id) !== entry) {
+        if (entry.dead || gen !== this.generation || !current()) {
           this.safeDispose(built);
           return;
         }
+        takeOver();
         this.adopt(entry, built as OptionalBuilt);
+        const now = this.source.object(id);
+        if (shown && now && now !== obj) built.update?.(now, new Set<keyof SceneObject>(['data', 'material']));
       },
       (err) => {
         this.dropPlaceholder(entry);
         if (entry.dead || gen !== this.generation || entry.abort.signal.aborted) return;
+        takeOver();
         const fresh = this.source.object(id);
         if (fresh) this.options.failed(fresh, err);
       },
@@ -369,6 +388,8 @@ export class ObjectSync {
   private release(entry: Entry, keepChildren: boolean): void {
     if (entry.dead) return;
     entry.dead = true;
+    entry.next?.abort.abort();
+    entry.next = null;
     entry.abort.abort();
     this.dropPlaceholder(entry);
     const built = entry.built;

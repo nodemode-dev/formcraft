@@ -8,6 +8,7 @@ import type { SceneContext } from '../context';
 import { openAnimationLibrary } from '../anims';
 import { togglePose } from '../pose';
 import { attachSection } from './attach';
+import { figureSection } from './figure';
 import { NumInput } from './num-input';
 import { morphSection, partsSection } from './parts';
 import { trimmed } from './numeric';
@@ -217,5 +218,5 @@ function displaySection(host: SectionHost): Section {
 }
 
 export function buildSections(host: SectionHost): Section[] {
-  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), partsSection(host), morphSection(host), attachSection(host), materialSection(host), displaySection(host), environmentSection(host)];
+  return [lightSection(host), planeSection(host), cameraSection(host), modelSection(host), figureSection(host), partsSection(host), morphSection(host), attachSection(host), materialSection(host), displaySection(host), environmentSection(host)];
 }

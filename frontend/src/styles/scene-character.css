@@ -19,6 +19,23 @@
 .fc-fig-morph { flex: none; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr) auto; padding: 0 var(--space-1); }
 .fc-fig-morph .fc-sp-flabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-fig-state { min-width: 0; text-align: right; }
+.fc-fig .fc-select { padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-primary); font-size: var(--fs-12); }
+.fc-fig .fc-select:focus-visible { border-color: var(--accent-color); outline: none; }
+.fc-fig .fc-select:disabled { opacity: 0.55; }
+.fc-fig-busy { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-10); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.fc-fig-pack[hidden], .fc-fig-groups[hidden] { display: none; }
+.fc-fig-pack .fc-pk { margin: 0; }
+.fc-fig-groups { display: flex; flex-direction: column; gap: var(--space-1); }
+.fc-fig-group .fc-fig-fold { width: 100%; height: var(--ctl-sm); }
+.fc-fig-group .fc-fig-body { gap: 0; padding: 0 0 var(--space-1); }
+.fc-fig-slide { grid-template-columns: minmax(0, 7fr) minmax(0, 7fr) 4.5ch 4ch; align-items: center; gap: var(--space-1); height: var(--space-6); }
+.fc-fig-slide .fc-sp-flabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-fig-slide.is-set .fc-sp-flabel { color: var(--text-primary); }
+.fc-fig-num { width: 100%; height: var(--space-5); padding: 0 2px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font-size: var(--fs-11); font-variant-numeric: tabular-nums; text-align: right; }
+.fc-fig-num:hover:not(:disabled), .fc-fig-num:focus { border-color: var(--line-2); background: var(--surface-field); outline: none; }
+.fc-fig-num:focus-visible { border-color: var(--accent-color); }
+.fc-fig-num:disabled { color: var(--text-muted); }
+.fc-fig-unit { overflow: hidden; color: var(--text-muted); font-size: var(--fs-10); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .fc-fig-fold svg { transition: none; }

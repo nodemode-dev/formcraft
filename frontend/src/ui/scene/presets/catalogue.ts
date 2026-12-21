@@ -4,7 +4,7 @@ import type { KitCategory, KitItem } from '../contract';
 
 export type SectionId = 'pack' | 'characters' | 'objects' | 'sets' | 'creatures' | 'animations' | 'skybox';
 export type TabId = 'all' | SectionId;
-export type CardKind = 'model' | 'shape' | 'water' | 'light' | 'sky' | 'clip';
+export type CardKind = 'model' | 'shape' | 'water' | 'light' | 'sky' | 'clip' | 'figure';
 
 export interface TabDef {
   id: TabId;
@@ -80,6 +80,13 @@ export function packCard(item: { id: string; kind: string; name: string; descrip
   card.haystack = `${item.name} ${item.description} starter pack`.toLowerCase();
   return card;
 }
+
+const FIGURE = 'figure:';
+
+export const figureCard = (base: { id: string; name: string; description: string }): PresetCard =>
+  make(`${FIGURE}${base.id}`, 'characters', 'figure', base.name, base.description, 'spFigure', null, null, false);
+
+export const figureBase = (card: PresetCard): string => card.key.slice(FIGURE.length);
 
 export function kitCards(items: readonly KitItem[]): PresetCard[] {
   const bySection = new Map<SectionId, PresetCard[]>(SECTIONS.map((s) => [s.id as SectionId, []]));

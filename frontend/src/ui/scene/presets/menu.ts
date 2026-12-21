@@ -10,6 +10,7 @@ import type { UploadKind } from './sources';
 export interface MenuHandlers {
   presets(): void;
   animations(): void;
+  figure(): void;
   library(): void;
   upload(kind: UploadKind): void;
   make(kind: 'object' | 'character' | 'world'): void;
@@ -34,6 +35,7 @@ function rowsOf(h: MenuHandlers): Array<Row | null> {
   return [
     { id: 'presets', glyph: 'viewGrid', label: 'Presets', key: true, run: h.presets },
     { id: 'animations', glyph: 'play', label: 'Animations', run: h.animations },
+    { id: 'figure', glyph: 'spFigure', label: 'New character', run: h.figure },
     null,
     { id: 'library', glyph: 'library', label: 'From library', run: h.library },
     { id: 'starter', glyph: 'spShapes', label: 'From starter library...', run: () => void import('../../library/starter/starter-picker').then((m) => m.starterInto('scene')) },

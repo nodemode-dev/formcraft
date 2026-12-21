@@ -9,10 +9,13 @@ import { clipCardHandlers } from '../anims';
 import type { SceneContext } from '../context';
 import { PackSection } from '../pack/section';
 import { packStore } from '../pack/state';
-import { ALL_LIMIT, SECTIONS, TABS, kitCards, matches, packCard, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
+import { createCharacter } from '../figure/bake';
+import { BodyPackRow } from '../figure/pack-row';
+import { figureStore } from '../figure/state';
+import { ALL_LIMIT, SECTIONS, TABS, figureBase, figureCard, kitCards, matches, packCard, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
 import { cardNode, ThumbLoader } from './cards';
 import { CardDrag, Ghost } from './drag';
-import { addPreset, spotInFront, spotUnder } from './place';
+import { addPreset, spotInFront, spotUnder, type Spot } from './place';
 
 const KEEP_KEY = 'formcraft.scenePresetsKeep';
 const WATCH_MS = 6000;
@@ -105,6 +108,7 @@ export class PresetsPanel {
   private fetching = false;
   private refresh = 0;
   private readonly pack = new PackSection();
+  private readonly bodies = new BodyPackRow('bodies');
   private readonly packCards = new Map<string, PresetCard>();
   private readonly kitPackCards = new Map<string, PresetCard>();
 
@@ -138,6 +142,11 @@ export class PresetsPanel {
     packStore.on(() => this.syncPack());
     this.syncPack();
     this.syncKitPack();
+    const people = this.sections.get('characters');
+    if (people) people.root.insertBefore(this.bodies.root, people.grid);
+    figureStore.on(() => this.syncFigures());
+    figureStore.start();
+    this.syncFigures();
 
     const ghost = new Ghost(ctx.slots.modal);
     this.drag = new CardDrag(ctx, ghost, {
@@ -248,6 +257,24 @@ export class PresetsPanel {
     }
     if (!this.isOpen) this.syncKitPack();
     this.paint();
+  }
+
+  private syncFigures(): void {
+    const { status, progress } = figureStore.snapshot;
+    const pack = status?.packs.find((p) => p.id === 'bodies');
+    setHidden(this.bodies.root, !status || (!!pack?.installed && !progress.bodies));
+    status?.bases.forEach((base, index) => {
+      const key = figureCard(base).key;
+      if (!this.entries.has(key)) this.attach(figureCard(base), index);
+      const node = this.entries.get(key)?.node;
+      if (node) setAttr(node, 'aria-disabled', status.available && base.installed ? null : 'true');
+    });
+    this.paint();
+  }
+
+  private async makeFigure(card: PresetCard, at: Spot): Promise<void> {
+    const made = await createCharacter(this.ctx, { base: figureBase(card), at });
+    if (made.id) this.added(card);
   }
 
   private syncKitPack(): void {
@@ -404,6 +431,10 @@ export class PresetsPanel {
       this.handlersFor(card)?.click();
       return;
     }
+    if (card.kind === 'figure') {
+      void this.makeFigure(card, spotInFront(this.ctx));
+      return;
+    }
     const who = this.holder(card);
     const done = addPreset(this.ctx, card, card.kind === 'sky' ? { x: 0, y: 0, z: 0 } : spotInFront(this.ctx));
     if (done.ok) {
@@ -413,6 +444,10 @@ export class PresetsPanel {
   }
 
   private dropped(card: PresetCard, clientX: number, clientY: number): void {
+    if (card.kind === 'figure') {
+      void this.makeFigure(card, spotUnder(this.ctx, clientX, clientY));
+      return;
+    }
     const who = this.holder(card);
     const done = addPreset(this.ctx, card, spotUnder(this.ctx, clientX, clientY));
     if (done.ok) {

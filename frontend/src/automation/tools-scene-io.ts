@@ -108,7 +108,7 @@ const SCHEMA = {
       parts: '{ partKey: { visible, color, roughness, metalness, opacity } }: looks laid over the parts of a model; scene_character_set',
       morphs: '{ shapeName: -1..1 }: face and body shape weights; scene_character_set',
       attach: '{ of: objectId, bone, p: [x,y,z], q: [x,y,z,w], s: [x,y,z] }: this object follows a bone of that character, placed in the bone\'s space; scene_character_attach',
-      character: '{ schema: 1, base, sliders: { id: -100..100, height in cm, age in years from 18 }, head: "body" or "gnm" }: how a character made by a Form app was made',
+      character: '{ schema: 1, base, sliders: { id: -100..100, height in cm, age in years from 18 }, head: "body" or "gnm" }: how a character made here or in a Form app was made; scene_character_shape',
     },
   },
   timeline: {
@@ -128,7 +128,7 @@ const SCHEMA = {
   tools: {
     read: ['scene_list_objects', 'scene_state', 'scene_timeline_get', 'scene_record_status', 'scene_schema'],
     build: ['scene_add', 'scene_add_many', 'scene_update', 'scene_delete', 'scene_select', 'scene_group', 'scene_ungroup', 'scene_camera'],
-    characters: ['scene_kit_list', 'scene_character_get', 'scene_character_set', 'scene_character_pose', 'scene_character_clip', 'scene_character_attach'],
+    characters: ['scene_character_create', 'scene_character_shape', 'scene_kit_list','scene_character_get', 'scene_character_set', 'scene_character_pose', 'scene_character_clip', 'scene_character_attach'],
     animate: ['scene_keys_set', 'scene_keys_delete', 'scene_timeline_set', 'scene_mode'],
     output: ['scene_capture', 'scene_record_start', 'scene_record_status', 'scene_record_stop'],
     files: ['scene_save', 'scene_export', 'scene_open'],

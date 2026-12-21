@@ -16,6 +16,7 @@ import { UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS, readScale
 import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ProvidersPanel } from './prefs-providers';
+import { buildBodyPacks } from './scene/figure/pack-row';
 import { ConnectionsPanel } from './panels/connections';
 import { FilesOutputPanel } from './panels/files-output';
 import { LibraryFilesPanel } from './panels/library-files';
@@ -314,7 +315,9 @@ class PreferencesDialog extends Dialog {
       grp('File names', this.filesOutput.template));
 
     this.add('Library and Files',
-      grp('Engine data folder', this.library.data));
+      grp('Engine data folder', this.library.data),
+      grp('Character packs', buildBodyPacks(),
+        nt('The bodies that characters in the Scene studio are made from. formcraft downloads a pack only when you press Install, checks it against the SHA-256 recorded in formcraft and keeps it in the data folder.')));
 
     const rendering = buildRenderingPrefs();
     this.add('Rendering',
