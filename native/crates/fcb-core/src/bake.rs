@@ -17,9 +17,9 @@ use crate::mouth::mouth;
 use crate::shell::{shell, Shell};
 use crate::spec::{Source, Spec, SHORTS, TEE};
 
-const SHORTS_COLOR: [f32; 3] = [0.045, 0.06, 0.1];
+pub const SHORTS_COLOR: [f32; 3] = [0.045, 0.06, 0.1];
 const SHORTS_ROUGHNESS: f32 = 0.85;
-const TEE_COLOR: [f32; 3] = [0.74, 0.74, 0.72];
+pub const TEE_COLOR: [f32; 3] = [0.74, 0.74, 0.72];
 const TEE_ROUGHNESS: f32 = 0.9;
 
 pub struct Baked {
@@ -93,11 +93,11 @@ fn features(library: &mut Library, spec: &Spec, mut made: Figure, parts: &mut Pa
         parts.open.extend(&opening.removed);
         balls
     } else {
-        eyes::behind_lids(&made.marks, shaped.height_m)
+        eyes::behind_lids(&made.head(&[])?, shaped.height_m)
     };
     made.eyes = balls.into_iter().map(|b| (b.side, b.mesh)).collect();
     let teeth = library.teeth()?;
-    parts.open.extend(mouth(&mut made.character, &teeth, &model, &shaped.shape, &options, &rest, rig.has_expressions())?);
+    parts.open.extend(mouth(&mut made.character, &teeth, &model, &rig, &shaped.shape, &options, &rest)?);
     Ok(made)
 }
 

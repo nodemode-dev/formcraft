@@ -1,4 +1,5 @@
 mod bake;
+mod dress;
 mod eyes;
 mod figure;
 mod garment;
@@ -14,6 +15,7 @@ mod shell;
 mod spec;
 
 pub use bake::{bake, bare, fit, Baked};
+pub use dress::dress;
 pub use garment::Garment;
 pub use library::{sliders, Library};
 pub use look::looks;

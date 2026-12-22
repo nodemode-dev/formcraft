@@ -8,6 +8,7 @@ const FIELD_CELL: f32 = 0.004;
 const BODY_CELL: f32 = 0.008;
 const MARGIN: f32 = 0.05;
 const REACH: f32 = 0.06;
+const REAL_HEAD_M: f32 = 0.225;
 const BODY_LOW: Vec3 = Vec3::new(-0.42, -0.96, -0.36);
 const BODY_HIGH: Vec3 = Vec3::new(0.42, 0.08, 0.32);
 
@@ -54,9 +55,14 @@ fn front(points: &[Vec3], near: &[[u32; 3]], x: f32, y: f32) -> Option<f32> {
     best
 }
 
+fn near_mouth(body: &Welded, corner: Vec3) -> Vec<[u32; 3]> {
+    body.triangles.iter().filter(|t| t.iter().any(|v| body.points[*v as usize].distance(corner) < 0.04)).copied().collect()
+}
+
 /// Face marks of a head that comes with only a few of its own (nose, chin, eyes, brows, mouth corners), found on
-/// its midline profile and its outline.
-pub fn face_marks(body: &Welded, head_joint: Vec3, given: &Marks) -> Result<Marks, String> {
+/// its midline profile and its outline. `lips` is how far out the lips end, in the given mouth marks: the ones of
+/// the realistic bodies stand inside the corners.
+pub fn face_marks(body: &Welded, head_joint: Vec3, given: &Marks, lips: f32) -> Result<Marks, String> {
     let need = |name: &str| given.get(name).copied().ok_or_else(|| format!("this head has no {name} mark"));
     let (nose, chin, top, eye, brow, corner) = (need("nose")?, need("chin")?, need("head_top")?, need("eye_l")?, need("brow_l")?, need("mouth_l")?);
     let tall = top.y - chin.y;
@@ -100,9 +106,11 @@ pub fn face_marks(body: &Welded, head_joint: Vec3, given: &Marks) -> Result<Mark
         .into_iter()
         .map(|(n, p)| (n.to_string(), p))
         .collect();
-    for (name, p) in [("eye", Vec3::new(eye.x, eye.y, lid)), ("brow", brow), ("mouth", corner), ("ear", ear), ("jaw", jaw), ("cheek", cheek)] {
+    let wide = lips * corner.x;
+    let edge = Vec3::new(wide, mouth.y, front(&body.points, &near_mouth(body, corner), wide, mouth.y).unwrap_or(corner.z - 0.006));
+    for (name, p) in [("eye", Vec3::new(eye.x, eye.y, lid)), ("brow", brow), ("mouth", edge), ("ear", ear), ("jaw", jaw), ("cheek", cheek)] {
         out.insert(format!("{name}_l"), p);
-        out.insert(format!("{name}_r"), given.get(&format!("{name}_r")).copied().filter(|_| name != "eye").unwrap_or(Vec3::new(-p.x, p.y, p.z)));
+        out.insert(format!("{name}_r"), given.get(&format!("{name}_r")).copied().filter(|_| name == "brow").unwrap_or(Vec3::new(-p.x, p.y, p.z)));
     }
     Ok(out)
 }
@@ -153,6 +161,19 @@ fn reach_top(points: &[Vec3], triangles: &[[u32; 3]], density: &mut [f32]) {
     }
 }
 
+/// frg-groom keeps hair off an ear of a real head's size; the stylized heads are larger, ears with them.
+fn beside_large_ears(a: &Anchors, p: Vec3) -> f32 {
+    let size = (a.top[1] - a.chin[1]) / REAL_HEAD_M;
+    if size < 1.15 {
+        return 1.0;
+    }
+    let bare = a.ear.iter().any(|e| {
+        let (y, z) = ((p.y - e[1] + 0.008 * size) / (0.036 * size), (p.z - e[2] - 0.004 * size) / (0.023 * size));
+        p.x * e[0] > 0.0 && y.hypot(z) < 1.0
+    });
+    if bare { 0.0 } else { 1.0 }
+}
+
 /// A head ready for frg-groom from any skinned mesh: `share` is each welded point's weight on the neck joint and
 /// what hangs from it, `seen` the triangles left once the eyes and lips part.
 pub fn groom_head(body: &Welded, seen: &[[u32; 3]], share: &[f32], origin: Vec3, marks: &Marks) -> Result<Head, String> {
@@ -176,7 +197,7 @@ pub fn groom_head(body: &Welded, seen: &[[u32; 3]], share: &[f32], origin: Vec3,
         .zip(&normals)
         .map(|(p, n)| {
             let t = ((n.dot((*p - centre).normalize_or_zero()) - 0.1) / 0.3).clamp(0.0, 1.0);
-            hairline_density(&anchors, centre, *p) * t * t * (3.0 - 2.0 * t)
+            hairline_density(&anchors, centre, *p) * t * t * (3.0 - 2.0 * t) * beside_large_ears(&anchors, *p)
         })
         .collect();
     reach_top(&skin, &skin_triangles, &mut density);
@@ -189,6 +210,17 @@ pub fn groom_head(body: &Welded, seen: &[[u32; 3]], share: &[f32], origin: Vec3,
     let hi = skin.iter().fold(Vec3::splat(f32::MIN), |m, p| m.max(*p)) + Vec3::splat(MARGIN);
     let whole = Field::in_box_closed(&all, &near(lo, hi), &body.triangles, FIELD_CELL, lo, hi)?;
     let under: Vec<[u32; 3]> = near(BODY_LOW, BODY_HIGH).into_iter().filter(|t| !t.iter().all(|v| share[*v as usize] >= 0.5)).collect();
-    let below = if under.is_empty() { whole.clone() } else { Field::in_box_closed(&all, &under, &body.triangles, BODY_CELL, BODY_LOW, BODY_HIGH)? };
+    let around = Field::in_box_closed(&all, &near(BODY_LOW, BODY_HIGH), &body.triangles, BODY_CELL, BODY_LOW, BODY_HIGH)?;
+    let below = if under.is_empty() {
+        around
+    } else {
+        let mut own = Field::in_box_closed(&all, &under, &body.triangles, BODY_CELL, BODY_LOW, BODY_HIGH)?;
+        for (v, w) in own.values.iter_mut().zip(&around.values) {
+            if w.abs() + 1e-6 < v.abs() {
+                *v = v.abs();
+            }
+        }
+        own
+    };
     Ok(Head { origin, skin, skin_triangles: on_skin(seen), vertices, scalp, field: whole.clone(), body: below, capsules: Vec::new(), anchors, whole })
 }

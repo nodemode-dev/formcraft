@@ -10,6 +10,8 @@ use crate::marks::{weld, Marks};
 
 const PASSES: usize = 60;
 const RIM_M: f32 = 0.004;
+const RIM_SLIDE_M: f32 = 0.003;
+const SLIDE_M: f32 = 0.01;
 const LEG: f32 = 0.42;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -19,7 +21,7 @@ pub enum Shell {
 }
 
 struct Lines {
-    neck: (Vec3, Vec3),
+    neck: (Vec3, f32),
     hem: f32,
     arms: [(Vec3, Vec3, f32); 2],
     waist: f32,
@@ -40,7 +42,7 @@ fn joints(character: &Character, map: &NameMap, slot: &str, last: bool) -> Resul
 }
 
 impl Lines {
-    fn new(character: &Character, map: &NameMap, marks: &Marks) -> Result<Lines, String> {
+    fn new(character: &Character, map: &NameMap, marks: &Marks, points: &[Vec3]) -> Result<Lines, String> {
         let bind = character.bind_world();
         let at = |slot: &str, last: bool| joints(character, map, slot, last).map(|j| bind[j].w_axis.truncate());
         let (thigh, knee, hips, chest, neck) = (at("thigh_l", false)?, at("shin_l", false)?, at("pelvis", false)?, at("spine", true)?, at("neck", false)?);
@@ -49,10 +51,27 @@ impl Lines {
             let (a, b) = (at(&format!("upperarm_{side}"), false)?, at(&format!("lowerarm_{side}"), false)?);
             *arm = (a, (b - a).normalize_or(Vec3::NEG_Y), a.distance(b));
         }
-        let shoulder = arms[0].0.y;
-        let chin = marks.get("chin").map_or(neck.y + 0.08, |p| p.y);
-        let base = Vec3::new(0.0, shoulder + 0.4 * (chin - shoulder), neck.z);
-        Ok(Lines { neck: (base, Vec3::new(0.0, 1.0, 0.62).normalize()), hem: thigh.y - 0.12 * (thigh.y - knee.y), arms, waist: hips.y + 0.36 * (chest.y - hips.y), sleeve: 0.62 })
+        let chin = marks.get("chin").map_or(neck.y + 0.06, |p| p.y);
+        let top = 0.5 * (neck.y + chin);
+        let highest = points.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+        let top = top.min(highest - 0.012);
+        let slab: Vec<Vec3> = points.iter().copied().filter(|p| (p.y - top).abs() < 0.012 && p.x.abs() < 0.12).collect();
+        if slab.is_empty() {
+            return Err("this body has no neck to cut a collar round".into());
+        }
+        let wide = slab.iter().map(|p| p.x.abs()).fold(0.0, f32::max);
+        let (back, front) = slab.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.z), b.max(p.z)));
+        let neck = (Vec3::new(0.0, top, 0.5 * (back + front)), 1.24 * wide.min(0.075).min(0.5 * arms[0].0.x.abs()));
+        Ok(Lines { neck, hem: thigh.y - 0.12 * (thigh.y - knee.y), arms, waist: hips.y + 0.36 * (chest.y - hips.y), sleeve: 0.62 })
+    }
+
+    fn collar(&self, p: Vec3) -> f32 {
+        let (at, radius) = self.neck;
+        let (x, z) = (p.x - at.x, p.z - at.z);
+        let round = x.hypot(z);
+        let ahead = (z / round.max(1e-4)).max(0.0);
+        let below = (at.y - 0.35 * radius - p.y).max(0.0);
+        (round.hypot(1.25 * below) - radius * (1.0 + 0.28 * ahead * ahead)).min(at.y - p.y)
     }
 
     fn keep(&self, shell: Shell, p: Vec3, arm: [f32; 2], legs: (Vec3, Vec3)) -> f32 {
@@ -67,7 +86,7 @@ impl Lines {
                 let (from, along, length) = self.arms[side];
                 let cuff = self.sleeve * length - (p - from).dot(along);
                 let sleeve = if arm[side] > 0.5 { cuff } else { cuff.max(0.02) };
-                sleeve.min((self.neck.0 - p).dot(self.neck.1)).min(if arm[side] > 0.5 { f32::MAX } else { p.y - self.hem })
+                sleeve.min(self.collar(p)).min(if arm[side] > 0.5 { f32::MAX } else { p.y - self.hem })
             }
         }
     }
@@ -89,21 +108,26 @@ fn mixed(a: &Point, b: &Point, t: f32) -> Point {
 /// hollows and never let inside, with the skin's own weights, so it fits every base and shape and follows every
 /// pose without a seam to open.
 pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, marks: &Marks) -> Result<Mesh, String> {
-    let lines = Lines::new(character, map, marks)?;
+    let welded = weld(body);
+    let lines = Lines::new(character, map, marks, &welded.points)?;
     let bind = character.bind_world();
     let legs = (bind[joints(character, map, "thigh_l", false)?].w_axis.truncate(), bind[joints(character, map, "shin_l", false)?].w_axis.truncate());
-    let mut side = vec![2usize; character.joints.len()];
-    for (k, slot) in ["upperarm_l", "upperarm_r"].iter().enumerate() {
-        side[joints(character, map, slot, false)?] = k;
-    }
-    for (i, j) in character.joints.iter().enumerate() {
-        if let Some(p) = j.parent {
-            if side[p] < 2 {
-                side[i] = side[p];
+    let arms = [joints(character, map, "upperarm_l", false)?, joints(character, map, "upperarm_r", false)?];
+    let side: Vec<usize> = (0..character.joints.len())
+        .map(|i| {
+            let mut at = Some(i);
+            for _ in 0..character.joints.len() {
+                let Some(j) = at else { break };
+                if let Some(k) = arms.iter().position(|a| *a == j) {
+                    return k;
+                }
+                at = character.joints[j].parent;
             }
-        }
-    }
-    let welded = weld(body);
+            let x = bind[i].w_axis.x;
+            let (l, r) = (lines.arms[0].0.x, lines.arms[1].0.x);
+            if character.joints[i].parent.is_none() && x > l { 0 } else if character.joints[i].parent.is_none() && x < r { 1 } else { 2 }
+        })
+        .collect();
     let mut normals = vec![Vec3::ZERO; welded.points.len()];
     for t in &welded.triangles {
         let [a, b, c] = t.map(|v| welded.points[v as usize]);
@@ -127,6 +151,7 @@ pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, mar
         }
     }
     let mut points: Vec<Point> = Vec::new();
+    let mut inset: Vec<f32> = Vec::new();
     let mut whole: HashMap<usize, u32> = HashMap::new();
     let mut cuts: HashMap<(usize, usize), u32> = HashMap::new();
     let mut faces: Vec<[u32; 3]> = Vec::new();
@@ -152,10 +177,12 @@ pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, mar
             .map(|(a, b, s)| {
                 let made = if a == b { whole.entry(*a) } else { return *cuts.entry((*a, *b)).or_insert_with(|| {
                     points.push(mixed(&corner(*a), &corner(*b), s.clamp(0.0, 1.0)));
+                    inset.push(0.0);
                     points.len() as u32 - 1
                 }) };
                 *made.or_insert_with(|| {
                     points.push(corner(*a));
+                    inset.push(kept[*a]);
                     points.len() as u32 - 1
                 })
             })
@@ -191,14 +218,14 @@ pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, mar
         list.sort_unstable();
         list.dedup();
     }
-    let ease = |p: &Point| match kind {
+    let ease = |p: &Point, inset: &f32| match kind {
         Shell::Shorts => 0.0035,
         Shell::Tee => {
             let low = ((lines.arms[0].0.y - 0.16 - p.at.y) / 0.2).clamp(0.0, 1.0);
-            0.006 + 0.007 * low
+            0.0035 + 0.003 * (inset / 0.03).clamp(0.0, 1.0) + 0.0075 * low
         }
     };
-    let clear: Vec<f32> = points.iter().map(ease).collect();
+    let clear: Vec<f32> = points.iter().zip(&inset).map(|(p, i)| ease(p, i)).collect();
     let skin: Vec<Vec3> = points.iter().map(|p| p.at).collect();
     let mut cloth: Vec<Vec3> = points.iter().zip(&clear).map(|(p, c)| p.at + p.normal * *c).collect();
     for _ in 0..PASSES {
@@ -211,10 +238,9 @@ pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, mar
                 let mean = ring.iter().map(|u| cloth[*u as usize]).sum::<Vec3>() / ring.len() as f32;
                 let mut p = cloth[v].lerp(mean, if rim[v] { 0.25 } else { 0.5 });
                 let n = points[v].normal;
-                let gap = (p - skin[v]).dot(n);
-                if gap < clear[v] {
-                    p += n * (clear[v] - gap);
-                }
+                let gap = (p - skin[v]).dot(n).max(clear[v]);
+                let slid = p - skin[v] - n * (p - skin[v]).dot(n);
+                p = skin[v] + n * gap + slid.clamp_length_max(if rim[v] { RIM_SLIDE_M } else { SLIDE_M });
                 p
             })
             .collect();
@@ -233,7 +259,8 @@ pub fn shell(kind: Shell, body: &Mesh, character: &Character, map: &NameMap, mar
         let [c, d] = [a, b].map(|v| {
             *inner.entry(v).or_insert_with(|| {
                 let i = v as usize;
-                out.positions.push((cloth[i] - points[i].normal * RIM_M).to_array());
+                let deep = (0.6 * (cloth[i] - skin[i]).dot(points[i].normal)).clamp(0.0, RIM_M);
+                out.positions.push((cloth[i] - points[i].normal * deep).to_array());
                 out.uvs.push(out.uvs[i]);
                 lists.push(points[i].joints.clone());
                 lists.len() as u32 - 1

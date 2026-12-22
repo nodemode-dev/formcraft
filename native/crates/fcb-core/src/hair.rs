@@ -17,6 +17,9 @@ const WISPS: usize = 7_500;
 const TEXTURE_WISPS: u32 = 8;
 const TEXTURE_STRANDS: u32 = 72;
 const LASH_WIDTH: f32 = 2.4;
+const BROW_WIDTH: f32 = 1.4;
+const BROW_DEPTH: f32 = 0.5;
+const BROW_SOFT_M: f32 = 0.0016;
 
 pub struct HairDial {
     pub id: &'static str,
@@ -134,6 +137,7 @@ fn station(points: &[[f32; 3]], radius: &[f32], colour: &[[f32; 3]], s: f32) -> 
 
 /// Strands as strips two vertices wide, in pairs from root to tip: the first of a pair at u, the second across the
 /// strand. A viewport turns each pair to the camera; anywhere else they lie across the head like hair cards.
+#[allow(clippy::too_many_arguments)]
 fn strips(name: &str, f: &Fibres, head: &Head, points: usize, widen: f32, wisps: bool, ride: Option<&Ride>, joint: u16) -> (Mesh, Vec<[f32; 4]>) {
     let points = points.min(f.samples).max(2);
     let centre = head.scalp.centre;
@@ -174,6 +178,25 @@ fn surface(name: &str, kind: &str) -> Surface {
     Surface { vertex_colors: true, double_sided: true, extras: json!({ "formcraft": kind }), ..Surface::plain(name, [1.0; 3], 0.5) }
 }
 
+/// The skin's colour under the brows, as `scalp_shade` gives it under the hair: a few hundred fine hairs a side do
+/// not cover the skin between them.
+fn brow_shade(hairs: &[Vec<[f32; 3]>], colour: [f32; 3], origin: Vec3, points: &[[f32; 3]]) -> Vec<[f32; 3]> {
+    let marks: Vec<Vec3> = hairs.iter().flat_map(|h| [h.first(), h.get(h.len() / 2)]).flatten().map(|p| Vec3::from(*p) + origin).collect();
+    let (lo, hi) = marks.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
+    points
+        .iter()
+        .map(|p| {
+            let p = Vec3::from(*p);
+            if p.cmplt(lo - 0.01).any() || p.cmpgt(hi + 0.01).any() {
+                return [1.0; 3];
+            }
+            let near: f32 = marks.iter().map(|m| (-m.distance_squared(p) / (2.0 * BROW_SOFT_M * BROW_SOFT_M)).exp()).sum();
+            let k = BROW_DEPTH * (1.0 - (-near / 3.0).exp());
+            colour.map(|c| 1.0 - k * (1.0 - c.clamp(0.0, 1.0)))
+        })
+        .collect()
+}
+
 pub struct Grown {
     pub parts: Vec<(Part, Surface)>,
     pub shade: Option<Vec<[f32; 3]>>,
@@ -207,16 +230,25 @@ pub fn hair(want: &Wanted, head: &Head, character: &Character, map: &NameMap, sk
         put(strips("Hair", &f, head, 22, 1.6, true, Some(&ride), ride.head), s);
         out.shade = Some(scalp_shade(&groom, head, &skin.positions));
     }
-    let brow_tone = Pigment::new((0.25 + 0.6 * v[0]).min(0.95), v[1] * 0.6);
+    let mut under = Vec::new();
+    let brow_tone =Pigment::new((0.25 + 0.6 * v[0]).min(0.95), v[1] * 0.6);
     if !want.brows.is_empty() {
         let mut brow = style(want.pack, "brows", want.brows)?.brow.ok_or_else(|| format!("{} is not a brow style", want.brows))?;
         brow.pigment = brow_tone;
-        put(strips("Brows", &brow.grow(head)?.fibres(), head, 6, 1.0, false, None, ride.head), surface("brows", "strand"));
+        let grown = brow.grow(head)?;
+        under = brow_shade(&grown.hairs, brow_tone.coarse_colour(), head.origin, &skin.positions);
+        put(strips("Brows", &grown.fibres(), head, 6, BROW_WIDTH, false, None, ride.head), surface("brows", "strand"));
     }
     if !want.lashes.is_empty() {
         let mut lash = style(want.pack, "lashes", want.lashes)?.lash.ok_or_else(|| format!("{} is not a lash style", want.lashes))?;
         lash.pigment = Pigment::new(0.9, 0.05);
         put(strips("Lashes", &lash.grow(head)?.fibres(), head, 6, LASH_WIDTH, false, None, ride.head), surface("lashes", "strand"));
+    }
+    if !under.is_empty() {
+        let shade = out.shade.get_or_insert_with(|| vec![[1.0; 3]; skin.positions.len()]);
+        for (s, u) in shade.iter_mut().zip(under) {
+            *s = [0, 1, 2].map(|k| s[k] * u[k]);
+        }
     }
     Ok(out)
 }

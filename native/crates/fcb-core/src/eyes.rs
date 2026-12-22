@@ -4,11 +4,11 @@ use frg_core::Mesh;
 use frg_facesolve::EyeOpening;
 use frg_look::eye::EyeLook;
 use frg_look::LookRecord;
+use frg_groom::{lids, Head};
 use glam::{Mat4, Vec3};
 use serde_json::{json, Value};
 
 use crate::look::hex;
-use crate::marks::Marks;
 
 const TEXTURE: usize = 256;
 const RINGS: usize = 24;
@@ -16,8 +16,11 @@ const TURNS: usize = 32;
 const RADIUS_M: f32 = 0.0118;
 const COVER_M: f32 = 0.0004;
 const SET: f32 = 1.05;
+const BEHIND_M: f32 = 0.0008;
 
-const COLOURS: &[(&str, &str, [f32; 2], [f32; 2], f32)] = &[
+type Colour = (&'static str, &'static str, [f32; 2], [f32; 2], f32);
+
+const COLOURS: &[Colour] = &[
     ("dark_brown", "Dark brown", [1.0, 0.18], [0.92, 0.3], 1.0),
     ("brown", "Brown", [0.96, 0.4], [0.8, 0.5], 1.0),
     ("hazel", "Hazel", [0.62, 0.52], [0.92, 0.42], 1.0),
@@ -48,6 +51,9 @@ pub fn surface(colour: &str) -> Result<Surface, String> {
     eyes.iris.primary = *primary;
     eyes.iris.secondary = *secondary;
     eyes.iris.saturation = *saturation;
+    eyes.cornea.size = 0.182;
+    eyes.sclera.tint = [0.56, 0.52, 0.49];
+    eyes.sclera.vascularity = 0.5;
     let mut s = Surface::eye(&LookRecord { eyes, ..LookRecord::default() }, TEXTURE);
     s.extras = json!({ "formcraft": "eye" });
     Ok(s)
@@ -106,14 +112,21 @@ pub fn seated(model: &BodyModel, shape: &Shape, options: &Options, rest: &Evalua
 }
 
 /// Eyeballs for a head with open lids and no eyes of its own.
-pub fn behind_lids(marks: &Marks, height_m: f32) -> Vec<Ball> {
+pub fn behind_lids(head: &Head, height_m: f32) -> Vec<Ball> {
     let radius = RADIUS_M * height_m.clamp(1.4, 2.2) / 1.7 + COVER_M;
-    ["eye_l", "eye_r"]
-        .iter()
-        .enumerate()
-        .filter_map(|(side, name)| {
-            let at = *marks.get(*name)? - Vec3::Z * (radius * SET);
-            Some(Ball { side, mesh: ball(Mat4::from_translation(at), radius) })
+    (0..2)
+        .map(|side| {
+            let lids = lids(head, side);
+            let mean = |of: &[[f32; 3]]| of.iter().map(|p| Vec3::from(*p)).sum::<Vec3>() / of.len().max(1) as f32;
+            let at = if lids.upper.is_empty() || lids.lower.is_empty() {
+                Vec3::from(head.anchors.eye[side]) - Vec3::Z * (radius * SET)
+            } else {
+                let (up, low) = (mean(&lids.upper), mean(&lids.lower));
+                let half = 0.5 * (up.y - low.y);
+                let mid = 0.5 * (up + low);
+                mid - Vec3::Z * ((radius * radius - half * half).max(0.0).sqrt() + BEHIND_M)
+            };
+            Ball { side, mesh: ball(Mat4::from_translation(head.origin + at), radius) }
         })
         .collect()
 }

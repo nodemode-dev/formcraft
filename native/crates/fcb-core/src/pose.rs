@@ -33,6 +33,24 @@ pub fn poses(library: &mut Library, pack: &str) -> Result<Value, String> {
     Ok(json!({ "poses": rows, "credit": held.credit.line, "licenceUrl": held.credit.licence_url }))
 }
 
+pub fn strike_solved(library: &mut Library, skel: &Skeleton, strike: &Strike) -> Result<Solved, String> {
+    let held = library.poses(&Path::new(&strike.pack).join("poses.json"))?;
+    let row = held.get(&strike.id).ok_or_else(|| format!("there is no pose called {}", strike.id))?;
+    let (stances, limits) = (frg_pose::Library::builtin(), Limits::builtin(skel));
+    let (before, amount) = (PoseState::default(), strike.amount.clamp(0.0, 1.0));
+    let hands = match strike.hands.as_str() {
+        "left" => Hands::Left,
+        "right" => Hands::Right,
+        _ => Hands::Both,
+    };
+    let state = match row.category {
+        Category::Full => held.full(skel, &stances, &limits, &before, &strike.id, amount, strike.mirrored)?,
+        Category::Hands => held.hand(skel, &stances, &limits, &before, &strike.id, hands, amount)?,
+        _ => before,
+    };
+    state.solve(skel, &stances, &limits)
+}
+
 /// The locals of a solved pose in the order of the base's joints.
 pub fn locals(library: &mut Library, spec: &Spec, skel: &Skeleton, solved: &Solved) -> Result<Vec<Mat4>, String> {
     if spec.base()?.source == Source::Meshes {
@@ -72,19 +90,7 @@ pub fn pose(library: &mut Library, spec: &Spec, strike: &Strike) -> Result<Value
     if !held.supports(&skel, &strike.id) {
         return Err(format!("{} has no turns for this base", row.name));
     }
-    let (stances, limits) = (frg_pose::Library::builtin(), Limits::builtin(&skel));
-    let before = PoseState::default();
-    let hands = match strike.hands.as_str() {
-        "left" => Hands::Left,
-        "right" => Hands::Right,
-        _ => Hands::Both,
-    };
-    let state = if row.category == Category::Full {
-        held.full(&skel, &stances, &limits, &before, &strike.id, amount, strike.mirrored)?
-    } else {
-        held.hand(&skel, &stances, &limits, &before, &strike.id, hands, amount)?
-    };
-    let solved = state.solve(&skel, &stances, &limits)?;
+    let solved = strike_solved(library, &skel, strike)?;
     let posed = locals(library, spec, &skel, &solved)?;
     let character = bones(library, spec)?;
     let game = GameMap::new(&character, &map_of(spec)?, &GameTable::builtin())?;

@@ -16,4 +16,7 @@ What the source of the character engine leaves out: why it is built the way it i
 - `gnm.rs`: identities pass through `adult_identity`; there is no age choice. The joined head's neck takes the weights of the body at the seam and passes to the head joint over 5 cm.
 - `shell.rs`: the T-shirt that shipped before was a FormFabric drape at 14 mm whose armhole seams opened. The T-shirt and shorts are now cut from the body's own surface, lifted, smoothed and pushed back out wherever they would touch the skin. They keep the skin's weights, so there is no seam to tear in a pose, and they fit every base and shape. This replaces `shorts.rs`.
 - `pose.rs`: a pose comes back as local turns of the bones named as in the made GLB, so the window applies it like any saved pose.
-- MHR's pose correctives stay off unless the caller asks. Nothing in this crate asks.
+- `dress.rs`: Ellie is a finished file with her own 504 bones. Clothes for her are cut from her body mesh as for the made bodies and appended to a copy of the file; nothing it holds is rewritten. Her arm bones are partly flat in the hierarchy, so a bone without a parent beyond the shoulder counts as arm.
+- `mouth.rs`: the mouth's lining carries the face shapes as well. Without them it stayed still and hid the teeth of an open mouth.
+- `garment.rs`: the skin kept beside a garment's edge is measured in metres, not in rings of triangles, since the Blender bodies are four times as fine as MHR.
+- MHR's pose correctives stay off unless the caller asks. Nothing in this crate asks. When the caller does, `corrected` takes the difference frg-body itself makes in one library pose and carries it back to the rest body; no corrective method is written here.

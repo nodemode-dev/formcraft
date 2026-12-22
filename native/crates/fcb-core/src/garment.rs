@@ -15,6 +15,7 @@ const UNDER_M: f32 = 0.035;
 const BEHIND_M: f32 = 0.012;
 const SEAM_M: f32 = 0.008;
 const REACH_M: f32 = 0.02;
+const KEPT_M: f32 = 0.022;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Head {
@@ -276,7 +277,10 @@ pub fn cull_under(inner: &mut Mesh, outer: &Mesh) {
     for (p, c) in inner.positions.iter().zip(&covered) {
         *open.entry(key(p)).or_default() |= !c;
     }
-    for _ in 0..2 {
+    let edges: Vec<f32> = inner.indices.as_chunks::<3>().0.iter().step_by(17).map(|t| Vec3::from(inner.positions[t[0] as usize]).distance(Vec3::from(inner.positions[t[1] as usize]))).collect();
+    let edge = edges.iter().sum::<f32>() / edges.len().max(1) as f32;
+    let rings = ((KEPT_M / edge.max(1e-4)).ceil() as usize).clamp(2, 8);
+    for _ in 0..rings {
         let mut next = open.clone();
         for t in inner.indices.as_chunks::<3>().0 {
             if t.iter().any(|i| open[&key(&inner.positions[*i as usize])]) {

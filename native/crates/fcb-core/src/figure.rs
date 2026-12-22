@@ -1,17 +1,18 @@
 use std::collections::BTreeMap;
 
 use form3d_export::Character;
-use frg_basemesh::{Role, Rigged};
+use frg_basemesh::{Rigged, Role, Style};
 use frg_body::{SliderBody, SliderTable, SliderValues};
 use frg_core::{Document, Mesh};
 use frg_facesolve::FaceInput;
 use frg_motion::NameMap;
 use frg_pose::Skeleton;
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 use serde_json::{json, Value};
 
 use crate::library::Library;
 use crate::marks::{face_marks, groom_head, weld, Marks};
+use crate::pose::{strike_solved, Strike};
 use crate::spec::{Source, Spec};
 
 const LEVEL: u32 = 1;
@@ -81,11 +82,39 @@ pub fn figure(library: &mut Library, spec: &Spec) -> Result<Figure, String> {
     if spec.expressions && rig.has_expressions() {
         shapes = rig.write_morphs(&model, &made.shape, &options, &FaceInput::default(), &mut doc)?;
     }
-    let skin = doc.meshes.first().ok_or("the body has no mesh")?;
     let seams = model.seam_map();
+    if let Some(strike) = spec.strike.as_ref().filter(|_| spec.correctives && model.has_correctives()) {
+        let moved = corrected(library, spec, strike, &made)?;
+        for (p, (v, _)) in doc.meshes.first_mut().ok_or("the body has no mesh")?.positions.iter_mut().zip(seams) {
+            *p = (Vec3::from(*p) + moved[*v as usize]).to_array();
+        }
+    }
+    let skin = doc.meshes.first().ok_or("the body has no mesh")?;
     let marks = rig.landmarks.iter().filter_map(|l| seams.iter().position(|s| s.0 == l.vertex).map(|i| (l.name.clone(), Vec3::from(skin.positions[i])))).collect();
     let limited: BTreeMap<&String, f32> = made.limited.iter().filter_map(|(id, v)| table.slider(id).map(|d| (id, d.to_display(*v)))).collect();
     Ok(Figure { character: Character::from_document(&doc)?, map, marks, eyes: Vec::new(), height_cm: made.height_m * 100.0, age: made.age_years, limited: json!(limited), shapes })
+}
+
+/// What frg-body's own pose correction adds to each body vertex in one library pose, carried back to the rest body,
+/// so the window's plain skinning shows the corrected shape in that pose.
+fn corrected(library: &mut Library, spec: &Spec, strike: &Strike, made: &SliderBody) -> Result<Vec<Vec3>, String> {
+    let (model, _) = library.model(spec)?;
+    let (skel, _) = skeleton(library, spec)?;
+    let solved = strike_solved(library, &skel, strike)?;
+    let with = frg_pose::evaluate(&model, &made.shape, &skel, &solved, true)?.body;
+    let without = frg_pose::evaluate(&model, &made.shape, &skel, &solved, false)?.body;
+    let rest = model.evaluate(&made.shape, &frg_body::Pose::default(), &options(made, spec))?;
+    let turn: Vec<Mat3> = without.joints.iter().zip(&rest.joints).map(|(a, b)| Mat3::from_mat4(*a * b.inverse())).collect();
+    Ok((0..with.positions.len())
+        .map(|v| {
+            let moved = Vec3::from(with.positions[v]) - Vec3::from(without.positions[v]);
+            let mut mixed = Mat3::ZERO;
+            for (j, w) in model.influences_of(v) {
+                mixed += turn[j] * w;
+            }
+            if mixed.determinant().abs() < 1e-3 { Vec3::ZERO } else { mixed.inverse() * moved }
+        })
+        .collect())
 }
 
 fn authored(library: &mut Library, spec: &Spec) -> Result<Figure, String> {
@@ -99,7 +128,8 @@ fn authored(library: &mut Library, spec: &Spec) -> Result<Figure, String> {
     let given: Marks = mesh.markers(None)?.into_iter().map(|m| (m.id, Vec3::from(m.position))).collect();
     let bind = character.bind_world();
     let head = character.joint("head").map(|j| bind[j].w_axis.truncate()).ok_or("this body has no head joint")?;
-    let marks = face_marks(&weld(&character.parts[0].mesh), head, &given)?;
+    let lips = if mesh.style == Style::Realistic { 1.45 } else { 0.92 };
+    let marks = face_marks(&weld(&character.parts[0].mesh), head, &given, lips)?;
     let mut eyes = Vec::new();
     for (k, p) in mesh.parts.iter().enumerate().skip(1) {
         if matches!(p.role, Role::Eye | Role::Iris) {
