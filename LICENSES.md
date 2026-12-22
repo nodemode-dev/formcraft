@@ -118,7 +118,7 @@ The character engine (v0.16.0, `native/`, the Python module `fcb_engine`) is for
 | --- | --- | --- | --- | --- |
 | form3d (Copyright 2026 NodeAgentc, Inc.; its `NOTICE.md` names the parts it ported) | 0.17.0 | Apache-2.0 | Compiled into the engine | Keep its licence, `NOTICE.md` and `THIRD-PARTY-NOTICES.txt` (all three are in `THIRD-PARTY-NOTICES.txt`) |
 | pyo3, pyo3-ffi, pyo3-macros, pyo3-macros-backend, pyo3-build-config | 0.29.3 | MIT OR Apache-2.0 | Compiled into the engine (the last two at build time only) | Keep the licence text |
-| glam | 0.34.3 | MIT OR Apache-2.0 | Compiled into the engine | Keep the licence text |
+| glam | 0.34.4 | MIT OR Apache-2.0 | Compiled into the engine | Keep the licence text |
 | serde, serde_core, serde_derive, serde_json | 1.0.230, 1.0.230, 1.0.230, 1.0.157 | MIT OR Apache-2.0 | Compiled into the engine | Keep the licence text |
 | All other crates of `native/Cargo.lock` | see the lock file | Permissive: MIT, Apache-2.0, Zlib, Unlicense OR MIT, Apache-2.0 WITH LLVM-exception | Compiled into the engine or used to build it | Keep the licence texts |
 | maturin | 1.9 or later, below 2 (installed into `backend/venv` by `setup/engine_build`) | MIT OR Apache-2.0 | Build tool only | None for the distribution |
