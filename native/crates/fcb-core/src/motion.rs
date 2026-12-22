@@ -1,13 +1,15 @@
 use std::path::Path;
 
-use form3d_export::{sample_clip, Character, GameTable, GlbOptions};
-use frg_motion::{idle, retarget, Clip, IdleOptions, Index, NameMap, Options, Playback};
+use form3d_export::{sample_clip, ClipFrames, GameTable, GlbOptions};
+use frg_motion::{idle, retarget, solved, Clip, IdleOptions, Index, NameMap, Options, Playback};
 use frg_pose::Skeleton;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::bake::{applied, Baked};
+use crate::bake::Baked;
+use crate::figure::{applied, map_of, skeleton};
 use crate::library::{read, Library};
+use crate::pose::bones;
 use crate::spec::Spec;
 
 const FPS: f32 = 30.0;
@@ -53,20 +55,26 @@ fn clip_for(play: &Play, skel: &Skeleton, target: &NameMap) -> Result<Clip, Stri
 }
 
 pub fn motion(library: &mut Library, spec: &Spec, play: &Play) -> Result<Baked, String> {
-    let base = spec.base()?;
-    let map = NameMap::builtin(base.motion).ok_or_else(|| format!("{} has no joint name map", base.id))?;
-    let (model, _) = library.model(spec)?;
-    let made = applied(library, spec, &spec.sliders)?;
-    let mut options = made.options();
-    options.correctives = false;
-    let mut skel = Skeleton::from_body(&model, &made.shape, &options)?;
-    skel.abduction = made.abduction.into();
+    let spec = &Spec { correctives: false, strike: None, ..spec.clone() };
+    let map = map_of(spec)?;
+    let (skel, rig) = skeleton(library, spec)?;
     let clip = clip_for(play, &skel, &map)?;
-    let mut frames = sample_clip(&model, &made.shape, &skel, &clip, FPS, Playback { wrap: false, in_place: play.in_place })?;
+    let seen = Playback { wrap: false, in_place: play.in_place };
+    let mut frames = match &rig {
+        Some(rig) => {
+            let count = ((clip.duration() * FPS).round() as usize).max(1) + 1;
+            let times: Vec<f32> = (0..count).map(|i| (i as f32 / FPS).min(clip.duration())).collect();
+            let locals = times.iter().map(|t| rig.locals(&solved(&skel, &clip.sample(*t, seen)))).collect();
+            ClipFrames { name: String::new(), times, locals }
+        }
+        None => {
+            let (model, _) = library.model(spec)?;
+            sample_clip(&model, &applied(library, spec, &spec.sliders)?.shape, &skel, &clip, FPS, seen)?
+        }
+    };
     frames.name = if play.name.is_empty() { clip.name.clone() } else { play.name.clone() };
-    let mut character = Character::from_document(&model.rigged(&made.shape, &options)?)?;
+    let mut character = bones(library, spec)?;
     character.name = "motion".into();
-    character.parts.clear();
     let seconds = clip.duration();
     let glb = form3d_export::game(&character, &map, &GameTable::builtin(), &[frames], &GlbOptions::default())?;
     Ok(Baked { glb, info: json!({ "seconds": seconds, "travelM": clip.travel().length() }) })

@@ -8,11 +8,15 @@ version = "0.18.0"
 dependencies = [
  "form3d-export",
  "frg-attach",
+ "frg-basemesh",
  "frg-body",
  "frg-core",
  "frg-facesolve",
+ "frg-gnm",
+ "frg-groom",
  "frg-look",
  "frg-motion",
+ "frg-mouth",
  "frg-pose",
  "frg-weights",
  "glam",
@@ -31,7 +35,7 @@ dependencies = [
 
 [[package]]
 name = "form3d-export"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "frg-body",
  "frg-core",
@@ -73,8 +77,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "frg-basemesh"
+version = "0.17.0"
+dependencies = [
+ "frg-core",
+ "frg-pose",
+ "frg-rig",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "frg-body"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "frg-core",
  "frg-drive",
@@ -115,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "frg-facesolve"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "frg-body",
  "frg-core",
@@ -126,8 +142,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "frg-gnm"
+version = "0.17.0"
+dependencies = [
+ "frg-body",
+ "frg-face",
+ "frg-facesolve",
+ "frg-mouth",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "frg-groom"
-version = "0.10.0"
+version = "0.16.0"
 dependencies = [
  "frg-body",
  "frg-facesolve",
@@ -138,7 +167,7 @@ dependencies = [
 
 [[package]]
 name = "frg-look"
-version = "0.11.0"
+version = "0.16.0"
 dependencies = [
  "glam",
  "serde",
@@ -157,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "frg-motion"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "frg-pose",
  "glam",
@@ -165,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "frg-mouth"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "frg-body",
  "frg-facesolve",
@@ -176,12 +205,20 @@ dependencies = [
 
 [[package]]
 name = "frg-pose"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "frg-body",
  "glam",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "frg-rig"
+version = "0.17.1"
+dependencies = [
+ "frg-core",
+ "glam",
 ]
 
 [[package]]
@@ -206,9 +243,9 @@ dependencies = [
 
 [[package]]
 name = "glam"
-version = "0.34.3"
+version = "0.34.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
+checksum = "b93da4f759d49f7398a60c73c09a2a417115ca8056950037a3a7a8fa236ae73c"
 
 [[package]]
 name = "heck"
