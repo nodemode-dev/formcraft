@@ -2,8 +2,7 @@ use std::path::Path;
 
 use form3d_export::{sample_clip, ClipFrames, GameTable, GlbOptions};
 use frg_motion::{idle, retarget, solved, Clip, IdleOptions, Index, NameMap, Options, Playback};
-use frg_pose::{Bone, Skeleton};
-use glam::{Quat, Vec3};
+use frg_pose::Skeleton;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -14,7 +13,6 @@ use crate::pose::bones;
 use crate::spec::Spec;
 
 const FPS: f32 = 30.0;
-const CROWN_M: f32 = 0.3;
 const IDLES: &[(&str, &str, &str, f32)] = &[("idle:relaxed", "Idle, relaxed", "relaxed", 1.0), ("idle:lively", "Idle, lively", "relaxed", 1.8)];
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -56,40 +54,17 @@ fn clip_for(play: &Play, skel: &Skeleton, target: &NameMap) -> Result<Clip, Stri
     Ok(retarget(&clip, &source, skel, target, &Options::default())?.clip)
 }
 
-/// The skeleton with a joint straight above the head, which frg-motion aims the head by. Without one it takes the
-/// longest child of the head, an eye on these bodies, and tips the head back.
-fn crowned(skel: Skeleton) -> Result<Skeleton, String> {
-    let head = skel.role("head").ok_or("this body has no head joint")?;
-    let turn = skel.world(&skel.rest_rotations(), Vec3::ZERO)[head].r;
-    let (mut names, mut parents, mut rest) = (skel.names, skel.parents, skel.rest);
-    names.push("crown".into());
-    parents.push(Some(head));
-    rest.push(Bone { t: turn.inverse() * Vec3::Y * CROWN_M, r: Quat::IDENTITY, s: 1.0 });
-    Skeleton::new(&skel.base, names, parents, rest, skel.roles)
-}
-
 pub fn motion(library: &mut Library, spec: &Spec, play: &Play) -> Result<Baked, String> {
     let spec = &Spec { correctives: false, strike: None, ..spec.clone() };
     let map = map_of(spec)?;
-    let (mut skel, rig) = skeleton(library, spec)?;
-    let joints = skel.names.len();
-    let mut target = map.clone();
-    if rig.is_some() && !IDLES.iter().any(|i| i.0 == play.clip) {
-        skel = crowned(skel)?;
-        target.slots.retain(|(slot, _)| !matches!(slot.as_str(), "eye_l" | "eye_r" | "jaw"));
-    }
-    let clip = clip_for(play, &skel, &target)?;
+    let (skel, rig) = skeleton(library, spec)?;
+    let clip = clip_for(play, &skel, &map)?;
     let seen = Playback { wrap: false, in_place: play.in_place };
     let mut frames = match &rig {
         Some(rig) => {
             let count = ((clip.duration() * FPS).round() as usize).max(1) + 1;
             let times: Vec<f32> = (0..count).map(|i| (i as f32 / FPS).min(clip.duration())).collect();
-            let at = |t: &f32| {
-                let mut pose = solved(&skel, &clip.sample(*t, seen));
-                pose.world.truncate(joints);
-                rig.locals(&pose)
-            };
-            let locals = times.iter().map(at).collect();
+            let locals = times.iter().map(|t| rig.locals(&solved(&skel, &clip.sample(*t, seen)))).collect();
             ClipFrames { name: String::new(), times, locals }
         }
         None => {

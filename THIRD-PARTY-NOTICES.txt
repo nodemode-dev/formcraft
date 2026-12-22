@@ -9131,9 +9131,9 @@ Source: https://github.com/sfackler/foreign-types
 [[ file LICENSE-MIT: shared text T46 ]]
 
 ==============================================================================
-crate: form3d 0.17.1
+crate: form3d 0.17.2
 Licence: Apache-2.0
-Source: https://github.com/nodemode-dev/formai-binaries/releases/download/form3d-0.17.1/form3d-0.17.1.tar
+Source: https://github.com/nodemode-dev/formai-binaries/releases/download/form3d-0.17.2/form3d-0.17.2.tar
 [[ begin file LICENSE ]]
 
                                  Apache License

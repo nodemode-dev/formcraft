@@ -13,19 +13,19 @@ publish = false
 
 [workspace.dependencies]
 fcb-core = { path = "crates/fcb-core" }
-form3d-export = { path = "../vendor/form3d-0.17.1/crates/form3d-export" }
-frg-attach = { path = "../vendor/form3d-0.17.1/crates/frg-attach" }
-frg-basemesh = { path = "../vendor/form3d-0.17.1/crates/frg-basemesh" }
-frg-core = { path = "../vendor/form3d-0.17.1/crates/frg-core" }
-frg-gnm = { path = "../vendor/form3d-0.17.1/crates/frg-gnm" }
-frg-groom = { path = "../vendor/form3d-0.17.1/crates/frg-groom" }
-frg-mouth = { path = "../vendor/form3d-0.17.1/crates/frg-mouth" }
+form3d-export = { path = "../vendor/form3d-0.17.2/crates/form3d-export" }
+frg-attach = { path = "../vendor/form3d-0.17.2/crates/frg-attach" }
+frg-basemesh = { path = "../vendor/form3d-0.17.2/crates/frg-basemesh" }
+frg-core = { path = "../vendor/form3d-0.17.2/crates/frg-core" }
+frg-gnm = { path = "../vendor/form3d-0.17.2/crates/frg-gnm" }
+frg-groom = { path = "../vendor/form3d-0.17.2/crates/frg-groom" }
+frg-mouth = { path = "../vendor/form3d-0.17.2/crates/frg-mouth" }
 glam = "0.34"
-frg-body = { path = "../vendor/form3d-0.17.1/crates/frg-body" }
-frg-facesolve = { path = "../vendor/form3d-0.17.1/crates/frg-facesolve" }
-frg-look = { path = "../vendor/form3d-0.17.1/crates/frg-look" }
-frg-motion = { path = "../vendor/form3d-0.17.1/crates/frg-motion" }
-frg-pose = { path = "../vendor/form3d-0.17.1/crates/frg-pose" }
+frg-body = { path = "../vendor/form3d-0.17.2/crates/frg-body" }
+frg-facesolve = { path = "../vendor/form3d-0.17.2/crates/frg-facesolve" }
+frg-look = { path = "../vendor/form3d-0.17.2/crates/frg-look" }
+frg-motion = { path = "../vendor/form3d-0.17.2/crates/frg-motion" }
+frg-pose = { path = "../vendor/form3d-0.17.2/crates/frg-pose" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

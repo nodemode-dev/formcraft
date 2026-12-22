@@ -128,7 +128,7 @@ are those of their licence files (more-itertools: Copyright (c) 2012 Erik Rose; 
 Copyright (c) 2017 Thomas Kluyver; keyring and the jaraco packages: their authors).
 LICENSES.md, section 2, lists them.
 
-Character engine. The desktop engine contains form3d 0.17.0, the Form family's 3D library
+Character engine. The desktop engine contains form3d 0.17.2, the Form family's 3D library
 (Apache-2.0, Copyright 2026 NodeAgentc, Inc.), compiled with the Rust crates pyo3, glam, serde
 and others (MIT or Apache-2.0). form3d's own NOTICE and third-party notices are printed in
 THIRD-PARTY-NOTICES.txt. The characters are not part of the app: the engine downloads each pack
