@@ -11,7 +11,7 @@
 
 ## Rules
 
-There are 50 engine-direct tools (always available) and 59 window tools (available while the window is open), 109 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 52 engine-direct tools (always available) and 60 window tools (available while the window is open), 112 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 
@@ -70,6 +70,8 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | `garments_list` | R | `GET /api/garments` | garments with the bases they fit; whether FormFabric is open |
 | `garment_fit` | W | `POST /api/garments/fit` | a job that FormFabric does over its loopback MCP; asks here and there |
 | `motions_list` | R | `services/bodies.motions` | the motion library, filtered; ids for `motionId` |
+| `poses_list` | R | `GET /api/bodies/poses` | the pose library by category; ids for `library` in `scene_character_pose` |
+| `base_meshes_list` | R | `GET /api/bodies/meshes` | heads, hands, feet, eyes, jaws, skull and skeleton; the child heads stand alone |
 | `edit_capability` | R | `GET /api/edit/capability` | encoder and export capability |
 
 ## Window tools
@@ -110,11 +112,12 @@ These go through the bridge to the open window and are listed only when the wind
 | `scene_kit_list` | R | `KitApi.items`, `savedPoses` | mannequins, starter pack characters, props, sets, motions, poses: the ids for `kitId` |
 | `scene_character_get` | R | `Built.skinned`, `Built.parts`, `Built.morphs` | rig, main bones, clips, parts, shapes, attachments of a 3D figure; `characters_*` is about reference characters |
 | `scene_character_set` | W | `SceneStore.update` (`data.parts`, `data.morphs`) | role, skeleton, part looks, shape weights |
-| `scene_character_pose` | W | `ui/scene/pose/rigs` | kit pose, saved pose, rest, or single bones in degrees |
+| `scene_character_pose` | W | `ui/scene/pose/rigs` | kit pose, saved pose, rest, single bones in degrees, or `library` through `POST /api/bodies/pose` |
 | `scene_character_clip` | W | `ui/scene/timeline/ops.addClip` | kit motion, a clip of the file, a library GLB, or `motionId` through `POST /api/bodies/motion`; `removeStripId` |
 | `scene_character_attach` | W | `ui/scene/hand` (`data.attach`) | any object to a bone; null detaches |
 | `scene_character_create` | W | `ui/scene/figure/bake.createCharacter`, `POST /api/bodies/bake` | a new adult body from a base, sliders, skin and garments |
-| `scene_character_shape` | W | `ui/scene/figure/bake.shapeCharacter` | base, sliders, skin and garments of a character made here; one undo step |
+| `scene_character_shape` | W | `ui/scene/figure/bake.shapeCharacter` | base, sliders, skin, hair, eyes, head and garments of a character made here; one undo step |
+| `scene_base_mesh_add` | W | `ui/scene/figure/meshes.placeBaseMesh`, `POST /api/bodies/meshes/{id}` | a separate sculpting mesh as an object, never joined to a body |
 | `scene_character_export` | W | `ui/scene/output/glb.exportCharacter` | a new library GLB with skins, face shapes and clips |
 | `scene_send_formshot` | W | `ui/scene/output/formshot.sendScene`, `POST /api/scene/formshot` | FormShot's live link; FormShot asks |
 | `scene_mode` | W | `EditorState.setMode` | keeps the selection |
