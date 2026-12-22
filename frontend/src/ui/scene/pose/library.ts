@@ -52,7 +52,7 @@ export class PoseLibrary {
     for (const item of ctx.kit.items.filter((i) => i.category === 'poses')) {
       const card = el<HTMLButtonElement>(
         `<button type="button" class="fc-pz-card" data-kit="${item.id}" title="${item.description.replace(/"/g, '&quot;')}">` +
-          `<span class="fc-pz-thumb">${icon('poseFigure', 22)}</span><span class="fc-pz-card-name"></span></button>`,
+          `<span class="fc-pz-thumb is-loading">${icon('poseFigure', 22)}</span><span class="fc-pz-card-name"></span></button>`,
       );
       setText(q(card, '.fc-pz-card-name'), t(item.name));
       this.kitGrid.append(card);
@@ -113,16 +113,17 @@ export class PoseLibrary {
     const cards = Array.from(this.kitGrid.querySelectorAll<HTMLElement>('[data-kit]'));
     void (async () => {
       for (const card of cards) {
+        const holder = q(card, '.fc-pz-thumb');
         try {
           const url = await this.ctx.kit.thumb(card.dataset.kit ?? '');
-          const holder = q(card, '.fc-pz-thumb');
           const img = el<HTMLImageElement>(`<img alt="" draggable="false" src="${url}">`);
           await img.decode().catch(() => undefined);
           holder.append(img);
           requestAnimationFrame(() => img.classList.add('is-in'));
-        } catch {
-          return;
+        } catch (err) {
+          console.warn('pose picture', card.dataset.kit, err);
         }
+        holder.classList.remove('is-loading');
       }
     })();
   }

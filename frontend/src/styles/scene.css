@@ -42,3 +42,7 @@
 .fc-sc-retry { height: var(--ctl); padding: 0 var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-field); color: var(--text-primary); font: inherit; cursor: pointer; pointer-events: auto; }
 .fc-sc-retry:hover { background: var(--bg-hover); }
 .fc-sc-retry:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+.fc-pz-thumb.is-loading::after, .fc-pr-card[data-thumb="busy"] .fc-pr-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--text-primary) 12%, transparent) 50%, transparent 75%); pointer-events: none; animation: fc-sc-sweep 1.6s ease-in-out infinite; }
+@keyframes fc-sc-sweep { from { translate: -100% 0; } to { translate: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fc-pz-thumb.is-loading::after, .fc-pr-card[data-thumb="busy"] .fc-pr-pic::after { animation: none; } }

@@ -20,7 +20,7 @@ A file may give each point of the skin up to eight bones. The viewport uses four
 
 ## Make and shape a character
 
-New character in the Add menu makes an adult body and stands it in front of the camera. The first time, the Characters tab asks you to install its pack, which also brings the hair library. A pack is checked before it is used and kept in the data folder. Nothing is downloaded until you press Install. Click the card of another base to see the pack it needs. Preferences, Library and Files, Character packs shows what is installed, how large it is, whom to credit, the licence, and removes it. Characters already in your scenes stay when you remove a pack.
+New character in the Add menu makes an adult body, stands it in front of the camera and moves the view so that the person fills most of its height. When you open Poses or Animations and the panel would cover the character, the view makes room beside it; a pose with raised arms is framed again when it no longer fits. The first time, the Characters tab asks you to install its pack, which also brings the hair library. A pack is checked before it is used and kept in the data folder. Nothing is downloaded until you press Install. Click the card of another base to see the pack it needs. Preferences, Library and Files, Character packs shows what is installed, how large it is, whom to credit, the licence, and removes it. Characters already in your scenes stay when you remove a pack.
 
 | Base | What it is | Sliders | Face shapes |
 | --- | --- | --- | --- |

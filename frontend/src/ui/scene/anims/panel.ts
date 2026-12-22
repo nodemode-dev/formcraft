@@ -98,6 +98,8 @@ export class AnimationPanel {
     if (!this.opened) {
       this.opened = true;
       setHidden(this.root, false);
+      const { selected } = this.ctx.store;
+      if (selected) this.ctx.view.uncover(selected);
     }
     void this.load(true);
     this.library.open();

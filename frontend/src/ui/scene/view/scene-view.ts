@@ -30,7 +30,7 @@ import { Outline } from './outline';
 import { OutputSession, type OutputFrame, type OutputHost, type PassKind } from './output';
 import { Picker, type Hit } from './pick';
 import type { ViewPort } from './port';
-import { CameraRig, docWorld } from './rig';
+import { CameraRig, docWorld, type Beside } from './rig';
 import { Stats } from './stats';
 import { readTheme, watchTheme, type SceneTheme } from './theme';
 
@@ -67,6 +67,7 @@ const LINE_PX = 16;
 
 const PINCH_PER_DELTA = 0.035;
 const FRONT_REACH = 8;
+const FIGURE_POINTS = 1500;
 
 type PressKind = 'orbit' | 'pan' | 'look' | 'zoom' | 'box';
 
@@ -137,6 +138,7 @@ export class SceneView {
   private theme: SceneTheme;
   private raf = 0;
   private lastAt = 0;
+  private flowing = false;
   private dirty = true;
   private visible = false;
   private active = false;
@@ -438,13 +440,14 @@ export class SceneView {
       return;
     }
     const gap = this.lastAt === 0 ? 0 : now - this.lastAt;
-    const dt = gap === 0 || gap > IDLE_GAP_MS ? 1 / 60 : Math.min(0.1, gap / 1000);
+    const dt = gap === 0 || (gap > IDLE_GAP_MS && !this.flowing) ? 1 / 60 : Math.min(0.1, gap / 1000);
     this.lastAt = now;
     this.dirty = false;
     const started = performance.now();
     const more = this.step(dt);
     this.paint();
     this.stats.sample(now, performance.now() - started);
+    this.flowing = more;
     if (more || this.dirty || this.holds.size > 0 || this.stats.on) this.schedule();
     else {
       this.lastAt = 0;
@@ -1090,12 +1093,56 @@ export class SceneView {
     return this.editor.viewport.ortho;
   }
 
+  /** Set by the pose panels: how far they reach over the view from its left edge. */
+  panelReach: () => number = () => 0;
+
+  private beside(): Beside {
+    const stage = this.stage.getBoundingClientRect();
+    const scale = stage.width > 0 ? this.stage.clientWidth / stage.width : 1;
+    return { left: this.panelReach(), right: Math.max(0, stage.right - this.nav.root.getBoundingClientRect().left) * scale };
+  }
+
+  /** The skin of a posed figure, a point here and there; the corners of its box for anything else. */
+  private figureOf(id: string): THREE.Vector3[] {
+    const out: THREE.Vector3[] = [];
+    const root = this.sync.rootOf(id);
+    root?.updateMatrixWorld(true);
+    const arrived = new THREE.Matrix4();
+    if (root?.children[0]) arrived.multiplyMatrices(root.matrixWorld, new THREE.Matrix4().copy(root.children[0].matrixWorld).invert());
+    root?.traverseVisible((node) => {
+      const mesh = node as THREE.SkinnedMesh;
+      if (!mesh.isSkinnedMesh) return;
+      const { count } = mesh.geometry.getAttribute('position');
+      const step = Math.ceil(count / FIGURE_POINTS);
+      for (let i = 0; i < count; i += step) out.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(arrived));
+    });
+    const box = out.length ? null : this.sync.boundsOf(id);
+    if (box) for (let i = 0; i < 8; i++) out.push(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+    return out;
+  }
+
   frameClear(id: string): boolean {
     if (this.editor.mode === 'record') return false;
-    const box = this.sync.boundsOf(id);
-    const ok = !!box && this.rig.frameClear(box);
+    const ok = this.rig.frameClear(this.figureOf(id), this.beside());
     if (ok) this.requestRender();
     return ok;
+  }
+
+  /** Frames a figure again when a panel that has just opened covers part of it. */
+  uncover(id: string): void {
+    if (this.panelReach() > 0 && this.rig.sight(this.figureOf(id), { left: this.panelReach(), right: 0 }).covered) this.frameClear(id);
+  }
+
+  /** Changes a figure's pose; one that was all in sight is framed again when the new pose is not. */
+  keepInSight(id: string, change: () => void): void {
+    const beside = { left: this.panelReach(), right: 0 };
+    const clear = (): boolean => {
+      const { whole, covered } = this.rig.sight(this.figureOf(id), beside);
+      return whole && !covered;
+    };
+    const was = this.editor.mode !== 'record' && clear();
+    change();
+    if (was && !clear()) this.frameClear(id);
   }
 
   beginGrab(): boolean {

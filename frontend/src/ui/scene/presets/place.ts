@@ -128,7 +128,7 @@ export function addPreset(ctx: PlaceParts, card: PresetCard, at: Spot): Placed {
   if (card.kind === 'model' && item) {
     if (isPackId(item.id) && item.role === 'set') return placePackSet(ctx, item.id, card.name);
     const turns = item.role === 'character' || item.role === 'creature';
-    return made(
+    const placed = made(
       ctx.store.create('model', {
         name: card.name,
         asset: { kit: item.id },
@@ -136,6 +136,9 @@ export function addPreset(ctx: PlaceParts, card: PresetCard, at: Spot): Placed {
         transform: { position: position(), rotation: [0, turns ? turnToCamera(ctx, at) : 0, 0] },
       }),
     );
+    const { id } = placed;
+    if (id && item.role === 'character') void ctx.view.whenBuilt(id).then((built) => void (built && ctx.view.frameClear(id)));
+    return placed;
   }
   return NOT_PLACED;
 }

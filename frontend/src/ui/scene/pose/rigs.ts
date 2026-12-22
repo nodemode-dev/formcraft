@@ -238,7 +238,7 @@ export class Rigs {
   apply(id: string, pose: Pose | null): boolean {
     const rig = this.get(id);
     if (!rig) return false;
-    applyPoseTo(rig, pose);
+    this.ctx.view.keepInSight(id, () => applyPoseTo(rig, pose));
     this.ctx.view.requestRender();
     return this.save(id);
   }
