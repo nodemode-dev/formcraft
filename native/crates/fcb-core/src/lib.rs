@@ -1,5 +1,4 @@
 mod bake;
-mod dress;
 mod eyes;
 mod figure;
 mod garment;
@@ -11,11 +10,12 @@ mod marks;
 mod motion;
 mod mouth;
 mod pose;
-mod shell;
+mod settle;
 mod spec;
+mod tailor;
+mod worn;
 
 pub use bake::{bake, bare, fit, Baked};
-pub use dress::dress;
 pub use garment::Garment;
 pub use library::{sliders, Library};
 pub use look::looks;

@@ -31,9 +31,6 @@ pub const BASES: &[Base] = &[
     Base { id: "mpfb2", file: "mpfb2", motion: "mpfb", source: Source::Bodies },
 ];
 
-pub const SHORTS: &str = "builtin:shorts";
-pub const TEE: &str = "builtin:tshirt";
-
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Worn {

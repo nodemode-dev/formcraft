@@ -3,24 +3,24 @@ use std::collections::BTreeSet;
 use form3d_export::{Character, GameTable, GlbOptions, Part, Surface};
 use frg_body::Pose;
 use frg_core::{Document, Mesh, SkinSet};
-use frg_weights::{transfer_garment, GarmentOptions};
+use glam::{Mat4, Vec3};
 use serde_json::{json, Value};
 
 use crate::eyes;
 use crate::figure::{self, figure, map_of, Figure};
-use crate::garment::{cull_under, follow, Garment};
+use crate::garment::{follow, Garment};
 use crate::gnm::join;
 use crate::hair::{hair, Wanted};
 use crate::library::Library;
 use crate::look::skin;
 use crate::mouth::mouth;
-use crate::shell::{shell, Shell};
-use crate::spec::{Source, Spec, SHORTS, TEE};
+use crate::pose::{locals, strike_solved, Strike};
+use crate::spec::{Source, Spec};
+use crate::tailor::{Cloth, THICK_M};
+use crate::worn::{reach, Posed, Wearer, Worn};
 
-pub const SHORTS_COLOR: [f32; 3] = [0.045, 0.06, 0.1];
-const SHORTS_ROUGHNESS: f32 = 0.85;
-pub const TEE_COLOR: [f32; 3] = [0.74, 0.74, 0.72];
-const TEE_ROUGHNESS: f32 = 0.9;
+const FULL_POSES: [&str; 5] = ["full_angry", "full_cheerful", "full_relaxed", "full_scared", "full_waving"];
+const ROUNDS: usize = 10;
 
 pub struct Baked {
     pub glb: Vec<u8>,
@@ -38,14 +38,42 @@ pub fn bare(library: &mut Library, spec: &Spec) -> Result<Vec<u8>, String> {
     form3d_export::game(&character, &map_of(spec)?, &GameTable::builtin(), &[], &GlbOptions::default())
 }
 
-pub fn fit(library: &mut Library, spec: &Spec, glb: &[u8], name: &str) -> Result<Vec<u8>, String> {
-    let body = figure::bare(library, spec, &spec.sliders)?;
+/// The poses a garment has to pass: every joint through its reach, and the library's full poses at half and full,
+/// both ways round.
+fn trials(library: &mut Library, spec: &Spec, character: &Character, poses: &str) -> Result<Vec<Posed>, String> {
+    let mut out = reach(character, &map_of(spec)?);
+    if poses.is_empty() {
+        return Ok(out);
+    }
+    let binds: Vec<Mat4> = character.joints.iter().map(|j| j.inverse_bind).collect();
+    let (skel, _) = figure::skeleton(library, spec)?;
+    for id in FULL_POSES {
+        for (amount, mirrored) in [(0.5, false), (1.0, false), (0.5, true), (1.0, true)] {
+            let strike = Strike { pack: poses.into(), id: id.into(), amount, mirrored, ..Strike::default() };
+            let solved = strike_solved(library, &skel, &strike)?;
+            let world = character.world(&locals(library, spec, &skel, &solved)?);
+            out.push(Posed { name: format!("{id} {}%{}", (amount * 100.0) as u32, if mirrored { " mirrored" } else { "" }), skin: world.iter().zip(&binds).map(|(m, b)| *m * *b).collect() });
+        }
+    }
+    Ok(out)
+}
+
+/// Makes a draped garment fit to wear on one body, and says what the skin still came through, pose by pose.
+pub fn fit(library: &mut Library, spec: &Spec, glb: &[u8], name: &str, poses: &str) -> Result<(Vec<u8>, Value), String> {
+    let doc = figure::bare(library, spec, &spec.sliders)?;
+    let body = skin_mesh(&doc)?;
+    let character = Character::from_document(&doc)?;
     let mut garment = Garment::from_glb(glb)?;
-    garment.worn_on(skin_mesh(&body)?)?;
+    garment.worn_on(body)?;
     garment.head.name = name.into();
     garment.head.base = spec.base.clone();
     garment.head.sliders = spec.sliders.clone();
-    Ok(garment.to_bytes())
+    let wearer = Wearer::new(body, &character, &map_of(spec)?);
+    let trials = trials(library, spec, &character, poses)?;
+    let mut piece = Worn::new(&wearer, garment.cloth(), garment.clearances(), &[]);
+    let found = piece.fitted(&wearer, &trials, ROUNDS);
+    garment.head.clearance = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
+    Ok((garment.to_bytes(), found.told()))
 }
 
 #[derive(Default)]
@@ -139,37 +167,27 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
     }
     let body = &body;
     let mut clothes: Vec<(Mesh, Surface)> = Vec::new();
+    let mut layers: Vec<Worn> = Vec::new();
+    let mut wearer: Option<Wearer> = None;
     for worn in &spec.wear {
-        let cut = match worn.path.as_str() {
-            SHORTS => Some((Shell::Shorts, SHORTS_COLOR, SHORTS_ROUGHNESS)),
-            TEE => Some((Shell::Tee, TEE_COLOR, TEE_ROUGHNESS)),
-            _ => None,
-        };
-        let (mut mesh, color, roughness) = if let Some((kind, color, roughness)) = cut {
-            (shell(kind, body, character, &map, &made.marks)?, color, roughness)
-        } else {
-            let garment = library.garment(&worn.path)?;
-            if garment.head.base != spec.base {
-                return Err(format!("{} was fitted to another body base; fit it again", worn.name));
-            }
-            let mut mesh = garment.mesh();
-            if garment.head.sliders != spec.sliders {
-                let before = figure::bare(library, spec, &garment.head.sliders)?;
-                let now = figure::bare(library, spec, &spec.sliders)?;
-                follow(&mut mesh, skin_mesh(&before)?, skin_mesh(&now)?)?;
-            }
-            transfer_garment(body, &mut mesh, &GarmentOptions::default()).map_err(|e| e.message)?;
-            (mesh, garment.head.color, garment.head.roughness)
-        };
-        mesh.name = worn.name.clone();
-        clothes.push((mesh, Surface { double_sided: true, ..Surface::plain(&worn.name, color, roughness) }));
-    }
-    for outer in 0..clothes.len() {
-        let (under, rest) = clothes.split_at_mut(outer);
-        for (mesh, _) in under {
-            cull_under(mesh, &rest[0].0);
+        let garment = library.garment(&worn.path)?;
+        if garment.head.base != spec.base {
+            return Err(format!("{} was fitted to another body base; fit it again", worn.name));
         }
-        cull_under(&mut character.parts[0].mesh, &rest[0].0);
+        let mut mesh = garment.mesh();
+        if garment.head.sliders != spec.sliders {
+            let before = figure::bare(library, spec, &garment.head.sliders)?;
+            let now = figure::bare(library, spec, &spec.sliders)?;
+            follow(&mut mesh, skin_mesh(&before)?, skin_mesh(&now)?)?;
+        }
+        let cloth = Cloth { positions: mesh.positions.iter().map(|p| Vec3::from(*p)).collect(), ..garment.cloth() };
+        let wearer = wearer.get_or_insert_with(|| Wearer::new(body, character, &map));
+        let piece = Worn::new(wearer, cloth, garment.clearances(), &layers);
+        let far: Vec<u16> = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
+        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far });
+        let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
+        layers.push(piece);
+        clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, garment.head.color, garment.head.roughness) }));
     }
     for (mesh, surface) in clothes {
         let surface = character.add_surface(surface);

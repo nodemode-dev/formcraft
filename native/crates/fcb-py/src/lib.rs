@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use fcb_core::{Library, Play, Spec, Strike, Worn};
+use fcb_core::{Library, Play, Spec, Strike};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -35,10 +35,10 @@ impl Engine {
         self.with(py, |library| fcb_core::sliders(library, bodies)).map(|v| v.to_string())
     }
 
-    fn fit<'py>(&self, py: Python<'py>, spec: &str, glb: &[u8], name: &str) -> PyResult<Bound<'py, PyBytes>> {
+    fn fit<'py>(&self, py: Python<'py>, spec: &str, glb: &[u8], name: &str, poses: &str) -> PyResult<(Bound<'py, PyBytes>, String)> {
         let spec: Spec = serde_json::from_str(spec).map_err(|e| bad(format!("the character does not read: {e}")))?;
-        let fitted = self.with(py, |library| fcb_core::fit(library, &spec, glb, name))?;
-        Ok(PyBytes::new(py, &fitted))
+        let (fitted, found) = self.with(py, |library| fcb_core::fit(library, &spec, glb, name, poses))?;
+        Ok((PyBytes::new(py, &fitted), found.to_string()))
     }
 
     fn bake<'py>(&self, py: Python<'py>, spec: &str) -> PyResult<(Bound<'py, PyBytes>, String)> {
@@ -51,13 +51,6 @@ impl Engine {
         let spec: Spec = serde_json::from_str(spec).map_err(|e| bad(format!("the character does not read: {e}")))?;
         let body = self.with(py, |library| fcb_core::bare(library, &spec))?;
         Ok(PyBytes::new(py, &body))
-    }
-
-    fn dress<'py>(&self, py: Python<'py>, file: &str, bones: &str, wear: &str) -> PyResult<Bound<'py, PyBytes>> {
-        let bones = serde_json::from_str(bones).map_err(|e| bad(format!("the bones do not read: {e}")))?;
-        let wear: Vec<Worn> = serde_json::from_str(wear).map_err(|e| bad(format!("the clothes do not read: {e}")))?;
-        let made = py.detach(|| fcb_core::dress(&std::fs::read(file).map_err(|e| format!("the character file could not be read ({e}); install its pack again"))?, &bones, &wear)).map_err(bad)?;
-        Ok(PyBytes::new(py, &made))
     }
 
     fn poses(&self, py: Python<'_>, pack: &str) -> PyResult<String> {

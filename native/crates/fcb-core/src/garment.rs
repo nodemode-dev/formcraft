@@ -7,15 +7,13 @@ use glam::{Mat4, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::tailor::Cloth;
+use crate::worn::CLEAR_M;
+
 const MAGIC: &[u8; 8] = b"FCGARM1\0";
 const MAX_POINTS: usize = 200_000;
 const FAR_M: f32 = 0.12;
 const SLAB_M: f32 = 0.12;
-const UNDER_M: f32 = 0.035;
-const BEHIND_M: f32 = 0.012;
-const SEAM_M: f32 = 0.008;
-const REACH_M: f32 = 0.02;
-const KEPT_M: f32 = 0.022;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Head {
@@ -24,6 +22,9 @@ pub struct Head {
     pub sliders: BTreeMap<String, f32>,
     pub color: [f32; 3],
     pub roughness: f32,
+    /// How far each point keeps from the skin, in tenths of a millimetre.
+    #[serde(default)]
+    pub clearance: Vec<u16>,
     points: usize,
     corners: usize,
 }
@@ -96,7 +97,6 @@ impl Garment {
     pub fn from_glb(bytes: &[u8]) -> Result<Garment, String> {
         let (json, bin) = split(bytes)?;
         let mut out = Garment::default();
-        let mut panels = Vec::new();
         let mut paint = None;
         for prim in json["meshes"].as_array().into_iter().flatten().flat_map(|m| m["primitives"].as_array().into_iter().flatten()) {
             let points = floats::<3>(&json, bin, &prim["attributes"]["POSITION"])?;
@@ -109,7 +109,6 @@ impl Garment {
             if out.positions.len() + points.len() > MAX_POINTS {
                 return Err(format!("the garment has more than {MAX_POINTS} points"));
             }
-            panels.resize(out.positions.len() + points.len(), panels.last().map_or(0, |p: &u32| p + 1));
             out.positions.extend(points);
             out.uvs.extend(uvs);
             out.indices.extend(tris.iter().map(|i| i + first));
@@ -122,53 +121,13 @@ impl Garment {
         let shade = |i: usize| pbr["baseColorFactor"][i].as_f64().unwrap_or(0.8) as f32;
         out.head.color = [shade(0), shade(1), shade(2)];
         out.head.roughness = pbr["roughnessFactor"].as_f64().unwrap_or(0.9) as f32;
-        out.close_seams(&panels);
-        out.smooth_normals();
+        let raw = Cloth { positions: out.positions.iter().map(|p| Vec3::from(*p)).collect(), uvs: std::mem::take(&mut out.uvs), faces: out.indices.as_chunks::<3>().0.to_vec() };
+        let cloth = raw.tailored();
+        out.normals = cloth.normals().into_iter().map(|n| n.to_array()).collect();
+        out.positions = cloth.positions.iter().map(|p| p.to_array()).collect();
+        out.indices = cloth.faces.concat();
+        out.uvs = cloth.uvs;
         Ok(out)
-    }
-
-    fn close_seams(&mut self, panels: &[u32]) {
-        let mut sides: HashMap<(u32, u32), u32> = HashMap::new();
-        for t in self.indices.as_chunks::<3>().0 {
-            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-                *sides.entry((a.min(b), a.max(b))).or_default() += 1;
-            }
-        }
-        let mut rim: Vec<u32> = sides.iter().filter(|(_, n)| **n == 1).flat_map(|((a, b), _)| [*a, *b]).collect();
-        rim.sort_unstable();
-        rim.dedup();
-        let at = |i: u32| Vec3::from(self.positions[i as usize]);
-        let nearest = |i: u32| {
-            let other = rim.iter().copied().filter(|j| panels[*j as usize] != panels[i as usize]).map(|j| (at(i).distance(at(j)), j)).min_by(|a, b| a.0.total_cmp(&b.0))?;
-            (other.0 < SEAM_M).then_some(other.1)
-        };
-        let moves: Vec<(u32, u32, Vec3)> = rim.iter().filter_map(|i| nearest(*i).map(|j| (*i, j, (at(*i) + at(j)) / 2.0))).collect();
-        let partner: HashMap<u32, u32> = moves.iter().map(|(i, j, _)| (*i, *j)).collect();
-        let mut placed: HashMap<u32, Vec3> = HashMap::new();
-        for (i, j, p) in &moves {
-            if partner.get(j) == Some(i) {
-                placed.insert(*i, *p);
-            }
-        }
-        for (i, j, _) in &moves {
-            let to = placed.get(i).or_else(|| placed.get(j)).copied();
-            if let Some(p) = to {
-                self.positions[*i as usize] = p.to_array();
-            }
-        }
-    }
-
-    fn smooth_normals(&mut self) {
-        let key = |p: &[f32; 3]| p.map(|v| (v * 2000.0).round() as i32);
-        let mut sums: HashMap<[i32; 3], Vec3> = HashMap::new();
-        for t in self.indices.as_chunks::<3>().0 {
-            let [a, b, c] = t.map(|i| Vec3::from(self.positions[i as usize]));
-            let n = (b - a).cross(c - a);
-            for i in t {
-                *sums.entry(key(&self.positions[*i as usize])).or_default() += n;
-            }
-        }
-        self.normals = self.positions.iter().map(|p| sums.get(&key(p)).copied().unwrap_or_default().try_normalize().unwrap_or(Vec3::Y).to_array()).collect();
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -219,6 +178,14 @@ impl Garment {
         Ok(())
     }
 
+    pub fn cloth(&self) -> Cloth {
+        Cloth { positions: self.positions.iter().map(|p| Vec3::from(*p)).collect(), uvs: self.uvs.clone(), faces: self.indices.as_chunks::<3>().0.to_vec() }
+    }
+
+    pub fn clearances(&self) -> Vec<f32> {
+        (0..self.positions.len()).map(|v| self.head.clearance.get(v).map_or(CLEAR_M, |c| f32::from(*c) * 1e-4)).collect()
+    }
+
     pub fn mesh(&self) -> Mesh {
         Mesh { name: self.head.name.clone(), positions: self.positions.clone(), normals: self.normals.clone(), uvs: self.uvs.clone(), indices: self.indices.clone(), ..Mesh::default() }
     }
@@ -246,53 +213,4 @@ pub fn follow(garment: &mut Mesh, from: &Mesh, to: &Mesh) -> Result<(), String> 
         *n = moved.transform_vector3(Vec3::from(*n)).try_normalize().unwrap_or(Vec3::Y).to_array();
     }
     Ok(())
-}
-
-pub fn cull_under(inner: &mut Mesh, outer: &Mesh) {
-    let cell = |p: Vec3| (p / UNDER_M).floor().as_ivec3();
-    let mut grid: HashMap<glam::IVec3, Vec<Vec3>> = HashMap::new();
-    let mut put = |p: Vec3| grid.entry(cell(p)).or_default().push(p);
-    for t in outer.indices.as_chunks::<3>().0 {
-        let [a, b, c] = t.map(|i| Vec3::from(outer.positions[i as usize]));
-        for p in [a, b, c, (a + b + c) / 3.0, (a + b) / 2.0, (b + c) / 2.0, (c + a) / 2.0] {
-            put(p);
-        }
-    }
-    let covered: Vec<bool> = inner
-        .positions
-        .iter()
-        .zip(&inner.normals)
-        .map(|(p, n)| {
-            let (p, n) = (Vec3::from(*p), Vec3::from(*n));
-            let at = cell(p);
-            (-1..=1).flat_map(|x| (-1..=1).flat_map(move |y| (-1..=1).map(move |z| at + glam::IVec3::new(x, y, z)))).filter_map(|c| grid.get(&c)).flatten().any(|q| {
-                let d = *q - p;
-                let out = d.dot(n);
-                out > -BEHIND_M && out < UNDER_M && (d - n * out).length() < REACH_M
-            })
-        })
-        .collect();
-    let key = |p: &[f32; 3]| p.map(|v| (v * 20000.0).round() as i32);
-    let mut open: HashMap<[i32; 3], bool> = HashMap::new();
-    for (p, c) in inner.positions.iter().zip(&covered) {
-        *open.entry(key(p)).or_default() |= !c;
-    }
-    let edges: Vec<f32> = inner.indices.as_chunks::<3>().0.iter().step_by(17).map(|t| Vec3::from(inner.positions[t[0] as usize]).distance(Vec3::from(inner.positions[t[1] as usize]))).collect();
-    let edge = edges.iter().sum::<f32>() / edges.len().max(1) as f32;
-    let rings = ((KEPT_M / edge.max(1e-4)).ceil() as usize).clamp(2, 8);
-    for _ in 0..rings {
-        let mut next = open.clone();
-        for t in inner.indices.as_chunks::<3>().0 {
-            if t.iter().any(|i| open[&key(&inner.positions[*i as usize])]) {
-                for i in t {
-                    next.insert(key(&inner.positions[*i as usize]), true);
-                }
-            }
-        }
-        open = next;
-    }
-    let keep: Vec<u32> = inner.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().any(|i| open[&key(&inner.positions[*i as usize])])).flatten().copied().collect();
-    if !keep.is_empty() {
-        inner.indices = keep;
-    }
 }

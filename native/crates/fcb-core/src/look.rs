@@ -154,5 +154,5 @@ pub fn skin(look: &Look, marks: &Marks, character: &Character, map: &NameMap, me
         }
     }
     let colors = tints.iter().map(|t| [t[0] / top[0], t[1] / top[1], t[2] / top[2], 1.0]).collect();
-    Ok((Surface { vertex_colors: true, ..Surface::plain("skin", top, 0.72 - 0.45 * shine) }, colors))
+    Ok((Surface { vertex_colors: true, extras: json!({ "formcraft": "skin" }), ..Surface::plain("skin", top, 0.72 - 0.45 * shine) }, colors))
 }
