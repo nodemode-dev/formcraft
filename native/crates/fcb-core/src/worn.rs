@@ -6,12 +6,11 @@ use glam::{Mat4, Quat, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::settle::{across, answers, Shell, Surface, ARM, FORE, LEG, SHIN, TRUNK};
-use crate::tailor::{Cloth, THICK_M};
+use crate::settle::{across, answers, Shell, Surface, ARM, FORE, GAP, LEG, SHIN, TRUNK};
+use crate::tailor::Cloth;
 
 pub const CLEAR_M: f32 = 0.003;
 pub const MOST_M: f32 = 0.016;
-const GAP_M: f32 = 0.005;
 const SMOOTH: usize = 14;
 const LOOSE: usize = 90;
 const STEP_UP: f32 = 0.001;
@@ -233,48 +232,79 @@ pub struct Hold {
     pub clearance: Vec<f32>,
     pub weights: Option<Vec<Row>>,
     pub spare: u16,
+    /// How far apart its two layers are, in metres.
+    pub thick: f32,
+    /// The triangles that have a side toward the skin: a facing along the openings, or all of them.
+    pub facing: Option<Runs>,
 }
 
-/// The layer of a garment next to the skin, on one body at rest.
+/// The layer of a garment next to the skin, on one body at rest, and the triangles of both its layers.
 pub struct Worn {
     pub cloth: Cloth,
     pub weights: Vec<Row>,
     pub clearance: Vec<f32>,
+    pub thick: f32,
+    faces: Vec<[u32; 3]>,
     parts: Vec<u16>,
+}
+
+/// Both layers with a rim between them: the layer next to the skin first, then the outer one.
+fn layers(faces: &[[u32; 3]], facing: Option<&Runs>, n: u32) -> Vec<[u32; 3]> {
+    let sides: std::collections::HashSet<(u32, u32)> = faces.iter().flat_map(|f| [(f[0], f[1]), (f[1], f[2]), (f[2], f[0])]).collect();
+    let mut open: Vec<(u32, u32)> = sides.iter().filter(|(a, b)| !sides.contains(&(*b, *a))).copied().collect();
+    open.sort_unstable();
+    let mut out: Vec<[u32; 3]> = faces.iter().enumerate().filter(|(f, _)| facing.is_none_or(|r| r.contains(*f as u32))).map(|(_, f)| [f[0], f[2], f[1]]).collect();
+    out.extend(faces.iter().map(|f| f.map(|v| v + n)));
+    out.extend(open.iter().flat_map(|(a, b)| [[*a, *b, b + n], [*a, b + n, a + n]]));
+    out
+}
+
+fn twice<T: Clone>(half: &[T]) -> Vec<T> {
+    half.iter().chain(half).cloned().collect()
 }
 
 impl Worn {
     pub fn new(w: &Wearer, mut cloth: Cloth, hold: Hold, under: &[Worn]) -> Worn {
-        let Hold { clearance, weights: own, spare } = hold;
+        let Hold { clearance, weights: own, spare, thick, facing } = hold;
         let shell = Shell::new(&cloth.faces, clearance.clone(), vec![u16::MAX; cloth.positions.len()]);
         shell.settle(&w.rest(), &mut cloth.positions);
-        let gap = vec![GAP_M; cloth.positions.len()];
+        let gap = vec![GAP; cloth.positions.len()];
         for other in under {
             let points = other.outer();
             shell.over(&Surface::new(&points, &other.cloth.faces, &across(&other.cloth.faces), &other.parts), &gap, &mut cloth.positions);
         }
         let weights = own.unwrap_or_else(|| w.dress(&cloth, &shell));
         let parts = w.parts(&weights).into_iter().map(|m| if m & !spare == 0 { TRUNK } else { m & !spare }).collect();
-        Worn { parts, cloth, weights, clearance }
+        let faces = layers(&cloth.faces, facing.as_ref(), cloth.positions.len() as u32);
+        Worn { faces, thick, parts, cloth, weights, clearance }
     }
 
     fn outer(&self) -> Vec<Vec3> {
-        self.cloth.positions.iter().zip(self.cloth.normals()).map(|(p, n)| *p + n * THICK_M).collect()
+        self.cloth.positions.iter().zip(self.cloth.normals()).map(|(p, n)| *p + n * self.thick).collect()
+    }
+
+    fn both(&self) -> Vec<Vec3> {
+        self.cloth.positions.iter().copied().chain(self.outer()).collect()
+    }
+
+    fn shell(&self) -> Shell {
+        Shell::two(&self.faces, self.clearance.iter().copied().chain(self.clearance.iter().map(|c| c + self.thick)).collect(), twice(&self.parts))
     }
 
     /// Runs the garment through poses, raising its clearance where the body comes through.
     pub fn tried(&mut self, w: &Wearer, poses: &[Posed], hidden: &Runs, raise: bool) -> Found {
         let mut found = Found { frames: poses.len(), ..Found::default() };
-        let mut shell = Shell::new(&self.cloth.faces, self.clearance.clone(), self.parts.clone());
+        let mut shell = self.shell();
+        let (rest, weights, n) = (self.both(), twice(&self.weights), self.parts.len());
         let mut hits = Vec::new();
         for pose in poses {
             let skin = skinned(&w.points, &w.weights, &pose.skin);
             let body = Surface::new(&skin, &w.triangles, &w.across, &w.zones).flooded();
-            let mut x = skinned(&self.cloth.positions, &self.weights, &pose.skin);
-            shell.settle(&body, &mut x);
+            let mut x = skinned(&rest, &weights, &pose.skin);
+            shell.wear(&self.faces, &body, |f| !hidden.contains(w.number[f as usize]), &mut x);
             let (mut here, mut grow) = (0, Vec::<u32>::new());
-            for t in &self.cloth.faces {
-                let mask = t.iter().fold(0, |m, v| m | self.parts[*v as usize]);
+            for t in &self.faces {
+                let mask = t.iter().fold(0, |m, v| m | shell.parts[*v as usize]);
                 body.crossing(t.map(|v| x[v as usize]), mask, &mut hits);
                 for (f, _) in hits.iter().filter(|(f, _)| !hidden.contains(w.number[*f as usize])) {
                     let own = w.triangles[*f as usize];
@@ -282,7 +312,7 @@ impl Worn {
                     let mid = own.iter().map(|v| skin[*v as usize]).sum::<Vec3>() / 3.0;
                     if body.nearest(mid, !zone).is_none_or(|(d, _, _)| d >= 0.0) {
                         here += 1;
-                        grow.extend(t);
+                        grow.extend(t.map(|v| v % n as u32));
                     }
                 }
             }
@@ -300,7 +330,7 @@ impl Worn {
                         self.clearance[v as usize] += STEP_UP;
                     }
                     self.slope(&shell);
-                    shell = Shell::new(&self.cloth.faces, self.clearance.clone(), self.parts.clone());
+                    shell = self.shell();
                 }
             }
         }
@@ -310,7 +340,7 @@ impl Worn {
     fn slope(&mut self, shell: &Shell) {
         for _ in 0..12 {
             for v in 0..self.clearance.len() {
-                let most = shell.beside(v).iter().map(|u| self.clearance[*u as usize]).fold(0.0f32, f32::max) - SLOPE;
+                let most = shell.beside(v).iter().filter_map(|u| self.clearance.get(*u as usize).copied()).fold(0.0f32, f32::max) - SLOPE;
                 self.clearance[v] = self.clearance[v].max(most).min(MOST_M);
             }
         }
@@ -326,23 +356,13 @@ impl Worn {
         self.tried(w, poses, hidden, false)
     }
 
-    /// Both layers with a rim between them: the layer next to the skin first, then the outer one.
     pub fn mesh(&self) -> Mesh {
-        let n = self.cloth.positions.len() as u32;
         let normals = self.cloth.normals();
-        let faces = &self.cloth.faces;
-        let sides: std::collections::HashSet<(u32, u32)> = faces.iter().flat_map(|f| [(f[0], f[1]), (f[1], f[2]), (f[2], f[0])]).collect();
-        let mut open: Vec<(u32, u32)> = sides.iter().filter(|(a, b)| !sides.contains(&(*b, *a))).copied().collect();
-        open.sort_unstable();
-        let mut indices: Vec<u32> = faces.iter().flat_map(|f| [f[0], f[2], f[1]]).collect();
-        indices.extend(faces.iter().flatten().map(|v| v + n));
-        indices.extend(open.iter().flat_map(|(a, b)| [*a, *b, b + n, *a, b + n, a + n]));
-        let twice: Vec<Row> = self.weights.iter().chain(&self.weights).cloned().collect();
         Mesh {
-            positions: self.cloth.positions.iter().copied().chain(self.outer()).map(|p| p.to_array()).collect(),
+            positions: self.both().iter().map(|p| p.to_array()).collect(),
             normals: normals.iter().map(|m| -*m).chain(normals.iter().copied()).map(|m| m.to_array()).collect(),
-            uvs: self.cloth.uvs.iter().chain(&self.cloth.uvs).copied().collect(),
-            indices, skin: pack(&twice, 1), ..Mesh::default()
+            uvs: twice(&self.cloth.uvs),
+            indices: self.faces.concat(), skin: pack(&twice(&self.weights), 1), ..Mesh::default()
         }
     }
 }

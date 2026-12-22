@@ -2,6 +2,8 @@ const REACH = 0.1;
 const COARSE = 0.02;
 const FINE = 0.01;
 const MARGIN = REACH + FINE;
+/** How deep one garment may lie inside another before they count as apart, in metres. */
+export const LAP = 0.04;
 const OUTSIDE = 1;
 const BESIDE = 2;
 
@@ -53,8 +55,8 @@ export class Surface {
   private mx = 1;
   private my = 1;
   private mz = 1;
-  private readonly lo = new Float64Array(3);
-  private readonly hi = new Float64Array(3);
+  /** The middle of each triangle in the fine grid and how far its corners reach from there. */
+  private readonly ball: Float32Array;
   private state = new Uint8Array(1);
   private open = new Int32Array(1);
   private ax = 0;
@@ -70,6 +72,7 @@ export class Surface {
   ) {
     this.over = edgesAcross(faces);
     this.seen = new Int32Array(faces.length / 3);
+    this.ball = new Float32Array((faces.length / 3) * 4);
     this.aboutFrom = new Uint32Array(points.length / 3 + 1);
     for (const v of faces) this.aboutFrom[v + 1]++;
     for (let v = 1; v < this.aboutFrom.length; v++) this.aboutFrom[v] += this.aboutFrom[v - 1];
@@ -78,8 +81,8 @@ export class Surface {
     for (let e = 0; e < faces.length; e++) this.about[next[faces[e]]++] = e;
   }
 
-  /** Takes the pose in `points`; `cloth` holds the points that will be asked for, `mask` the parts they answer to. */
-  fill(cloth: Float32Array, mask: number): void {
+  /** Takes the pose in `points`; `cloth` holds the points that will be asked for, `mask` the parts they answer to; `same` says the pose is that of the last call. */
+  fill(cloth: Float32Array, mask: number, same = false): void {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < cloth.length; i += 3) for (let x = 0; x < 3; x++) {
       const v = cloth[i + x];
@@ -87,17 +90,32 @@ export class Surface {
       if (v > hi[x]) hi[x] = v;
     }
     this.fine(lo.map((v) => v - MARGIN), hi.map((v) => v + MARGIN), mask);
+    if (same) return;
     if (this.closed) this.coarse();
     else this.bound();
   }
 
+  /** Marks the cells an open surface goes through and those beside them. */
   private bound(): void {
-    const { points, lo, hi } = this;
-    lo.fill(Infinity);
-    hi.fill(-Infinity);
+    const { points, faces } = this;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < points.length; i++) {
       if (points[i] < lo[i % 3]) lo[i % 3] = points[i];
       if (points[i] > hi[i % 3]) hi[i % 3] = points[i];
+    }
+    [this.cx, this.cy, this.cz] = lo.map((v) => v - LAP);
+    [this.mx, this.my, this.mz] = hi.map((v, x) => Math.floor((v - lo[x]) / LAP) + 3);
+    const { cx, cy, cz, mx, my, mz } = this;
+    const cells = mx * my * mz;
+    if (this.state.length < cells) this.state = new Uint8Array(cells + (cells >> 1));
+    else this.state.fill(0);
+    const { state } = this;
+    for (let f = 0; f < faces.length; f += 3) {
+      const a = faces[f] * 3, b = faces[f + 1] * 3, c = faces[f + 2] * 3;
+      const x0 = Math.max(0, Math.floor((Math.min(points[a], points[b], points[c]) - cx) / LAP) - 1), x1 = Math.min(mx - 1, Math.floor((Math.max(points[a], points[b], points[c]) - cx) / LAP) + 1);
+      const y0 = Math.max(0, Math.floor((Math.min(points[a + 1], points[b + 1], points[c + 1]) - cy) / LAP) - 1), y1 = Math.min(my - 1, Math.floor((Math.max(points[a + 1], points[b + 1], points[c + 1]) - cy) / LAP) + 1);
+      const z0 = Math.max(0, Math.floor((Math.min(points[a + 2], points[b + 2], points[c + 2]) - cz) / LAP) - 1), z1 = Math.min(mz - 1, Math.floor((Math.max(points[a + 2], points[b + 2], points[c + 2]) - cz) / LAP) + 1);
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) state[x + mx * (y + my * z)] = BESIDE;
     }
   }
 
@@ -123,6 +141,7 @@ export class Surface {
         if (y1 < 0 || y0 >= ny) continue;
         const z0 = Math.floor((Math.min(points[a + 2], points[b + 2], points[c + 2]) - lz) * per), z1 = Math.floor((Math.max(points[a + 2], points[b + 2], points[c + 2]) - lz) * per);
         if (z1 < 0 || z0 >= nz) continue;
+        if (pass === 0) this.round(k, a, b, c);
         for (let z = Math.max(0, z0); z <= z1 && z < nz; z++) for (let y = Math.max(0, y0); y <= y1 && y < ny; y++) for (let x = Math.max(0, x0); x <= x1 && x < nx; x++) {
           const at = x + nx * (y + ny * z);
           if (pass === 0) start[at + 1]++;
@@ -134,6 +153,17 @@ export class Surface {
       this.next.set(start.subarray(0, cells));
       if (this.held.length < start[cells]) this.held = new Int32Array(start[cells] + (start[cells] >> 1));
     }
+  }
+
+  private round(k: number, a: number, b: number, c: number): void {
+    const { points, ball } = this;
+    const x = (points[a] + points[b] + points[c]) / 3, y = (points[a + 1] + points[b + 1] + points[c + 1]) / 3, z = (points[a + 2] + points[b + 2] + points[c + 2]) / 3;
+    let far = 0;
+    for (let i = 0, p = a; i < 3; i++, p = i === 1 ? b : c) far = Math.max(far, (points[p] - x) ** 2 + (points[p + 1] - y) ** 2 + (points[p + 2] - z) ** 2);
+    ball[k * 4] = x;
+    ball[k * 4 + 1] = y;
+    ball[k * 4 + 2] = z;
+    ball[k * 4 + 3] = Math.sqrt(far) + 1e-5;
   }
 
   private coarse(): void {
@@ -181,10 +211,11 @@ export class Surface {
     }
   }
 
-  /** Whether a point is farther than `by` from the box round the surface. */
-  beyond(px: number, py: number, pz: number, by: number): boolean {
-    const { lo, hi } = this;
-    return px < lo[0] - by || py < lo[1] - by || pz < lo[2] - by || px > hi[0] + by || py > hi[1] + by || pz > hi[2] + by;
+  /** Whether a point is sure to be farther than `LAP` from an open surface. */
+  beyond(px: number, py: number, pz: number): boolean {
+    const { mx, my, mz, state } = this;
+    const x = Math.floor((px - this.cx) / LAP), y = Math.floor((py - this.cy) / LAP), z = Math.floor((pz - this.cz) / LAP);
+    return x < 0 || y < 0 || z < 0 || x >= mx || y >= my || z >= mz || state[x + mx * (y + my * z)] === 0;
   }
 
   /** Whether a point hangs clear of a closed body: outside it, with no skin in its cell or a cell beside it. */
@@ -198,7 +229,7 @@ export class Surface {
   }
 
   nearest(px: number, py: number, pz: number, mask: number, from: number, most = REACH): boolean {
-    const { zones, seen, start, held, nx, ny, nz, lx, ly, lz } = this;
+    const { zones, seen, start, held, ball, nx, ny, nz, lx, ly, lz } = this;
     const stamp = ++this.stamp;
     let best = Infinity, bx = 0, by = 0, bz = 0, bf = -1, on = 0;
     if (from >= 0 && zones[from] & mask) {
@@ -211,6 +242,7 @@ export class Surface {
       on = this.on;
     }
     let reach = Math.min(most, bf < 0 ? 1.2 * FINE : Math.sqrt(best) + 1e-7);
+    let long = Math.sqrt(best);
     for (;;) {
       const x0 = Math.max(0, Math.floor((px - reach - lx) / FINE)), x1 = Math.min(nx - 1, Math.floor((px + reach - lx) / FINE));
       const y0 = Math.max(0, Math.floor((py - reach - ly) / FINE)), y1 = Math.min(ny - 1, Math.floor((py + reach - ly) / FINE));
@@ -222,9 +254,12 @@ export class Surface {
           if (seen[f] === stamp) continue;
           seen[f] = stamp;
           if (!(zones[f] & mask)) continue;
+          const wx = ball[f * 4] - px, wy = ball[f * 4 + 1] - py, wz = ball[f * 4 + 2] - pz, off = long + ball[f * 4 + 3];
+          if (wx * wx + wy * wy + wz * wz > off * off) continue;
           const d = this.closest(px, py, pz, f);
           if (d < best) {
             best = d;
+            long = Math.sqrt(d);
             bf = f;
             bx = this.ax;
             by = this.ay;
@@ -284,6 +319,34 @@ export class Surface {
       }
     }
     return best;
+  }
+
+  /** Whether a triangle, given by its corners' places in `of`, is cut by one of this surface that is not in `spared`. */
+  crossed(of: Float32Array, a: number, b: number, c: number, mask: number, spared: Uint8Array | null): boolean {
+    const { start, held, seen, faces, zones, points, nx, ny, nz, lx, ly, lz } = this;
+    const stamp = ++this.stamp;
+    const x0 = Math.min(of[a], of[b], of[c]), x1 = Math.max(of[a], of[b], of[c]);
+    const y0 = Math.min(of[a + 1], of[b + 1], of[c + 1]), y1 = Math.max(of[a + 1], of[b + 1], of[c + 1]);
+    const z0 = Math.min(of[a + 2], of[b + 2], of[c + 2]), z1 = Math.max(of[a + 2], of[b + 2], of[c + 2]);
+    const i0 = Math.max(0, Math.floor((x0 - lx) / FINE)), i1 = Math.min(nx - 1, Math.floor((x1 - lx) / FINE));
+    const j0 = Math.max(0, Math.floor((y0 - ly) / FINE)), j1 = Math.min(ny - 1, Math.floor((y1 - ly) / FINE));
+    const k0 = Math.max(0, Math.floor((z0 - lz) / FINE)), k1 = Math.min(nz - 1, Math.floor((z1 - lz) / FINE));
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cell = i + nx * (j + ny * k);
+      for (let h = start[cell], end = start[cell + 1]; h < end; h++) {
+        const f = held[h];
+        if (seen[f] === stamp) continue;
+        seen[f] = stamp;
+        if (!(zones[f] & mask) || spared?.[f]) continue;
+        const p = faces[f * 3] * 3, q = faces[f * 3 + 1] * 3, r = faces[f * 3 + 2] * 3;
+        if (Math.min(points[p], points[q], points[r]) > x1 || Math.max(points[p], points[q], points[r]) < x0) continue;
+        if (Math.min(points[p + 1], points[q + 1], points[r + 1]) > y1 || Math.max(points[p + 1], points[q + 1], points[r + 1]) < y0) continue;
+        if (Math.min(points[p + 2], points[q + 2], points[r + 2]) > z1 || Math.max(points[p + 2], points[q + 2], points[r + 2]) < z0) continue;
+        if (pierces(of, a, b, points, p, q, r) || pierces(of, b, c, points, p, q, r) || pierces(of, c, a, points, p, q, r)) return true;
+        if (pierces(points, p, q, of, a, b, c) || pierces(points, q, r, of, a, b, c) || pierces(points, r, p, of, a, b, c)) return true;
+      }
+    }
+    return false;
   }
 
   private turned(f: number, share: number): void {
@@ -363,6 +426,27 @@ export class Surface {
     const x = this.ax - px, y = this.ay - py, z = this.az - pz;
     return x * x + y * y + z * z;
   }
+}
+
+/** Whether the segment from `p` to `q` goes through a triangle. */
+function pierces(at: Float32Array, p: number, q: number, of: Float32Array, a: number, b: number, c: number): boolean {
+  const ax = of[a], ay = of[a + 1], az = of[a + 2];
+  const ux = of[b] - ax, uy = of[b + 1] - ay, uz = of[b + 2] - az;
+  const vx = of[c] - ax, vy = of[c + 1] - ay, vz = of[c + 2] - az;
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const s = (at[p] - ax) * nx + (at[p + 1] - ay) * ny + (at[p + 2] - az) * nz;
+  const e = (at[q] - ax) * nx + (at[q + 1] - ay) * ny + (at[q + 2] - az) * nz;
+  if (s * e >= 0) return false;
+  const k = s / (s - e);
+  const x = at[p] + (at[q] - at[p]) * k, y = at[p + 1] + (at[q + 1] - at[p + 1]) * k, z = at[p + 2] + (at[q + 2] - at[p + 2]) * k;
+  const ab = side(of, a, b, x, y, z, nx, ny, nz), bc = side(of, b, c, x, y, z, nx, ny, nz), ca = side(of, c, a, x, y, z, nx, ny, nz);
+  return (ab > 0 && bc > 0 && ca > 0) || (ab < 0 && bc < 0 && ca < 0);
+}
+
+function side(of: Float32Array, a: number, b: number, x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
+  const ux = of[b] - of[a], uy = of[b + 1] - of[a + 1], uz = of[b + 2] - of[a + 2];
+  const vx = x - of[a], vy = y - of[a + 1], vz = z - of[a + 2];
+  return (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz;
 }
 
 function within(at: Float32Array, a: number, b: number, c: number, x: number, y: number, z: number, fx: number, fy: number, fz: number): boolean {

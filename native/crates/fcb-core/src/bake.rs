@@ -16,7 +16,7 @@ use crate::look::skin;
 use crate::mouth::mouth;
 use crate::pose::{locals, strike_solved, Strike};
 use crate::spec::{Source, Spec};
-use crate::tailor::{Cloth, THICK_M};
+use crate::tailor::Cloth;
 use crate::worn::{reach, Posed, Runs, Wearer, Worn};
 
 const FULL_POSES: [&str; 5] = ["full_angry", "full_cheerful", "full_relaxed", "full_scared", "full_waving"];
@@ -205,10 +205,10 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
             hide = hide.carried(skin_mesh(&figure::bare(library, spec, &spec.sliders)?)?, body);
         }
         let far: Vec<u16> = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
-        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "spare": garment.head.spare, "hide": after(&hide, &parts.open) });
+        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": piece.thick, "clearance": far, "spare": garment.head.spare, "hide": after(&hide, &parts.open) });
         let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
         layers.push(piece);
-        clothes.push((mesh, Surface { extras, ..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
+        clothes.push((mesh, Surface { extras, double_sided: true,..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
     }
     for (mesh, surface) in clothes {
         let surface = character.add_surface(surface);

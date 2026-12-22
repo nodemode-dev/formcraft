@@ -6,6 +6,13 @@ What the source of the character engine leaves out: why it is built the way it i
 
 - form3d is read from `vendor/form3d-<version>`, unpacked by `setup/form3d.py` against `native/form3d.json`. A new version changes that record, the paths in `Cargo.toml` and `FORM3D` in `fcb-core/src/lib.rs`.
 
+## 0.19.1
+
+- `settle.rs` is now FormFabric's last version (SHA-256 9cec3647 when copied), with `flooded` as the one thing added. `Shell::wear` settles both layers of a garment, opens pleats, nudges what is still cut and lays the outer layer back over the inner one, thinner in a crease; `wear_over` does the same over another garment. This replaces the own arrangement of 0.19.0 (one layer settled, the other put on it, 5 mm between two garments); what that section says about it no longer holds.
+- `garment.rs` keeps the distance between the layers (1.2 mm in FormFabric's files) and which triangles have a side toward the skin: a facing of about 4 cm along the openings. The parts of the body each point answers to are still worked out from its weights and `spare`; for the six shipped files that gives exactly their `_PARTS`. A garment fitted here has all its triangles on both sides and 1.6 mm.
+- Cloth is drawn from both sides, as FormFabric's material says. With only a facing inside, the inner layer no longer shows as specks along the outline, and from below one sees the inside of the outer layer instead of through it.
+- `Worn::new` still moves a garment over the ones under it at rest, now by FormFabric's 2 mm, so that an exported file that is only skinned starts out right. Its order of layers in every pose comes from `wear_over`, which only the window runs.
+
 ## 0.19.0
 
 - `figure.rs`: every base becomes one `Figure` (joints, name map, skin mesh, face marks, eyes) before anything is drawn on it, so skin, hair, clothes and poses are written once. Blender's base meshes use level 1 of the pack; motions and poses are solved on level 0, which has the same joints.

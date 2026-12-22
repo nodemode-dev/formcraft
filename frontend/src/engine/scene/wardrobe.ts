@@ -1,4 +1,4 @@
-import { Surface } from './surface';
+import { LAP, Surface } from './surface';
 
 export interface Skinned {
   positions: Float32Array;
@@ -15,6 +15,8 @@ export interface Garment extends Skinned {
   clearance: Float32Array;
   /** Parts of the body no point answers to: the arms, for a garment without sleeves. */
   spare: number;
+  /** The skin that is not drawn while it is worn: first triangle and how many, again and again. */
+  hide: ReadonlyArray<readonly [number, number]>;
 }
 
 export interface Settled {
@@ -38,10 +40,16 @@ const FAR = 0.03;
 const VALLEY = 0.03;
 const STEEP = 0.35;
 const WELD = 1e5;
-const GAP = 0.005;
-const LAP = 0.04;
+const GAP = 0.002;
 const EDGE = 0.002;
 const FADE = 0.02;
+const NUDGE = 0.0015;
+const NUDGES = 6;
+const PLEATS = 40;
+const AGAIN = 3;
+const THINNEST = 0.0001;
+const THINNER = 8;
+const EVERY = 0xffff;
 
 /** The parts of the body a garment point answers to, so that a sleeve never answers to the chest it rests against. */
 export function answers(share: (part: number) => number): number {
@@ -52,22 +60,37 @@ export function answers(share: (part: number) => number): number {
   return mask;
 }
 
+interface Under {
+  outer: Surface;
+  whole: Surface;
+}
+
+/** One garment. `faces` are its outer layer's triangles by their place in the first half; the rest counts both layers. */
 interface Layer {
   garment: Garment;
   faces: Uint32Array;
   parts: Uint16Array;
+  clearance: Float32Array;
   mask: number;
   start: Uint32Array;
   beside: Uint32Array;
+  hem: Array<readonly number[] | undefined>;
   base: Float32Array;
-  facing: Float32Array;
+  way: Float32Array;
+  lean: Float32Array;
+  old: Float32Array;
+  has: Float32Array;
   blend: Float32Array;
   moved: Float32Array;
   next: Float32Array;
   still: Uint8Array;
   left: Uint8Array;
-  last: Int32Array[];
-  outer: Surface;
+  marked: Uint8Array;
+  /** Where a point was last found not to need a push off the cloth under it. */
+  rests: Float32Array;
+  onSkin: Int32Array;
+  onCloth: Int32Array;
+  under: Under | null;
   settled: Settled;
 }
 
@@ -77,6 +100,7 @@ export class Wardrobe {
   private readonly skin: Surface;
   private readonly from: Uint32Array;
   private readonly one = new Float32Array(12);
+  private hidden: Uint8Array;
 
   constructor(
     private readonly body: Skinned,
@@ -99,26 +123,35 @@ export class Wardrobe {
     this.from = Uint32Array.from(first);
     this.skin = new Surface(new Float32Array(first.length * 3), faces, faceZones(faces, (v) => zones[strongest(body, first[v])]), true);
     for (const garment of garments) this.layers.push(this.layerOf(garment));
+    this.hidden = this.show(garments.map(() => true));
+  }
+
+  /** Which skin is not drawn while these garments are; cut skin counts only where it is drawn. */
+  show(visible: readonly boolean[]): Uint8Array {
+    const gone = new Uint8Array(this.body.faces.length / 3);
+    this.layers.forEach((it, i) => {
+      if (visible[i]) for (const [first, count] of it.garment.hide) gone.fill(1, first, first + count);
+    });
+    this.hidden = gone;
+    return gone;
   }
 
   private layerOf(garment: Garment): Layer {
     const n = garment.points;
-    const inner: number[] = [];
-    for (let f = 0; f < garment.faces.length; f += 3) {
-      const [a, b, c] = [garment.faces[f], garment.faces[f + 1], garment.faces[f + 2]];
-      if (a < n && b < n && c < n) inner.push(a, c, b);
+    const all = garment.faces;
+    const outer: number[] = [];
+    for (let f = 0; f < all.length; f += 3) if (all[f] >= n && all[f + 1] >= n && all[f + 2] >= n) outer.push(all[f] - n, all[f + 1] - n, all[f + 2] - n);
+    const faces = Uint32Array.from(outer);
+    const sets: Set<number>[] = Array.from({ length: n * 2 }, () => new Set<number>());
+    for (const list of [all, faces]) for (let f = 0; f < list.length; f += 3) for (let k = 0; k < 3; k++) {
+      sets[list[f + k]].add(list[f + ((k + 1) % 3)]);
+      sets[list[f + ((k + 1) % 3)]].add(list[f + k]);
     }
-    const faces = Uint32Array.from(inner);
-    const sets: Set<number>[] = Array.from({ length: n }, () => new Set<number>());
-    for (let f = 0; f < faces.length; f += 3) for (let k = 0; k < 3; k++) {
-      sets[faces[f + k]].add(faces[f + ((k + 1) % 3)]);
-      sets[faces[f + ((k + 1) % 3)]].add(faces[f + k]);
-    }
-    const start = new Uint32Array(n + 1);
-    for (let v = 0; v < n; v++) start[v + 1] = start[v] + sets[v].size;
-    const beside = new Uint32Array(start[n]);
-    for (let v = 0; v < n; v++) beside.set(Array.from(sets[v]), start[v]);
-    const parts = new Uint16Array(n);
+    const start = new Uint32Array(n * 2 + 1);
+    for (let v = 0; v < n * 2; v++) start[v + 1] = start[v] + sets[v].size;
+    const beside = new Uint32Array(start[n * 2]);
+    for (let v = 0; v < n * 2; v++) beside.set(Array.from(sets[v]).sort((a, b) => a - b), start[v]);
+    const parts = new Uint16Array(n * 2);
     let mask = 0;
     for (let v = 0; v < n; v++) {
       parts[v] = answers((part) => {
@@ -128,13 +161,32 @@ export class Wardrobe {
       }) & ~garment.spare || TRUNK;
       mask |= parts[v];
     }
-    const room = (): Float32Array => new Float32Array(n * 3);
+    parts.copyWithin(n, 0, n);
+    const clearance = new Float32Array(n * 2);
+    for (let v = 0; v < n; v++) clearance[v + n] = (clearance[v] = garment.clearance[v]) + garment.thickness;
+    const room = (): Float32Array => new Float32Array(n * 6);
     return {
-      garment, faces, parts, mask, start, beside, base: room(), facing: room(), blend: new Float32Array(n * 12), moved: room(), next: room(), still: new Uint8Array(n), left: new Uint8Array(n),
-      last: [...this.layers, null].map(() => new Int32Array(n).fill(-1)),
-      outer: new Surface(room(), faces, faceZones(faces, (v) => parts[v])),
+      garment, faces, parts, clearance, mask, start, beside, hem: hemOf(faces, n), base: room(), way: new Float32Array(faces.length), lean: new Float32Array(n * 3), old: new Float32Array(n * 3), has: new Float32Array(n),
+      blend: new Float32Array(n * 12), moved: room(), next: room(), still: new Uint8Array(n * 2), left: new Uint8Array(n * 2), marked: new Uint8Array(n * 2), rests: room(),
+      onSkin: new Int32Array(n * 2).fill(-1), onCloth: new Int32Array(n * 2).fill(-1), under: this.underOf(),
       settled: { positions: garment.positions.slice(), normals: garment.normals.slice(), posed: new Float32Array(garment.positions.length) },
     };
+  }
+
+  /** The garments worn so far as one, for the next one over them. */
+  private underOf(): Under | null {
+    if (!this.layers.length) return null;
+    const outer: number[] = [], whole: number[] = [], parts: number[] = [];
+    let first = 0;
+    for (const { garment, faces, parts: own } of this.layers) {
+      for (const v of faces) outer.push(v + garment.points + first);
+      for (const v of garment.faces) whole.push(v + first);
+      parts.push(...own);
+      first += garment.points * 2;
+    }
+    const points = new Float32Array(first * 3);
+    const shell = Uint32Array.from(outer), all = Uint32Array.from(whole);
+    return { outer: new Surface(points, shell, faceZones(shell, (v) => parts[v])), whole: new Surface(points, all, new Uint16Array(all.length / 3).fill(EVERY)) };
   }
 
   settle(bones: Float32Array): readonly Settled[] {
@@ -143,34 +195,52 @@ export class Wardrobe {
       blendInto(one, 0, bones, body, from[i]);
       place(skin.points, i, one, 0, body.positions, from[i]);
     }
-    this.layers.forEach((it, i) => {
-      const { garment, base, blend } = it;
-      for (let v = 0; v < garment.points; v++) {
+    for (const it of this.layers) {
+      const { garment, base, blend, under } = it;
+      const n = garment.points;
+      for (let v = 0; v < n; v++) {
         blendInto(blend, v * 12, bones, garment, v);
         place(base, v, blend, v * 12, garment.positions, v);
+        place(base, v + n, blend, v * 12, garment.positions, v + n);
       }
-      skin.fill(base, it.mask);
-      this.clear(it, skin, 0);
-      for (let u = 0; u < i; u++) {
-        const under = this.layers[u].outer;
-        under.fill(base, it.mask);
-        this.over(it, under, u + 1);
-      }
-      this.finish(it, i + 1 < this.layers.length);
-    });
+      skin.fill(base, it.mask, it !== this.layers[0]);
+      this.clear(it, skin);
+      if (under) {
+        let at = 0;
+        for (const below of this.layers) {
+          if (below === it) break;
+          under.outer.points.set(below.base, at);
+          at += below.base.length;
+        }
+        under.outer.fill(base, it.mask);
+        under.whole.fill(base, EVERY);
+        it.rests.fill(NaN);
+        for (let k = 0; k < AGAIN; k++) {
+          this.over(it, under.outer);
+          this.unfold(it, 0);
+        }
+        this.free(it, under.whole, under.outer, null, it.onCloth);
+      } else this.unfold(it, 0);
+      this.free(it, skin, skin, this.hidden, it.onSkin);
+      this.thick(it);
+      this.unfold(it, n);
+      this.finish(it);
+    }
     return this.layers.map((l) => l.settled);
   }
 
-  private clear(it: Layer, body: Surface, which: number): void {
-    const { garment, base, parts, start, beside, still, left } = it;
-    const last = it.last[which];
-    const n = garment.points;
+  private clear(it: Layer, body: Surface): void {
+    const { clearance, base, parts, start, beside, still, left, onSkin: last } = it;
+    const n = parts.length;
     const { hit } = body;
     for (let v = 0, p = 0; v < n; v++, p += 3) {
-      const clear = !body.away(base[p], base[p + 1], base[p + 2]) && (!body.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v]) || hit[0] > garment.clearance[v] + FAR);
+      left[v] = 0;
+      still[v] = 1;
+      if (body.away(base[p], base[p + 1], base[p + 2])) continue;
+      const found = body.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v]);
       last[v] = body.found >= 0 ? body.found : last[v];
-      left[v] = clear ? 1 : 0;
-      still[v] = left[v];
+      if (!found || hit[0] > clearance[v] + FAR) left[v] = 1;
+      else if (hit[0] < clearance[v]) still[v] = 0;
     }
     for (let round = 0; round <= ROUNDS; round++) {
       const { moved } = it;
@@ -180,7 +250,7 @@ export class Wardrobe {
         if (still[v]) continue;
         const x = base[p], y = base[p + 1], z = base[p + 2];
         if (body.away(x, y, z)) continue;
-        const far = garment.clearance[v];
+        const far = clearance[v];
         const found = body.nearest(x, y, z, parts[v], last[v]);
         last[v] = body.found;
         if (!found || hit[0] >= far) continue;
@@ -219,30 +289,32 @@ export class Wardrobe {
   }
 
   /** Moves a garment that is clear of the body outside one worn under it; the push fades past that one's edges. */
-  private over(it: Layer, under: Surface, which: number): void {
-    const { garment, base, parts, start, beside, still } = it;
-    const last = it.last[which];
-    const n = garment.points;
+  private over(it: Layer, under: Surface): void {
+    const { garment, base, parts, start, beside, rests, onCloth: last } = it;
+    const n = parts.length;
     const { hit } = under;
     for (let round = 0; round <= ROUNDS; round++) {
       const { moved } = it;
       let any = false;
       for (let v = 0, p = 0; v < n; v++, p += 3) {
         moved[p] = moved[p + 1] = moved[p + 2] = 0;
-        if (round > 0 && still[v]) continue;
-        still[v] = under.beyond(base[p], base[p + 1], base[p + 2], LAP) ? 1 : 0;
-        if (still[v]) continue;
+        if (under.beyond(base[p], base[p + 1], base[p + 2])) continue;
+        if (rests[p] === base[p] && rests[p + 1] === base[p + 1] && rests[p + 2] === base[p + 2]) continue;
+        rests[p] = base[p];
+        rests[p + 1] = base[p + 1];
+        rests[p + 2] = base[p + 2];
         const found = under.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v], LAP);
         last[v] = found ? under.found : -1;
-        still[v] = found ? 0 : 1;
         if (!found) continue;
         const rx = base[p] - hit[1], ry = base[p + 1] - hit[2], rz = base[p + 2] - hit[3];
         const side = rx * hit[4] + ry * hit[5] + rz * hit[6];
-        if (side >= GAP || side < -LAP) continue;
+        const gap = v < garment.points ? GAP : GAP + garment.thickness;
+        if (side >= gap || side < -LAP) continue;
         const past = Math.sqrt(Math.max(0, rx * rx + ry * ry + rz * rz - side * side));
-        const by = (GAP - side) * Math.min(1, Math.max(0, 1 - (past - EDGE) / FADE));
+        const by = (gap - side) * Math.min(1, Math.max(0, 1 - (past - EDGE) / FADE));
         if (by <= 0) continue;
         any = true;
+        rests[p] = NaN;
         moved[p] = hit[4] * by;
         moved[p + 1] = hit[5] * by;
         moved[p + 2] = hit[6] * by;
@@ -254,33 +326,156 @@ export class Wardrobe {
     }
   }
 
-  private finish(it: Layer, wanted: boolean): void {
-    const { garment, base, facing, blend, settled, outer } = it;
+  /** Where a triangle of the garment is still cut, in a crease between points that are each clear, its points go a little further out. */
+  private free(it: Layer, solid: Surface, skin: Surface, spared: Uint8Array | null, last: Int32Array): void {
+    const { garment, base, parts, marked } = it;
+    const { faces } = garment;
+    for (let round = 0; round < NUDGES; round++) {
+      let any = false;
+      for (let f = 0; f < faces.length; f += 3) {
+        const a = faces[f], b = faces[f + 1], c = faces[f + 2];
+        if (!solid.crossed(base, a * 3, b * 3, c * 3, parts[a] | parts[b] | parts[c], spared)) continue;
+        if (!any) marked.fill(0);
+        any = true;
+        marked[a] = marked[b] = marked[c] = 1;
+      }
+      if (!any) return;
+      for (let v = 0, p = 0; v < marked.length; v++, p += 3) {
+        if (!marked[v] || !skin.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v])) continue;
+        base[p] += skin.hit[4] * NUDGE;
+        base[p + 1] += skin.hit[5] * NUDGE;
+        base[p + 2] += skin.hit[6] * NUDGE;
+      }
+    }
+  }
+
+  /** Opens small pleats of one layer: points of a triangle that faces against the cloth round it go toward their neighbours, and out again if that brought them near the skin. */
+  private unfold(it: Layer, at: number): void {
+    const { garment, faces, base, way, lean, old, parts, clearance, start, beside, hem, marked, onSkin: last } = it;
+    const n = garment.points, from = at * 3;
+    const { skin } = this;
+    for (let round = 0; round < PLEATS; round++) {
+      facing(way, lean, base, from, faces);
+      let any = false;
+      for (let f = 0; f < faces.length; f += 3) {
+        const a = faces[f], b = faces[f + 1], c = faces[f + 2];
+        if (against(way, f, lean, a * 3, b * 3, c * 3) >= 0.45) continue;
+        if (!any) marked.fill(0);
+        any = true;
+        marked[a] = marked[b] = marked[c] = 1;
+      }
+      if (!any) return;
+      for (let wider = Math.min(3, Math.floor((8 * round) / PLEATS)); wider > 0; wider--) {
+        for (let v = 0; v < n; v++) if (marked[v] === 1) for (let i = start[v]; i < start[v + 1]; i++) if (beside[i] < n && !marked[beside[i]]) marked[beside[i]] = 2;
+        for (let v = 0; v < n; v++) if (marked[v]) marked[v] = 1;
+      }
+      old.set(base.subarray(from, from + n * 3));
+      for (let v = 0, p = from; v < n; v++, p += 3) {
+        if (!marked[v]) continue;
+        let x = 0, y = 0, z = 0, count = 0;
+        const add = (u: number): void => {
+          x += old[u * 3];
+          y += old[u * 3 + 1];
+          z += old[u * 3 + 2];
+          count++;
+        };
+        const rim = hem[v];
+        if (rim) rim.forEach(add);
+        else for (let i = start[v]; i < start[v + 1]; i++) if (beside[i] < n) add(beside[i]);
+        if (!count) continue;
+        x = old[v * 3] + (x / count - old[v * 3]) * LEAD;
+        y = old[v * 3 + 1] + (y / count - old[v * 3 + 1]) * LEAD;
+        z = old[v * 3 + 2] + (z / count - old[v * 3 + 2]) * LEAD;
+        const least = (0.5 - (0.45 * round) / PLEATS) * clearance[v + at];
+        const { hit } = skin;
+        const out = skin.nearest(x, y, z, parts[v], last[v + at]) && hit[0] < least && hit[0] > -least ? least - hit[0] : 0;
+        base[p] = x + (out && hit[4] * out);
+        base[p + 1] = y + (out && hit[5] * out);
+        base[p + 2] = z + (out && hit[6] * out);
+      }
+    }
+  }
+
+  /** Lays the outer layer back over the inner one along the cloth's own normals, thinner in a crease tighter than the cloth is thick. */
+  private thick(it: Layer): void {
+    const { garment, faces, base, way, lean, old: up, has, start, beside } = it;
+    const n = garment.points, h = n * 3, full = garment.thickness;
+    facing(way, lean, base, 0, faces);
+    up.set(lean);
+    for (let v = 0, p = 0; v < n; v++, p += 3) {
+      const x = base[p + h] - base[p], y = base[p + h + 1] - base[p + 1], z = base[p + h + 2] - base[p + 2];
+      has[v] = Math.min(full, Math.max(0.25 * full, Math.sqrt(x * x + y * y + z * z)));
+    }
+    for (let round = 0; round < THINNER; round++) {
+      for (let v = 0, p = 0; v < n; v++, p += 3) {
+        base[p + h] = base[p] + up[p] * has[v];
+        base[p + h + 1] = base[p + 1] + up[p + 1] * has[v];
+        base[p + h + 2] = base[p + 2] + up[p + 2] * has[v];
+      }
+      facing(way, lean, base, h, faces);
+      let thin = false;
+      for (let f = 0; f < faces.length; f += 3) {
+        const corners = [faces[f], faces[f + 1], faces[f + 2]];
+        const [a, b, c] = [corners[0] * 3, corners[1] * 3, corners[2] * 3];
+        if (against(way, f, lean, a, b, c) >= 0.2 && along(way, f, base, a, b, c) >= 0.3) continue;
+        let x = up[a] + up[b] + up[c], y = up[a + 1] + up[b + 1] + up[c + 1], z = up[a + 2] + up[b + 2] + up[c + 2];
+        const long = Math.sqrt(x * x + y * y + z * z);
+        [x, y, z] = long > 0 ? [x / long, y / long, z / long] : [up[a], up[a + 1], up[a + 2]];
+        for (const v of corners) {
+          up[v * 3] = x;
+          up[v * 3 + 1] = y;
+          up[v * 3 + 2] = z;
+          has[v] = Math.max(THINNEST, 0.4 * has[v]);
+        }
+        thin = true;
+      }
+      if (!thin) return;
+      for (let pass = 0; pass < 3; pass++) for (let v = 0, p = 0; v < n; v++, p += 3) for (let i = start[v]; i < start[v + 1]; i++) {
+        const u = beside[i];
+        if (u >= n) continue;
+        const x = base[u * 3] - base[p], y = base[u * 3 + 1] - base[p + 1], z = base[u * 3 + 2] - base[p + 2];
+        const least = has[u] + 0.03 * Math.sqrt(x * x + y * y + z * z);
+        if (least < has[v]) has[v] = least;
+      }
+    }
+  }
+
+  private finish(it: Layer): void {
+    const { garment, base, way, lean, blend, settled, faces } = it;
     const { posed, positions, normals } = settled;
     const n = garment.points;
-    faceting(facing, base, it.faces);
-    for (let v = 0, p = 0, b = 0; v < n; v++, p += 3, b += 12) {
-      if (!invert(blend, b)) continue;
-      const nx = facing[p], ny = facing[p + 1], nz = facing[p + 2];
-      const lx = BACK[0] * nx + BACK[1] * ny + BACK[2] * nz, ly = BACK[3] * nx + BACK[4] * ny + BACK[5] * nz, lz = BACK[6] * nx + BACK[7] * ny + BACK[8] * nz;
-      for (let layer = 0; layer < 2; layer++) {
-        const off = layer * garment.thickness;
-        const w = p + layer * n * 3;
-        posed[w] = base[p] + nx * off;
-        posed[w + 1] = base[p + 1] + ny * off;
-        posed[w + 2] = base[p + 2] + nz * off;
-        const x = posed[w] - blend[b + 3], y = posed[w + 1] - blend[b + 7], z = posed[w + 2] - blend[b + 11];
+    posed.set(base);
+    for (let layer = 0; layer < 2; layer++) {
+      const from = layer * n * 3, side = layer === 0 ? -1 : 1;
+      facing(way, lean, base, from, faces);
+      for (let v = 0, p = 0, b = 0; v < n; v++, p += 3, b += 12) {
+        if (!invert(blend, b)) continue;
+        const w = from + p;
+        const x = base[w] - blend[b + 3], y = base[w + 1] - blend[b + 7], z = base[w + 2] - blend[b + 11];
         positions[w] = BACK[0] * x + BACK[1] * y + BACK[2] * z;
         positions[w + 1] = BACK[3] * x + BACK[4] * y + BACK[5] * z;
         positions[w + 2] = BACK[6] * x + BACK[7] * y + BACK[8] * z;
-        const side = layer === 0 ? -1 : 1;
-        normals[w] = lx * side;
-        normals[w + 1] = ly * side;
-        normals[w + 2] = lz * side;
+        const nx = lean[p] * side, ny = lean[p + 1] * side, nz = lean[p + 2] * side;
+        normals[w] = BACK[0] * nx + BACK[1] * ny + BACK[2] * nz;
+        normals[w + 1] = BACK[3] * nx + BACK[4] * ny + BACK[5] * nz;
+        normals[w + 2] = BACK[6] * nx + BACK[7] * ny + BACK[8] * nz;
       }
     }
-    if (wanted) outer.points.set(posed.subarray(n * 3, n * 6));
   }
+}
+
+/** For each point on an edge of the cloth, the points beside it along that edge. */
+function hemOf(faces: Uint32Array, n: number): Array<readonly number[] | undefined> {
+  const sides = new Set<number>();
+  for (let e = 0; e < faces.length; e++) sides.add(faces[e] * n + faces[e - (e % 3) + ((e + 1) % 3)]);
+  const out: Array<number[] | undefined> = new Array(n);
+  for (const s of sides) {
+    const a = Math.floor(s / n), b = s % n;
+    if (sides.has(b * n + a)) continue;
+    (out[a] ??= []).push(b);
+    (out[b] ??= []).push(a);
+  }
+  return out;
 }
 
 function spread(it: Layer, n: number, start: Uint32Array, beside: Uint32Array): void {
@@ -357,13 +552,34 @@ function invert(m: Float32Array, b: number): boolean {
   return true;
 }
 
-function faceting(out: Float32Array, at: Float32Array, faces: Uint32Array): void {
+/** How far triangle `f` faces the way its corners do on average, 1 at best; `way` need not be of length 1. */
+function against(way: Float32Array, f: number, lean: Float32Array, a: number, b: number, c: number): number {
+  const x = lean[a] + lean[b] + lean[c], y = lean[a + 1] + lean[b + 1] + lean[c + 1], z = lean[a + 2] + lean[b + 2] + lean[c + 2];
+  const wx = way[f], wy = way[f + 1], wz = way[f + 2];
+  return (wx * x + wy * y + wz * z) / (Math.sqrt((wx * wx + wy * wy + wz * wz) * (x * x + y * y + z * z)) || 1);
+}
+
+/** The same against the triangle its corners `a`, `b`, `c` make in `at`. */
+function along(way: Float32Array, f: number, at: Float32Array, a: number, b: number, c: number): number {
+  const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2];
+  const vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2];
+  const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+  const wx = way[f], wy = way[f + 1], wz = way[f + 2];
+  return (wx * x + wy * y + wz * z) / (Math.sqrt((wx * wx + wy * wy + wz * wz) * (x * x + y * y + z * z)) || 1);
+}
+
+/** The way each triangle of a layer faces, not of length 1, and the way each point does; the layer's points start at `from`. */
+function facing(way: Float32Array, out: Float32Array, at: Float32Array, from: number, faces: Uint32Array): void {
   out.fill(0);
   for (let f = 0; f < faces.length; f += 3) {
     const a = faces[f] * 3, b = faces[f + 1] * 3, c = faces[f + 2] * 3;
-    const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2];
-    const vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2];
+    const p = a + from, q = b + from, r = c + from;
+    const ux = at[q] - at[p], uy = at[q + 1] - at[p + 1], uz = at[q + 2] - at[p + 2];
+    const vx = at[r] - at[p], vy = at[r + 1] - at[p + 1], vz = at[r + 2] - at[p + 2];
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    way[f] = x;
+    way[f + 1] = y;
+    way[f + 2] = z;
     out[a] += x;
     out[a + 1] += y;
     out[a + 2] += z;

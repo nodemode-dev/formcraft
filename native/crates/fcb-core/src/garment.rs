@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use form3d_export::glb::split;
 use frg_attach::{Attachment, Context};
@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::settle::{ARM, FORE};
-use crate::tailor::Cloth;
+use crate::tailor::{Cloth, THICK_M};
 use crate::worn::{Hold, Runs, CLEAR_M};
 
 const MAGIC: &[u8; 8] = b"FCGARM1\0";
@@ -35,6 +35,12 @@ pub struct Head {
     /// Parts of the body none of its points answer to: the arms, when it has no sleeves.
     #[serde(default)]
     pub spare: u16,
+    /// How far apart its two layers are, when it came finished.
+    #[serde(default)]
+    pub thick: Option<f32>,
+    /// The triangles of its cloth that have a side toward the skin, when not all of them do.
+    #[serde(default)]
+    pub facing: Option<Runs>,
     points: usize,
     corners: usize,
 }
@@ -201,11 +207,16 @@ impl Garment {
     }
 
     /// A garment FormFabric has finished: its layer next to the skin is the first half of the points, facing the
-    /// skin, with how far each point keeps from it. The triangles come from the outer layer, which has them all, and
-    /// the outer layer is made again from the inner one.
+    /// skin, with how far each point keeps from it. The triangles come from the outer layer, which has them all; which
+    /// of them the inner layer has too is kept, and the outer layer is made again at the same distance.
     fn finished(&mut self, clearance: &[[f32; 1]]) {
         let n = self.positions.len() / 2;
-        let faces: Vec<[u32; 3]> = self.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().all(|v| (*v as usize) >= n)).map(|t| t.map(|v| v - n as u32)).collect();
+        let whole = self.indices.as_chunks::<3>().0;
+        let faces: Vec<[u32; 3]> = whole.iter().filter(|t| t.iter().all(|v| (*v as usize) >= n)).map(|t| t.map(|v| v - n as u32)).collect();
+        let sorted = |t: &[u32; 3]| { let mut t = *t; t.sort_unstable(); t };
+        let inner: HashSet<[u32; 3]> = whole.iter().filter(|t| t.iter().all(|v| (*v as usize) < n)).map(sorted).collect();
+        self.head.facing = Some(Runs::of((0..faces.len() as u32).filter(|f| inner.contains(&sorted(&faces[*f as usize])))));
+        self.head.thick = Some(clearance[n][0] - clearance[0][0]);
         self.positions.truncate(n);
         self.uvs.truncate(n);
         self.held.truncate(n);
@@ -287,7 +298,7 @@ impl Garment {
     }
 
     pub fn hold(&self, joint: impl Fn(&str) -> Option<usize>) -> Hold {
-        Hold { clearance: self.clearances(), weights: self.weights(joint), spare: self.head.spare }
+        Hold { clearance: self.clearances(), weights: self.weights(joint), spare: self.head.spare, thick: self.head.thick.unwrap_or(THICK_M), facing: self.head.facing.clone() }
     }
 
     pub fn mesh(&self) -> Mesh {
