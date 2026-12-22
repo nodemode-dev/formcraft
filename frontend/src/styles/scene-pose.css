@@ -47,7 +47,7 @@
 .fc-pz-dial:first-child { flex: 1 1 auto; min-width: 0; }
 .fc-pz-dial input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--accent-color); }
 .fc-pz-dial input[type="checkbox"] { accent-color: var(--accent-color); }
-.fc-pz-dial output { flex: none; width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.fc-pz-dial output { flex: none; min-width: 5ch; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .fc-pz-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
 .fc-pz-list .fc-pz-apply[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
 .fc-pz-empty a { color: var(--accent-ink); }
