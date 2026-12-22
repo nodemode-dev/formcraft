@@ -8,7 +8,24 @@ const SNUG = 1.08;
 const NEAR = 0.6;
 const WIDE = 2.1;
 
-export function headBounds(info: SkinnedInfo, head: THREE.Bone): THREE.Box3 | null {
+/** How the pose has turned the head about its joint, away from how the character was bound. */
+export function headTurn(info: SkinnedInfo, head: THREE.Bone): THREE.Matrix4 {
+  const turn = new THREE.Matrix4();
+  info.root.traverse((node) => {
+    const { skeleton } = node as THREE.SkinnedMesh;
+    const at = skeleton?.bones.indexOf(head) ?? -1;
+    if (at < 0) return;
+    const bound = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().copy(skeleton.boneInverses[at]).invert()));
+    const now = head.getWorldQuaternion(new THREE.Quaternion());
+    turn.makeRotationFromQuaternion(now.multiply(info.root.getWorldQuaternion(new THREE.Quaternion()).multiply(bound).invert()));
+  });
+  const joint = head.getWorldPosition(new THREE.Vector3());
+  return new THREE.Matrix4().makeTranslation(joint).multiply(turn).multiply(new THREE.Matrix4().makeTranslation(joint.negate()));
+}
+
+/** The head's box as if the pose had not turned it. */
+export function headBounds(info: SkinnedInfo, head: THREE.Bone, turn: THREE.Matrix4): THREE.Box3 | null {
+  const back = new THREE.Matrix4().copy(turn).invert();
   const all = new THREE.Box3();
   const skin = new THREE.Box3();
   const p = new THREE.Vector3();
@@ -24,7 +41,7 @@ export function headBounds(info: SkinnedInfo, head: THREE.Bone): THREE.Box3 | nu
       let held = 0;
       for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === at) held += weights.getComponent(i, k);
       if (held < MOSTLY) continue;
-      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld).applyMatrix4(back);
       all.expandByPoint(p);
       if (own) skin.expandByPoint(p);
     }
@@ -34,7 +51,7 @@ export function headBounds(info: SkinnedInfo, head: THREE.Bone): THREE.Box3 | nu
 }
 
 /** Sets something worn on the head down on the crown, at the head's width, whatever the bone's own origin is. */
-export function crown(root: THREE.Object3D, box: () => THREE.Box3 | null, head: THREE.Box3): void {
+export function crown(root: THREE.Object3D, box: () => THREE.Box3 | null, head: THREE.Box3, turn: THREE.Matrix4): void {
   const size = head.getSize(new THREE.Vector3());
   const worn = box()?.getSize(new THREE.Vector3());
   if (worn) {
@@ -52,5 +69,9 @@ export function crown(root: THREE.Object3D, box: () => THREE.Box3 | null, head: 
   const to = new THREE.Vector3(middle.x, head.max.y - size.y * BROW, middle.z);
   const at = root.getWorldPosition(new THREE.Vector3()).add(to.sub(from));
   root.position.copy(root.parent ? root.parent.worldToLocal(at) : at);
+  root.updateMatrixWorld(true);
+  const turned = new THREE.Matrix4().multiplyMatrices(turn, root.matrixWorld);
+  if (root.parent) turned.premultiply(new THREE.Matrix4().copy(root.parent.matrixWorld).invert());
+  turned.decompose(root.position, root.quaternion, root.scale);
   root.updateMatrixWorld(true);
 }

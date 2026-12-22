@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 import type { SkinnedInfo } from '../contract';
 import { normaliseBone } from '../objects/bones';
-import { crown, headBounds } from './crown';
+import { crown, headBounds, headTurn } from './crown';
 import { release } from './held';
 
 export type HandSide = 'right' | 'left';
@@ -191,8 +191,9 @@ export async function attachToBone(ctx: SceneContext, objectId: string, charId: 
   if (root.userData.handBone) release(root, true);
   char.root.updateWorldMatrix(true, true);
   root.updateWorldMatrix(true, true);
-  const head = snap && attachName(char.skinned, bone) === 'Head' ? headBounds(char.skinned, bone) : null;
-  if (head) crown(root, () => ctx.view.boundsOf(objectId), head);
+  const turn = headTurn(char.skinned, bone);
+  const head = snap && attachName(char.skinned, bone) === 'Head' ? headBounds(char.skinned, bone, turn) : null;
+  if (head) crown(root, () => ctx.view.boundsOf(objectId), head, turn);
   else if (snap) {
     const centre = ctx.view.boundsOf(objectId)?.getCenter(new THREE.Vector3()) ?? root.getWorldPosition(new THREE.Vector3());
     const at = root.getWorldPosition(new THREE.Vector3()).add(bone.getWorldPosition(new THREE.Vector3()).sub(centre));

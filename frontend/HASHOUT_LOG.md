@@ -7428,7 +7428,7 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/ui/scene/objects/strands.ts
 - **Hair.** Each strip is two vertices wide and is turned to the camera in the vertex shader, never under one pixel wide. An opaque core writes depth and a second, blended copy draws the soft ends, because one transparent draw sorts wrongly and alpha test breaks the tips into dots. The copy is left out of parts, picking, export and FormShot, and an export gets the file's own materials back.
 - refers-to: src/ui/scene/hand/crown.ts
-- **A hat sits on the head.** The head bone's origin is at the neck, so a hat centred on it hung there like a collar. On the head bone the object is placed on the bounds of the points that bone carries.
+- **A hat sits on the head.** The head bone's origin is at the neck, so a hat centred on it hung there like a collar. On the head bone the object is placed on the bounds of the points that bone carries. The bounds are taken with the pose's turn of the head undone and the hat gets that turn afterwards, so it also fits a head that is bent forward.
 - refers-to: src/ui/scene/pose/strike.ts, shelf.ts
 - A library pose replaces the pose; a hand pose keeps the rest of it; face, eyes and mouth poses set face shapes and are hidden when the character has none. A pose correction belongs to one pose and is dropped as soon as the pose changes or a clip is there.
 - A change of base keeps the garments only when all of them fit there. Otherwise the base's own outfit goes on, so nobody is left half dressed.
