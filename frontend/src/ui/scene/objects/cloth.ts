@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARM, FORE, LEG, SHIN, TRUNK, Wardrobe, type Garment, type Settled, type Skinned } from '../../../engine/scene/cloth';
+import { ARM, FORE, LEG, SHIN, TRUNK, Wardrobe, type Garment, type Settled, type Skinned } from '../../../engine/scene/wardrobe';
 
 const SAME = 1e-6;
 const CLEARANCE_UNIT = 1e-4;

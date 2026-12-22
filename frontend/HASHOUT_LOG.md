@@ -7418,7 +7418,8 @@ overflow-y: auto; overscroll-behavior: contain;
 
 ## 2026-12-22 · v0.19.0 clothes that collide, hair as strands, library poses {#characters-v0190}
 
-- refers-to: src/engine/scene/cloth.ts; src/ui/scene/objects/cloth.ts; native/crates/fcb-core/src/settle.rs
+- refers-to: src/engine/scene/wardrobe.ts, surface.ts; src/ui/scene/objects/cloth.ts; native/crates/fcb-core/src/settle.rs
+- `Surface` keeps the triangles in a 1 cm grid round the cloth only, starts each search from the triangle that was nearest the last time (a starting guess, never a result) and skips cloth that a fill from outside shows to hang clear. The answer is that of a full search; the first version took half a second a frame on an 85,000 triangle body.
 - **Clothes settle in the window.** Skinning alone puts cloth inside the body in most poses. `Wardrobe` is the step of `settle.rs` on typed arrays: it skins the body near the clothes and the layer next to the skin, moves cloth points out to their clearance, puts the outer layer on top and writes the result back into bind space, so three's own skinning draws it. It is the only clothing computation here, because it changes with every frame.
 - It runs from the model's own `updateMatrixWorld`, which three calls before every picture, still and video frame, and does nothing when no bone moved. `Mesh.onBeforeRender` is too late: the buffers are already sent.
 - The skin under the clothes stays in the mesh. It is the surface the clothes collide with.

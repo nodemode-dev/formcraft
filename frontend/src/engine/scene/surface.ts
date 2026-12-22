@@ -1,0 +1,365 @@
+const REACH = 0.1;
+const COARSE = 0.02;
+const FINE = 0.01;
+const MARGIN = REACH + FINE;
+const OUTSIDE = 1;
+const BESIDE = 2;
+
+function edgesAcross(faces: Uint32Array): Int32Array {
+  const open = new Map<number, number>();
+  const out = new Int32Array(faces.length).fill(-1);
+  for (let e = 0; e < faces.length; e++) {
+    const f = e - (e % 3);
+    const a = faces[e], b = faces[f + ((e + 1) % 3)];
+    const key = Math.min(a, b) * 16777216 + Math.max(a, b);
+    const other = open.get(key);
+    if (other === undefined) open.set(key, e);
+    else {
+      open.delete(key);
+      out[e] = (other / 3) | 0;
+      out[other] = (e / 3) | 0;
+    }
+  }
+  return out;
+}
+
+/**
+ * A posed surface for nearest points. One is kept per body and filled again for each pose. The triangles sit in a fine
+ * grid round the cloth only; a closed body also gets a coarse grid, filled from outside, that tells which cloth hangs
+ * clear of it without a search.
+ */
+export class Surface {
+  /** After `nearest`: how far the point stands outside (negative inside), the nearest point, the way out. */
+  readonly hit = new Float64Array(7);
+  /** The triangle `nearest` found, to start the next search for the same point from. */
+  found = -1;
+  private readonly over: Int32Array;
+  private readonly about: Uint32Array;
+  private readonly aboutFrom: Uint32Array;
+  private readonly seen: Int32Array;
+  private stamp = 0;
+  private lx = 0;
+  private ly = 0;
+  private lz = 0;
+  private nx = 1;
+  private ny = 1;
+  private nz = 1;
+  private start = new Int32Array(2);
+  private next = new Int32Array(1);
+  private held = new Int32Array(0);
+  private cx = 0;
+  private cy = 0;
+  private cz = 0;
+  private mx = 1;
+  private my = 1;
+  private mz = 1;
+  private state = new Uint8Array(1);
+  private open = new Int32Array(1);
+  private ax = 0;
+  private ay = 0;
+  private az = 0;
+  private on = 0;
+
+  constructor(
+    readonly points: Float32Array,
+    private readonly faces: Uint32Array,
+    private readonly zones: Uint16Array,
+    private readonly closed = false,
+  ) {
+    this.over = edgesAcross(faces);
+    this.seen = new Int32Array(faces.length / 3);
+    this.aboutFrom = new Uint32Array(points.length / 3 + 1);
+    for (const v of faces) this.aboutFrom[v + 1]++;
+    for (let v = 1; v < this.aboutFrom.length; v++) this.aboutFrom[v] += this.aboutFrom[v - 1];
+    this.about = new Uint32Array(faces.length);
+    const next = this.aboutFrom.slice();
+    for (let e = 0; e < faces.length; e++) this.about[next[faces[e]]++] = e;
+  }
+
+  /** Takes the pose in `points`; `cloth` holds the points that will be asked for, `mask` the parts they answer to. */
+  fill(cloth: Float32Array, mask: number): void {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < cloth.length; i += 3) for (let x = 0; x < 3; x++) {
+      const v = cloth[i + x];
+      if (v < lo[x]) lo[x] = v;
+      if (v > hi[x]) hi[x] = v;
+    }
+    this.fine(lo.map((v) => v - MARGIN), hi.map((v) => v + MARGIN), mask);
+    if (this.closed) this.coarse();
+  }
+
+  private fine(lo: number[], hi: number[], mask: number): void {
+    const { points, faces, zones } = this;
+    [this.lx, this.ly, this.lz] = lo;
+    [this.nx, this.ny, this.nz] = hi.map((v, x) => Math.floor((v - lo[x]) / FINE) + 1);
+    const { lx, ly, lz, nx, ny, nz } = this;
+    const cells = nx * ny * nz;
+    if (this.start.length <= cells) {
+      this.start = new Int32Array(cells + (cells >> 1) + 1);
+      this.next = new Int32Array(this.start.length);
+    } else this.start.fill(0, 0, cells + 1);
+    const { start } = this;
+    const per = 1 / FINE;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let f = 0, k = 0; f < faces.length; f += 3, k++) {
+        if (!(zones[k] & mask)) continue;
+        const a = faces[f] * 3, b = faces[f + 1] * 3, c = faces[f + 2] * 3;
+        const x0 = Math.floor((Math.min(points[a], points[b], points[c]) - lx) * per), x1 = Math.floor((Math.max(points[a], points[b], points[c]) - lx) * per);
+        if (x1 < 0 || x0 >= nx) continue;
+        const y0 = Math.floor((Math.min(points[a + 1], points[b + 1], points[c + 1]) - ly) * per), y1 = Math.floor((Math.max(points[a + 1], points[b + 1], points[c + 1]) - ly) * per);
+        if (y1 < 0 || y0 >= ny) continue;
+        const z0 = Math.floor((Math.min(points[a + 2], points[b + 2], points[c + 2]) - lz) * per), z1 = Math.floor((Math.max(points[a + 2], points[b + 2], points[c + 2]) - lz) * per);
+        if (z1 < 0 || z0 >= nz) continue;
+        for (let z = Math.max(0, z0); z <= z1 && z < nz; z++) for (let y = Math.max(0, y0); y <= y1 && y < ny; y++) for (let x = Math.max(0, x0); x <= x1 && x < nx; x++) {
+          const at = x + nx * (y + ny * z);
+          if (pass === 0) start[at + 1]++;
+          else this.held[this.next[at]++] = k;
+        }
+      }
+      if (pass === 1) break;
+      for (let i = 1; i <= cells; i++) start[i] += start[i - 1];
+      this.next.set(start.subarray(0, cells));
+      if (this.held.length < start[cells]) this.held = new Int32Array(start[cells] + (start[cells] >> 1));
+    }
+  }
+
+  private coarse(): void {
+    const { points, faces } = this;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < points.length; i += 3) for (let x = 0; x < 3; x++) {
+      const v = points[i + x];
+      if (v < lo[x]) lo[x] = v;
+      if (v > hi[x]) hi[x] = v;
+    }
+    [this.cx, this.cy, this.cz] = lo.map((v) => v - COARSE);
+    [this.mx, this.my, this.mz] = hi.map((v, x) => Math.floor((v - lo[x]) / COARSE) + 3);
+    const { cx, cy, cz, mx, my, mz } = this;
+    const cells = mx * my * mz;
+    if (this.state.length < cells) {
+      this.state = new Uint8Array(cells + (cells >> 1));
+      this.open = new Int32Array(this.state.length);
+    } else this.state.fill(0);
+    const { state, open } = this;
+    const per = 1 / COARSE;
+    const slice = mx * my;
+    for (let f = 0; f < faces.length; f += 3) {
+      const a = faces[f] * 3, b = faces[f + 1] * 3, c = faces[f + 2] * 3;
+      const x0 = ((Math.min(points[a], points[b], points[c]) - cx) * per) | 0, x1 = ((Math.max(points[a], points[b], points[c]) - cx) * per) | 0;
+      const y0 = ((Math.min(points[a + 1], points[b + 1], points[c + 1]) - cy) * per) | 0, y1 = ((Math.max(points[a + 1], points[b + 1], points[c + 1]) - cy) * per) | 0;
+      const z0 = ((Math.min(points[a + 2], points[b + 2], points[c + 2]) - cz) * per) | 0, z1 = ((Math.max(points[a + 2], points[b + 2], points[c + 2]) - cz) * per) | 0;
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) state[x + mx * (y + my * z)] = BESIDE;
+    }
+    let top = 0;
+    const put = (n: number): void => {
+      if (state[n] !== 0) return;
+      state[n] = OUTSIDE;
+      open[top++] = n;
+    };
+    put(0);
+    while (top > 0) {
+      const c = open[--top];
+      const x = c % mx, y = ((c / mx) | 0) % my, z = (c / slice) | 0;
+      if (x > 0) put(c - 1);
+      if (x + 1 < mx) put(c + 1);
+      if (y > 0) put(c - mx);
+      if (y + 1 < my) put(c + mx);
+      if (z > 0) put(c - slice);
+      if (z + 1 < mz) put(c + slice);
+    }
+  }
+
+  /** Whether a point hangs clear of a closed body: outside it, with no skin in its cell or a cell beside it. */
+  away(px: number, py: number, pz: number): boolean {
+    if (!this.closed) return false;
+    const { mx, my, mz, state } = this;
+    const x = Math.floor((px - this.cx) / COARSE), y = Math.floor((py - this.cy) / COARSE), z = Math.floor((pz - this.cz) / COARSE);
+    if (x < 0 || y < 0 || z < 0 || x >= mx || y >= my || z >= mz) return true;
+    for (let k = Math.max(0, z - 1); k <= z + 1 && k < mz; k++) for (let j = Math.max(0, y - 1); j <= y + 1 && j < my; j++) for (let i = Math.max(0, x - 1); i <= x + 1 && i < mx; i++) if (state[i + mx * (j + my * k)] !== OUTSIDE) return false;
+    return true;
+  }
+
+  nearest(px: number, py: number, pz: number, mask: number, from: number): boolean {
+    const { zones, seen, start, held, nx, ny, nz, lx, ly, lz } = this;
+    const stamp = ++this.stamp;
+    let best = Infinity, bx = 0, by = 0, bz = 0, bf = -1, on = 0;
+    if (from >= 0 && zones[from] & mask) {
+      seen[from] = stamp;
+      best = this.closest(px, py, pz, from);
+      bf = from;
+      bx = this.ax;
+      by = this.ay;
+      bz = this.az;
+      on = this.on;
+    }
+    let reach = Math.min(REACH, bf < 0 ? 1.2 * FINE : Math.sqrt(best) + 1e-7);
+    for (;;) {
+      const x0 = Math.max(0, Math.floor((px - reach - lx) / FINE)), x1 = Math.min(nx - 1, Math.floor((px + reach - lx) / FINE));
+      const y0 = Math.max(0, Math.floor((py - reach - ly) / FINE)), y1 = Math.min(ny - 1, Math.floor((py + reach - ly) / FINE));
+      const z0 = Math.max(0, Math.floor((pz - reach - lz) / FINE)), z1 = Math.min(nz - 1, Math.floor((pz + reach - lz) / FINE));
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const c = x + nx * (y + ny * z);
+        for (let i = start[c], end = start[c + 1]; i < end; i++) {
+          const f = held[i];
+          if (seen[f] === stamp) continue;
+          seen[f] = stamp;
+          if (!(zones[f] & mask)) continue;
+          const d = this.closest(px, py, pz, f);
+          if (d < best) {
+            best = d;
+            bf = f;
+            bx = this.ax;
+            by = this.ay;
+            bz = this.az;
+            on = this.on;
+          }
+        }
+      }
+      if (best <= reach * reach || reach >= REACH) break;
+      reach = Math.min(REACH, reach * 2);
+    }
+    this.found = bf;
+    if (bf < 0 || best > REACH * REACH) return false;
+    this.lean(bf, on);
+    const { hit } = this;
+    const d = Math.sqrt(best);
+    const ox = px - bx, oy = py - by, oz = pz - bz;
+    const outside = d >= 1e-6 && ox * hit[4] + oy * hit[5] + oz * hit[6] >= 0;
+    hit[0] = d < 1e-6 ? 0 : outside ? d : -d;
+    hit[1] = bx;
+    hit[2] = by;
+    hit[3] = bz;
+    if (outside) {
+      hit[4] = ox / d;
+      hit[5] = oy / d;
+      hit[6] = oz / d;
+    }
+    return true;
+  }
+
+  /** How far a part of the body that faces the nearest point is from it, as in a hip fold or an armpit. */
+  gap(reach: number): number {
+    const { start, held, seen, faces, points, hit, nx, ny, nz, lx, ly, lz } = this;
+    const stamp = ++this.stamp;
+    const qx = hit[1], qy = hit[2], qz = hit[3], wx = hit[4], wy = hit[5], wz = hit[6];
+    const ex = qx + wx * reach, ey = qy + wy * reach, ez = qz + wz * reach;
+    const x0 = Math.max(0, Math.floor((Math.min(qx, ex) - lx) / FINE)), x1 = Math.min(nx - 1, Math.floor((Math.max(qx, ex) - lx) / FINE));
+    const y0 = Math.max(0, Math.floor((Math.min(qy, ey) - ly) / FINE)), y1 = Math.min(ny - 1, Math.floor((Math.max(qy, ey) - ly) / FINE));
+    const z0 = Math.max(0, Math.floor((Math.min(qz, ez) - lz) / FINE)), z1 = Math.min(nz - 1, Math.floor((Math.max(qz, ez) - lz) / FINE));
+    let best = Infinity;
+    for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const c = x + nx * (y + ny * z);
+      for (let i = start[c], end = start[c + 1]; i < end; i++) {
+        const k = held[i];
+        if (seen[k] === stamp) continue;
+        seen[k] = stamp;
+        const a = faces[k * 3] * 3, b = faces[k * 3 + 1] * 3, e = faces[k * 3 + 2] * 3;
+        const ux = points[b] - points[a], uy = points[b + 1] - points[a + 1], uz = points[b + 2] - points[a + 2];
+        const vx = points[e] - points[a], vy = points[e + 1] - points[a + 1], vz = points[e + 2] - points[a + 2];
+        const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+        const along = fx * wx + fy * wy + fz * wz;
+        if (along >= 0 || along * along < 0.0025 * (fx * fx + fy * fy + fz * fz)) continue;
+        const d = ((points[a] - qx) * fx + (points[a + 1] - qy) * fy + (points[a + 2] - qz) * fz) / along;
+        if (d <= 1e-5 || d >= best || d > reach) continue;
+        if (within(points, a, b, e, qx + wx * d, qy + wy * d, qz + wz * d, fx, fy, fz)) best = d;
+      }
+    }
+    return best;
+  }
+
+  private turned(f: number, share: number): void {
+    const { faces, points, hit } = this;
+    const a = faces[f * 3] * 3, b = faces[f * 3 + 1] * 3, c = faces[f * 3 + 2] * 3;
+    const ux = points[b] - points[a], uy = points[b + 1] - points[a + 1], uz = points[b + 2] - points[a + 2];
+    const vx = points[c] - points[a], vy = points[c + 1] - points[a + 1], vz = points[c + 2] - points[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const long = share / (Math.sqrt(x * x + y * y + z * z) || 1);
+    hit[4] += x * long;
+    hit[5] += y * long;
+    hit[6] += z * long;
+  }
+
+  /** The way out of the surface at a face, an edge or a corner of triangle `f`. */
+  private lean(f: number, on: number): void {
+    const { hit, faces, points } = this;
+    hit[4] = hit[5] = hit[6] = 0;
+    if (on < 4) {
+      this.turned(f, 1);
+      const beside = on > 0 ? this.over[f * 3 + on - 1] : -1;
+      if (beside >= 0) this.turned(beside, 1);
+    } else {
+      const v = faces[f * 3 + on - 4];
+      for (let i = this.aboutFrom[v]; i < this.aboutFrom[v + 1]; i++) {
+        const e = this.about[i];
+        const k = e - (e % 3);
+        this.turned(k / 3, angle(points, v * 3, faces[k + ((e + 1) % 3)] * 3, faces[k + ((e + 2) % 3)] * 3));
+      }
+    }
+    const long = Math.sqrt(hit[4] * hit[4] + hit[5] * hit[5] + hit[6] * hit[6]) || 1;
+    hit[4] /= long;
+    hit[5] /= long;
+    hit[6] /= long;
+  }
+
+  private closest(px: number, py: number, pz: number, f: number): number {
+    const { points, faces } = this;
+    const a = faces[f * 3] * 3, b = faces[f * 3 + 1] * 3, c = faces[f * 3 + 2] * 3;
+    const ax = points[a], ay = points[a + 1], az = points[a + 2];
+    const ux = points[b] - ax, uy = points[b + 1] - ay, uz = points[b + 2] - az;
+    const vx = points[c] - ax, vy = points[c + 1] - ay, vz = points[c + 2] - az;
+    const wx = px - ax, wy = py - ay, wz = pz - az;
+    const d1 = ux * wx + uy * wy + uz * wz, d2 = vx * wx + vy * wy + vz * wz;
+    let s = 0, t = 0, on = 4;
+    if (d1 > 0 || d2 > 0) {
+      const uv = ux * vx + uy * vy + uz * vz;
+      const d3 = d1 - (ux * ux + uy * uy + uz * uz), d4 = d2 - uv, d5 = d1 - uv, d6 = d2 - (vx * vx + vy * vy + vz * vz);
+      const vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+      if (d3 >= 0 && d4 <= d3) {
+        s = 1;
+        on = 5;
+      } else if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        s = d1 / (d1 - d3);
+        on = 1;
+      } else if (d6 >= 0 && d5 <= d6) {
+        t = 1;
+        on = 6;
+      } else if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        t = d2 / (d2 - d6);
+        on = 3;
+      } else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+        t = (d4 - d3) / (d4 - d3 + d5 - d6);
+        s = 1 - t;
+        on = 2;
+      } else {
+        const k = 1 / (va + vb + vc);
+        s = vb * k;
+        t = vc * k;
+        on = 0;
+      }
+    }
+    this.ax = ax + ux * s + vx * t;
+    this.ay = ay + uy * s + vy * t;
+    this.az = az + uz * s + vz * t;
+    this.on = on;
+    const x = this.ax - px, y = this.ay - py, z = this.az - pz;
+    return x * x + y * y + z * z;
+  }
+}
+
+function within(at: Float32Array, a: number, b: number, c: number, x: number, y: number, z: number, fx: number, fy: number, fz: number): boolean {
+  let p = a, q = b;
+  for (let k = 0; k < 3; k++) {
+    const ux = at[q] - at[p], uy = at[q + 1] - at[p + 1], uz = at[q + 2] - at[p + 2];
+    const vx = x - at[p], vy = y - at[p + 1], vz = z - at[p + 2];
+    if ((uy * vz - uz * vy) * fx + (uz * vx - ux * vz) * fy + (ux * vy - uy * vx) * fz < 0) return false;
+    p = q;
+    q = k === 0 ? c : a;
+  }
+  return true;
+}
+
+function angle(at: Float32Array, p: number, q: number, r: number): number {
+  const ux = at[q] - at[p], uy = at[q + 1] - at[p + 1], uz = at[q + 2] - at[p + 2];
+  const vx = at[r] - at[p], vy = at[r + 1] - at[p + 1], vz = at[r + 2] - at[p + 2];
+  const long = Math.sqrt((ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz)) || 1;
+  return Math.acos(Math.min(1, Math.max(-1, (ux * vx + uy * vy + uz * vz) / long)));
+}

@@ -82,6 +82,7 @@ pub struct Surface<'a> {
     size: [usize; 3],
     start: Vec<u32>,
     held: Vec<u32>,
+    away: Vec<bool>,
 }
 
 /// For each triangle's edges, the triangle on the other side (`u32::MAX` at a border); the same for every pose.
@@ -156,7 +157,45 @@ impl<'a> Surface<'a> {
             });
         }
         let zone = triangles.iter().map(|t| t.iter().fold(0, |m, v| m | zones.get(*v as usize).copied().unwrap_or(u16::MAX))).collect();
-        Surface { points, triangles, zone, face, edge, corner, low, size, start, held }
+        Surface { points, triangles, zone, face, edge, corner, low, size, start, held, away: Vec::new() }
+    }
+
+    /// For a closed body: marks the cells outside it that have no surface in them or next to them. A point there is
+    /// farther off than any clearance, so `Shell` need not look for its nearest skin. The result is the same.
+    pub fn flooded(mut self) -> Surface<'a> {
+        let [w, h, d] = self.size;
+        let count = w * h * d;
+        let empty = |c: usize| self.start[c] == self.start[c + 1];
+        let mut outside = vec![false; count];
+        outside[0] = true;
+        let mut open = vec![0usize];
+        while let Some(c) = open.pop() {
+            let (x, y, z) = (c % w, (c / w) % h, c / (w * h));
+            let near = [(x > 0, c.wrapping_sub(1)), (x + 1 < w, c + 1), (y > 0, c.wrapping_sub(w)), (y + 1 < h, c + w), (z > 0, c.wrapping_sub(w * h)), (z + 1 < d, c + w * h)];
+            for (_, n) in near.into_iter().filter(|n| n.0) {
+                if !outside[n] && empty(n) {
+                    outside[n] = true;
+                    open.push(n);
+                }
+            }
+        }
+        let bare = |c: usize| {
+            let (x, y, z) = (c % w, (c / w) % h, c / (w * h));
+            (z.saturating_sub(1)..=(z + 1).min(d - 1)).all(|z| (y.saturating_sub(1)..=(y + 1).min(h - 1)).all(|y| (x.saturating_sub(1)..=(x + 1).min(w - 1)).all(|x| empty(x + w * (y + h * z)))))
+        };
+        self.away = (0..count).map(|c| outside[c] && bare(c)).collect();
+        self
+    }
+
+    fn away(&self, p: Vec3) -> bool {
+        if self.away.is_empty() {
+            return false;
+        }
+        let g = ((p - self.low) / CELL).to_array();
+        if (0..3).any(|k| g[k] < 0.0 || g[k] as usize >= self.size[k]) {
+            return true;
+        }
+        self.away[g[0] as usize + self.size[0] * (g[1] as usize + self.size[1] * g[2] as usize)]
     }
 
     fn cells(&self, lo: Vec3, hi: Vec3) -> impl Iterator<Item = u32> + '_ {
@@ -202,6 +241,30 @@ impl<'a> Surface<'a> {
         } else {
             Some((-d, q, n))
         }
+    }
+
+    /// How far it is from `q` on the surface along `n` to a part of the body that faces it, up to `reach`: the gap a
+    /// fold of the hip, an armpit or an arm against the side leaves.
+    pub fn gap(&self, q: Vec3, n: Vec3, reach: f32) -> Option<f32> {
+        let end = q + n * reach;
+        let mut best = f32::MAX;
+        for f in self.cells(q.min(end), q.max(end)) {
+            let face = self.face[f as usize];
+            let along = face.dot(n);
+            if along >= -0.05 {
+                continue;
+            }
+            let t = self.triangles[f as usize].map(|v| self.points[v as usize]);
+            let d = (t[0] - q).dot(face) / along;
+            if d <= 1e-5 || d >= best || d > reach {
+                continue;
+            }
+            let x = q + n * d;
+            if (0..3).all(|k| (t[(k + 1) % 3] - t[k]).cross(x - t[k]).dot(face) >= -1e-9) {
+                best = d;
+            }
+        }
+        (best < f32::MAX).then_some(best)
     }
 
     /// The triangles of this surface that cut through the triangle `t`, among the parts in `mask`.
@@ -263,9 +326,18 @@ impl Shell {
         &self.next[self.start[v] as usize..self.start[v + 1] as usize]
     }
 
+    /// Where point `v` goes from `p`: onto its clearance over the nearest skin or, where another part of the body
+    /// closes in over that skin, into the near half of the gap between them.
     fn out(&self, body: &Surface, v: usize, p: Vec3) -> Vec3 {
+        let c = self.clearance[v];
+        if body.away(p) {
+            return p;
+        }
         match body.nearest(p, self.parts[v]) {
-            Some((d, q, n)) if d < self.clearance[v] => q + n * self.clearance[v],
+            Some((d, q, n)) if d < c => {
+                let room = body.gap(q, n, 4.0 * c).map_or(c, |h| c.min(0.45 * h * c / (c + 0.003)));
+                q + n * room
+            }
             _ => p,
         }
     }

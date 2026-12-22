@@ -82,18 +82,21 @@ fn skinned(points: &[Vec3], weights: &[Row], m: &[Mat4]) -> Vec<Vec3> {
 impl Wearer {
     pub fn new(body: &Mesh, character: &Character, map: &NameMap) -> Wearer {
         let joint_zone = zones(character, map);
-        let weights: Vec<Row> = (0..body.positions.len()).map(|v| four(influences(&body.skin, v))).collect();
-        let points: Vec<Vec3> = body.positions.iter().map(|p| Vec3::from(*p)).collect();
         let welded = crate::marks::weld(body);
-        let same: Vec<[u32; 3]> = body.indices.as_chunks::<3>().0.iter().map(|t| t.map(|v| welded.of[v as usize])).collect();
+        let mut weights: Vec<Row> = vec![Row::new(); welded.points.len()];
+        for (v, w) in welded.of.iter().enumerate() {
+            if weights[*w as usize].is_empty() {
+                weights[*w as usize] = four(influences(&body.skin, v));
+            }
+        }
         Wearer {
             zones: weights.iter().map(|w| w.first().map_or(TRUNK, |x| joint_zone[x.0 as usize])).collect(),
-            points, triangles: body.indices.as_chunks::<3>().0.to_vec(), across: across(&same), weights, joint_zone,
+            across: across(&welded.triangles), points: welded.points, triangles: welded.triangles, weights, joint_zone,
         }
     }
 
     fn rest(&self) -> Surface<'_> {
-        Surface::new(&self.points, &self.triangles, &self.across, &self.zones)
+        Surface::new(&self.points, &self.triangles, &self.across, &self.zones).flooded()
     }
 
     /// Weights for a garment from the skin nearest each point that faces its way, evened out over the cloth, and
@@ -200,7 +203,7 @@ impl Worn {
         let mut hits = Vec::new();
         for pose in poses {
             let skin = skinned(&w.points, &w.weights, &pose.skin);
-            let body = Surface::new(&skin, &w.triangles, &w.across, &w.zones);
+            let body = Surface::new(&skin, &w.triangles, &w.across, &w.zones).flooded();
             let mut x = skinned(&self.cloth.positions, &self.weights, &pose.skin);
             shell.settle(&body, &mut x);
             let (mut here, mut grow) = (0, Vec::<u32>::new());

@@ -40,7 +40,7 @@ pub struct Garment {
 
 fn floats<const N: usize>(json: &Value, bin: &[u8], index: &Value) -> Result<Vec<[f32; N]>, String> {
     let acc = index.as_u64().and_then(|i| json["accessors"].get(i as usize)).ok_or("the garment file misses vertex data")?;
-    let kind = if N == 3 { "VEC3" } else { "VEC2" };
+    let kind = ["SCALAR", "VEC2", "VEC3"][N - 1];
     if acc["type"] != kind || acc["componentType"] != 5126 || !acc["sparse"].is_null() {
         return Err("the garment file stores its vertices in a way formcraft does not read".into());
     }
@@ -98,6 +98,7 @@ impl Garment {
         let (json, bin) = split(bytes)?;
         let mut out = Garment::default();
         let mut paint = None;
+        let mut kept: Option<Vec<[f32; 1]>> = None;
         for prim in json["meshes"].as_array().into_iter().flatten().flat_map(|m| m["primitives"].as_array().into_iter().flatten()) {
             let points = floats::<3>(&json, bin, &prim["attributes"]["POSITION"])?;
             let uvs = if prim["attributes"]["TEXCOORD_0"].is_null() { vec![[0.0; 2]; points.len()] } else { floats::<2>(&json, bin, &prim["attributes"]["TEXCOORD_0"])? };
@@ -108,6 +109,9 @@ impl Garment {
             }
             if out.positions.len() + points.len() > MAX_POINTS {
                 return Err(format!("the garment has more than {MAX_POINTS} points"));
+            }
+            if first == 0 && !prim["attributes"]["_CLEARANCE"].is_null() {
+                kept = Some(floats::<1>(&json, bin, &prim["attributes"]["_CLEARANCE"])?);
             }
             out.positions.extend(points);
             out.uvs.extend(uvs);
@@ -121,6 +125,10 @@ impl Garment {
         let shade = |i: usize| pbr["baseColorFactor"][i].as_f64().unwrap_or(0.8) as f32;
         out.head.color = [shade(0), shade(1), shade(2)];
         out.head.roughness = pbr["roughnessFactor"].as_f64().unwrap_or(0.9) as f32;
+        if let Some(kept) = kept.filter(|k| k.len() == out.positions.len() && k.len() % 2 == 0) {
+            out.finished(&kept);
+            return Ok(out);
+        }
         let raw = Cloth { positions: out.positions.iter().map(|p| Vec3::from(*p)).collect(), uvs: std::mem::take(&mut out.uvs), faces: out.indices.as_chunks::<3>().0.to_vec() };
         let cloth = raw.tailored();
         out.normals = cloth.normals().into_iter().map(|n| n.to_array()).collect();
@@ -128,6 +136,18 @@ impl Garment {
         out.indices = cloth.faces.concat();
         out.uvs = cloth.uvs;
         Ok(out)
+    }
+
+    /// A garment FormFabric has finished: its layer next to the skin is the first half of the points, facing the
+    /// skin, with how far each point keeps from it. The outer layer is made again from that one.
+    fn finished(&mut self, clearance: &[[f32; 1]]) {
+        let n = self.positions.len() / 2;
+        let faces: Vec<[u32; 3]> = self.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().all(|v| (*v as usize) < n)).map(|t| [t[0], t[2], t[1]]).collect();
+        self.positions.truncate(n);
+        self.uvs.truncate(n);
+        self.head.clearance = clearance[..n].iter().map(|c| (c[0].clamp(0.0, 0.1) * 1e4).round() as u16).collect();
+        self.indices = faces.concat();
+        self.normals = self.cloth().normals().into_iter().map(|m| m.to_array()).collect();
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
