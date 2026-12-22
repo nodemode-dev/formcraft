@@ -38,13 +38,15 @@ pub const DIALS: &[HairDial] = &[
     HairDial { id: "grey", name: "Grey", low: "None", high: "White", hint: "The share of strands without pigment", default: 0.0 },
 ];
 
+const COPPER: [f32; 3] = [0.62, 0.24, 0.1];
+
 const PRESETS: &[(&str, &str, [f32; 3])] = &[
     ("black", "Black", [96.0, 8.0, 0.0]),
     ("dark_brown", "Dark brown", [76.0, 14.0, 0.0]),
     ("brown", "Brown", [62.0, 18.0, 0.0]),
     ("light_brown", "Light brown", [44.0, 16.0, 0.0]),
     ("blond", "Blond", [24.0, 12.0, 0.0]),
-    ("copper", "Copper", [54.0, 94.0, 0.0]),
+    ("copper", "Copper", [38.0, 90.0, 0.0]),
     ("silver", "Silver", [60.0, 8.0, 80.0]),
 ];
 
@@ -62,7 +64,8 @@ pub fn values(tone: &Tone) -> Result<[f32; 3], String> {
 }
 
 fn pigment([depth, red, _]: [f32; 3]) -> Pigment {
-    Pigment::new(depth, red)
+    let share = 0.6 * ((red - 0.4) / 0.6).clamp(0.0, 1.0).powf(1.5);
+    Pigment { dye: COPPER, dye_amount: share, ..Pigment::new(depth, red) }
 }
 
 pub fn dials() -> Value {
