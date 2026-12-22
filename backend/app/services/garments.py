@@ -22,12 +22,18 @@ SETTLE_SECONDS = 6
 BUSY = "formfabric_has_project"
 
 
-def _bundled() -> list[dict]:
+def passed() -> list[dict]:
     try:
-        rows = json.loads((BUNDLED / "index.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        rows = json.loads((BUNDLED / "passed.json").read_text(encoding="utf-8"))["passed"]
+    except (OSError, ValueError, KeyError, TypeError):
         return []
-    return [row for row in rows if isinstance(row, dict)]
+    return [row for row in rows if isinstance(row, dict) and row.get("garment") in SAMPLES and row.get("crossings") == 0 and (BUNDLED / f"{row['garment']}-{row.get('base')}.fcg").is_file()]
+
+
+def _bundled() -> list[dict]:
+    rows = passed()
+    out = [{"id": key, "name": name, "bases": [row["base"] for row in rows if row["garment"] == key], "from": "FormFabric"} for key, name in SAMPLES.items()]
+    return [row for row in out if row["bases"]]
 
 
 def _own() -> list[dict]:

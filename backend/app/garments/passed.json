@@ -1,0 +1,28 @@
+{
+  "passed": [
+    {
+      "garment": "shorts",
+      "base": "blender-female",
+      "crossings": 0,
+      "poses": 36,
+      "from": "FormFabric",
+      "gate": {
+        "folder": "body-female-realistic",
+        "garment": "shorts",
+        "frames": 162,
+        "drawn_crossings": 0,
+        "visible_skin": 0,
+        "hidden_skin_out_mm": 0.0,
+        "masked_triangles": 643,
+        "body_triangles": 21160,
+        "crossings_under_mask": 22,
+        "points": 11236,
+        "triangles": 22492,
+        "clearance_mm": [
+          4.5,
+          5.699999809265137
+        ]
+      }
+    }
+  ]
+}
