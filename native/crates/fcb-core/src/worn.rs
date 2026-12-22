@@ -11,7 +11,7 @@ use crate::tailor::{Cloth, THICK_M};
 
 pub const CLEAR_M: f32 = 0.003;
 pub const MOST_M: f32 = 0.016;
-const GAP_M: f32 = 0.003;
+const GAP_M: f32 = 0.005;
 const SMOOTH: usize = 14;
 const LOOSE: usize = 90;
 const STEP_UP: f32 = 0.001;
