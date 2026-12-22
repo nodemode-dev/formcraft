@@ -207,7 +207,7 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
         let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "hide": after(&hide, &parts.open) });
         let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
         layers.push(piece);
-        clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, garment.head.color, garment.head.roughness) }));
+        clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
     }
     for (mesh, surface) in clothes {
         let surface = character.add_surface(surface);

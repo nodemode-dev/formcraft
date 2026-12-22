@@ -13,6 +13,8 @@ const SPREAD: usize = 6;
 const VALLEY: f32 = 0.03;
 /// Points this much further out than their clearance stay where the skin weights put them.
 const FAR: f32 = 0.03;
+/// How deep one garment may lie inside another before they count as apart.
+const LAP: f32 = 0.04;
 
 pub const TRUNK: u16 = 1;
 pub const ARM: [u16; 2] = [2, 8];
@@ -255,15 +257,19 @@ impl<'a> Surface<'a> {
 
     /// How far it is from `q` on the surface along `n` to a part of the body that faces it, up to `reach`: the gap a
     /// fold of the hip, an armpit or an arm against the side leaves.
-    pub fn gap(&self, q: Vec3, n: Vec3, reach: f32) -> Option<f32> {
-        self.ahead(q, n, 1e-5, reach, -1.0)
+    pub fn gap(&self, q: Vec3, n: Vec3, reach: f32, mask: u16) -> Option<f32> {
+        self.ahead(q, n, 1e-5, reach, -1.0, mask)
     }
 
-    /// The first surface `n` meets between `from` and `reach`: one turned toward `q` (`turn` -1) or away (1).
-    pub fn ahead(&self, q: Vec3, n: Vec3, from: f32, reach: f32, turn: f32) -> Option<f32> {
+    /// The first surface of the parts in `mask` that `n` meets between `from` and `reach`: one turned toward `q`
+    /// (`turn` -1) or away (1).
+    pub fn ahead(&self, q: Vec3, n: Vec3, from: f32, reach: f32, turn: f32, mask: u16) -> Option<f32> {
         let end = q + n * reach;
         let mut best = f32::MAX;
         for f in self.cells(q.min(end), q.max(end)) {
+            if self.zone[f as usize] & mask == 0 {
+                continue;
+            }
             let face = self.face[f as usize];
             let along = face.dot(n);
             if along * turn <= 0.05 {
@@ -393,7 +399,7 @@ impl Shell {
         if d >= c {
             return p;
         }
-        if let Some(h) = body.gap(q, n, 4.0 * c) {
+        if let Some(h) = body.gap(q, n, 4.0 * c, self.parts[v]) {
             let room = 0.45 * h * c / (c + 0.003);
             if room < c {
                 return q + n * room;
@@ -431,6 +437,35 @@ impl Shell {
         }
         for (v, p) in x.iter_mut().enumerate().filter(|(v, _)| !clear[*v]) {
             *p = self.out(body, v, *p);
+        }
+    }
+
+    /// Moves the points `x` of a garment, already clear of the body, outside another one worn under it: `under` is
+    /// that garment's outer layer as it stands in this pose, `gap` how far each point stays off it (metres). The
+    /// push fades out past the edges of `under`, where there is nothing to cover.
+    pub fn over(&self, under: &Surface, gap: &[f32], x: &mut [Vec3]) {
+        let push = |v: usize, p: Vec3| {
+            let Some((_, q, n)) = under.nearest(p, self.parts[v]) else { return Vec3::ZERO };
+            let r = p - q;
+            let side = r.dot(n);
+            let past = (r - n * side).length();
+            if side >= gap[v] || side < -LAP {
+                return Vec3::ZERO;
+            }
+            n * (gap[v] - side) * (1.0 - (past - 0.002) / 0.02).clamp(0.0, 1.0)
+        };
+        for round in 0..=ROUNDS {
+            let mut moved: Vec<Vec3> = x.iter().enumerate().map(|(v, p)| push(v, *p)).collect();
+            for _ in 0..if round < ROUNDS { SPREAD } else { 0 } {
+                moved = (0..x.len())
+                    .map(|v| {
+                        let near = self.beside(v);
+                        let mean = near.iter().map(|u| moved[*u as usize]).sum::<Vec3>() / near.len().max(1) as f32;
+                        if mean.length_squared() > moved[v].length_squared() { moved[v].lerp(mean, 0.7) } else { moved[v] }
+                    })
+                    .collect();
+            }
+            x.iter_mut().zip(moved).for_each(|(p, m)| *p += m);
         }
     }
 }

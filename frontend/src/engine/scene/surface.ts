@@ -236,9 +236,9 @@ export class Surface {
     return true;
   }
 
-  /** How far a part of the body that faces the nearest point is from it, as in a hip fold or an armpit. */
-  gap(reach: number): number {
-    const { start, held, seen, faces, points, hit, nx, ny, nz, lx, ly, lz } = this;
+  /** How far a part of the body in `mask` that faces the nearest point is from it, as in a hip fold or an armpit. */
+  gap(reach: number, mask: number): number {
+    const { start, held, seen, faces, zones, points, hit, nx, ny, nz, lx, ly, lz } = this;
     const stamp = ++this.stamp;
     const qx = hit[1], qy = hit[2], qz = hit[3], wx = hit[4], wy = hit[5], wz = hit[6];
     const ex = qx + wx * reach, ey = qy + wy * reach, ez = qz + wz * reach;
@@ -252,6 +252,7 @@ export class Surface {
         const k = held[i];
         if (seen[k] === stamp) continue;
         seen[k] = stamp;
+        if (!(zones[k] & mask)) continue;
         const a = faces[k * 3] * 3, b = faces[k * 3 + 1] * 3, e = faces[k * 3 + 2] * 3;
         const ux = points[b] - points[a], uy = points[b + 1] - points[a + 1], uz = points[b + 2] - points[a + 2];
         const vx = points[e] - points[a], vy = points[e + 1] - points[a + 1], vz = points[e + 2] - points[a + 2];

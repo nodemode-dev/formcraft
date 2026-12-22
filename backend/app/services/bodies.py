@@ -246,7 +246,7 @@ def _made(told: list, work, name: str, role: str, meta: dict) -> dict:
 
 def _told(spec: dict) -> dict:
     strike = spec["strike"] and {**spec["strike"], "pack": ""}
-    return {**spec, "bodies": "", "meshes": "", "groom": "", "gnm": "", "strike": strike, "wear": [[Path(row["path"]).name, row["name"]] for row in spec["wear"]]}
+    return {**spec, "bodies": "", "meshes": "", "groom": "", "gnm": "", "strike": strike, "wear": [[Path(row["path"]).name, row["name"], row["color"]] for row in spec["wear"]]}
 
 
 def bake(base: str, values: dict, name: str | None = None, wear: list[str] | None = None, look: dict | None = None, features: dict | None = None, strike: dict | None = None) -> dict:

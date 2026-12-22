@@ -11,6 +11,7 @@ use crate::tailor::{Cloth, THICK_M};
 
 pub const CLEAR_M: f32 = 0.003;
 pub const MOST_M: f32 = 0.016;
+const GAP_M: f32 = 0.003;
 const SMOOTH: usize = 14;
 const LOOSE: usize = 90;
 const STEP_UP: f32 = 0.001;
@@ -238,9 +239,10 @@ impl Worn {
     pub fn new(w: &Wearer, mut cloth: Cloth, clearance: Vec<f32>, under: &[Worn]) -> Worn {
         let shell = Shell::new(&cloth.faces, clearance.clone(), vec![u16::MAX; cloth.positions.len()]);
         shell.settle(&w.rest(), &mut cloth.positions);
+        let gap = vec![GAP_M; cloth.positions.len()];
         for other in under {
             let points = other.outer();
-            shell.settle(&Surface::new(&points, &other.cloth.faces, &across(&other.cloth.faces), &other.parts), &mut cloth.positions);
+            shell.over(&Surface::new(&points, &other.cloth.faces, &across(&other.cloth.faces), &other.parts), &gap, &mut cloth.positions);
         }
         let weights = w.dress(&cloth, &shell);
         Worn { parts: w.parts(&weights), cloth, weights, clearance }

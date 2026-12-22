@@ -14,7 +14,6 @@ from app.services import form_link, jobs
 KIND = "garment-fit"
 BUNDLED = Path(__file__).resolve().parents[1] / "garments"
 SAMPLES = {"tshirt": "T-shirt", "shorts": "Shorts", "trousers": "Trousers", "skirt": "Skirt", "dress": "Dress"}
-OUTFITS = (("shorts", "tshirt"), ("trousers", "tshirt"), ("skirt", "tshirt"), ("dress",))
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 MAX_PATTERN = 64 << 20
 MAX_WORN = 12
@@ -27,13 +26,16 @@ def passed() -> list[dict]:
         rows = json.loads((BUNDLED / "passed.json").read_text(encoding="utf-8"))["passed"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    return [row for row in rows if isinstance(row, dict) and row.get("garment") in SAMPLES and row.get("crossings") == 0 and (BUNDLED / f"{row['garment']}-{row.get('base')}.fcg").is_file()]
+    whole = [row for row in rows if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("garment", "base", "name", "part"))]
+    return [row for row in whole if row.get("crossings") == 0 and (BUNDLED / f"{row['garment']}-{row['base']}.fcg").is_file()]
 
 
 def _bundled() -> list[dict]:
-    rows = passed()
-    out = [{"id": key, "name": name, "bases": [row["base"] for row in rows if row["garment"] == key], "from": "FormFabric"} for key, name in SAMPLES.items()]
-    return [row for row in out if row["bases"]]
+    out: dict[str, dict] = {}
+    for row in passed():
+        kept = out.setdefault(row["garment"], {"id": row["garment"], "name": row["name"], "part": row["part"], "color": row.get("color"), "bases": [], "from": row.get("from")})
+        kept["bases"].append(row["base"])
+    return list(out.values())
 
 
 def _own() -> list[dict]:
@@ -46,13 +48,16 @@ def _own() -> list[dict]:
 
 
 def items() -> list[dict]:
-    out = [{"id": row["id"], "name": row["name"], "bases": row["bases"], "own": False, "from": row.get("from")} for row in _bundled()]
+    out = [{"id": row["id"], "name": row["name"], "bases": row["bases"], "own": False, "from": row.get("from"), "color": row["color"]} for row in _bundled()]
     return out + [{"id": row["id"], "name": row["name"], "bases": [row["base"]], "own": True, "from": "FormFabric"} for row in _own()]
 
 
 def outfit(base: str) -> list[str]:
-    fits = {row["id"] for row in _bundled() if base in row["bases"]}
-    return next((list(worn) for worn in OUTFITS if fits.issuperset(worn)), [])
+    fits = [row for row in _bundled() if base in row["bases"]]
+    first = {part: next((row["id"] for row in fits if row["part"] == part), None) for part in ("bottom", "top", "full")}
+    if first["bottom"] and first["top"]:
+        return [first["bottom"], first["top"]]
+    return [first["full"]] if first["full"] else []
 
 
 def clean(wear: list[str]) -> list[str]:
@@ -77,7 +82,7 @@ def worn(wear: list[str], base: str) -> list[dict]:
             path = str(config.subdir("garments") / f"{garment}.fcg")
         else:
             path = str(BUNDLED / f"{garment}-{base}.fcg")
-        out.append({"path": path, "name": row["name"]})
+        out.append({"path": path, "name": row["name"], "color": row.get("color")})
     return out
 
 

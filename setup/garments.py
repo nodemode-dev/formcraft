@@ -21,22 +21,28 @@ BASES = {
     "body-female-stylized": "stylized-female", "body-male-stylized": "stylized-male",
     "mhr-female": "mhr", "mhr-male": "mhr", "mpfb2-female": "mpfb2", "mpfb2-male": "mpfb2",
 }
+NAMES = {
+    "shorts": ("Shorts", "bottom", [0.035, 0.05, 0.085]), "trousers": ("Trousers", "bottom", [0.05, 0.055, 0.065]),
+    "skirt": ("Skirt", "bottom", [0.12, 0.05, 0.08]), "tshirt": ("T-shirt", "top", [0.6, 0.57, 0.52]),
+    "tank": ("Tank top", "top", [0.6, 0.57, 0.52]), "dress": ("Dress", "full", [0.3, 0.07, 0.08]),
+}
 CLEAR = ("drawn_crossings", "visible_skin")
 
 
 def take(folder: Path, row: dict) -> dict | None:
     garment, base = str(row.get("garment")), BASES.get(str(row.get("folder")))
-    if garment not in garments.SAMPLES or base is None or any(row.get(key) != 0 for key in CLEAR):
+    if garment not in NAMES or base is None or any(row.get(key) != 0 for key in CLEAR):
         print(f"left out: {row.get('garment')} on {row.get('folder')}, its row does not say it passed")
         return None
     glb = (folder / row["folder"] / f"{garment}.glb").read_bytes()
-    fitted, found = bodies.fit(bodies.spec_of(base, row.get("sliders") or {}, []), glb, garments.SAMPLES[garment])
+    name, part, color = NAMES[garment]
+    fitted, found = bodies.fit(bodies.spec_of(base, row.get("sliders") or {}, []), glb, name)
     if found["crossings"]:
         print(f"left out: {garment} on {base}, {found['crossings']} crossings in {found['posesCrossed']} of {found['poses']} poses")
         return None
     (garments.BUNDLED / f"{garment}-{base}.fcg").write_bytes(fitted)
     print(f"taken: {garment} on {base}, no crossings in {found['poses']} poses")
-    return {"garment": garment, "base": base, "crossings": 0, "poses": found["poses"], "from": "FormFabric", "gate": row}
+    return {"garment": garment, "base": base, "name": name, "part": part, "color": color, "crossings": 0, "poses": found["poses"], "from": "FormFabric", "gate": row}
 
 
 def main(folder: Path, only: list[str]) -> int:
@@ -50,7 +56,7 @@ def main(folder: Path, only: list[str]) -> int:
         if took:
             kept[took["garment"], took["base"]] = took
             taken.add((took["garment"], took["base"]))
-    order = list(garments.SAMPLES)
+    order = list(NAMES)
     rows = sorted(kept.values(), key=lambda row: (order.index(row["garment"]), row["base"]))
     durable.write_json(garments.BUNDLED / "passed.json", {"passed": rows}, keep_backup=False)
     return 0

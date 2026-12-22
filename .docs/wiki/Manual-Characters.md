@@ -45,9 +45,9 @@ The body changes when you let go of the slider. Pose, motions, parts and attache
 
 ### Clothes and accessories
 
-A new character wears shorts and a T-shirt. The Wearing section lists what it has on, from the skin outwards.
+A new character starts dressed on every base that has a full set of garments. The Wearing section lists what it has on, from the skin outwards.
 
-- Put on adds a garment on top: shorts, a T-shirt, a skirt, a dress, or one of your own. The cross takes one off. Each is one undo step.
+- Put on adds a garment on top: a starter garment that fits this base, or one of your own. The cross takes one off. Each is one undo step.
 - Garments are cloth of their own, with a thickness. They follow the body when you change its sliders, and in every pose and motion each point of the cloth is kept a few millimetres off the skin.
 - A garment is offered only for the bases on which it was tried in many poses without the body coming through.
 - Ellie wears her own clothes over a bodysuit that belongs to her body. The eye beside each one takes it off or puts it back on.

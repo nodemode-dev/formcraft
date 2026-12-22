@@ -36,6 +36,10 @@ const FAR = 0.03;
 const VALLEY = 0.03;
 const STEEP = 0.35;
 const WELD = 1e5;
+const GAP = 0.003;
+const LAP = 0.04;
+const EDGE = 0.002;
+const FADE = 0.02;
 
 /** The parts of the body a garment point answers to, so that a sleeve never answers to the chest it rests against. */
 export function answers(share: (part: number) => number): number {
@@ -148,7 +152,7 @@ export class Wardrobe {
       for (let u = 0; u < i; u++) {
         const under = this.layers[u].outer;
         under.fill(base, it.mask);
-        this.clear(it, under, u + 1);
+        this.over(it, under, u + 1);
       }
       this.finish(it, i + 1 < this.layers.length);
     });
@@ -179,7 +183,7 @@ export class Wardrobe {
         last[v] = body.found;
         if (!found || hit[0] >= far) continue;
         any = true;
-        const gap = body.gap(4 * far);
+        const gap = body.gap(4 * far, parts[v]);
         const room = gap < Infinity ? Math.min(far, (0.45 * gap * far) / (far + 0.003)) : far;
         const nx = hit[4], ny = hit[5], nz = hit[6];
         let tx = hit[1] + nx * room, ty = hit[2] + ny * room, tz = hit[3] + nz * room;
@@ -209,6 +213,38 @@ export class Wardrobe {
         base[p + 1] += by[p + 1];
         base[p + 2] += by[p + 2];
       }
+    }
+  }
+
+  /** Moves a garment that is clear of the body outside one worn under it; the push fades past that one's edges. */
+  private over(it: Layer, under: Surface, which: number): void {
+    const { garment, base, parts, start, beside } = it;
+    const last = it.last[which];
+    const n = garment.points;
+    const { hit } = under;
+    for (let round = 0; round <= ROUNDS; round++) {
+      const { moved } = it;
+      let any = false;
+      for (let v = 0, p = 0; v < n; v++, p += 3) {
+        moved[p] = moved[p + 1] = moved[p + 2] = 0;
+        const found = under.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v]);
+        last[v] = under.found;
+        if (!found) continue;
+        const rx = base[p] - hit[1], ry = base[p + 1] - hit[2], rz = base[p + 2] - hit[3];
+        const side = rx * hit[4] + ry * hit[5] + rz * hit[6];
+        if (side >= GAP || side < -LAP) continue;
+        const past = Math.sqrt(Math.max(0, rx * rx + ry * ry + rz * rz - side * side));
+        const by = (GAP - side) * Math.min(1, Math.max(0, 1 - (past - EDGE) / FADE));
+        if (by <= 0) continue;
+        any = true;
+        moved[p] = hit[4] * by;
+        moved[p + 1] = hit[5] * by;
+        moved[p + 2] = hit[6] * by;
+      }
+      if (!any) return;
+      if (round < ROUNDS) for (let pass = 0; pass < SPREAD; pass++) spread(it, n, start, beside);
+      const by = it.moved;
+      for (let i = 0; i < n * 3; i++) base[i] += by[i];
     }
   }
 

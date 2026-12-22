@@ -36,6 +36,8 @@ pub const BASES: &[Base] = &[
 pub struct Worn {
     pub path: String,
     pub name: String,
+    #[serde(default)]
+    pub color: Option<[f32; 3]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
