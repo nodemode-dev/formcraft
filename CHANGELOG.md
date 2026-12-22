@@ -2,6 +2,39 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.19.0 · 2026-12-22
+
+People made in formcraft have hair, eyes and a face, on new bodies, and clothes stay outside the body when they move.
+
+### Added
+
+- Scene: Blender's realistic and stylized adult bodies, female and male. The realistic female is the default base. Each base has a portrait on its card.
+- Scene: Ellie from Blender Studio's Sprite Fright as a character, with her own clothes to put on and take off, and her credit.
+- Scene: hair in 44 styles with colour, brows and lashes, drawn as strands. It is kept in Export GLB and Send to FormShot.
+- Scene: eyes in several colours, a mouth with teeth, and on the two adjustable bodies a choice of head: the body's own or the GNM head with new adult faces.
+- Scene: a pose library with full body and hand poses, an amount, and a mirrored version. Face, eye and mouth poses are there on bases with face shapes.
+- Scene: Blender's separate heads, hands, feet, a skull and a skeleton as base meshes to place.
+- Preferences: every character pack with its size, credit and licence, and a setting for MHR pose correctives. It is off, and turning it on shows a warning first.
+- Agents: tools to list poses and base meshes and to place a base mesh; hair, eyes, head and library poses when making, shaping or posing a character.
+- An Acceptable use section in the code of conduct.
+
+### Changed
+
+- Scene: a garment is a mesh of its own that is moved clear of the skin in every pose and every frame, in the view and in exported clips. A garment is offered only on a base where it stayed whole in every pose it was tried in. A garment you fit that the body comes through is refused, with the pose that showed it.
+- Scene: new starter garments made in FormFabric: shorts and a tank top for the two realistic bodies, and a tank top for the two stylized ones. The T-shirt, skirt and dress of 0.17.0 did not pass and are gone. A new person on a realistic body starts in shorts and tank top.
+
+### Fixed
+
+- Scene: a hat fixed to the head sits on the head instead of round the neck.
+- Scene: torn armpits in fitted shirts.
+- Scene: blank eyes and mouths.
+
+### Notes
+
+- MHR, MakeHuman and the stylized male have no full outfit yet and start without one. The stylized female wears a plain layer that is part of her body.
+- Exported clips carry the clothes as they lie in those clips. In another pose, made in another app, the skin can come through.
+- With two garments on, playback can be slower on older computers.
+
 ## 0.18.0 · 2026-12-22
 
 Characters made in formcraft move, have a skin of their own, and leave the app whole.
