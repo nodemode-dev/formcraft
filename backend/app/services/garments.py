@@ -14,8 +14,7 @@ from app.services import form_link, jobs
 KIND = "garment-fit"
 BUNDLED = Path(__file__).resolve().parents[1] / "garments"
 SAMPLES = {"tshirt": "T-shirt", "skirt": "Skirt", "dress": "Dress"}
-SHORTS = "shorts"
-OUTFIT = ("shorts", "tshirt")
+OUTFITS = (("shorts", "tshirt"), ("trousers", "tshirt"), ("skirt", "tshirt"), ("dress",))
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 MAX_PATTERN = 64 << 20
 MAX_WORN = 12
@@ -45,9 +44,9 @@ def items() -> list[dict]:
     return out + [{"id": row["id"], "name": row["name"], "bases": [row["base"]], "own": True, "from": "FormFabric"} for row in _own()]
 
 
-def outfit() -> list[str]:
-    known = {row["id"] for row in items()}
-    return [garment for garment in OUTFIT if garment in known]
+def outfit(base: str) -> list[str]:
+    fits = {row["id"] for row in _bundled() if base in row["bases"]}
+    return next((list(worn) for worn in OUTFITS if fits.issuperset(worn)), [])
 
 
 def clean(wear: list[str]) -> list[str]:
@@ -68,9 +67,7 @@ def worn(wear: list[str], base: str) -> list[dict]:
         row = rows[garment]
         if base not in row["bases"]:
             continue
-        if garment == SHORTS:
-            path = "builtin:shorts"
-        elif row["own"]:
+        if row["own"]:
             path = str(config.subdir("garments") / f"{garment}.fcg")
         else:
             path = str(BUNDLED / f"{garment}-{base}.fcg")
@@ -174,7 +171,10 @@ def _drape(ctx: jobs.JobContext) -> str:
         app.call(health, "export_run", {"format": "glb", "path": str(cloth)})
         if not cloth.is_file():
             raise jobs.JobError("formfabric", "FormFabric said it exported the garment, but the file is not there.")
-        fitted = bodies.fit(spec, cloth.read_bytes(), payload["name"])
+        fitted, found = bodies.fit(spec, cloth.read_bytes(), payload["name"])
+        ctx.record("check", found)
+        if found["crossings"]:
+            raise jobs.JobError("skin_shows", f"The body comes through this garment in {found['posesCrossed']} of {found['poses']} poses, first of all in {found['worst']}, so it was not kept. Make it wider there in FormFabric and fit it again.")
     except form_link.LinkError as err:
         raise jobs.JobError("formfabric", str(err)) from None
     except ApiError as err:

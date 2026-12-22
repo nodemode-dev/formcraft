@@ -16,11 +16,43 @@ from app.services import jobs, pack
 KIND = "body-pack-install"
 RECORDS = Path(__file__).resolve().parents[1] / "bodypacks"
 PACKS = {
+    "meshes": {
+        "library": "form3d-basemeshes",
+        "name": "Blender base meshes",
+        "description": "Realistic and stylized adult bodies, heads, hands, feet, a skull and a skeleton.",
+        "credit": "Human Base Meshes by Blender Studio, CC0 1.0: Dan Ulrich, Julien Kaspar, Paul Kotelevets and Tonatiuh de San Julián",
+    },
+    "groom": {
+        "library": "form3d-groom",
+        "name": "Hair library",
+        "description": "24 hairstyles, 12 brow and 8 lash styles, grown on each head.",
+        "credit": "Hairstyles, brows and lashes by NodeAgentc, Inc. (Apache-2.0)",
+    },
     "bodies": {
         "library": "form3d-bodies",
         "name": "Adjustable bodies",
         "description": "The Momentum Human Rig and MakeHuman bodies, with 30 body sliders and face shapes.",
         "credit": "Momentum Human Rig by Meta (Apache-2.0) and MakeHuman base mesh, rig and targets from MPFB2 (CC0)",
+    },
+    "gnm": {
+        "library": "form3d-gnm",
+        "name": "GNM head",
+        "description": "Google's head model, with 66 face shapes, its own eyes, teeth and tongue, for the adjustable bodies.",
+        "credit": "GNM Head, Copyright 2026 Google LLC, Apache-2.0; tongue adapted from meshes Copyright (c) 2022 Salvador Medina, MIT",
+    },
+    "poses": {
+        "library": "form3d-poses",
+        "name": "Pose library",
+        "description": "37 full body, hand, face, eye and mouth poses.",
+        "credit": "Poses: Ellie Pose Library v2.0.0 by Blender Studio (https://studio.blender.org/projects/sprite-fright/ellie/), copyright Blender Foundation, CC-BY (the source names no version; licence: https://creativecommons.org/licenses/by/4.0/); retargeted onto our bodies by NodeAgentc, Inc.",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    },
+    "ellie": {
+        "library": "form3d-ellie",
+        "name": "Ellie",
+        "description": "The character from Sprite Fright, clothed, with 39 clips and two hairstyles.",
+        "credit": "Ellie from Sprite Fright, (c) Blender Foundation / Blender Studio, CC-BY; converted to glTF and given a bodysuit by NodeAgentc, Inc.",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
     },
     "motion": {
         "library": "form3d-motion",
@@ -29,6 +61,7 @@ PACKS = {
         "credit": "Motion from the Microsoft Rocketbox Avatar library, copyright 2020 Microsoft (MIT)",
     },
 }
+WITH = {"meshes": ("groom",), "bodies": ("groom",)}
 LOCAL = "FORM3D_PACKS"
 STAMP = ".pack-sha256"
 CHUNK = 1 << 20
@@ -89,7 +122,7 @@ def status() -> list[dict]:
         held = record(name)
         job = _active(name)
         out.append({
-            "id": name, "name": about["name"], "description": about["description"], "credit": about["credit"],
+            "id": name, "name": about["name"], "description": about["description"], "credit": about["credit"], "licenceUrl": about.get("licenceUrl"),
             "version": held["version"], "bytes": held["bytes"], "installed": folder(name) is not None, "job": job,
         })
     return out
@@ -110,6 +143,9 @@ def start_install(name: str) -> dict:
         kind=KIND, title=f"Install {PACKS[name]['name'].lower()}", provider=None, model=None, subscriber_id=None,
         payload={"packId": name, "bytesTotal": held["bytes"]}, timeout_sec=pack.JOB_TIMEOUT_SEC,
     )
+    for other in WITH.get(name, ()):
+        if folder(other) is None and _active(other) is None:
+            start_install(other)
     return {"job": job, "jobId": job["id"], "existing": False}
 
 

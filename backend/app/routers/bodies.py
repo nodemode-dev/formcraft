@@ -1,10 +1,23 @@
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, FiniteFloat
 
 from app.services import bodies, body_packs, garments
 
 router = APIRouter()
+
+
+class FaceBody(BaseModel):
+    seed: int = Field(default=0, ge=0, le=99_999)
+    kind: str = Field(default="feminine", max_length=20)
+
+
+class StrikeBody(BaseModel):
+    id: str = Field(min_length=1, max_length=60)
+    amount: FiniteFloat = Field(default=1, ge=0, le=1)
+    mirrored: bool = False
+    hands: str = Field(default="both", max_length=5)
 
 
 class BakeBody(BaseModel):
@@ -13,6 +26,17 @@ class BakeBody(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     wear: list[str] = Field(default_factory=list, max_length=garments.MAX_WORN)
     look: dict[str, FiniteFloat] = Field(default_factory=dict, max_length=20)
+    head: str = Field(default="body", max_length=20)
+    eyes: str = Field(default="", max_length=40)
+    hair: dict[str, str | FiniteFloat] = Field(default_factory=dict, max_length=12)
+    face: FaceBody = Field(default_factory=FaceBody)
+    strike: StrikeBody | None = None
+
+
+class PoseBody(BaseModel):
+    base: str = Field(min_length=1, max_length=80)
+    sliders: dict[str, FiniteFloat] = Field(default_factory=dict, max_length=bodies.MAX_SLIDERS)
+    strike: StrikeBody
 
 
 class MotionBody(BaseModel):
@@ -43,7 +67,38 @@ def read_sliders():
 
 @router.post("/bodies/bake")
 def bake_body(body: BakeBody):
-    return bodies.bake(body.base, body.sliders, body.name, body.wear, body.look)
+    features = {"head": body.head, "eyes": body.eyes, "hair": body.hair, "face": body.face.model_dump()}
+    return bodies.bake(body.base, body.sliders, body.name, body.wear, body.look, features, body.strike and body.strike.model_dump())
+
+
+@router.get("/bodies/poses")
+def read_poses():
+    return bodies.poses()
+
+
+@router.post("/bodies/pose")
+def make_pose(body: PoseBody):
+    return bodies.pose(body.base, body.sliders, body.strike.model_dump())
+
+
+@router.get("/bodies/meshes")
+def read_meshes():
+    return {"meshes": bodies.meshes()}
+
+
+@router.post("/bodies/meshes/{mesh}")
+def make_mesh(mesh: str):
+    return bodies.mesh(mesh)
+
+
+@router.get("/bodies/meshes/{mesh}/picture")
+def read_mesh_picture(mesh: str):
+    return FileResponse(bodies.mesh_picture(mesh))
+
+
+@router.get("/bodies/ellie")
+def read_ellie():
+    return bodies.ellie()
 
 
 @router.get("/bodies/motions")

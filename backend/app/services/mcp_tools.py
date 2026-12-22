@@ -727,6 +727,17 @@ async def motions_list(a, ctx):
     return {"installed": found["installed"], "total": len(rows), "categories": sorted({row["category"] for row in found["motions"]}), "motions": rows[start : start + a.get("limit", 60)]}
 
 
+@tool("poses_list", "Pose library", "The poses a character made in formcraft can take, by category: full, hands, face, eyes and mouth. They need the pose pack from body_status. Face, eye and mouth poses work only on a base whose shapes is true. Put one on with library in scene_character_pose.", {"category": _s("Only this category.", enum=["full", "hands", "face", "eyes", "mouth"])})
+async def poses_list(a, ctx):
+    found = await _t(svc.bodies.poses)
+    return {**found, "poses": [row for row in found["poses"] if not a.get("category") or row["category"] == a["category"]]}
+
+
+@tool("base_meshes_list", "Base meshes", "Blender Studio's separate sculpting meshes: heads with their shapes, a skull, a skeleton, hands, feet, eyes and jaws. The child heads stand alone and are never joined to a body. They need the meshes pack from body_status. Put one in the scene with scene_base_mesh_add.")
+async def base_meshes_list(a, ctx):
+    return {"meshes": await _t(svc.bodies.meshes)}
+
+
 @tool("body_pack_install", "Install a character pack", "Download one of the character packs from body_status as a job. The owner is asked to approve.", {"id": _s("Pack id from body_status.")}, ("id",), hint="UN", risky=True)
 async def body_pack_install(a, ctx):
     return await _t(rts.bodies.install_pack, a["id"])

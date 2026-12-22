@@ -2427,3 +2427,14 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - refers-to: app/services/shot_link.py; app/routers/scene.py :: send_formshot
 - **FormShot's live link.** `link.hello`, `link.sync` and `link.camera` go through FormShot's MCP tool `formshot_run` with that app's own agent key, so its approval, undo and address rules hold. `txn` is the clock in milliseconds. `material_policy` is `client`: a colour changed in formcraft arrives, one changed in FormShot is kept.
 - FormShot's subsurface walk needs a closed mesh. Ours is open under the clothes and rendered with speckles, so the window sends the Skin type with weight 0 and the subsurface colour set.
+
+## 2026-12-22 · v0.19.0 bases, packs, poses and garments {#characters-v0190}
+
+- refers-to: app/services/bodies.py; app/services/body_packs.py; app/services/garments.py; app/routers/bodies.py; app/routers/settings.py :: write_characters
+- **One table of bases.** `BASES` says per base which pack it needs, whether it has sliders, which heads and whether it has face shapes, and which hair is its own, so the window and the tools never test for a base by name. `needs` is the first pack that is missing.
+- `hair.style` `default` means the hair of the base. A character saved before hair existed has no hair at all in its record and gets that, so nobody turns bald when an old scene is reshaped.
+- The hair pack is started together with a body pack, because a made person without hair is not something we show. Both are still downloaded only after a press on Install.
+- `outfit` is worked out per base from the garments that fit it. A garment is listed for a base only after it has passed there.
+- `fit` returns what the check found. A garment the skin comes through is refused with the pose that showed it, for the person's own patterns as well as for the samples.
+- **MHR pose correctives** are a setting that only the window can write (`PUT /settings/characters`, window key). There is no agent tool for it, and `body_status` only reports it. They are used for one library pose at a time.
+- Ellie is copied from her pack unchanged. She takes no made garments.

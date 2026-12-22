@@ -726,7 +726,7 @@ WINDOW_TOOL_NAMES = frozenset((
     "edit_settings", "edit_undo", "edit_redo", "edit_export", "scene_state", "scene_add", "scene_update", "scene_capture",
     "scene_list_objects", "scene_add_many", "scene_delete", "scene_select", "scene_group", "scene_ungroup", "scene_camera",
     "scene_kit_list", "scene_character_get", "scene_character_set", "scene_character_pose", "scene_character_clip", "scene_character_attach",
-    "scene_character_create", "scene_character_shape", "scene_character_export", "scene_send_formshot",
+    "scene_character_create", "scene_character_shape", "scene_base_mesh_add", "scene_character_export", "scene_send_formshot",
     "scene_mode", "scene_timeline_get", "scene_keys_set", "scene_keys_delete", "scene_timeline_set",
     "scene_schema", "scene_record_start", "scene_record_status", "scene_record_stop", "scene_save", "scene_export", "scene_open",
 ))
