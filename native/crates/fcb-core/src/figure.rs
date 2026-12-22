@@ -15,7 +15,7 @@ use crate::marks::{face_marks, groom_head, weld, Marks};
 use crate::pose::{strike_solved, Strike};
 use crate::spec::{Source, Spec};
 
-const LEVEL: u32 = 1;
+pub const LEVEL: u32 = 1;
 
 pub struct Figure {
     pub character: Character,

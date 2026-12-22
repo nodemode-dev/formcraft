@@ -28,6 +28,11 @@ pub struct Library {
     garments: HashMap<PathBuf, Arc<Garment>>,
 }
 
+pub struct BaseLayer {
+    pub on: Vec<bool>,
+    pub color: [f32; 3],
+}
+
 pub fn read(path: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("{} could not be read ({e}); install that character pack again", path.display()))
 }
@@ -61,6 +66,28 @@ impl Library {
         }
         self.rigs.insert(key, rig.clone());
         Ok(rig)
+    }
+
+    /// The points of a body's skin that are its base layer, for the bodies whose pack says they wear one.
+    pub fn base_layer(&mut self, spec: &Spec, level: u32) -> Result<Option<BaseLayer>, String> {
+        let index: Value = serde_json::from_slice(&read(&Path::new(&spec.meshes).join("index.json"))?).map_err(|e| format!("the base mesh pack's index could not be read ({e})"))?;
+        let id = spec.base()?.file;
+        let Some(row) = index["entries"].as_array().into_iter().flatten().find(|e| e["id"] == id && e["base_layer"] == true) else { return Ok(None) };
+        let mesh = self.base_mesh(spec)?;
+        let part = mesh.parts.first().ok_or("the base mesh has no parts")?;
+        let shown = part.at_level(level, &[])?;
+        let set = row["base_layer_parts"][part.name.as_str()].as_u64().ok_or("the base mesh pack does not say where its base layer is")?;
+        let mut on = vec![true; shown.positions.len()];
+        let mut at = 0;
+        for (f, size) in shown.sizes.iter().enumerate() {
+            let size = *size as usize;
+            if shown.face_sets.get(f).map(|s| u64::from(*s)) != Some(set) {
+                shown.corners[at..at + size].iter().for_each(|v| on[*v as usize] = false);
+            }
+            at += size;
+        }
+        let color = std::array::from_fn(|c| row["base_layer_color"][c].as_f64().unwrap_or(0.3) as f32);
+        Ok(Some(BaseLayer { on: shown.to_mesh("").1.iter().map(|v| on[*v as usize]).collect(), color }))
     }
 
     pub fn poses(&mut self, path: &Path) -> Result<Arc<PoseLibrary>, String> {

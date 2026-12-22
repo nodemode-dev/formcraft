@@ -7,6 +7,7 @@ use frg_motion::NameMap;
 use glam::Vec3;
 use serde_json::{json, Value};
 
+use crate::library::BaseLayer;
 use crate::marks::Marks;
 
 struct Dial {
@@ -133,7 +134,7 @@ fn anchors(marks: &Marks, character: &Character, map: &NameMap) -> Anchors {
     out
 }
 
-pub fn skin(look: &Look, marks: &Marks, character: &Character, map: &NameMap, mesh: &Mesh, shade: Option<&[[f32; 3]]>) -> Result<(Surface, Vec<[f32; 4]>), String> {
+pub fn skin(look: &Look, marks: &Marks, character: &Character, map: &NameMap, mesh: &Mesh, shade: Option<&[[f32; 3]]>, layer: Option<&BaseLayer>) -> Result<(Surface, Vec<[f32; 4]>), String> {
     let v = values(look)?;
     let [_, _, flush, sun, freckles, shine, lip] = v;
     let modifiers = Modifiers { flush, joint_redness: 0.2 + 0.5 * flush, sun, patches: freckles, ..Modifiers::default() };
@@ -146,6 +147,12 @@ pub fn skin(look: &Look, marks: &Marks, character: &Character, map: &NameMap, me
     }
     for (t, s) in tints.iter_mut().zip(shade.unwrap_or_default()) {
         *t = [0, 1, 2].map(|c| t[c] * s[c]);
+    }
+    if let Some(layer) = layer {
+        if layer.on.len() != tints.len() {
+            return Err("the base layer does not match its body".into());
+        }
+        tints.iter_mut().zip(&layer.on).filter(|(_, on)| **on).for_each(|(t, _)| *t = layer.color);
     }
     let mut top = [1e-3f32; 3];
     for t in &tints {

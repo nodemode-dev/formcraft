@@ -28,7 +28,7 @@ def _row(base: str, name: str, description: str, pack: str, hair: str, *, slider
 BASES = (
     _row("blender-female", "Blender realistic female", "A sculpted adult woman, 1.64 m tall.", "meshes", "long_layers"),
     _row("blender-male", "Blender realistic male", "A sculpted adult man, 1.69 m tall.", "meshes", "side_part_taper"),
-    _row("stylized-female", "Blender stylized female", "A stylized adult woman, 1.62 m tall.", "meshes", "shoulder_straight"),
+    _row("stylized-female", "Blender stylized female", "A stylized adult woman in a plain base layer, 1.62 m tall.", "meshes", "shoulder_straight"),
     _row("stylized-male", "Blender stylized male", "A stylized adult man, 1.80 m tall.", "meshes", "textured_crop"),
     _row("mhr", "Momentum Human Rig", "A detailed adjustable adult body with 72 face shapes.", "bodies", "crew", sliders=True, heads=("body", "gnm"), shapes=True),
     _row("mpfb2", "MakeHuman", "An adjustable adult body from MakeHuman.", "bodies", "shoulder_straight", sliders=True, heads=("body", "gnm")),

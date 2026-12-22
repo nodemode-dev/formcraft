@@ -159,7 +159,8 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
         parts.shade = grown.shade;
         parts.drawn.extend(grown.parts);
     }
-    let (surface, colors) = skin(&spec.look, &made.marks, &made.character, &map, &body, parts.shade.as_deref())?;
+    let layer = if base.source == Source::Meshes { library.base_layer(spec, figure::LEVEL)? } else { None };
+    let (surface, colors) = skin(&spec.look, &made.marks, &made.character, &map, &body, parts.shade.as_deref(), layer.as_ref())?;
     let character = &mut made.character;
     character.name = "character".into();
     let surface = character.add_surface(surface);
@@ -207,7 +208,7 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
         let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "spare": garment.head.spare, "hide": after(&hide, &parts.open) });
         let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
         layers.push(piece);
-        clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
+        clothes.push((mesh, Surface { extras, ..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
     }
     for (mesh, surface) in clothes {
         let surface = character.add_surface(surface);
