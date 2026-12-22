@@ -2,6 +2,26 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.19.1 · 2026-12-22
+
+A new person fills the view, a panel no longer covers them, and the starter garments lie as FormFabric made them.
+
+### Changed
+
+- Scene: a new character fills most of the height of the view at every window size. The view is fitted to the skin itself, so it also holds for a posed one. Mannequins from the Characters tab are framed the same way.
+- Scene: when the Poses or Animations panel opens over a character, the view moves so that the character stands beside it. In a window too narrow for both, the view stays as it is.
+- Scene: a card whose picture is still being drawn shows a moving sheen instead of a plain tile.
+
+### Fixed
+
+- Scene: clothes settle with FormFabric's final step, for both layers of cloth and for a tank top over shorts, and keep the thickness and the facing they were made with. Tight folds no longer show the inside of the cloth.
+- Scene: orbiting after a character was added turned around the old point instead of the character.
+- Scene: one pose picture that could not be drawn left all later ones empty.
+
+### Notes
+
+- The final step takes about twice as long. With two garments on, playback can be slower than in 0.19.0 on older computers.
+
 ## 0.19.0 · 2026-12-22
 
 People made in formcraft have hair, eyes and a face, on new bodies, and clothes stay outside the body when they move.

@@ -1,6 +1,6 @@
 # formcraft on Android
 
-formcraft for Android (new in v0.14.0) is the same window and the same engine as the desktop app, inside one app. It needs Android 14 or later on a 64-bit Arm device. Get the APK from the release (`formcraft-0.19.0-android-arm64.apk`) through https://formai.tools/download/ or FormPortal, see [[Getting-Started]].
+formcraft for Android (new in v0.14.0) is the same window and the same engine as the desktop app, inside one app. It needs Android 14 or later on a 64-bit Arm device. Get the APK from the release (`formcraft-0.19.1-android-arm64.apk`) through https://formai.tools/download/ or FormPortal, see [[Getting-Started]].
 
 The Android app is in testing. It is built by the release pipeline, but the developers have not yet run it on a physical phone or tablet, so expect rough edges and please report what you find (Help, Report a Problem...).
 
