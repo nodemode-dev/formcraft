@@ -85,7 +85,7 @@ function headFeature(table: BodySliders, current: () => CharacterData | null, ch
     else num.value = num.dataset.good ?? '';
   });
   return {
-    id: 'head', name: 'Head', nodes: [head.node, kind.node, seed], shown: (base) => base.heads.length > 1,
+    id: 'head-model', name: 'Head model', nodes: [head.node, kind.node, seed], shown: (base) => base.heads.length > 1,
     paint(now, _base, locked) {
       const gnm = now.head === 'gnm';
       setValue(head.pick, now.head);

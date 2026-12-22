@@ -86,8 +86,10 @@ export function packCard(item: { id: string; kind: string; name: string; descrip
 
 const FIGURE = 'figure:';
 
-export const figureCard = (base: { id: string; name: string; description: string }): PresetCard =>
-  make(`${FIGURE}${base.id}`, 'characters', 'figure', base.name, base.description, 'spFigure', null, null, false);
+export const figureCard = (base: { id: string; name: string; description: string }): PresetCard => ({
+  ...make(`${FIGURE}${base.id}`, 'characters', 'figure', base.name, base.description, 'spFigure', null, null, false),
+  picture: `/characters/${encodeURIComponent(base.id)}.webp`,
+});
 
 export const figureBase = (card: PresetCard): string => card.key.slice(FIGURE.length);
 

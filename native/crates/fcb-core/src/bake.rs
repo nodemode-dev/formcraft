@@ -20,7 +20,7 @@ use crate::tailor::{Cloth, THICK_M};
 use crate::worn::{reach, Posed, Wearer, Worn};
 
 const FULL_POSES: [&str; 5] = ["full_angry", "full_cheerful", "full_relaxed", "full_scared", "full_waving"];
-const ROUNDS: usize = 10;
+const ROUNDS: usize = 6;
 
 pub struct Baked {
     pub glb: Vec<u8>,

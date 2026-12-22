@@ -56,7 +56,7 @@ export function figureSection(host: SectionHost): Section {
   let swatches: ReturnType<typeof chips> | null = null;
   let parts: Feature[] = [];
   let boxes = new Map<string, HTMLElement>();
-  const open = new Set(['head', 'hair', 'skin', 'body']);
+  const open = new Set(['head-model', 'hair', 'eyes', 'skin', 'body']);
 
   const current = (): CharacterData | null => {
     const o = host.object();

@@ -8,7 +8,7 @@ const ALONG: usize = 6;
 const HOLE_M: f32 = 0.17;
 const RELAX: usize = 10;
 pub const THICK_M: f32 = 0.0016;
-const FINE_M: f32 = 0.01;
+const FINE_M: f32 = 0.016;
 
 #[derive(Clone)]
 pub struct Cloth {

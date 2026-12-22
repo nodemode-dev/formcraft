@@ -44,7 +44,7 @@ const PRESETS: &[(&str, &str, [f32; 3])] = &[
     ("brown", "Brown", [62.0, 18.0, 0.0]),
     ("light_brown", "Light brown", [44.0, 16.0, 0.0]),
     ("blond", "Blond", [24.0, 12.0, 0.0]),
-    ("copper", "Copper", [42.0, 78.0, 0.0]),
+    ("copper", "Copper", [54.0, 94.0, 0.0]),
     ("silver", "Silver", [60.0, 8.0, 80.0]),
 ];
 
