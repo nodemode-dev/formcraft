@@ -2,7 +2,7 @@
 """Take finished garments from a folder into backend/app/garments: `python setup/garments.py FOLDER [garment ...]`.
 
 FOLDER holds passed.json and one folder of .glb files for each base. A garment is taken when its row there has no
-crossings and it has none here either. The character packs have to be in the data folder (FORMCRAFT_DATA_DIR).
+crossings and it has none here either; one that is listed there as not offered is taken out again. The character packs have to be in the data folder (FORMCRAFT_DATA_DIR).
 """
 from __future__ import annotations
 
@@ -46,8 +46,14 @@ def take(folder: Path, row: dict) -> dict | None:
 
 
 def main(folder: Path, only: list[str]) -> int:
-    given = json.loads((folder / "passed.json").read_text(encoding="utf-8"))["passed"]
+    told = json.loads((folder / "passed.json").read_text(encoding="utf-8"))
+    given = told["passed"]
     kept = {(row["garment"], row["base"]): row for row in garments.passed()}
+    for row in told.get("not_offered") or []:
+        garment, base = row.get("garment"), BASES.get(str(row.get("folder")))
+        if kept.pop((garment, base), None):
+            (garments.BUNDLED / f"{garment}-{base}.fcg").unlink(missing_ok=True)
+            print(f"taken out: {garment} on {base}, it is not offered any more")
     taken: set[tuple[str, str]] = set()
     for row in given:
         if (only and row.get("garment") not in only) or (row.get("garment"), BASES.get(str(row.get("folder")))) in taken:

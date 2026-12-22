@@ -34,32 +34,6 @@
     },
     {
       "garment": "tank",
-      "base": "blender-female",
-      "name": "Tank top",
-      "part": "top",
-      "crossings": 0,
-      "poses": 36,
-      "from": "FormFabric",
-      "gate": {
-        "folder": "body-female-realistic",
-        "garment": "tank",
-        "frames": 162,
-        "drawn_crossings": 0,
-        "visible_skin": 0,
-        "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 662,
-        "body_triangles": 21160,
-        "crossings_under_mask": 4,
-        "points": 10990,
-        "triangles": 21988,
-        "clearance_mm": [
-          5.0,
-          7.199999809265137
-        ]
-      }
-    },
-    {
-      "garment": "tank",
       "base": "blender-male",
       "name": "Tank top",
       "part": "top",
