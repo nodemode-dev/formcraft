@@ -17,6 +17,8 @@ const WISPS: usize = 7_500;
 const TEXTURE_WISPS: u32 = 8;
 const TEXTURE_STRANDS: u32 = 72;
 const LASH_WIDTH: f32 = 2.4;
+/// Brows are the hair's own colour, a little darker.
+const BROW_TONE: f32 = 0.7;
 const BROW_WIDTH: f32 = 1.4;
 const BROW_DEPTH: f32 = 0.5;
 const BROW_SOFT_M: f32 = 0.0016;
@@ -231,12 +233,17 @@ pub fn hair(want: &Wanted, head: &Head, character: &Character, map: &NameMap, sk
         out.shade = Some(scalp_shade(&groom, head, &skin.positions));
     }
     let mut under = Vec::new();
-    let brow_tone =Pigment::new((0.25 + 0.6 * v[0]).min(0.95), v[1] * 0.6);
+    let grey = frg_groom::GREY;
+    let hair_tone = pigment(v).colour();
+    let brow_tone = [0, 1, 2].map(|k| BROW_TONE * (hair_tone[k] + (grey[k] - hair_tone[k]) * v[2]).clamp(0.0, 1.0));
     if !want.brows.is_empty() {
-        let mut brow = style(want.pack, "brows", want.brows)?.brow.ok_or_else(|| format!("{} is not a brow style", want.brows))?;
-        brow.pigment = brow_tone;
-        let grown = brow.grow(head)?;
-        under = brow_shade(&grown.hairs, brow_tone.coarse_colour(), head.origin, &skin.positions);
+        let brow = style(want.pack, "brows", want.brows)?.brow.ok_or_else(|| format!("{} is not a brow style", want.brows))?;
+        let mut grown = brow.grow(head)?;
+        for (i, c) in grown.colours.iter_mut().enumerate() {
+            let vary = 0.85 + 0.3 * (i as f32 * 0.618_034).fract();
+            *c = brow_tone.map(|t| t * vary);
+        }
+        under = brow_shade(&grown.hairs, brow_tone, head.origin, &skin.positions);
         put(strips("Brows", &grown.fibres(), head, 6, BROW_WIDTH, false, None, ride.head), surface("brows", "strand"));
     }
     if !want.lashes.is_empty() {
