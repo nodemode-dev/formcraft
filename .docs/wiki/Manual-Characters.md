@@ -26,7 +26,9 @@ Select the character to see its Character section:
 
 - Base chooses the body it is built from. Momentum Human Rig is the more detailed one and has 72 face shapes. MakeHuman is lighter and has none.
 - The 30 sliders sit in five groups: Body, Torso, Legs, Arms, Head and neck. Drag one, or type a number. Height is in centimetres, age in years from 18 to 90, everything else from -100 to 100 with 0 in the middle. Double-click a slider to put it back.
-- Reset body puts every slider back.
+- Reset body puts every slider back. It leaves the skin alone.
+
+The Skin group comes first. Pick one of eight presets, then change tone, undertone, flush, sun, freckles or shine, each from 0 to 100. The colour is worked out from melanin, blood and skin thickness, and cheeks, nose, ears, elbows and knees are a little redder. It is stored per point of the body, so freckles are soft. The Skin swatch in Parts tints the result.
 
 The body changes when you let go of the slider. Pose, motions, parts and attached things stay, and one change is one undo step.
 
@@ -64,12 +66,26 @@ A character file can carry face shapes (blink, smile, jaw and so on). Open Face 
 
 Pose opens pose mode, where you turn bones with the gizmo, and the pose library with the starter poses and the ones you saved. Add animation opens the motion library. The starter poses and motions are fitted to the proportions of mannequins, starter pack characters and characters from the Form apps.
 
+### Motion library
+
+For characters made in formcraft, the Animations panel has a Motion library at the top. Two idles are always there. The other 471 motions (walking, running, sitting, talking, gestures, picking things up, reactions) are one download of about 81 MB, from the Microsoft Rocketbox Avatar library. Install it there or in Preferences, Library and Files.
+
+Select the character and click a motion. formcraft fits it to that body's proportions and puts it on the character's row in the timeline, where you move, trim, loop and blend it like any clip. Tick In place first to keep a walk on the spot. After a large change of proportions, add the motion again so that feet meet the floor.
+
+## Export a character
+
+Export GLB in the Character section, or Export character as GLB in the File menu for any rigged model, writes one file to the library and offers to save it elsewhere. In it are the skeleton and skin weights, the clothes, the face shapes, the looks set in Parts, and what is attached to its bones. Each clip on the character's row is an animation of its own, and one called Timeline plays the row as you arranged it. Without clips it stands in its pose. Hidden parts and keyframes that move the whole character are left out. With 72 face shapes the file is about 20 MB.
+
+## Send to FormShot
+
+Open FormShot on this computer, then press Send to FormShot in the Character section for this character and what it carries, or Send scene to FormShot in the File menu for everything visible. FormShot asks you to allow the first change. It gets the shapes as posed at the playhead, colours, roughness and base colour pictures, and your current view as its camera. Press it again after a change: the same parts are updated, and materials you changed in FormShot stay as you left them. Lights, the sky, water and splats are not sent. Skin arrives as FormShot's Skin material with subsurface off, because the skin is open under the clothes; raise it there for a character without clothes.
+
 ## Attach something to a bone
 
 Select a prop, a light, a picture, another model or a group. Attached to, in the inspector, chooses the character and the bone. Attach keeps the object where it is now and lets it follow that bone through every pose and clip; Detach leaves it where it is. Moving an attached object by hand also detaches it. Put in hand, when you add an object for a character, works as before.
 
 ## What the viewport does and does not do
 
-The Scene viewport is made for staging: it loads, shows, poses and picks finished characters. It does not make bodies, hair or clothing itself: bodies are made by formcraft's character engine, which is built on form3d, the 3D library of the Form apps, and arrive in the viewport finished, and it draws hair as cards or tubes, not strand by strand. For a final picture with strand hair and full skin shading use FormShot.
+The Scene viewport is made for staging: it loads, shows, poses and picks finished characters. It does not make bodies, hair or clothing itself: bodies are made by formcraft's character engine, which is built on form3d, the 3D library of the Form apps, and arrive in the viewport finished, and it draws hair as cards or tubes, not strand by strand. For a final picture with full skin shading send the character to FormShot.
 
 Agents can do all of this too, see [[Agents-and-MCP]].

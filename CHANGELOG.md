@@ -2,6 +2,27 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.18.0 · 2026-12-22
+
+Characters made in formcraft move, have a skin of their own, and leave the app whole.
+
+### Added
+
+- Scene: a Motion library in Animations. Click one of 471 motions, or one of two idles that need no download, and it is made for the selected character's own body and put on its timeline row. Search by name, filter by kind, or keep the character in place. The library is one optional download of about 81 MB.
+- Scene: a Skin group in the Character section: eight presets, and sliders for tone, undertone, flush, sun, freckles and shine. The colour comes from a pigment model, with redder cheeks, nose, ears and joints.
+- Scene: Export GLB writes a character to the library as one file with its skeleton, clothes, face shapes, part looks, what it carries, every clip on its row, and the row as arranged. It is in the Character section and in File.
+- Scene: Send to FormShot sends a character, or the whole scene from File, as it looks now, with the view. Sending again updates the same parts. FormShot has to be open on this computer and asks before the first change.
+- Agents: three tools to list motions, export a character and send the scene to FormShot; `motionId` when putting a motion on a character and `look` when making or shaping one.
+
+### Fixed
+
+- Scene: a looping clip that an agent adds with a length keeps that length.
+
+### Notes
+
+- Skin is coloured per point of the body, so freckles and region colours are soft. Eyes, mouth and hair come in 0.19.0, with the Ellie pose library.
+- A motion is made for the body as it is. After a large change of proportions, add the motion again.
+
 ## 0.17.0 · 2026-12-22
 
 Characters made in formcraft are dressed.

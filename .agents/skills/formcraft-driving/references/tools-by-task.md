@@ -44,6 +44,7 @@ Strategy words in a plan (`upgrade`, `downgrade`, `strict`) say how the planner 
 | Sounds and starter pack | `sounds_list`, `sounds_import`, `starter_pack_status`, `starter_pack_install` |
 | Character bases, body sliders, character packs | `body_status`, `body_sliders`, `body_pack_install` (asks) |
 | Garments for characters made here | `garments_list`, `garment_fit` (asks; needs FormFabric open) |
+| Motions for characters made here | `motions_list` (`query`, `category`) |
 
 ## Edit
 
@@ -67,9 +68,10 @@ Needs the window. No scene tool depends on a selection, an open panel or Build o
 3. Build: `scene_add_many` for a whole set in one call (give a group a `ref`, then use that ref as `parent` of later items), `scene_add` for one object, `scene_update` to change one (including `parent`), `scene_delete`, `scene_group`, `scene_ungroup`, `scene_select`.
 4. Cameras: `scene_camera` makes a camera active and sets its lens, position and look-at point or object.
 5. Animate: `scene_keys_set` with a list of `{ objectId, time, position, rotation, scale, ease }` (one call for every key; `extendDuration` lengthens the timeline), `scene_keys_delete`, `scene_timeline_set` for duration, fps and playhead.
-6. Characters: `scene_character_create` makes a new adult body from a base in `body_status` and sliders from `body_sliders` (install the pack with `body_pack_install` when it is missing), and `scene_character_shape` changes it later; both take `wear`, a list of ids from `garments_list`, skin outwards. `scene_kit_list` gives mannequins, starter pack characters, motions and poses; place one with `scene_add` kind model and `kitId`, or a library character with `mediaId`. `scene_character_get` reads its rig, bones, parts, face shapes and clips; `scene_character_set` changes parts and shapes; `scene_character_pose` takes a kit pose, a saved pose, `rest` or single bones in degrees; `scene_character_clip` puts a motion on its timeline row; `scene_character_attach` fixes a prop, a light or a group to a bone. `characters_list` is something else: reference characters for image generation.
+6. Characters: `scene_character_create` makes a new adult body from a base in `body_status` and sliders from `body_sliders` (install the pack with `body_pack_install` when it is missing), and `scene_character_shape` changes it later; both take `wear`, a list of ids from `garments_list`, skin outwards, and `look`, the skin values listed under `looks` in `body_sliders`. `scene_kit_list` gives mannequins, starter pack characters, motions and poses; place one with `scene_add` kind model and `kitId`, or a library character with `mediaId`. `scene_character_get` reads its rig, bones, parts, face shapes and clips; `scene_character_set` changes parts and shapes; `scene_character_pose` takes a kit pose, a saved pose, `rest` or single bones in degrees; `scene_character_clip` puts a motion on its timeline row, for a character made here also one from `motions_list` with `motionId`; `scene_character_attach` fixes a prop, a light or a group to a bone; `scene_character_export` writes it to a GLB in the library with its clips. `characters_list` is something else: reference characters for image generation.
 7. Output: `scene_capture` for a still; `scene_record_start` (switches to Record mode itself, options aspect, cameraId, durationSec), then `scene_record_status` with `waitSec` until `running` is false and `result.mediaId` is set; `scene_record_stop` to stop.
 8. Keep it: `scene_save` (a name for the first save, `path` to also write a `.fcrft`), `scene_export`, `scene_open` (`saveFirst` or `discardChanges` when there are unsaved changes).
+9. Photoreal render: `scene_send_formshot` sends what is visible, posed, to FormShot when it is open; the person allows it there.
 
 To turn a shot into media, use `command_run` with the scene's generate-from-camera command found through `commands_list`.
 
