@@ -113,7 +113,7 @@ export async function exportCharacter(ctx: SceneContext, id: string): Promise<Ex
     if (row.length) clips.unshift(sampled(ctx, id, poser, strips));
     const still = (): void => poser.pose({ rest: 1, strips: [] }, strips);
     const fitting = fittingOf(live.root);
-    if (fitting) bakeClothes(copy, fitting, clips, still);
+    if (fitting) await bakeClothes(copy, fitting, clips, still);
     else still();
     plainStrands(copy);
     const out = await new GLTFExporter().parseAsync(copy, { binary: true, onlyVisible: true, animations: clips });

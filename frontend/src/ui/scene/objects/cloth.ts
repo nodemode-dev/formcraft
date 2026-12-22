@@ -134,9 +134,7 @@ export function fittingOf(root: THREE.Object3D): Fitting | null {
       const body = copy.getObjectByName(it.body.name) as THREE.SkinnedMesh;
       const bones = new Float32Array(it.bones.length);
       readBones({ ...it, body, bones });
-      const made = it.wardrobe.settle(bones).map((s) => ({ positions: s.positions.slice(), normals: s.normals.slice() }));
-      it.last.fill(NaN);
-      return made;
+      return it.wardrobe.settle(bones).map((s) => ({ positions: s.positions.slice(), normals: s.normals.slice() }));
     },
   };
 }

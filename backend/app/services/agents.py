@@ -34,7 +34,7 @@ SPEND_MAX = 1000.0
 ACTIVITY_MAX = 200
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 BLOCKED_PREFIXES = ("keys_", "key_", "settings_", "encode_", "cover_", "agents_", "agent_")
-LONG_CALLS = {"edit_export": 900, "scene_capture": 180, "scene_export": 900, "scene_save": 180, "scene_open": 180, "scene_record_start": 120}
+LONG_CALLS = {"edit_export": 900, "scene_capture": 180, "scene_export": 900, "scene_character_create": 300, "scene_character_shape": 300, "scene_character_export": 900, "scene_save": 180, "scene_open": 180, "scene_record_start": 120}
 _lock = threading.RLock()
 
 
