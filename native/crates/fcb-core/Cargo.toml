@@ -16,7 +16,6 @@ frg-core.workspace = true
 frg-gnm.workspace = true
 frg-groom.workspace = true
 frg-mouth.workspace = true
-frg-weights.workspace = true
 glam.workspace = true
 frg-facesolve.workspace = true
 frg-look.workspace = true

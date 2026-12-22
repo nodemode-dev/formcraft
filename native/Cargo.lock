@@ -18,7 +18,6 @@ dependencies = [
  "frg-motion",
  "frg-mouth",
  "frg-pose",
- "frg-weights",
  "glam",
  "serde",
  "serde_json",
@@ -176,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "frg-measure"
-version = "0.15.0"
+version = "0.17.1"
 dependencies = [
  "frg-body",
  "glam",

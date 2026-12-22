@@ -23,5 +23,5 @@ pub use motion::{motion, motions, Play};
 pub use pose::{pose, poses, Strike};
 pub use spec::{Base, Source, Spec, Worn, BASES};
 
-pub const FORM3D: &str = "0.17.0";
+pub const FORM3D: &str = "0.17.1";
 pub const CORRECTIVES_WARNING: &str = frg_body::CORRECTIVES_WARNING;
