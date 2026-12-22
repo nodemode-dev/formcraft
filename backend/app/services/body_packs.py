@@ -22,6 +22,12 @@ PACKS = {
         "description": "The Momentum Human Rig and MakeHuman bodies, with 30 body sliders and face shapes.",
         "credit": "Momentum Human Rig by Meta (Apache-2.0) and MakeHuman base mesh, rig and targets from MPFB2 (CC0)",
     },
+    "motion": {
+        "library": "form3d-motion",
+        "name": "Motion library",
+        "description": "471 motions to walk, sit, talk, reach and react, made to fit each character.",
+        "credit": "Motion from the Microsoft Rocketbox Avatar library, copyright 2020 Microsoft (MIT)",
+    },
 }
 LOCAL = "FORM3D_PACKS"
 STAMP = ".pack-sha256"

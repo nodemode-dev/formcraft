@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import threading
 from pathlib import Path
 
@@ -29,6 +30,7 @@ KEEP_DAYS = 1
 _lock = threading.Lock()
 _engine = None
 _tables: dict[str, dict] = {}
+_motions: dict[str, list] = {}
 
 
 def reason() -> str | None:
@@ -85,7 +87,7 @@ def sliders() -> dict:
     where = body_packs.need("bodies")
     held = _tables.get(str(where))
     if held is None:
-        held = json.loads(_call(run.sliders, str(where)))
+        held = {**json.loads(_call(run.sliders, str(where))), "looks": json.loads(fcb_engine.looks())}
         _tables[str(where)] = held
     return held
 
@@ -104,11 +106,19 @@ def _clean(base: dict, values: dict) -> dict:
     return out
 
 
-def spec_of(base: str, values: dict, wear: list[str]) -> dict:
+def _clean_look(look: dict) -> dict:
+    known = {row["id"]: row for row in sliders()["looks"]["sliders"]}
+    strange = next((key for key in look if key not in known), None)
+    if strange is not None:
+        raise ApiError(400, "skin_slider_not_found", f"There is no skin slider called {strange[:60]}. The sliders are {', '.join(known)}.")
+    return {key: min(known[key]["max"], max(known[key]["min"], float(look[key]))) for key in sorted(look)}
+
+
+def spec_of(base: str, values: dict, wear: list[str], look: dict | None = None) -> dict:
     engine()
     chosen = _base(base)
     where = body_packs.need(chosen["pack"])
-    return {"bodies": str(where), "base": base, "sliders": _clean(chosen, values), "expressions": True, "correctives": False, "wear": garments.worn(wear, base)}
+    return {"bodies": str(where), "base": base, "sliders": _clean(chosen, values), "look": _clean_look(look or {}), "expressions": True, "correctives": False, "wear": garments.worn(wear, base)}
 
 
 def bare(spec: dict) -> bytes:
@@ -119,25 +129,60 @@ def fit(spec: dict, cloth: bytes, name: str) -> bytes:
     return _call(engine().fit, json.dumps(spec), cloth, name)
 
 
-def bake(base: str, values: dict, name: str | None = None, wear: list[str] | None = None) -> dict:
-    run = engine()
-    dressed = garments.clean(wear or [])
-    spec = spec_of(base, values, dressed)
-    shape = spec["sliders"]
-    held = body_packs.record(_base(base)["pack"])
-    told = {**spec, "bodies": "", "wear": [[Path(row["path"]).name, row["name"]] for row in spec["wear"]]}
-    stable = json.dumps([SCHEMA, fcb_engine.version(), held["sha256"], told, dressed], sort_keys=True, separators=(",", ":"))
+def _made(told: list, work, name: str, role: str, meta: dict) -> dict:
+    stable = json.dumps([SCHEMA, fcb_engine.version(), *told], sort_keys=True, separators=(",", ":"))
     key = hashlib.sha256(stable.encode("utf-8")).hexdigest()
     row = db.one("SELECT * FROM media WHERE deleted_at IS NULL AND hidden = 1 AND json_extract(meta, '$.bake') = ?", (key,))
     if row is not None and media.file_path(row).is_file():
         found = media.item(row)
         return {"media": found, "info": found["meta"].get("info") or {}, "cached": True}
-    glb, info = _call(run.bake, json.dumps(spec))
+    glb, info = work()
     details = json.loads(info)
-    item, _ = media.add_generated(glb, f"{(name or 'Character').strip()[:80] or 'Character'}.glb", hidden=True)
-    character = {"schema": SCHEMA, "base": base, "sliders": shape, "head": "body", "wear": dressed}
-    kept = media.update(item["id"], role="character", meta={"bake": key, "character": character, "info": details})
+    item, _ = media.add_generated(glb, f"{name}.glb", hidden=True)
+    kept = media.update(item["id"], role=role, meta={"bake": key, **meta, "info": details})
     return {"media": kept, "info": details, "cached": False}
+
+
+def bake(base: str, values: dict, name: str | None = None, wear: list[str] | None = None, look: dict | None = None) -> dict:
+    run = engine()
+    dressed = garments.clean(wear or [])
+    spec = spec_of(base, values, dressed, look)
+    held = body_packs.record(_base(base)["pack"])
+    told = {**spec, "bodies": "", "wear": [[Path(row["path"]).name, row["name"]] for row in spec["wear"]]}
+    character = {"schema": SCHEMA, "base": base, "sliders": spec["sliders"], "head": "body", "wear": dressed, "look": spec["look"]}
+    label = (name or "Character").strip()[:80] or "Character"
+    return _made([held["sha256"], told, dressed], lambda: _call(run.bake, json.dumps(spec)), label, "character", {"character": character})
+
+
+def _motion_label(raw: str) -> str:
+    words = re.sub(r"^[fm]_", "", raw).replace("_", " ").split()
+    text = " ".join(str(int(word)) if word.isdigit() else word for word in words)
+    return text[:1].upper() + text[1:]
+
+
+def motions() -> dict:
+    engine()
+    where = body_packs.folder("motion")
+    held = _motions.get(str(where))
+    if held is None:
+        rows = json.loads(_call(fcb_engine.motions, str(where) if where else ""))
+        held = [{**row, "name": row["name"] if row["made"] else _motion_label(row["name"])} for row in rows]
+        _motions[str(where)] = held
+    return {"installed": where is not None, "motions": held}
+
+
+def motion(base: str, values: dict, motion_id: str, in_place: bool = False) -> dict:
+    run = engine()
+    row = next((found for found in motions()["motions"] if found["id"] == motion_id), None)
+    if row is None:
+        body_packs.need("motion")
+        raise ApiError(404, "motion_not_found", "There is no motion with that id.")
+    spec = {**spec_of(base, values, []), "expressions": False}
+    play = {"pack": "" if row["made"] else str(body_packs.need("motion")), "clip": motion_id, "name": row["name"], "in_place": in_place and row["travels"]}
+    held = body_packs.record(_base(base)["pack"])
+    told = ["motion", held["sha256"], "" if row["made"] else body_packs.record("motion")["sha256"], {**spec, "bodies": ""}, {**play, "pack": ""}]
+    made = _made(told, lambda: _call(run.motion, json.dumps(spec), json.dumps(play)), re.sub(r"[^\w ,()-]", "", row["name"]) or "Motion", "animation", {"motion": motion_id})
+    return {**made, "name": row["name"]}
 
 
 def sweep() -> int:

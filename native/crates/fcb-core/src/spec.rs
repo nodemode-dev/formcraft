@@ -26,6 +26,7 @@ pub struct Spec {
     pub bodies: String,
     pub base: String,
     pub sliders: BTreeMap<String, f32>,
+    pub look: BTreeMap<String, f32>,
     pub expressions: bool,
     pub correctives: bool,
 }

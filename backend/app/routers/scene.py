@@ -3,9 +3,27 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictInt
 from starlette.requests import ClientDisconnect
 
-from app.services import encode_sessions
+from app.services import encode_sessions, shot_link
 
 router = APIRouter()
+
+
+class ShotBody(BaseModel):
+    source: str = Field(min_length=1, max_length=200)
+    label: str = Field(min_length=1, max_length=200)
+    parts: list[dict] = Field(min_length=1, max_length=shot_link.MAX_PARTS)
+    camera: dict | None = None
+    complete: bool = False
+
+
+@router.get("/scene/formshot")
+def read_formshot():
+    return shot_link.state()
+
+
+@router.post("/scene/formshot")
+def send_formshot(body: ShotBody):
+    return shot_link.send(body.source, body.label, body.parts, body.camera, body.complete)
 
 
 class EncodeStart(BaseModel):

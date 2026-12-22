@@ -12,6 +12,14 @@ class BakeBody(BaseModel):
     sliders: dict[str, FiniteFloat] = Field(default_factory=dict, max_length=bodies.MAX_SLIDERS)
     name: str | None = Field(default=None, max_length=200)
     wear: list[str] = Field(default_factory=list, max_length=garments.MAX_WORN)
+    look: dict[str, FiniteFloat] = Field(default_factory=dict, max_length=20)
+
+
+class MotionBody(BaseModel):
+    base: str = Field(min_length=1, max_length=80)
+    sliders: dict[str, FiniteFloat] = Field(default_factory=dict, max_length=bodies.MAX_SLIDERS)
+    motion: str = Field(min_length=1, max_length=200)
+    inPlace: bool = False
 
 
 class FitBody(BaseModel):
@@ -35,7 +43,17 @@ def read_sliders():
 
 @router.post("/bodies/bake")
 def bake_body(body: BakeBody):
-    return bodies.bake(body.base, body.sliders, body.name, body.wear)
+    return bodies.bake(body.base, body.sliders, body.name, body.wear, body.look)
+
+
+@router.get("/bodies/motions")
+def read_motions():
+    return bodies.motions()
+
+
+@router.post("/bodies/motion")
+def make_motion(body: MotionBody):
+    return bodies.motion(body.base, body.sliders, body.motion, body.inPlace)
 
 
 @router.get("/garments")

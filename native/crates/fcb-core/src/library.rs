@@ -19,8 +19,8 @@ pub struct Library {
     garments: HashMap<PathBuf, Arc<Garment>>,
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, String> {
-    std::fs::read(path).map_err(|e| format!("{} could not be read ({e}); install the character bodies again", path.display()))
+pub fn read(path: &Path) -> Result<Vec<u8>, String> {
+    std::fs::read(path).map_err(|e| format!("{} could not be read ({e}); install that character pack again", path.display()))
 }
 
 impl Library {

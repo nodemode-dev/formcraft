@@ -713,9 +713,18 @@ async def body_status(a, ctx):
     return await _t(svc.bodies.status)
 
 
-@tool("body_sliders", "Body sliders", "The body sliders with their groups, ranges and defaults in the units people read: centimetres, years, or -100 to 100. Ids that have sides also take .left and .right.")
+@tool("body_sliders", "Body sliders", "The body sliders with their groups, ranges and defaults in the units people read: centimetres, years, or -100 to 100. Ids that have sides also take .left and .right. looks holds the skin sliders (0 to 100) and skin presets.")
 async def body_sliders(a, ctx):
     return await _t(svc.bodies.sliders)
+
+
+@tool("motions_list", "Motion library", "The motions a character made in formcraft can play, with their category, length and whether they travel. Two idles are always there; the rest need the motion pack from body_status. Put one on the timeline with motionId in scene_character_clip.", {"query": _s("Text to find in the name."), "category": _s("Only this category, such as walk, sit, talk or idle."), "offset": _i("Skip this many.", minimum=0), "limit": _i("At most this many (default 60).", minimum=1, maximum=500)})
+async def motions_list(a, ctx):
+    found = await _t(svc.bodies.motions)
+    text = (a.get("query") or "").lower()
+    rows = [row for row in found["motions"] if (not a.get("category") or row["category"] == a["category"]) and text in row["name"].lower()]
+    start = a.get("offset", 0)
+    return {"installed": found["installed"], "total": len(rows), "categories": sorted({row["category"] for row in found["motions"]}), "motions": rows[start : start + a.get("limit", 60)]}
 
 
 @tool("body_pack_install", "Install a character pack", "Download one of the character packs from body_status as a job. The owner is asked to approve.", {"id": _s("Pack id from body_status.")}, ("id",), hint="UN", risky=True)

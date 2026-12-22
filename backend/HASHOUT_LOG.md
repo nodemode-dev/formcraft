@@ -2413,3 +2413,17 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - refers-to: app/services/form_link.py; app/services/garments.py :: start, _drape
 - **FormFabric does the clothing.** formcraft sends the bare body and tool calls to FormFabric's MCP on 127.0.0.1 with that app's own agent key, as FormCharacter does, and uses only FormFabric's `Agent/FormCraft` folder, which is emptied afterwards. FormFabric's window asks the person; formcraft shows its refusals unchanged. `sample_load` gets `force` only because the project it replaces is the empty one made two calls earlier; `history_list` is read first, and a project with work in it is replaced only after the person says so in formcraft as well.
 - Starter garments: FormFabric's samples settled for 6 simulated seconds at 14 mm on each base's default body. A garment without a fit for the character's base is left off, not refused, so a change of base always works.
+
+## 2026-12-22 · v0.18.0 motions, skin and FormShot {#motions-v0180}
+
+- refers-to: native/crates/fcb-core/src/motion.rs :: motions, motion; app/services/bodies.py :: motions, motion, _made
+- **A motion is a file made for one body.** The clip is retargeted by form3d onto the shaped body's own skeleton, sampled at 30 frames a second and written with the game skeleton's joint names and no geometry, so the window plays it through the clip path it already has. Same settings, same file: `_made` holds the hash lookup that bodies and motions share, and `sweep` clears both.
+- A motion id is the clip's path in the pack's index. The engine looks it up in the index and reads only what the index names, so an id can never reach another file.
+- The two idles come from form3d's procedural idle and need no pack.
+- Names are the source's, with the performer's letter taken off (it is a field of its own) and underscores and leading zeros removed.
+- refers-to: native/crates/fcb-core/src/look.rs
+- **Skin is a pigment, not a colour.** Six sliders set form3d's `Pigment` and regional modifiers; every vertex is evaluated and written as a vertex colour. The brightest value per channel goes into the material's base colour and the vertices hold the share of it, so the part's swatch in the window shows a skin colour and a tint from Parts replaces it instead of multiplying a second time.
+- Our ranges: melanin 0.01 to 0.45 on a square curve, so equal steps look equal; epidermis 60 micrometres and oxygenation 0.88, which keep light skin from turning grey. Face centres come from form3d's landmarks, elbows, knees and knuckles from the joints.
+- refers-to: app/services/shot_link.py; app/routers/scene.py :: send_formshot
+- **FormShot's live link.** `link.hello`, `link.sync` and `link.camera` go through FormShot's MCP tool `formshot_run` with that app's own agent key, so its approval, undo and address rules hold. `txn` is the clock in milliseconds. `material_policy` is `client`: a colour changed in formcraft arrives, one changed in FormShot is kept.
+- FormShot's subsurface walk needs a closed mesh. Ours is open under the clothes and rendered with speckles, so the window sends the Skin type with weight 0 and the subsurface colour set.

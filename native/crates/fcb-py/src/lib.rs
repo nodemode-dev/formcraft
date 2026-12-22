@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use fcb_core::{Library, Spec};
+use fcb_core::{Library, Play, Spec};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -46,6 +46,23 @@ impl Engine {
         let baked = self.with(py, |library| fcb_core::bake(library, &spec))?;
         Ok((PyBytes::new(py, &baked.glb), baked.info.to_string()))
     }
+
+    fn motion<'py>(&self, py: Python<'py>, spec: &str, play: &str) -> PyResult<(Bound<'py, PyBytes>, String)> {
+        let spec: Spec = serde_json::from_str(spec).map_err(|e| bad(format!("the character does not read: {e}")))?;
+        let play: Play = serde_json::from_str(play).map_err(|e| bad(format!("the motion does not read: {e}")))?;
+        let baked = self.with(py, |library| fcb_core::motion(library, &spec, &play))?;
+        Ok((PyBytes::new(py, &baked.glb), baked.info.to_string()))
+    }
+}
+
+#[pyfunction]
+fn motions(pack: &str) -> PyResult<String> {
+    fcb_core::motions(pack).map(|v| v.to_string()).map_err(bad)
+}
+
+#[pyfunction]
+fn looks() -> String {
+    fcb_core::looks().to_string()
 }
 
 #[pyfunction]
@@ -69,5 +86,7 @@ fn fcb_engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(version, m)?)?;
     m.add_function(wrap_pyfunction!(form3d, m)?)?;
     m.add_function(wrap_pyfunction!(bases, m)?)?;
+    m.add_function(wrap_pyfunction!(motions, m)?)?;
+    m.add_function(wrap_pyfunction!(looks, m)?)?;
     Ok(())
 }

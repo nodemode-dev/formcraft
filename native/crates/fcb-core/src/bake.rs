@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use form3d_export::{Character, GameTable, GlbOptions, Part, Surface};
-use frg_body::{SliderTable, SliderValues};
+use frg_body::{SliderBody, SliderTable, SliderValues};
 use frg_core::{Document, Mesh};
 use frg_facesolve::FaceInput;
 use frg_motion::NameMap;
@@ -10,11 +10,10 @@ use serde_json::{json, Value};
 
 use crate::garment::{cull_under, follow, Garment};
 use crate::library::Library;
+use crate::look::skin;
 use crate::shorts::shorts;
 use crate::spec::{Spec, SHORTS};
 
-const SKIN: [f32; 3] = [0.58, 0.38, 0.29];
-const SKIN_ROUGHNESS: f32 = 0.55;
 const SHORTS_COLOR: [f32; 3] = [0.045, 0.06, 0.1];
 const SHORTS_ROUGHNESS: f32 = 0.85;
 
@@ -44,10 +43,16 @@ fn values(table: &SliderTable, shown: &BTreeMap<String, f32>) -> Result<SliderVa
     Ok(out)
 }
 
+pub fn applied(library: &mut Library, spec: &Spec, sliders: &BTreeMap<String, f32>) -> Result<SliderBody, String> {
+    let (model, _) = library.model(spec)?;
+    let table = library.table(&spec.bodies)?;
+    table.apply(&model, &values(&table, sliders)?)
+}
+
 fn shaped(library: &mut Library, spec: &Spec, sliders: &BTreeMap<String, f32>, expressions: bool) -> Result<Shaped, String> {
     let (model, rig) = library.model(spec)?;
     let table = library.table(&spec.bodies)?;
-    let made = table.apply(&model, &values(&table, sliders)?)?;
+    let made = applied(library, spec, sliders)?;
     let mut options = made.options();
     options.correctives = spec.correctives;
     let mut doc = model.rigged(&made.shape, &options)?;
@@ -79,10 +84,11 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
     let made = shaped(library, spec, &spec.sliders, spec.expressions)?;
     let mut character = Character::from_document(&made.doc)?;
     character.name = "character".into();
-    let skin = character.add_surface(Surface::plain("skin", SKIN, SKIN_ROUGHNESS));
-    for part in character.parts.iter_mut() {
-        part.surface = Some(skin);
-    }
+    let (_, rig) = library.model(spec)?;
+    let (surface, colors) = skin(&spec.look, &rig, &character, &map, character.parts.first().ok_or("the body has no mesh")?)?;
+    let surface = character.add_surface(surface);
+    character.parts[0].surface = Some(surface);
+    character.parts[0].colors = Some(colors);
     let body = skin_mesh(&made.doc)?;
     let mut clothes: Vec<(Mesh, Surface)> = Vec::new();
     for worn in &spec.wear {
