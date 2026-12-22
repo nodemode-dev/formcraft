@@ -2435,6 +2435,7 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - `hair.style` `default` means the hair of the base. A character saved before hair existed has no hair at all in its record and gets that, so nobody turns bald when an old scene is reshaped.
 - The hair pack is started together with a body pack, because a made person without hair is not something we show. Both are still downloaded only after a press on Install.
 - `outfit` is worked out per base from the garments that fit it. A garment is listed for a base only after it has passed there.
+- The starter garments of 0.17.0 and 0.18.0 were never tried in poses and are gone. FormFabric's finished ones take their place, base by base, once they pass here as well. A saved character that still names one keeps working: starter ids that are not there any more are skipped, other unknown ids are still an error.
 - `fit` returns what the check found. A garment the skin comes through is refused with the pose that showed it, for the person's own patterns as well as for the samples.
 - **MHR pose correctives** are a setting that only the window can write (`PUT /settings/characters`, window key). There is no agent tool for it, and `body_status` only reports it. They are used for one library pose at a time.
 - Ellie is copied from her pack unchanged. She takes no made garments.

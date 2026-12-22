@@ -748,7 +748,7 @@ async def garments_list(a, ctx):
     return await _t(rts.bodies.read_garments)
 
 
-@tool("garment_fit", "Fit a garment", "Have FormFabric, open on this computer, draft a sample garment for a body and drape it, as a job; the finished job's payload.garment is the new garment id. FormFabric asks the person there as well. Refuses when FormFabric has a project open: replace true replaces it. The owner is asked to approve.", {"base": _s("Base id from body_status."), "sliders": _o("The body's sliders, as in scene_character_get character."), "sample": _s("What to draft.", enum=["tshirt", "skirt", "dress"]), "name": _s("Name for the garment."), "replace": _b("Replace the project open in FormFabric.")}, ("base", "sample"), hint="A", risky=True)
+@tool("garment_fit", "Fit a garment", "Have FormFabric, open on this computer, draft a sample garment for a body and drape it, as a job; the finished job's payload.garment is the new garment id. The garment is then tried in a row of poses, and the job fails with the name of the pose when the body comes through. FormFabric asks the person there as well. Refuses when FormFabric has a project open: replace true replaces it. The owner is asked to approve.", {"base": _s("Base id from body_status."), "sliders": _o("The body's sliders, as in scene_character_get character."), "sample": _s("What to draft.", enum=["tshirt", "shorts", "trousers", "skirt", "dress"]), "name": _s("Name for the garment."), "replace": _b("Replace the project open in FormFabric.")}, ("base", "sample"), hint="A", risky=True)
 async def garment_fit(a, ctx):
     return await _t(svc.garments.start, a["base"], a.get("sliders") or {}, a.get("name") or "", a["sample"], None, bool(a.get("replace")))
 

@@ -101,7 +101,7 @@ Open FormShot on this computer, then press Send to FormShot in the Character sec
 
 ## Base meshes
 
-The Base meshes tab of the presets panel holds Blender Studio's separate sculpting meshes: heads, a skull, a skeleton, hands, feet, eyes and jaws. They are ordinary objects. The generic head has nine shapes under Face shapes, two of them child heads: these stand alone and are never joined to a body.
+The Base meshes tab of the presets panel holds Blender Studio's separate sculpting meshes: heads, a skull, a skeleton, hands, feet, eyes and jaws. They are ordinary objects. The generic head has nine shapes under Shapes, two of them child heads: these stand alone and are never joined to a body.
 
 ## Attach something to a bone
 

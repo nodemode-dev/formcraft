@@ -13,7 +13,7 @@ from app.services import form_link, jobs
 
 KIND = "garment-fit"
 BUNDLED = Path(__file__).resolve().parents[1] / "garments"
-SAMPLES = {"tshirt": "T-shirt", "skirt": "Skirt", "dress": "Dress"}
+SAMPLES = {"tshirt": "T-shirt", "shorts": "Shorts", "trousers": "Trousers", "skirt": "Skirt", "dress": "Dress"}
 OUTFITS = (("shorts", "tshirt"), ("trousers", "tshirt"), ("skirt", "tshirt"), ("dress",))
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 MAX_PATTERN = 64 << 20
@@ -51,7 +51,7 @@ def outfit(base: str) -> list[str]:
 
 def clean(wear: list[str]) -> list[str]:
     known = {row["id"] for row in items()}
-    out = list(dict.fromkeys(wear))
+    out = [garment for garment in dict.fromkeys(wear) if garment in known or garment not in SAMPLES]
     missing = next((garment for garment in out if garment not in known), None)
     if missing is not None:
         raise ApiError(404, "garment_not_found", "That garment is not on this computer. Fit it again, or take it off.")
