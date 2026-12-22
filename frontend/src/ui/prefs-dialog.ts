@@ -16,6 +16,7 @@ import { UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS, readScale
 import { buildRenderingPrefs } from './rendering';
 import { AgentsPanel } from './prefs-agents';
 import { ProvidersPanel } from './prefs-providers';
+import { correctivesRow } from './scene/figure/correctives';
 import { buildBodyPacks } from './scene/figure/pack-row';
 import { ConnectionsPanel } from './panels/connections';
 import { FilesOutputPanel } from './panels/files-output';
@@ -317,7 +318,9 @@ class PreferencesDialog extends Dialog {
     this.add('Library and Files',
       grp('Engine data folder', this.library.data),
       grp('Character packs', buildBodyPacks(),
-        nt('The bodies that characters in the Scene studio are made from. formcraft downloads a pack only when you press Install, checks it against the SHA-256 recorded in formcraft and keeps it in the data folder.')));
+        nt('The bodies that characters in the Scene studio are made from. formcraft downloads a pack only when you press Install, checks it against the SHA-256 recorded in formcraft and keeps it in the data folder.')),
+      grp('Characters', correctivesRow(),
+        nt('Smooths elbows, knees and shoulders of the Momentum Human Rig in library poses. Off unless you turn it on here.')));
 
     const rendering = buildRenderingPrefs();
     this.add('Rendering',

@@ -1,3 +1,4 @@
+import type { FaceData, HairData, StrikeData } from '../engine/scene/character';
 import { ApiError, request, type Job, type Media } from './api';
 
 export interface BodyPack {
@@ -5,6 +6,7 @@ export interface BodyPack {
   name: string;
   description: string;
   credit: string;
+  licenceUrl: string | null;
   version: string;
   bytes: number;
   installed: boolean;
@@ -17,6 +19,12 @@ export interface BodyBase {
   description: string;
   pack: string;
   sliders: boolean;
+  heads: string[];
+  shapes: boolean;
+  made: boolean;
+  hair: string;
+  outfit: string[];
+  needs: string | null;
   installed: boolean;
 }
 
@@ -27,8 +35,8 @@ export interface BodyStatus {
   packs: BodyPack[];
   bases: BodyBase[];
   defaultBase: string;
+  correctives: { on: boolean; warning: string } | null;
   garments: Garment[];
-  outfit: string[];
   samples: Array<{ id: string; name: string }>;
 }
 
@@ -66,7 +74,8 @@ export interface BodySlider {
 export interface BodySliders {
   groups: Array<{ id: string; name: string }>;
   sliders: BodySlider[];
-  looks: { sliders: SkinSlider[]; presets: SkinPreset[] };
+  looks: { sliders: SkinSlider[]; presets: SkinPreset[]; hair: { sliders: SkinSlider[]; presets: SkinPreset[] }; eyes: Array<{ id: string; name: string; color: string }>; faces: Array<{ id: string; name: string }> };
+  styles: HairStyle[];
 }
 
 export type SkinSlider = Pick<BodySlider, 'id' | 'name' | 'min' | 'max' | 'default' | 'low' | 'high' | 'hint'>;
@@ -76,6 +85,60 @@ export interface SkinPreset {
   name: string;
   color: string;
   look: Record<string, number>;
+}
+
+export interface HairStyle {
+  kind: 'hair' | 'brow' | 'lash';
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface BakeRequest {
+  base: string;
+  sliders: Record<string, number>;
+  wear?: string[];
+  look?: Record<string, number>;
+  head?: string;
+  eyes?: string;
+  hair?: HairData;
+  face?: FaceData;
+  strike?: StrikeData | null;
+  name?: string;
+}
+
+export interface LibraryPose {
+  id: string;
+  name: string;
+  category: 'full' | 'hands' | 'face' | 'eyes' | 'mouth';
+  tags: string[];
+  mirrors: boolean;
+}
+
+export interface StruckPose {
+  id: string;
+  name: string;
+  category: LibraryPose['category'];
+  bones?: Record<string, [number, number, number, number]>;
+  hips?: [number, number, number] | null;
+  shapes: Record<string, number>;
+  gaze: unknown;
+}
+
+export interface BaseMesh {
+  id: string;
+  name: string;
+  category: string;
+  style: string;
+  heightM: number;
+  shapes: string[];
+  children: string[];
+}
+
+export interface EllieGarment {
+  id: string;
+  name: string;
+  parts: string[];
 }
 
 export interface Motion {
@@ -111,7 +174,14 @@ export interface BakedBody {
 
 export const bodyStatus = (): Promise<BodyStatus> => request('GET', '/bodies');
 export const bodySliders = (): Promise<BodySliders> => request('GET', '/bodies/sliders');
-export const bakeBody = (body: { base: string; sliders: Record<string, number>; wear?: string[]; look?: Record<string, number>; name?: string }): Promise<BakedBody> => request('POST', '/bodies/bake', body);
+export const bakeBody = (body: BakeRequest): Promise<BakedBody> => request('POST', '/bodies/bake', body);
+export const readPoses = (): Promise<{ installed: boolean; poses: LibraryPose[]; credit: string; licenceUrl: string }> => request('GET', '/bodies/poses');
+export const strikePose = (body: { base: string; sliders: Record<string, number>; strike: StrikeData }): Promise<StruckPose> => request('POST', '/bodies/pose', body);
+export const readBaseMeshes = async (): Promise<BaseMesh[]> => (await request<{ meshes: BaseMesh[] }>('GET', '/bodies/meshes')).meshes;
+export const makeBaseMesh = (id: string): Promise<{ media: Media; mesh: BaseMesh }> => request('POST', `/bodies/meshes/${encodeURIComponent(id)}`);
+export const baseMeshPicture = (id: string): string => `/api/bodies/meshes/${encodeURIComponent(id)}/picture`;
+export const readEllie = (): Promise<{ garments: EllieGarment[] }> => request('GET', '/bodies/ellie');
+export const setCorrectives = (on: boolean): Promise<{ on: boolean; warning: string }> => request('PUT', '/settings/characters', { mhrCorrectives: on });
 export const readMotions = (): Promise<{ installed: boolean; motions: Motion[] }> => request('GET', '/bodies/motions');
 export const makeMotion = (body: { base: string; sliders: Record<string, number>; motion: string; inPlace: boolean }): Promise<{ media: Media; name: string }> => request('POST', '/bodies/motion', body);
 export const shotState = (): Promise<ShotState> => request('GET', '/scene/formshot');

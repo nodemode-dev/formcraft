@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAX_PARTS, type MorphWeights, type PartLook, type PartLooks } from '../../../engine/scene/character';
 import type { ModelPart, MorphSet } from '../contract';
+import { asStrands } from './strands';
 
 type Mat = THREE.Material & Partial<Pick<THREE.MeshStandardMaterial, 'color' | 'metalness' | 'roughness' | 'metalnessMap' | 'roughnessMap'>>;
 
@@ -71,6 +72,7 @@ export class PartBinder {
     own.forEach((m, i) => {
       const mat = m as Mat;
       mat.copy(from[i]);
+      asStrands(mat);
       if (look.color !== undefined && mat.color) mat.color.set(look.color);
       if (look.metalness !== undefined && mat.metalness !== undefined) {
         mat.metalness = look.metalness;

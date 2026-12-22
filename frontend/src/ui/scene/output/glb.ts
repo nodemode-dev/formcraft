@@ -8,8 +8,11 @@ import { saveMedia } from '../../save-media';
 import type { SceneContext } from '../context';
 import { loadGlb } from '../make/glb';
 import { describeSkinned } from '../objects/bones';
+import { fittingOf } from '../objects/cloth';
+import { plainStrands, SOFT } from '../objects/strands';
 import { sourceKey } from '../anims/inspect';
 import { Poser } from '../timeline/poser';
+import { bakeClothes } from './clothes';
 
 const MAX_FRAMES = 18000;
 const STILL = 1e-6;
@@ -24,7 +27,7 @@ function copyOf(live: THREE.Object3D): THREE.Object3D {
   const kept: Array<[THREE.Object3D, Record<string, unknown>]> = [];
   live.traverse((node) => {
     kept.push([node, node.userData]);
-    node.userData = {};
+    node.userData = node.userData[SOFT] ? { [SOFT]: true } : {};
   });
   try {
     return SkeletonUtils.clone(live);
@@ -108,7 +111,11 @@ export async function exportCharacter(ctx: SceneContext, id: string): Promise<Ex
     }
     poser.setPose(o.pose ?? null);
     if (row.length) clips.unshift(sampled(ctx, id, poser, strips));
-    poser.pose({ rest: 1, strips: [] }, strips);
+    const still = (): void => poser.pose({ rest: 1, strips: [] }, strips);
+    const fitting = fittingOf(live.root);
+    if (fitting) bakeClothes(copy, fitting, clips, still);
+    else still();
+    plainStrands(copy);
     const out = await new GLTFExporter().parseAsync(copy, { binary: true, onlyVisible: true, animations: clips });
     const about = clips.map((c) => ({ name: c.name, seconds: c.duration }));
     const item = await importModelFile(new Blob([out as ArrayBuffer], { type: 'model/gltf-binary' }), `${o.name}.glb`, { hidden: false });
@@ -128,7 +135,7 @@ export async function exportSelected(ctx: SceneContext, id: string | null = ctx.
   ctx.toast(t('Writing the GLB...'), 'info', { key: 'scene-glb' });
   try {
     const { media, clips } = await exportCharacter(ctx, id);
-    const text = clips.length ? t('Saved to the library with its skeleton and motion.') : t('Saved to the library with its skeleton.');
+    const text = clips.length ? t('Saved to the library with its skeleton and motion. The clothes are settled for these clips and this pose only.') : t('Saved to the library with its skeleton. The clothes are settled for this pose only.');
     ctx.toast(text, 'success', { key: 'scene-glb', ms: 9000, actions: [{ label: t('Save a file...'), run: () => void saveMedia([media.id]) }] });
   } catch (err) {
     ctx.toast(err instanceof Error ? err.message : t('The character could not be exported.'), 'error', { key: 'scene-glb' });

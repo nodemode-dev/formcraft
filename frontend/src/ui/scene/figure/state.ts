@@ -36,6 +36,7 @@ class FigureStore {
   private readonly fns = new Set<() => void>();
   private reading: Promise<void> | null = null;
   private started = false;
+  private packs = '';
   fitting = false;
 
   get snapshot(): FigureSnapshot {
@@ -75,8 +76,9 @@ class FigureStore {
         const status = await bodyStatus();
         const progress: Record<string, PackProgress> = {};
         for (const pack of status.packs) if (pack.job) progress[pack.id] = progressOf(pack.job);
-        const wanted = status.available && status.packs.some((p) => p.id === 'bodies' && p.installed);
-        const sliders = wanted ? (this.snap.sliders ?? (await bodySliders())) : null;
+        const packs = status.packs.filter((p) => p.installed).map((p) => p.id).join('|');
+        const sliders = !status.available ? null : this.snap.sliders && packs === this.packs ? this.snap.sliders : await bodySliders();
+        this.packs = packs;
         this.set({ status, progress, sliders });
       } catch (err) {
         console.error('[scene] characters', err);

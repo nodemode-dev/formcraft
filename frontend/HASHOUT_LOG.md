@@ -7415,3 +7415,19 @@ overflow-y: auto; overscroll-behavior: contain;
 - three's exporter writes face shapes dense, which is most of the 20 MB of a Momentum Human Rig export.
 - refers-to: src/ui/scene/output/formshot.ts :: sendScene, shapeOf, lookOf, cameraOf
 - Points are sent as three draws them (`getVertexPosition` and `applyBoneTransform` for normals), moved to the object's origin, with vertices no triangle uses left out. Vertex colours become one average colour, because the link carries none. The whole scene is a complete sync, so what was deleted here is hidden there; one character is not.
+
+## 2026-12-22 · v0.19.0 clothes that collide, hair as strands, library poses {#characters-v0190}
+
+- refers-to: src/engine/scene/cloth.ts; src/ui/scene/objects/cloth.ts; native/crates/fcb-core/src/settle.rs
+- **Clothes settle in the window.** Skinning alone puts cloth inside the body in most poses. `Wardrobe` is the step of `settle.rs` on typed arrays: it skins the body near the clothes and the layer next to the skin, moves cloth points out to their clearance, puts the outer layer on top and writes the result back into bind space, so three's own skinning draws it. It is the only clothing computation here, because it changes with every frame.
+- It runs from the model's own `updateMatrixWorld`, which three calls before every picture, still and video frame, and does nothing when no bone moved. `Mesh.onBeforeRender` is too late: the buffers are already sent.
+- The skin under the clothes stays in the mesh. It is the surface the clothes collide with.
+- refers-to: src/ui/scene/output/clothes.ts :: bakeClothes
+- **An export carries the result.** Another app only skins the file, so every clip gets shapes that place the clothes key by key, 12 a second and at most 240 in one file. The message says that the clothes are settled for these clips and this pose only.
+- refers-to: src/ui/scene/objects/strands.ts
+- **Hair.** Each strip is two vertices wide and is turned to the camera in the vertex shader, never under one pixel wide. An opaque core writes depth and a second, blended copy draws the soft ends, because one transparent draw sorts wrongly and alpha test breaks the tips into dots. The copy is left out of parts, picking, export and FormShot, and an export gets the file's own materials back.
+- refers-to: src/ui/scene/hand/crown.ts
+- **A hat sits on the head.** The head bone's origin is at the neck, so a hat centred on it hung there like a collar. On the head bone the object is placed on the bounds of the points that bone carries.
+- refers-to: src/ui/scene/pose/strike.ts, shelf.ts
+- A library pose replaces the pose; a hand pose keeps the rest of it; face, eyes and mouth poses set face shapes and are hidden when the character has none. A pose correction belongs to one pose and is dropped as soon as the pose changes or a clip is there.
+- A change of base keeps the garments only when all of them fit there. Otherwise the base's own outfit goes on, so nobody is left half dressed.

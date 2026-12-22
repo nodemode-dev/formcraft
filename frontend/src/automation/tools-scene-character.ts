@@ -181,12 +181,13 @@ export function registerSceneCharacterTools(): void {
       name: 'scene_character_pose',
       title: 'Pose a scene character',
       description:
-        "Pose a character in the 3D scene, one undo step: a kit pose id from scene_kit_list, the name of a saved pose, or \"rest\" to clear it, and/or single bones turned from their rest by [x, y, z] degrees in the bone's own axes. Kit poses work on mannequins, starter pack characters and characters exported by the Form apps. Clips on the timeline play over the pose.",
+        "Pose a character in the 3D scene, one undo step: a kit pose id from scene_kit_list, the name of a saved pose, or \"rest\" to clear it, and/or single bones turned from their rest by [x, y, z] degrees in the bone's own axes, or a pose of the pose library. Kit poses work on mannequins, starter pack characters and characters exported by the Form apps. Clips on the timeline play over the pose.",
       inputSchema: obj(
         {
           id: str('Object id of the character.'),
           pose: str('Kit pose id such as pose.sit, a saved pose name, or "rest".'),
           bones: { type: 'object', description: 'Bone name to [x, y, z] degrees from rest, for example { "Head": [0, 20, 0] }. Added to the pose the character has, or to the one given here.' },
+          library: { type: 'object', description: 'A pose from poses_list for a character made in formcraft, on its own: { "id": "full_waving", "amount": 0.8, "mirrored": true, "hands": "left" }. amount is 0 to 1; hands (both, left or right) is for hand poses, which keep the rest of the pose. Face, eyes and mouth poses set face shapes.' },
         },
         ['id'],
       ),
@@ -206,6 +207,16 @@ export function registerSceneCharacterTools(): void {
         if (!rig) throw new ToolError('no_skeleton', `"${o.name}" cannot be posed.`);
         let next = o.pose ?? null;
         const want = typeof args.pose === 'string' ? args.pose.trim() : '';
+        if (args.library !== undefined) {
+          if (want || args.bones !== undefined) throw new ToolError('invalid_arguments', 'Give library on its own.');
+          const { cleanStrike } = await import('../engine/scene/character');
+          const pose = cleanStrike({ amount: 1, ...asArgs(args.library) });
+          if (!pose) throw new ToolError('invalid_arguments', 'library needs the id of a pose from poses_list.');
+          const { strike } = await import('../ui/scene/pose/strike');
+          const error = await strike(ctx, rigs, o.id, pose);
+          if (error) throw new ToolError('not_changed', error);
+          return json({ id: o.id, library: pose });
+        }
         if (want === 'rest') next = null;
         else if (want) {
           const kit = ctx.kit.pose(want);

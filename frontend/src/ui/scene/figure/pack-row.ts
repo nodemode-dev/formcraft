@@ -15,8 +15,14 @@ export class BodyPackRow {
   private readonly bar: HTMLElement;
   private readonly fill: HTMLElement;
 
+  follow(id: string): void {
+    if (id === this.id) return;
+    this.id = id;
+    this.paint();
+  }
+
   constructor(
-    private readonly id: string,
+    private id: string,
     private readonly manage = false,
   ) {
     this.root = el(
@@ -96,7 +102,8 @@ export function buildBodyPacks(): HTMLElement {
       rows.set(id, row);
       box.append(row.root);
       const pack = status.packs.find((p) => p.id === id);
-      if (pack) row.root.append(el(`<p class="fc-pk-credit">${escapeHtml(pack.credit)}</p>`));
+      const link = pack?.licenceUrl ? ` <a href="${escapeHtml(pack.licenceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('Licence'))}</a>` : '';
+      if (pack) row.root.append(el(`<p class="fc-pk-credit">${escapeHtml(pack.credit)}${link}</p>`));
     }
   };
   figureStore.on(paint);

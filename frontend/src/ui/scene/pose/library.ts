@@ -6,11 +6,13 @@ import type { SceneContext } from '../context';
 import { poseHips } from '../kit';
 import { addSaved, onSavedChange, removeSaved, renameSaved, savedPoses, toSaved, MAX_NAME, type SavedPose } from './saved';
 import { anchorUnit, capturePoseOf, kitPoseFor, savedPoseFor, type RigInfo, type Rigs } from './rigs';
+import { PoseShelf } from './shelf';
 
 export class PoseLibrary {
   readonly root: HTMLElement;
   onChange: (() => void) | null = null;
 
+  private readonly shelf: PoseShelf;
   private readonly kitGrid: HTMLElement;
   private readonly mine: HTMLElement;
   private readonly note: HTMLElement;
@@ -41,6 +43,8 @@ export class PoseLibrary {
     this.kitGrid = q(this.root, '[data-role="kit"]');
     this.mine = q(this.root, '[data-role="mine"]');
     this.note = q(this.root, '.fc-pz-note');
+    this.shelf = new PoseShelf(ctx, rigs, () => this.target());
+    this.note.after(this.shelf.root);
     this.empty = q(this.root, '.fc-pz-empty');
     this.name = q<HTMLInputElement>(this.root, '.fc-pz-name');
     this.save = q<HTMLButtonElement>(this.root, '[data-act="save"]');
@@ -72,6 +76,7 @@ export class PoseLibrary {
   show(): void {
     if (this.opened) return;
     this.opened = true;
+    this.shelf.open();
     setHidden(this.root, false);
     this.refresh();
     this.askThumbs();
@@ -99,6 +104,7 @@ export class PoseLibrary {
     setText(this.note, !rig ? t('Select a character or rigged model to use poses.') : obj?.locked ? t('Unlock this object to change its pose.') : t('Click a pose to apply it to the selected character.'));
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('button[data-kit], button[data-apply], button[data-act="save"], button[data-act="reset"]')) setDisabled(b, !usable);
     setDisabled(this.name, !usable);
+    this.shelf.refresh();
   }
 
   private askThumbs(): void {

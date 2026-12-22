@@ -1,6 +1,6 @@
 import type { Quat, Vec3 } from './types';
 
-export const CHARACTER_SCHEMA = 1;
+export const CHARACTER_SCHEMA = 2;
 export const MIN_AGE = 18;
 export const MAX_PARTS = 200;
 export const MAX_MORPHS = 400;
@@ -10,13 +10,38 @@ const MAX_KEY = 120;
 
 export type HeadModel = 'body' | 'gnm';
 
+export interface HairData {
+  style: string;
+  brows: string;
+  lashes: string;
+  depth?: number;
+  red?: number;
+  grey?: number;
+}
+
+export interface FaceData {
+  seed: number;
+  kind: 'feminine' | 'masculine';
+}
+
+export interface StrikeData {
+  id: string;
+  amount: number;
+  mirrored: boolean;
+  hands: 'both' | 'left' | 'right';
+}
+
 export interface CharacterData {
   schema: typeof CHARACTER_SCHEMA;
   base: string;
   sliders: Record<string, number>;
   head: HeadModel;
+  face: FaceData;
+  eyes: string;
+  hair: HairData;
   wear: string[];
   look: Record<string, number>;
+  strike: StrikeData | null;
   [key: string]: unknown;
 }
 
@@ -42,6 +67,9 @@ export interface AttachLink {
 const BLOCKED = new Set(['__proto__', 'constructor', 'prototype']);
 const HEX = /^#[0-9a-f]{6}$/i;
 const SKIN = /^[a-z]{2,20}$/;
+const STYLE = /^[a-z][a-z0-9_]{0,59}$/;
+export const MAX_FACE = 99_999;
+export const OWN_HAIR = 'default';
 const SLIDER = /^[a-zA-Z]{2,40}(\.(left|right))?$/;
 const RANGES: Readonly<Record<string, readonly [number, number]>> = { height: [145, 210], age: [MIN_AGE, 90] };
 
@@ -69,7 +97,32 @@ export function cleanSliders(v: unknown): Record<string, number> {
 
 export function cleanCharacter(v: unknown): CharacterData | null {
   if (!isRecord(v) || typeof v.base !== 'string' || !v.base || v.base.length > 80) return null;
-  return { ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body', wear: cleanWear(v.wear), look: cleanSkin(v.look) };
+  return {
+    ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body', face: cleanFace(v.face),
+    eyes: v.eyes === undefined ? 'brown' : word(v.eyes), hair: v.hair === undefined ? { style: OWN_HAIR, brows: 'natural', lashes: 'natural' } : cleanHair(v.hair), wear: cleanWear(v.wear), look: cleanSkin(v.look), strike: cleanStrike(v.strike),
+  };
+}
+
+const word = (v: unknown): string => (typeof v === 'string' && STYLE.test(v) ? v : '');
+
+function cleanFace(v: unknown): FaceData {
+  const from = isRecord(v) ? v : {};
+  return { seed: finite(from.seed) ? Math.round(clamp(from.seed, 0, MAX_FACE)) : 0, kind: from.kind === 'masculine' ? 'masculine' : 'feminine' };
+}
+
+function cleanHair(v: unknown): HairData {
+  const from = isRecord(v) ? v : {};
+  const out: HairData = { style: word(from.style), brows: word(from.brows), lashes: word(from.lashes) };
+  for (const key of ['depth', 'red', 'grey'] as const) {
+    const value = from[key];
+    if (finite(value)) out[key] = clamp(value, 0, 100);
+  }
+  return out;
+}
+
+export function cleanStrike(v: unknown): StrikeData | null {
+  if (!isRecord(v) || !word(v.id)) return null;
+  return { id: word(v.id), amount: finite(v.amount) ? clamp(v.amount, 0, 1) : 1, mirrored: v.mirrored === true, hands: v.hands === 'left' || v.hands === 'right' ? v.hands : 'both' };
 }
 
 function cleanSkin(v: unknown): Record<string, number> {

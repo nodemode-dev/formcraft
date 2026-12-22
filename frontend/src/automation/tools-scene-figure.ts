@@ -1,4 +1,4 @@
-import { characterOf } from '../engine/scene/character';
+import { characterOf, OWN_HAIR, type CharacterData } from '../engine/scene/character';
 import type { SceneObject } from '../engine/scene/types';
 import type { SceneContext } from '../ui/scene/context';
 import { sceneHandle } from './access';
@@ -7,6 +7,24 @@ import { ADDS, CHANGES, ToolError, arr, asArgs, bool, defineTools, json, num, ob
 const SLIDERS = { type: 'object', description: 'Body slider values by id from body_sliders, in shown units: { "height": 180, "age": 40, "muscle": 30, "forearms.left": 20 }.' };
 
 const LOOK = { type: 'object', description: 'Skin values by id from body_sliders looks, 0 to 100: { "tone": 60, "warmth": 40, "flush": 35, "sun": 20, "freckles": 0, "shine": 35 }.' };
+
+const HAIR = { type: 'object', description: 'Hair, brows and lashes as strands, with style ids from body_sliders styles and one hair colour, 0 to 100: { "style": "long_layers", "brows": "natural", "lashes": "natural", "depth": 70, "red": 30, "grey": 0 }. style "default" is the one that suits the base, "" is none. Ellie takes "ponytail" or "short".' };
+
+const FEATURES = {
+  hair: HAIR,
+  eyes: str('Eye colour id from body_sliders looks.eyes, such as brown or green.'),
+  head: str("The body's own head, or Google's GNM head on the bases whose heads list it.", { enum: ['body', 'gnm'] }),
+  face: { type: 'object', description: 'With head gnm, which face: { "seed": 1204, "kind": "feminine" }. seed is 0 to 99999, kind is feminine or masculine; the faces are adult.' },
+};
+
+function chosen(args: Args, now: CharacterData | null): Partial<CharacterData> {
+  const out: Record<string, unknown> = {};
+  if (args.hair !== undefined) out.hair = { ...(now?.hair ?? { style: OWN_HAIR, brows: 'natural', lashes: 'natural' }), ...asArgs(args.hair) };
+  if (args.face !== undefined) out.face = { ...now?.face, ...asArgs(args.face) };
+  if (typeof args.eyes === 'string') out.eyes = args.eyes;
+  if (typeof args.head === 'string') out.head = args.head;
+  return out as Partial<CharacterData>;
+}
 
 const WEAR = arr(str('Garment id from garments_list.'), 'Everything the character wears, from the skin outwards; an empty list takes all of it off.', { maxItems: 12 });
 
@@ -58,6 +76,7 @@ export function registerSceneFigureTools(): void {
         base: str('Base id from body_status; without it, the default base.'),
         sliders: SLIDERS,
         look: LOOK,
+        ...FEATURES,
         wear: { ...WEAR, description: `${WEAR.description as string} Without it, the starter outfit.` },
         name: str('Name in the outliner.'),
         position: arr(num('Metres.'), 'Where it stands: [x, y, z].', { minItems: 3, maxItems: 3 }),
@@ -73,7 +92,7 @@ export function registerSceneFigureTools(): void {
         const { createCharacter } = await import('../ui/scene/figure/bake');
         const p = args.position as number[] | undefined;
         const wear = await garments(args.wear);
-        const made = await createCharacter(ctx, { base, sliders, look, ...(wear ? { wear } : {}), ...(typeof args.name === 'string' && args.name.trim() ? { name: args.name.trim() } : {}), ...(p ? { at: { x: p[0], y: p[1], z: p[2] } } : {}) });
+        const made = await createCharacter(ctx, { ...(base ? { base } : {}), sliders, look, ...chosen(args, null), ...(wear ? { wear } : {}), ...(typeof args.name === 'string' && args.name.trim() ? { name: args.name.trim() } : {}), ...(p ? { at: { x: p[0], y: p[1], z: p[2] } } : {}) });
         const o = made.id ? ctx.store.object(made.id) : undefined;
         if (!o) throw new ToolError('not_added', made.error ?? 'The character could not be made.');
         await ctx.view.whenBuilt(o.id);
@@ -84,8 +103,8 @@ export function registerSceneFigureTools(): void {
       name: 'scene_character_shape',
       title: 'Shape a scene character',
       description:
-        'Change the body of a character made in formcraft, one undo step: its base, any body sliders by id, its skin (look), and what it wears. Sliders not named keep their value; reset true starts again from the defaults. Garments follow the new body. Pose, parts, clips and attached things stay. Characters that came as a file have no body sliders.',
-      inputSchema: obj({ id: str('Object id of the character.'), base: str('Another base id from body_status.'), sliders: SLIDERS, look: LOOK, wear: WEAR, reset: bool('Put every body slider back to its default first.') }, ['id']),
+        'Change the body of a character made in formcraft, one undo step: its base, any body sliders by id, its skin (look), hair, eyes, head, and what it wears. On another base it keeps the garments only when all of them fit there; otherwise it puts on the outfit of that base. Sliders not named keep their value; reset true starts again from the defaults. Garments follow the new body. Pose, parts, clips and attached things stay. Characters that came as a file have no body sliders.',
+      inputSchema: obj({ id: str('Object id of the character.'), base: str('Another base id from body_status.'), sliders: SLIDERS, look: LOOK, ...FEATURES, wear: WEAR, reset: bool('Put every body slider back to its default first.') }, ['id']),
       annotations: CHANGES,
       studio: 'scene',
       run: async (args) => {
@@ -99,13 +118,32 @@ export function registerSceneFigureTools(): void {
         const sliders = args.sliders === undefined ? {} : numbers(args.sliders);
         const wear = await garments(args.wear);
         const look = args.look === undefined ? null : numbers(args.look, 'look');
-        if (base === undefined && args.sliders === undefined && !look && !wear && args.reset !== true) throw new ToolError('invalid_arguments', 'Give base, sliders, look, wear or reset.');
+        const own = chosen(args, now);
+        if (base === undefined && args.sliders === undefined && !look && !wear && args.reset !== true && !Object.keys(own).length) throw new ToolError('invalid_arguments', 'Give base, sliders, look, hair, eyes, head, face, wear or reset.');
         await known(sliders, look ?? {}, base);
-        const { shapeCharacter } = await import('../ui/scene/figure/bake');
-        const error = await shapeCharacter(ctx, o.id, { ...(base ? { base } : {}), ...(wear ? { wear } : {}), ...(look ? { look: { ...now.look, ...look } } : {}), sliders: { ...(args.reset === true ? {} : now.sliders), ...sliders } }, 'Shape body');
+        const { onBase, shapeCharacter } = await import('../ui/scene/figure/bake');
+        const error = await shapeCharacter(ctx, o.id, { ...(base ? onBase(now, base) : {}), ...own, ...(wear ? { wear } : {}), ...(look ? { look: { ...now.look, ...look } } : {}), sliders: { ...(args.reset === true ? {} : now.sliders), ...sliders } }, 'Shape body');
         if (error) throw new ToolError('not_changed', error);
         await ctx.view.settled();
         return json({ changed: summary(ctx, ctx.store.object(o.id) as SceneObject) });
+      },
+    },
+    {
+      name: 'scene_base_mesh_add',
+      title: 'Add a base mesh',
+      description:
+        'Add one of the separate sculpting meshes from base_meshes_list to the 3D scene as an object: a head, skull, skeleton, hand, foot, eye or jaw, one undo step. The child heads are shapes of the generic head: they stand alone and are never joined to a body. Set its shapes with scene_character_set.',
+      inputSchema: obj({ mesh: str('Id from base_meshes_list.'), position: arr(num('Metres.'), 'Where it stands: [x, y, z].', { minItems: 3, maxItems: 3 }) }, ['mesh']),
+      annotations: ADDS,
+      studio: 'scene',
+      run: async (args) => {
+        const ctx = await sceneHandle();
+        const { placeBaseMesh } = await import('../ui/scene/figure/meshes');
+        const p = args.position as number[] | undefined;
+        const made = await placeBaseMesh(ctx, String(args.mesh), p ? { x: p[0], y: p[1], z: p[2] } : undefined);
+        if (!made.id) throw new ToolError('not_added', made.error ?? 'The mesh could not be added.');
+        await ctx.view.whenBuilt(made.id);
+        return json({ id: made.id, name: ctx.store.object(made.id)?.name });
       },
     },
     {

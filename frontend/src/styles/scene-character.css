@@ -46,6 +46,10 @@
 .fc-fig-list[hidden], .fc-fig-own[hidden] { display: none; }
 .fc-fig-note { min-width: 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.35; }
 .fc-fig-fit { min-height: 7rem; }
+.fc-fig-group[hidden], .fc-fig-slide[hidden], .fc-fig .fc-sp-field[hidden], .fc-fig .fc-sp-line[hidden], .fc-fig-skins[hidden], .fc-fig-link[hidden] { display: none; }
+.fc-fig-group .fc-sp-field { margin-bottom: var(--space-1); }
+.fc-fig-seed { flex: 1 1 auto; min-width: 0; }
+.fc-fig-seed .fc-fig-num { border-color: var(--line-2); background: var(--surface-field); }
 .fc-fig-skins { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) 0; }
 .fc-fig-skin { display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
 .fc-fig-skin i { width: var(--space-5); height: var(--space-5); border: 1px solid var(--line-2); border-radius: 50%; background: var(--fc-fig-skin); }

@@ -1,5 +1,5 @@
-import { CHARACTER_SCHEMA, characterOf, cleanCharacter, type CharacterData } from '../../../engine/scene/character';
-import { bakeBody } from '../../../io/api-bodies';
+import { characterOf, cleanCharacter, OWN_HAIR, type CharacterData } from '../../../engine/scene/character';
+import { bakeBody, type BakeRequest } from '../../../io/api-bodies';
 import { ApiError } from '../../../io/api';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
@@ -31,11 +31,24 @@ export const wantedCharacter = (ctx: FigureParts, id: string): CharacterData | n
 const why = (err: unknown): string => (err instanceof ApiError || err instanceof Error ? err.message : t('The character could not be made.'));
 
 export function defaultsFor(base: string): CharacterData {
-  return { schema: CHARACTER_SCHEMA, base, sliders: {}, head: 'body', wear: [], look: {} };
+  return cleanCharacter({ base, wear: figureStore.base(base)?.outfit ?? [] }) as CharacterData;
 }
 
-const sorted = (values: Record<string, number>): Array<[string, number]> => Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1));
-const signature = (c: CharacterData): string => JSON.stringify([c.base, c.head, c.wear, sorted(c.sliders), sorted(c.look)]);
+export function onBase(now: CharacterData, base: string): Partial<CharacterData> {
+  const to = figureStore.base(base);
+  const garments = figureStore.snapshot.status?.garments ?? [];
+  const fits = now.wear.filter((id) => garments.find((g) => g.id === id)?.bases.includes(base));
+  const styles = figureStore.snapshot.sliders?.styles ?? [];
+  const keeps = to?.made && styles.some((s) => s.kind === 'hair' && s.id === now.hair.style);
+  return {
+    base, wear: fits.length && fits.length === now.wear.length ? fits : [...(to?.outfit ?? [])],
+    head: to?.heads.includes(now.head) ? now.head : 'body', hair: { ...now.hair, style: keeps || !now.hair.style ? now.hair.style : OWN_HAIR },
+  };
+}
+
+const sorted = (values: object): Array<[string, unknown]> => Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1));
+const signature = (c: CharacterData): string => JSON.stringify([c.base, c.head, c.wear, c.eyes, c.strike, sorted(c.face), sorted(c.hair), sorted(c.sliders), sorted(c.look)]);
+const wanted = (c: CharacterData, name: string | undefined): BakeRequest => ({ base: c.base, sliders: c.sliders, wear: c.wear, look: c.look, head: c.head, eyes: c.eyes, hair: c.hair, face: c.face, strike: c.strike, name });
 
 export function shapeCharacter(ctx: FigureParts, id: string, change: Partial<CharacterData>, label: string): Promise<string | null> {
   const before = wantedCharacter(ctx, id);
@@ -63,7 +76,7 @@ async function run(ctx: FigureParts, id: string, task: Task): Promise<string | n
     for (;;) {
       const want = task.want;
       const name = ctx.store.object(id)?.name;
-      const { media } = await bakeBody({ base: want.base, sliders: want.sliders, wear: want.wear, look: want.look, name });
+      const { media } = await bakeBody(wanted(want, name));
       const object = ctx.store.object(id);
       if (!object) return null;
       if (object.locked) return t('This character is locked.');
@@ -85,7 +98,7 @@ export interface MadeCharacter {
 
 let making = false;
 
-export async function createCharacter(ctx: FigureParts, options: { base?: string; sliders?: Record<string, number>; wear?: string[]; look?: Record<string, number>; name?: string; at?: Spot } = {}): Promise<MadeCharacter> {
+export async function createCharacter(ctx: FigureParts, options: Partial<CharacterData> & { name?: string; at?: Spot } = {}): Promise<MadeCharacter> {
   const { status } = await figureStore.ready();
   const refuse = (error: string): MadeCharacter => {
     ctx.toast(error, 'warning', { key: 'figure-make' });
@@ -101,11 +114,13 @@ export async function createCharacter(ctx: FigureParts, options: { base?: string
   making = true;
   ctx.toast(t('Making the character...'), 'info', { key: 'figure-make' });
   try {
-    const character = cleanCharacter({ ...defaultsFor(base.id), sliders: options.sliders ?? {}, wear: options.wear ?? status.outfit, look: options.look ?? {} }) ?? defaultsFor(base.id);
-    const { media } = await bakeBody({ base: base.id, sliders: character.sliders, wear: character.wear, look: character.look, name: options.name ?? 'Character' });
-    const at = options.at ?? spotInFront(ctx);
+    const { name: called, at: spot, ...chosen } = options;
+    const character = cleanCharacter({ ...defaultsFor(base.id), ...chosen, base: base.id }) ?? defaultsFor(base.id);
+    const label = called ?? (base.made ? undefined : base.name);
+    const { media } = await bakeBody(wanted(character, label ?? 'Character'));
+    const at = spot ?? spotInFront(ctx);
     const made = ctx.store.create('model', {
-      name: options.name ?? t('Character'),
+      name: label ?? t('Character'),
       asset: { $media: media.id },
       role: 'character',
       transform: { position: [at.x, at.y, at.z], rotation: [0, turnToCamera(ctx, at), 0] },

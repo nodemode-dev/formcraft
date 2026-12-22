@@ -1,16 +1,16 @@
 import '../../../styles/scene-character.css';
-import { characterOf } from '../../../engine/scene/character';
+import { characterOf, type CharacterData } from '../../../engine/scene/character';
 import type { SceneObject } from '../../../engine/scene/types';
 import type { BodySlider } from '../../../io/api-bodies';
-import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle, setValue } from '../../dom';
+import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle, setValue } from '../../dom';
 import { t } from '../../i18n';
-import { icon } from '../../icons';
-import { isShaping, onShaping, shapeCharacter, wantedCharacter } from '../figure/bake';
+import { isShaping, onBase, onShaping, shapeCharacter, wantedCharacter } from '../figure/bake';
 import { BodyPackRow } from '../figure/pack-row';
 import { figureStore } from '../figure/state';
+import { chips, features, fold, type Feature } from './features';
 import type { Section, SectionHost } from './sections';
 
-type Field = 'sliders' | 'look';
+type Field = 'sliders' | 'look' | 'hair';
 
 interface Row {
   field: Field;
@@ -21,7 +21,9 @@ interface Row {
   num: HTMLInputElement;
 }
 
+const LABELS: Record<Field, string> = { sliders: 'Shape body', look: 'Change skin', hair: 'Change hair colour' };
 const shown = (v: number): string => String(Math.round(v));
+const valueOf = (now: CharacterData, r: Row): number => (now[r.field] as Record<string, number | undefined>)[r.id] ?? r.def.default;
 
 export function figureSection(host: SectionHost): Section {
   const root = el(
@@ -51,10 +53,16 @@ export function figureSection(host: SectionHost): Section {
   let rows: Row[] = [];
   let built = '';
   let drag: Row | null = null;
-  let swatches: HTMLButtonElement[] = [];
-  const open = new Set(['skin', 'body']);
+  let swatches: ReturnType<typeof chips> | null = null;
+  let parts: Feature[] = [];
+  let boxes = new Map<string, HTMLElement>();
+  const open = new Set(['head', 'hair', 'skin', 'body']);
 
-  const send = (field: Field, values: Record<string, number>, label: string): void => {
+  const current = (): CharacterData | null => {
+    const o = host.object();
+    return o ? wantedCharacter(host.ctx, o.id) : null;
+  };
+  const send = (field: Field, values: object, label: string): void => {
     const o = host.object();
     if (o && !o.locked) void shapeCharacter(host.ctx, o.id, { [field]: values }, label);
   };
@@ -63,58 +71,60 @@ export function figureSection(host: SectionHost): Section {
     const now = o && wantedCharacter(host.ctx, o.id);
     if (!now || !Number.isFinite(value)) return;
     const v = Math.min(r.def.max, Math.max(r.def.min, Math.round(value)));
-    const values = { ...now[r.field] };
+    const values = { ...now[r.field] } as Record<string, unknown>;
     if (v === r.def.default && !r.id.includes('.')) delete values[r.id];
     else values[r.id] = v;
-    if ((now[r.field][r.id] ?? r.def.default) === v) {
+    if (valueOf(now, r) === v) {
       refresh(o);
       return;
     }
-    send(r.field, values, r.field === 'look' ? 'Change skin' : 'Shape body');
+    send(r.field, values, LABELS[r.field]);
   };
 
   function build(): void {
     const table = figureStore.snapshot.sliders;
-    const key = table ? `${document.documentElement.lang}:${table.sliders.length}` : '';
+    const key = table ? `${document.documentElement.lang}:${table.sliders.length}:${table.styles.length}` : '';
     if (key === built) return;
     built = key;
     groups.textContent = '';
     rows = [];
-    swatches = [];
+    swatches = null;
+    parts = [];
     if (!table) return;
-    for (const g of [{ id: 'skin', name: 'Skin' }, ...table.groups]) {
-      const box = el(
-        `<div class="fc-fig-group"><button type="button" class="fc-fig-fold" aria-expanded="${open.has(g.id)}">${icon('chevronRight', 14)}<span data-en="${escapeHtml(g.name)}">${escapeHtml(t(g.name))}</span></button><div class="fc-sp-stack fc-fig-body"></div></div>`,
-      );
-      const fold = q<HTMLButtonElement>(box, '.fc-fig-fold');
+    parts = features(table, current, (change, label) => {
+      const o = host.object();
+      if (o && !o.locked) void shapeCharacter(host.ctx, o.id, change, label);
+    });
+    boxes = new Map();
+    for (const g of [parts[0], parts[1], parts[2], { id: 'skin', name: 'Skin' }, ...table.groups]) {
+      const box = el(fold(g.id, g.name, open.has(g.id)));
+      const press = q<HTMLButtonElement>(box, '.fc-fig-fold');
       const body = q(box, '.fc-fig-body');
       setHidden(body, !open.has(g.id));
-      fold.addEventListener('click', () => {
+      press.addEventListener('click', () => {
         const on = !open.has(g.id);
         if (on) open.add(g.id);
         else open.delete(g.id);
-        setAttr(fold, 'aria-expanded', String(on));
+        setAttr(press, 'aria-expanded', String(on));
         setHidden(body, !on);
       });
+      boxes.set(g.id, box);
+      groups.append(box);
+      body.append(...(parts.find((p) => p.id === g.id)?.nodes ?? []));
       const skin = g.id === 'skin';
       if (skin) {
-        const presets = el(`<div class="fc-fig-skins" role="group" aria-label="${escapeHtml(t('Skin presets'))}"></div>`);
-        for (const preset of table.looks.presets) {
-          const chip = el<HTMLButtonElement>(`<button type="button" class="fc-fig-skin" title="${escapeHtml(t(preset.name))}" aria-label="${escapeHtml(t(preset.name))}"><i></i></button>`);
-          setStyleVar(q(chip, 'i'), '--fc-fig-skin', preset.color);
-          chip.dataset.look = JSON.stringify(preset.look);
-          chip.addEventListener('click', () => send('look', { ...preset.look }, 'Change skin'));
-          swatches.push(chip);
-          presets.append(chip);
-        }
-        body.append(presets);
+        swatches = chips('Skin presets', table.looks.presets, (id) => {
+          const preset = table.looks.presets.find((p) => p.id === id);
+          if (preset) send('look', { ...preset.look }, 'Change skin');
+        });
+        body.append(swatches.node);
       }
-      for (const def of skin ? table.looks.sliders : table.sliders.filter((s) => s.group === g.id)) {
-        const r = make(def, skin ? 'look' : 'sliders');
+      const field: Field = skin ? 'look' : g.id === 'hair' ? 'hair' : 'sliders';
+      for (const def of skin ? table.looks.sliders : field === 'hair' ? table.looks.hair.sliders : table.sliders.filter((s) => s.group === g.id)) {
+        const r = make(def, field);
         rows.push(r);
         body.append(r.root);
       }
-      groups.append(box);
     }
   }
 
@@ -156,8 +166,9 @@ export function figureSection(host: SectionHost): Section {
 
   base.addEventListener('change', () => {
     const o = host.object();
-    if (!o || o.locked) return;
-    void shapeCharacter(host.ctx, o.id, { base: base.value }, 'Change character base');
+    const now = current();
+    if (!o || o.locked || !now) return;
+    void shapeCharacter(host.ctx, o.id, onBase(now, base.value), 'Change character base');
   });
   reset.addEventListener('click', () => send('sliders', {}, 'Reset body'));
 
@@ -186,14 +197,24 @@ export function figureSection(host: SectionHost): Section {
     const chosen = figureStore.base(now.base);
     const can = !!status?.available && !!chosen?.installed;
     setHidden(packs, !status || can);
+    row.follow(chosen?.needs ?? chosen?.pack ?? 'meshes');
     build();
-    setHidden(groups, !can || !chosen?.sliders);
+    setHidden(groups, !can);
+    if (chosen) {
+      for (const [id, box] of boxes) {
+        const part = parts.find((p) => p.id === id);
+        setHidden(box, part ? !part.shown(chosen) : id === 'skin' ? !chosen.made : !chosen.sliders);
+      }
+      for (const part of parts) part.paint(now, chosen, o.locked);
+    }
+    setHidden(reset, !chosen?.sliders);
     const work = isShaping(o.id);
     setText(busy, work ? t('Updating...') : '');
     setDisabled(base, o.locked || !status?.available);
     setDisabled(reset, o.locked || !can || Object.keys(now.sliders).length === 0);
     for (const r of rows) {
-      const v = now[r.field][r.id] ?? r.def.default;
+      const v = valueOf(now, r);
+      if (r.field === 'hair') setHidden(r.root, !chosen?.made);
       if (drag !== r) {
         r.input.value = String(v);
         r.num.dataset.good = shown(v);
@@ -203,12 +224,11 @@ export function figureSection(host: SectionHost): Section {
       setDisabled(r.num, o.locked);
       setClass(r.root, 'is-set', v !== r.def.default);
     }
-    const looks = figureStore.snapshot.sliders?.looks.sliders ?? [];
-    for (const chip of swatches) {
-      const look = JSON.parse(chip.dataset.look ?? '{}') as Record<string, number>;
-      setAttr(chip, 'aria-pressed', String(looks.every((s) => (now.look[s.id] ?? s.default) === (look[s.id] ?? s.default))));
-      setDisabled(chip, o.locked);
-    }
+    const looks = figureStore.snapshot.sliders?.looks;
+    swatches?.mark((id) => {
+      const look = looks?.presets.find((p) => p.id === id)?.look;
+      return !!look && !!looks && looks.sliders.every((s) => (now.look[s.id] ?? s.default) === (look[s.id] ?? s.default));
+    }, o.locked);
     setTitle(base, t(chosen?.description ?? ''));
   }
 

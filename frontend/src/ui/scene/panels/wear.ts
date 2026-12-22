@@ -1,10 +1,11 @@
 import '../../../styles/scene-character.css';
-import { characterOf, MAX_WORN } from '../../../engine/scene/character';
+import * as THREE from 'three';
+import { characterOf, MAX_WORN, partsOf, type PartLooks } from '../../../engine/scene/character';
 import type { SceneObject } from '../../../engine/scene/types';
-import { fitGarment, formFabricState, keepPattern, removeGarment, type Garment } from '../../../io/api-bodies';
+import { fitGarment, formFabricState, keepPattern, readEllie, removeGarment, type EllieGarment, type Garment } from '../../../io/api-bodies';
 import { ApiError } from '../../../io/api';
 import { confirmAction } from '../../dialogs';
-import { el, escapeHtml, patchList, q, setAttr, setDisabled, setHidden, setHtml, setText } from '../../dom';
+import { el, escapeHtml, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setText } from '../../dom';
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import { isShaping, onShaping, shapeCharacter, wantedCharacter } from '../figure/bake';
@@ -21,6 +22,7 @@ const STAGE: Record<string, string> = {
   bringing: 'Bringing the garment back...',
 };
 const PATTERN = 'pattern';
+const ELLIE = 'ellie';
 
 export function wearSection(host: SectionHost): Section {
   const { ctx } = host;
@@ -81,7 +83,26 @@ export function wearSection(host: SectionHost): Section {
     const key = row?.dataset.key ?? '';
     if (key.startsWith('garment:')) wear((worn) => worn.filter((g) => `garment:${g}` !== key), 'Take off garment');
     else if (key.startsWith('object:')) detach(ctx, key.slice(7));
+    else if (key.startsWith('ellie:')) swap(key.slice(6));
   });
+
+  let hers: EllieGarment[] = [];
+  const partsOfHers = (id: string, garment: EllieGarment): string[] => {
+    const names = new Set(garment.parts.map((n) => THREE.PropertyBinding.sanitizeNodeName(n)));
+    return (ctx.view.builtFor(id)?.parts ?? []).filter((p) => names.has(p.key)).map((p) => p.key);
+  };
+  const hidden = (looks: PartLooks, keys: readonly string[]): boolean => keys.length > 0 && keys.every((k) => looks[k]?.visible === false);
+  const swap = (id: string): void => {
+    const o = host.object();
+    const garment = hers.find((g) => g.id === id);
+    if (!o || o.locked || !garment) return;
+    const looks = partsOf(o);
+    const keys = partsOfHers(o.id, garment);
+    const on = hidden(looks, keys);
+    const parts = { ...looks };
+    for (const k of keys) parts[k] = { ...parts[k], visible: on };
+    ctx.store.update(o.id, { data: { parts } }, { label: t(on ? 'Put on garment' : 'Take off garment') });
+  };
   more.addEventListener('click', () => {
     const on = box.hidden;
     setHidden(box, !on);
@@ -194,7 +215,13 @@ export function wearSection(host: SectionHost): Section {
       name: string;
       detail: string;
     }
+    const ellie = now.base === ELLIE;
+    if (ellie && !hers.length) void readEllie().then((found) => { hers = found.garments; again(); }, () => undefined);
+    for (const node of [put, more]) setHidden(node, ellie);
+    if (ellie) setHidden(box, true);
+    const looks = partsOf(o);
     const rows: Row[] = [
+      ...(ellie ? hers.map((g) => ({ key: `ellie:${g.id}`, name: t(g.name), detail: hidden(looks, partsOfHers(o.id, g)) ? t('Off') : '' })) : []),
       ...now.wear.map((id) => {
         const g = all.find((x) => x.id === id);
         const detail = !g ? t('Not on this computer') : g.bases.includes(now.base) ? '' : t('Not fitted to this base');
@@ -215,8 +242,11 @@ export function wearSection(host: SectionHost): Section {
     });
     function paint(row: HTMLElement, r: Row): void {
       const garment = r.key.startsWith('garment:');
+      const own = r.key.startsWith('ellie:');
       const off = q<HTMLButtonElement>(row, '[data-act="off"]');
-      const label = t(garment ? 'Take off' : 'Detach');
+      const label = t(own && r.detail ? 'Put on' : garment || own ? 'Take off' : 'Detach');
+      setHtml(off, icon(own ? 'eye' : 'close', 14), own ? 'eye' : 'close');
+      setClass(row, 'is-off', own && !!r.detail);
       setText(q(row, '.fc-fig-name'), r.name);
       setText(q(row, '.fc-fig-detail2'), r.detail);
       setAttr(off, 'title', label);

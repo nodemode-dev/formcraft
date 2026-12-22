@@ -1,3 +1,4 @@
+import { baseMeshPicture } from '../../../io/api-bodies';
 import { listMediaByRole } from '../../../io/api-media-meta';
 import { onLibrary } from '../../../io/events';
 import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from '../../dom';
@@ -11,8 +12,9 @@ import { PackSection } from '../pack/section';
 import { packStore } from '../pack/state';
 import { createCharacter } from '../figure/bake';
 import { BodyPackRow } from '../figure/pack-row';
+import { aboutMesh, baseMeshes, placeBaseMesh } from '../figure/meshes';
 import { figureStore } from '../figure/state';
-import { ALL_LIMIT, SECTIONS, TABS, figureBase, figureCard, kitCards, matches, packCard, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
+import { ALL_LIMIT, SECTIONS, TABS, figureBase, figureCard, kitCards, matches, meshCard, meshId, packCard, uploadedCards, type PresetCard, type SectionId, type TabId } from './catalogue';
 import { cardNode, ThumbLoader } from './cards';
 import { CardDrag, Ghost } from './drag';
 import { addPreset, spotInFront, spotUnder, type Spot } from './place';
@@ -108,7 +110,9 @@ export class PresetsPanel {
   private fetching = false;
   private refresh = 0;
   private readonly pack = new PackSection();
-  private readonly bodies = new BodyPackRow('bodies');
+  private readonly bodies = new BodyPackRow('meshes');
+  private asked = '';
+  private meshes = '';
   private readonly packCards = new Map<string, PresetCard>();
   private readonly kitPackCards = new Map<string, PresetCard>();
 
@@ -261,8 +265,11 @@ export class PresetsPanel {
 
   private syncFigures(): void {
     const { status, progress } = figureStore.snapshot;
-    const pack = status?.packs.find((p) => p.id === 'bodies');
-    setHidden(this.bodies.root, !status || (!!pack?.installed && !progress.bodies));
+    const missing = (id: string): boolean => !!progress[id] || status?.packs.find((p) => p.id === id)?.installed === false;
+    const asked = this.asked && missing(this.asked) ? this.asked : missing('meshes') ? 'meshes' : '';
+    if (asked) this.bodies.follow(asked);
+    setHidden(this.bodies.root, !!status?.available && !asked);
+    if (status?.available && !missing('meshes')) void this.syncMeshes(status.packs.find((p) => p.id === 'meshes')?.version ?? '');
     status?.bases.forEach((base, index) => {
       const key = figureCard(base).key;
       if (!this.entries.has(key)) this.attach(figureCard(base), index);
@@ -272,7 +279,34 @@ export class PresetsPanel {
     this.paint();
   }
 
+  private async syncMeshes(pack: string): Promise<void> {
+    if (this.meshes === pack) return;
+    this.meshes = pack;
+    try {
+      for (const mesh of await baseMeshes(pack)) {
+        const card = meshCard(mesh, aboutMesh(mesh), baseMeshPicture(mesh.id));
+        if (!this.entries.has(card.key)) this.attach(card);
+      }
+      this.paint();
+    } catch {
+      this.meshes = '';
+    }
+  }
+
+  private async makeMesh(card: PresetCard, at: Spot): Promise<void> {
+    const made = await placeBaseMesh(this.ctx, meshId(card), at);
+    if (made.id) this.added(card);
+  }
+
   private async makeFigure(card: PresetCard, at: Spot): Promise<void> {
+    const needs = figureStore.base(figureBase(card))?.needs;
+    if (needs) {
+      this.asked = needs;
+      this.syncFigures();
+      this.bodies.root.scrollIntoView({ block: 'nearest' });
+      this.ctx.toast(t('Install the character pack first.'), 'info', { key: 'figure-make' });
+      return;
+    }
     const made = await createCharacter(this.ctx, { base: figureBase(card), at });
     if (made.id) this.added(card);
   }
@@ -435,6 +469,10 @@ export class PresetsPanel {
       void this.makeFigure(card, spotInFront(this.ctx));
       return;
     }
+    if (card.kind === 'mesh') {
+      void this.makeMesh(card, spotInFront(this.ctx));
+      return;
+    }
     const who = this.holder(card);
     const done = addPreset(this.ctx, card, card.kind === 'sky' ? { x: 0, y: 0, z: 0 } : spotInFront(this.ctx));
     if (done.ok) {
@@ -446,6 +484,10 @@ export class PresetsPanel {
   private dropped(card: PresetCard, clientX: number, clientY: number): void {
     if (card.kind === 'figure') {
       void this.makeFigure(card, spotUnder(this.ctx, clientX, clientY));
+      return;
+    }
+    if (card.kind === 'mesh') {
+      void this.makeMesh(card, spotUnder(this.ctx, clientX, clientY));
       return;
     }
     const who = this.holder(card);

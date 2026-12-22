@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { filesFor } from '../chrome/files';
 import type { SceneContext } from '../context';
 import { CONTENT_LAYER } from '../contract';
+import { SOFT } from '../objects/strands';
 
 const SKIP: ReadonlySet<ObjectKind> = new Set<ObjectKind>(['light', 'camera', 'group', 'water', 'splat']);
 const MAX_TEXTURE = 2048;
@@ -137,7 +138,7 @@ function gather(ctx: SceneContext, o: Readonly<SceneObject>, pictures: Map<THREE
   const walk = (node: THREE.Object3D): void => {
     if (node !== root && others.has(node)) return;
     const mesh = node as THREE.Mesh;
-    if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.layers.isEnabled(CONTENT_LAYER) && shown(mesh)) {
+    if (mesh.isMesh && !mesh.userData[SOFT] && !Array.isArray(mesh.material) && mesh.layers.isEnabled(CONTENT_LAYER) && shown(mesh)) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const map = mat.map ?? null;
       if (map && !pictures.has(map)) pictures.set(map, pngOf(map));

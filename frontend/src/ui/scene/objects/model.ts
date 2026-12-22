@@ -10,7 +10,9 @@ import { disposeTree } from '../../viewers/stage';
 import { letGo } from '../hand/held';
 import { describeSkinned } from './bones';
 import { applyMorphs, collectMorphs, collectParts, PartBinder } from './parts';
+import { wearClothes } from './cloth';
 import { fourInfluences } from './skin';
+import { layStrands, strandKind } from './strands';
 import { boundsOf, checkAbort, loadError, localBox, MESSAGES, type ObjectBuilt, once, releaseTexture } from './common';
 import { advance, createEntrance } from './entrance';
 import { MaterialBinder } from '../materials/binder';
@@ -162,6 +164,7 @@ export const modelBuilder: Builder = {
       for (const mat of materialsOf(mesh)) {
         if (materials.has(mat)) continue;
         materials.add(mat);
+        if (strandKind(mat)) continue;
         const item = own(mat);
         if (!item) continue;
         owns.set(mat, item);
@@ -170,6 +173,8 @@ export const modelBuilder: Builder = {
       }
     });
     for (const node of strip) node.removeFromParent();
+    for (const mesh of meshes) layStrands(mesh);
+    wearClothes(model, meshes);
     const parts = collectParts(model, meshes);
     const dress = new PartBinder(parts);
     const binderEnv = {

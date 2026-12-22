@@ -128,7 +128,7 @@ const SCHEMA = {
   tools: {
     read: ['scene_list_objects', 'scene_state', 'scene_timeline_get', 'scene_record_status', 'scene_schema'],
     build: ['scene_add', 'scene_add_many', 'scene_update', 'scene_delete', 'scene_select', 'scene_group', 'scene_ungroup', 'scene_camera'],
-    characters: ['scene_character_create', 'scene_character_shape', 'scene_kit_list','scene_character_get', 'scene_character_set', 'scene_character_pose', 'scene_character_clip', 'scene_character_attach', 'scene_character_export'],
+    characters: ['scene_character_create', 'scene_character_shape', 'scene_base_mesh_add', 'scene_kit_list', 'scene_character_get', 'scene_character_set', 'scene_character_pose', 'scene_character_clip', 'scene_character_attach', 'scene_character_export'],
     animate: ['scene_keys_set', 'scene_keys_delete', 'scene_timeline_set', 'scene_mode'],
     output: ['scene_capture', 'scene_record_start', 'scene_record_status', 'scene_record_stop', 'scene_send_formshot'],
     files: ['scene_save', 'scene_export', 'scene_open'],
