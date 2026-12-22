@@ -229,7 +229,7 @@ export function registerSceneCharacterTools(): void {
       name: 'scene_character_clip',
       title: 'Put a motion on a scene character',
       description:
-        "Add an animation clip to a character's row on the timeline, one undo step: a kit motion id from scene_kit_list, a clip in the character's own file (its index from scene_character_get), or a clip in a library model (mediaId). Clips on one character do not overlap. Give removeStripId to take a clip off instead. Move the playhead with scene_timeline_set to see it.",
+        "Add an animation clip to a character's row on the timeline, one undo step: a kit motion id from scene_kit_list, a clip in the character's own file (its index from scene_character_get), a clip in a library model (mediaId), or a motion from motions_list (motionId), which is made for the body of a character made in formcraft. Clips on one character do not overlap. Give removeStripId to take a clip off instead. Move the playhead with scene_timeline_set to see it.",
       inputSchema: obj(
         {
           id: str('Object id of the character.'),
@@ -237,6 +237,8 @@ export function registerSceneCharacterTools(): void {
           embedded: int("Index of a clip in the character's own file.", { minimum: 0 }),
           mediaId: str('Library id of a GLB with animations.'),
           mediaClip: int('Which clip of mediaId (default 0).', { minimum: 0 }),
+          motionId: str('Motion id from motions_list, for a character made in formcraft.'),
+          inPlace: bool('With motionId: keep the character on the spot instead of travelling.'),
           startSec: num('Where it starts; without it, the first free place.', { minimum: 0 }),
           lengthSec: num('How long the strip is; a looping clip repeats inside it.', { minimum: 0.01 }),
           loop: bool('Repeat the clip inside the strip.'),
@@ -257,11 +259,20 @@ export function registerSceneCharacterTools(): void {
         }
         const info = await riggedOf(ctx, o);
         const [{ addClip }, { inspectClip }, { fits }] = await Promise.all([import('../ui/scene/timeline'), import('../ui/scene/anims/inspect'), import('../ui/scene/anims/place')]);
-        const given = [args.kitId, args.embedded, args.mediaId].filter((v) => v !== undefined).length;
-        if (given !== 1) throw new ToolError('invalid_arguments', 'Give one of kitId, embedded or mediaId.');
+        const given = [args.kitId, args.embedded, args.mediaId, args.motionId].filter((v) => v !== undefined).length;
+        if (given !== 1) throw new ToolError('invalid_arguments', 'Give one of kitId, embedded, mediaId or motionId.');
         let source: ClipSource;
         let name: string;
-        if (typeof args.kitId === 'string') {
+        if (typeof args.motionId === 'string') {
+          const now = characterOf(o);
+          if (!now) throw new ToolError('invalid_arguments', `"${o.name}" was not made in formcraft, so motions_list does not fit it. Use kitId, embedded or mediaId.`);
+          const { makeMotion } = await import('../io/api-bodies');
+          const made = await makeMotion({ base: now.base, sliders: now.sliders, motion: args.motionId, inPlace: args.inPlace === true }).catch((err: unknown) => {
+            throw new ToolError('not_added', err instanceof Error ? err.message : 'The motion could not be made.');
+          });
+          source = { $media: made.media.id, clip: 0 };
+          name = made.name;
+        } else if (typeof args.kitId === 'string') {
           const item = ctx.kit.item(args.kitId);
           if (!item || item.category !== 'animations') throw new ToolError('not_found', `No motion "${args.kitId}". Call scene_kit_list with category animations.`);
           source = { kit: item.id };

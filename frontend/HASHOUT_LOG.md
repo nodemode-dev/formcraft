@@ -7399,3 +7399,19 @@ overflow-y: auto; overscroll-behavior: contain;
 - The same list shows what is attached to the character's bones, because to the person a hat and a shirt are both worn. An accessory stays an object of the scene with `data.attach`.
 - A new character gets the engine's `outfit`. A character from 0.16.0 has no list and stays as it was.
 - `fit` listens for jobs before it starts one: a short job can end before the answer with its id arrives.
+
+## 2026-12-22 · v0.18.0 motion library, skin, GLB export and FormShot {#motion-library-v0180}
+
+- refers-to: src/ui/scene/anims/library.ts :: MotionLibrary, addMotion; src/styles/scene-motion.css
+- The motion library is a block of the Animations panel, above the person's own clips. Its rows are text: 471 pictures would be another download. A click asks the engine for the motion fitted to the selected character and hands the file to `addClip`, so the strip, its undo and its blending are the ones every clip has.
+- refers-to: src/ui/scene/timeline/clips.ts :: fetchLibrary, prepareClip
+- A foreign clip's hips were scaled by the height of its first frame, which stands a sitting clip up. A file with form3d's game skeleton carries its own rest, so the hips scale by rest height to rest height there, and every position track is kept when all its joints exist on the character.
+- refers-to: src/ui/scene/timeline/driver.ts :: fit
+- `fit` shortens a new strip to its clip after an asynchronous look at the file. An agent's `lengthSec` could land in between and was undone; it now leaves a strip whose length changed meanwhile.
+- refers-to: src/ui/scene/panels/figure.ts
+- Skin rows and body rows share one row builder and one commit; `field` says which record of `data.character` they write.
+- refers-to: src/ui/scene/output/glb.ts :: exportCharacter, copyOf, settle, sampled
+- **Export copies what is on screen.** The live tree is cloned with its materials, part looks and held objects, then put back to the file's rest from a fresh load, because the live one is posed. Clips come from the same `Poser` that plays them. `Timeline` is the row sampled at the scene's frame rate, so trims, loops and blends survive in tools that know none of them. The live nodes' `userData` is set aside while cloning: it holds references to other nodes, and three copies it through JSON.
+- three's exporter writes face shapes dense, which is most of the 20 MB of a Momentum Human Rig export.
+- refers-to: src/ui/scene/output/formshot.ts :: sendScene, shapeOf, lookOf, cameraOf
+- Points are sent as three draws them (`getVertexPosition` and `applyBoneTransform` for normals), moved to the object's origin, with vertices no triangle uses left out. Vertex colours become one average colour, because the link carries none. The whole scene is a complete sync, so what was deleted here is hidden there; one character is not.

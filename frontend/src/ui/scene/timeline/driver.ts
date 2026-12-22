@@ -133,7 +133,7 @@ export function mountDriver(ctx: SceneContext): Driver {
     const info = await describe(strip.objectId, strip.source);
     if (!info) return;
     const now = store.tl.strips(strip.objectId).find((s) => s.id === strip.id);
-    if (now && !now.fitted && now.length > info.length + FIT_SLACK) store.tl.fitStrip(now.id, info.length);
+    if (now && !now.fitted && now.length === strip.length && now.length > info.length + FIT_SLACK) store.tl.fitStrip(now.id, info.length);
   };
 
   const noteStrips = (): void => {

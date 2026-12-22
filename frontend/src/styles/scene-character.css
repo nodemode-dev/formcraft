@@ -46,3 +46,9 @@
 .fc-fig-list[hidden], .fc-fig-own[hidden] { display: none; }
 .fc-fig-note { min-width: 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 1.35; }
 .fc-fig-fit { min-height: 7rem; }
+.fc-fig-skins { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) 0; }
+.fc-fig-skin { display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
+.fc-fig-skin i { width: var(--space-5); height: var(--space-5); border: 1px solid var(--line-2); border-radius: 50%; background: var(--fc-fig-skin); }
+.fc-fig-skin:hover:not(:disabled) { border-color: var(--line-2); }
+.fc-fig-skin[aria-pressed="true"], .fc-fig-skin:focus-visible { border-color: var(--accent-color); outline: none; }
+.fc-fig-skin:disabled { opacity: 0.5; cursor: default; }

@@ -36,7 +36,14 @@ export function registerChromeCommands(ctx: SceneContext, files: SceneFiles, she
     own('scene.open', 'Open a scene...', 'File', () => void files.openScene(), { enabled: idle }),
     own('scene.revert', 'Revert to saved', 'File', () => void files.revert(), { enabled: () => files.revertible }),
     own('scene.export', 'Export as .fcrft...', 'File', () => void files.exportFile(), { enabled: idle }),
-    own('scene.outliner', 'Show or hide the outliner', 'View', () => void editor.setOutlinerOpen(!editor.outlinerOpen), {
+    own('scene.exportGlb', 'Export character as GLB', 'File', () => void import('../output/glb').then((m) => m.exportSelected(ctx)), {
+      enabled: () => {
+        const id = store.selected;
+        return !!id && !!ctx.view.builtFor(id)?.skinned;
+      },
+    }),
+    own('scene.formshot', 'Send scene to FormShot', 'File', () => void import('../output/formshot').then((m) => m.sendFromWindow(ctx, null)), { enabled: () => store.doc.objects.length > 0 }),
+    own('scene.outliner','Show or hide the outliner', 'View', () => void editor.setOutlinerOpen(!editor.outlinerOpen), {
       enabled: () => editor.mode === 'build',
       checked: () => editor.outlinerOpen,
     }),

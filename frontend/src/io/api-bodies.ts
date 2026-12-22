@@ -66,6 +66,41 @@ export interface BodySlider {
 export interface BodySliders {
   groups: Array<{ id: string; name: string }>;
   sliders: BodySlider[];
+  looks: { sliders: SkinSlider[]; presets: SkinPreset[] };
+}
+
+export type SkinSlider = Pick<BodySlider, 'id' | 'name' | 'min' | 'max' | 'default' | 'low' | 'high' | 'hint'>;
+
+export interface SkinPreset {
+  id: string;
+  name: string;
+  color: string;
+  look: Record<string, number>;
+}
+
+export interface Motion {
+  id: string;
+  name: string;
+  category: string;
+  performer: string;
+  seconds: number;
+  travels: boolean;
+  made: boolean;
+}
+
+export interface ShotState {
+  open: boolean;
+  version: string | null;
+}
+
+export interface ShotReport {
+  parts: number;
+  added: number;
+  moved: number;
+  reshaped: number;
+  hidden: number;
+  unchanged: number;
+  warnings: string[];
 }
 
 export interface BakedBody {
@@ -76,7 +111,11 @@ export interface BakedBody {
 
 export const bodyStatus = (): Promise<BodyStatus> => request('GET', '/bodies');
 export const bodySliders = (): Promise<BodySliders> => request('GET', '/bodies/sliders');
-export const bakeBody = (body: { base: string; sliders: Record<string, number>; wear?: string[]; name?: string }): Promise<BakedBody> => request('POST', '/bodies/bake', body);
+export const bakeBody = (body: { base: string; sliders: Record<string, number>; wear?: string[]; look?: Record<string, number>; name?: string }): Promise<BakedBody> => request('POST', '/bodies/bake', body);
+export const readMotions = (): Promise<{ installed: boolean; motions: Motion[] }> => request('GET', '/bodies/motions');
+export const makeMotion = (body: { base: string; sliders: Record<string, number>; motion: string; inPlace: boolean }): Promise<{ media: Media; name: string }> => request('POST', '/bodies/motion', body);
+export const shotState = (): Promise<ShotState> => request('GET', '/scene/formshot');
+export const sendToShot = (body: { source: string; label: string; parts: unknown[]; camera: unknown; complete: boolean }): Promise<ShotReport> => request('POST', '/scene/formshot', body);
 export const installBodyPack = (id: string): Promise<{ jobId: string }> => request('POST', `/bodies/packs/${encodeURIComponent(id)}/install`);
 export const removeBodyPack = (id: string): Promise<{ packs: BodyPack[] }> => request('DELETE', `/bodies/packs/${encodeURIComponent(id)}`);
 export const formFabricState = async (): Promise<{ open: boolean; version: string | null }> => (await request<{ formfabric: { open: boolean; version: string | null } }>('GET', '/garments')).formfabric;

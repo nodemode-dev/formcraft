@@ -6,6 +6,7 @@ import { openUploadDialog } from '../../upload/upload-dialog';
 import type { SceneContext } from '../context';
 import { kitEntries, uploadEntries, type ClipEntry } from './catalog';
 import { clipCardHandlers } from './handlers';
+import { MotionLibrary } from './library';
 
 const PAGE = 12;
 const MAX_FETCH = 96;
@@ -38,6 +39,7 @@ export class AnimationPanel {
   private readonly upBlock: HTMLElement;
   private readonly upNote: HTMLElement;
   private readonly more: HTMLButtonElement;
+  private readonly library: MotionLibrary;
   private readonly known = new Map<string, ClipEntry>();
   private items: MetaMedia[] = [];
   private fetched = 0;
@@ -71,6 +73,8 @@ export class AnimationPanel {
     this.upBlock = q(this.root, '[data-block="uploads"]');
     this.upNote = q(this.root, '.fc-an-empty');
     this.more = q<HTMLButtonElement>(this.root, '[data-act="more"]');
+    this.library = new MotionLibrary(ctx);
+    q(this.root, '.fc-an-body').prepend(this.library.root);
     for (const entry of kitEntries(ctx.kit)) {
       this.known.set(entry.key, entry);
       this.kitGrid.append(makeCard(entry));
@@ -96,6 +100,7 @@ export class AnimationPanel {
       setHidden(this.root, false);
     }
     void this.load(true);
+    this.library.open();
     this.askThumbs();
   }
 

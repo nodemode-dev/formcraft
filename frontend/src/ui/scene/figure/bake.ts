@@ -31,10 +31,11 @@ export const wantedCharacter = (ctx: FigureParts, id: string): CharacterData | n
 const why = (err: unknown): string => (err instanceof ApiError || err instanceof Error ? err.message : t('The character could not be made.'));
 
 export function defaultsFor(base: string): CharacterData {
-  return { schema: CHARACTER_SCHEMA, base, sliders: {}, head: 'body', wear: [] };
+  return { schema: CHARACTER_SCHEMA, base, sliders: {}, head: 'body', wear: [], look: {} };
 }
 
-const signature = (c: CharacterData): string => JSON.stringify([c.base, c.head, c.wear, Object.entries(c.sliders).sort(([a], [b]) => (a < b ? -1 : 1))]);
+const sorted = (values: Record<string, number>): Array<[string, number]> => Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1));
+const signature = (c: CharacterData): string => JSON.stringify([c.base, c.head, c.wear, sorted(c.sliders), sorted(c.look)]);
 
 export function shapeCharacter(ctx: FigureParts, id: string, change: Partial<CharacterData>, label: string): Promise<string | null> {
   const before = wantedCharacter(ctx, id);
@@ -62,7 +63,7 @@ async function run(ctx: FigureParts, id: string, task: Task): Promise<string | n
     for (;;) {
       const want = task.want;
       const name = ctx.store.object(id)?.name;
-      const { media } = await bakeBody({ base: want.base, sliders: want.sliders, wear: want.wear, name });
+      const { media } = await bakeBody({ base: want.base, sliders: want.sliders, wear: want.wear, look: want.look, name });
       const object = ctx.store.object(id);
       if (!object) return null;
       if (object.locked) return t('This character is locked.');
@@ -84,7 +85,7 @@ export interface MadeCharacter {
 
 let making = false;
 
-export async function createCharacter(ctx: FigureParts, options: { base?: string; sliders?: Record<string, number>; wear?: string[]; name?: string; at?: Spot } = {}): Promise<MadeCharacter> {
+export async function createCharacter(ctx: FigureParts, options: { base?: string; sliders?: Record<string, number>; wear?: string[]; look?: Record<string, number>; name?: string; at?: Spot } = {}): Promise<MadeCharacter> {
   const { status } = await figureStore.ready();
   const refuse = (error: string): MadeCharacter => {
     ctx.toast(error, 'warning', { key: 'figure-make' });
@@ -100,8 +101,8 @@ export async function createCharacter(ctx: FigureParts, options: { base?: string
   making = true;
   ctx.toast(t('Making the character...'), 'info', { key: 'figure-make' });
   try {
-    const character = cleanCharacter({ ...defaultsFor(base.id), sliders: options.sliders ?? {}, wear: options.wear ?? status.outfit }) ?? defaultsFor(base.id);
-    const { media } = await bakeBody({ base: base.id, sliders: character.sliders, wear: character.wear, name: options.name ?? 'Character' });
+    const character = cleanCharacter({ ...defaultsFor(base.id), sliders: options.sliders ?? {}, wear: options.wear ?? status.outfit, look: options.look ?? {} }) ?? defaultsFor(base.id);
+    const { media } = await bakeBody({ base: base.id, sliders: character.sliders, wear: character.wear, look: character.look, name: options.name ?? 'Character' });
     const at = options.at ?? spotInFront(ctx);
     const made = ctx.store.create('model', {
       name: options.name ?? t('Character'),

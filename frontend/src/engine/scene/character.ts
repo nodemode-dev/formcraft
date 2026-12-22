@@ -16,6 +16,7 @@ export interface CharacterData {
   sliders: Record<string, number>;
   head: HeadModel;
   wear: string[];
+  look: Record<string, number>;
   [key: string]: unknown;
 }
 
@@ -40,6 +41,7 @@ export interface AttachLink {
 
 const BLOCKED = new Set(['__proto__', 'constructor', 'prototype']);
 const HEX = /^#[0-9a-f]{6}$/i;
+const SKIN = /^[a-z]{2,20}$/;
 const SLIDER = /^[a-zA-Z]{2,40}(\.(left|right))?$/;
 const RANGES: Readonly<Record<string, readonly [number, number]>> = { height: [145, 210], age: [MIN_AGE, 90] };
 
@@ -67,7 +69,17 @@ export function cleanSliders(v: unknown): Record<string, number> {
 
 export function cleanCharacter(v: unknown): CharacterData | null {
   if (!isRecord(v) || typeof v.base !== 'string' || !v.base || v.base.length > 80) return null;
-  return { ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body', wear: cleanWear(v.wear) };
+  return { ...v, schema: CHARACTER_SCHEMA, base: v.base, sliders: cleanSliders(v.sliders), head: v.head === 'gnm' ? 'gnm' : 'body', wear: cleanWear(v.wear), look: cleanSkin(v.look) };
+}
+
+function cleanSkin(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isRecord(v)) return out;
+  for (const id of Object.keys(v).sort()) {
+    const value = v[id];
+    if (SKIN.test(id) && okKey(id) && finite(value)) out[id] = clamp(value, 0, 100);
+  }
+  return out;
 }
 
 function cleanWear(v: unknown): string[] {
