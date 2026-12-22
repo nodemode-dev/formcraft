@@ -22,6 +22,7 @@ interface HandLink {
 const FINGER = /thumb|index|middle|ring|pinky|pinkie|finger|metacarpal|twist/;
 const GRIP_MAX = 0.45;
 const GRIP_PUSH = 0.03;
+const ARRIVE_STEPS = 24;
 const watched = new WeakSet<SceneContext>();
 
 export function handTarget(ctx: SceneContext): string | null {
@@ -188,8 +189,10 @@ export async function attachToBone(ctx: SceneContext, objectId: string, charId: 
   const bone = boneNamed(char.skinned, boneName);
   if (!bone || !char.skinned) return 'no-bone';
   const { root } = prop;
+  for (const built of [char, prop]) for (let n = 0; n < ARRIVE_STEPS && built.tick; n++) built.tick(0.1, 0);
   if (root.userData.handBone) release(root, true);
-  char.root.updateWorldMatrix(true, true);
+  char.root.updateWorldMatrix(true, false);
+  char.root.updateMatrixWorld(true);
   root.updateWorldMatrix(true, true);
   const turn = headTurn(char.skinned, bone);
   const head = snap && attachName(char.skinned, bone) === 'Head' ? headBounds(char.skinned, bone, turn) : null;

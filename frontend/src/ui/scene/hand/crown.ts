@@ -26,24 +26,26 @@ export function headTurn(info: SkinnedInfo, head: THREE.Bone): THREE.Matrix4 {
 /** The head's box as if the pose had not turned it. */
 export function headBounds(info: SkinnedInfo, head: THREE.Bone, turn: THREE.Matrix4): THREE.Box3 | null {
   const back = new THREE.Matrix4().copy(turn).invert();
+  const under = new Set<THREE.Object3D>();
+  head.traverse((node) => under.add(node));
   const all = new THREE.Box3();
   const skin = new THREE.Box3();
   const p = new THREE.Vector3();
   info.root.traverse((node) => {
     const mesh = node as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh || !mesh.visible || mesh.userData[SOFT]) return;
-    const at = mesh.skeleton.bones.indexOf(head);
+    const own = new Set(mesh.skeleton.bones.flatMap((bone, i) => (under.has(bone) ? [i] : [])));
     const joints = mesh.geometry.getAttribute('skinIndex');
     const weights = mesh.geometry.getAttribute('skinWeight');
-    if (at < 0 || !joints || !weights) return;
-    const own = !Array.isArray(mesh.material) && mesh.material.userData.formcraft === 'skin';
+    if (!own.size || !joints || !weights) return;
+    const made = !Array.isArray(mesh.material) && mesh.material.userData.formcraft === 'skin';
     for (let i = 0; i < joints.count; i++) {
       let held = 0;
-      for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === at) held += weights.getComponent(i, k);
+      for (let k = 0; k < 4; k++) if (own.has(joints.getComponent(i, k))) held += weights.getComponent(i, k);
       if (held < MOSTLY) continue;
       mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld).applyMatrix4(back);
       all.expandByPoint(p);
-      if (own) skin.expandByPoint(p);
+      if (made) skin.expandByPoint(p);
     }
   });
   if (!skin.isEmpty()) return skin;
