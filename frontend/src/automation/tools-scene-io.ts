@@ -108,7 +108,7 @@ const SCHEMA = {
       parts: '{ partKey: { visible, color, roughness, metalness, opacity } }: looks laid over the parts of a model; scene_character_set',
       morphs: '{ shapeName: -1..1 }: face and body shape weights; scene_character_set',
       attach: '{ of: objectId, bone, p: [x,y,z], q: [x,y,z,w], s: [x,y,z] }: this object follows a bone of that character, placed in the bone\'s space; scene_character_attach',
-      character: '{ schema: 1, base, sliders: { id: -100..100, height in cm, age in years from 18 }, head: "body" or "gnm", wear: [garment ids], look: { skin slider id: 0..100 } }: how a character made here or in a Form app was made; scene_character_shape',
+      character: '{ schema: 2, base, sliders: { id: -100..100, height in cm, age in years from 18 }, head: "body" or "gnm", face: { seed: 0..99999, kind: "feminine" or "masculine" }, eyes: colour id, hair: { style, brows, lashes, depth, red, grey: 0..100 }, wear: [garment ids], look: { skin slider id: 0..100 }, strike: the library pose an MHR pose correction was made for, or null }: how a character made here or in a Form app was made; scene_character_shape',
     },
   },
   timeline: {
