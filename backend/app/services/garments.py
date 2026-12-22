@@ -21,11 +21,20 @@ SETTLE_SECONDS = 6
 BUSY = "formfabric_has_project"
 
 
-def passed() -> list[dict]:
+def _told(key: str) -> list:
     try:
-        rows = json.loads((BUNDLED / "passed.json").read_text(encoding="utf-8"))["passed"]
-    except (OSError, ValueError, KeyError, TypeError):
+        rows = json.loads((BUNDLED / "passed.json").read_text(encoding="utf-8")).get(key)
+    except (OSError, ValueError, AttributeError):
         return []
+    return rows if isinstance(rows, list) else []
+
+
+def pairs() -> list[dict]:
+    return [row for row in _told("pairs") if isinstance(row, dict) and row.get("crossings") == 0 and isinstance(row.get("wear"), list)]
+
+
+def passed() -> list[dict]:
+    rows = _told("passed")
     whole = [row for row in rows if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("garment", "base", "name", "part"))]
     return [row for row in whole if row.get("crossings") == 0 and (BUNDLED / f"{row['garment']}-{row['base']}.fcg").is_file()]
 
@@ -54,10 +63,9 @@ def items() -> list[dict]:
 
 def outfit(base: str) -> list[str]:
     fits = [row for row in _bundled() if base in row["bases"]]
-    first = {part: next((row["id"] for row in fits if row["part"] == part), None) for part in ("bottom", "top", "full")}
-    if first["bottom"] and first["top"]:
-        return [first["bottom"], first["top"]]
-    return [first["full"]] if first["full"] else []
+    here = {row["id"] for row in fits}
+    pair = next((list(row["wear"]) for row in pairs() if row.get("base") == base and here.issuperset(row["wear"])), None)
+    return pair or [row["id"] for row in fits if row["part"] == "full"][:1]
 
 
 def clean(wear: list[str]) -> list[str]:

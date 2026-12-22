@@ -2,7 +2,9 @@
 """Take finished garments from a folder into backend/app/garments: `python setup/garments.py FOLDER [garment ...]`.
 
 FOLDER holds passed.json and one folder of .glb files for each base. A garment is taken when its row there has no
-crossings and it has none here either; one that is listed there as not offered is taken out again. The character packs have to be in the data folder (FORMCRAFT_DATA_DIR).
+crossings and it has none here either; one that is listed there as not offered is taken out again. A new person wears a top over a bottom only after a line under
+"pairs" ({"base", "wear": [bottom, top], "crossings": 0}) is written by hand, once the two were tried together; a
+garment that is taken in again takes its pairs out. The character packs have to be in the data folder (FORMCRAFT_DATA_DIR).
 """
 from __future__ import annotations
 
@@ -64,7 +66,10 @@ def main(folder: Path, only: list[str]) -> int:
             taken.add((took["garment"], took["base"]))
     order = list(NAMES)
     rows = sorted(kept.values(), key=lambda row: (order.index(row["garment"]), row["base"]))
-    durable.write_json(garments.BUNDLED / "passed.json", {"passed": rows}, keep_backup=False)
+    here = {(row["garment"], row["base"]) for row in rows}
+    pairs = [row for row in garments.pairs() if all((garment, row["base"]) in here for garment in row["wear"])]
+    pairs = [row for row in pairs if not any((garment, row["base"]) in taken for garment in row["wear"])]
+    durable.write_json(garments.BUNDLED / "passed.json", {"passed": rows, "pairs": pairs}, keep_backup=False)
     return 0
 
 

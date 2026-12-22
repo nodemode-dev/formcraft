@@ -13,6 +13,8 @@ export interface Garment extends Skinned {
   points: number;
   thickness: number;
   clearance: Float32Array;
+  /** Parts of the body no point answers to: the arms, for a garment without sleeves. */
+  spare: number;
 }
 
 export interface Settled {
@@ -123,7 +125,7 @@ export class Wardrobe {
         let sum = 0;
         for (let k = v * 4; k < v * 4 + 4; k++) if (this.zones[garment.joints[k]] === part) sum += garment.weights[k];
         return sum;
-      });
+      }) & ~garment.spare || TRUNK;
       mask |= parts[v];
     }
     const room = (): Float32Array => new Float32Array(n * 3);

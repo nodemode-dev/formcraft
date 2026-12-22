@@ -7,8 +7,9 @@ use glam::{Mat4, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::settle::{ARM, FORE};
 use crate::tailor::Cloth;
-use crate::worn::{Runs, CLEAR_M};
+use crate::worn::{Hold, Runs, CLEAR_M};
 
 const MAGIC: &[u8; 8] = b"FCGARM1\0";
 const MAX_POINTS: usize = 200_000;
@@ -28,6 +29,12 @@ pub struct Head {
     /// The skin that is not drawn while it is worn, by triangle of the base's own mesh here.
     #[serde(default)]
     pub hide: Runs,
+    /// The joints its own weights name, when it came with weights.
+    #[serde(default)]
+    pub bound: Vec<String>,
+    /// Parts of the body none of its points answer to: the arms, when it has no sleeves.
+    #[serde(default)]
+    pub spare: u16,
     points: usize,
     corners: usize,
 }
@@ -39,13 +46,15 @@ pub struct Garment {
     pub normals: Vec<[f32; 3]>,
     pub uvs: Vec<[f32; 2]>,
     pub indices: Vec<u32>,
+    /// Four of `head.bound` for each point, then their shares of 65535.
+    pub held: Vec<[u16; 8]>,
     /// As FormFabric gives it: the triangles to hide, and how many the body has that they count.
     pub mask: Option<(usize, Runs)>,
 }
 
 fn floats<const N: usize>(json: &Value, bin: &[u8], index: &Value) -> Result<Vec<[f32; N]>, String> {
     let acc = index.as_u64().and_then(|i| json["accessors"].get(i as usize)).ok_or("the garment file misses vertex data")?;
-    let kind = ["SCALAR", "VEC2", "VEC3"][N - 1];
+    let kind = ["SCALAR", "VEC2", "VEC3", "VEC4"][N - 1];
     if acc["type"] != kind || acc["componentType"] != 5126 || !acc["sparse"].is_null() {
         return Err("the garment file stores its vertices in a way formcraft does not read".into());
     }
@@ -98,6 +107,40 @@ fn corners(json: &Value, bin: &[u8], index: &Value) -> Result<Vec<u32>, String> 
         .map_err(String::from)
 }
 
+/// The weights a garment came with: the joints by name, and for each point four of them with their shares.
+fn weights(json: &Value, bin: &[u8], attributes: &Value) -> Result<(Vec<String>, Vec<[u16; 8]>), String> {
+    let bad = "the garment file stores its weights in a way formcraft does not read";
+    let node = json["nodes"].as_array().into_iter().flatten().find(|n| n["mesh"] == 0 && !n["skin"].is_null());
+    let skin = node.and_then(|n| n["skin"].as_u64()).and_then(|i| json["skins"].get(i as usize)).ok_or(bad)?;
+    let named = |i: &Value| i.as_u64().and_then(|i| json["nodes"].get(i as usize)).and_then(|n| n["name"].as_str()).map(String::from);
+    let names = skin["joints"].as_array().into_iter().flatten().map(named).collect::<Option<Vec<_>>>().ok_or(bad)?;
+    let shares = floats::<4>(json, bin, &attributes["WEIGHTS_0"])?;
+    let acc = attributes["JOINTS_0"].as_u64().and_then(|i| json["accessors"].get(i as usize)).ok_or(bad)?;
+    let size = match acc["componentType"].as_u64() {
+        Some(5123) => 2,
+        Some(5121) => 1,
+        _ => return Err(bad.into()),
+    };
+    let (start, stride, count) = place(json, acc, size * 4)?;
+    if acc["type"] != "VEC4" || count != shares.len() {
+        return Err(bad.into());
+    }
+    let mut held = Vec::with_capacity(count);
+    for (i, share) in shares.iter().enumerate() {
+        let row = bin.get(start + i * stride..start + i * stride + size * 4).ok_or("the garment file is cut short")?;
+        let mut out = [0u16; 8];
+        for k in 0..4 {
+            out[k] = row[k * size..(k + 1) * size].iter().rev().fold(0, |n, b| (n << 8) | u16::from(*b));
+            out[k + 4] = (share[k].clamp(0.0, 1.0) * 65535.0).round() as u16;
+        }
+        if out[..4].iter().any(|j| *j as usize >= names.len()) {
+            return Err(bad.into());
+        }
+        held.push(out);
+    }
+    Ok((names, held))
+}
+
 impl Garment {
     pub fn from_glb(bytes: &[u8]) -> Result<Garment, String> {
         let (json, bin) = split(bytes)?;
@@ -117,6 +160,13 @@ impl Garment {
             }
             if first == 0 && !prim["attributes"]["_CLEARANCE"].is_null() {
                 kept = Some(floats::<1>(&json, bin, &prim["attributes"]["_CLEARANCE"])?);
+                if !prim["attributes"]["JOINTS_0"].is_null() {
+                    (out.head.bound, out.held) = weights(&json, bin, &prim["attributes"])?;
+                }
+                if !prim["attributes"]["_PARTS"].is_null() {
+                    let used = floats::<1>(&json, bin, &prim["attributes"]["_PARTS"])?.iter().fold(0, |m, p| m | p[0] as u16);
+                    out.head.spare = (ARM[0] | ARM[1] | FORE[0] | FORE[1]) & !used;
+                }
             }
             out.positions.extend(points);
             out.uvs.extend(uvs);
@@ -139,6 +189,8 @@ impl Garment {
             out.finished(&kept);
             return Ok(out);
         }
+        out.head.bound.clear();
+        out.held.clear();
         let raw = Cloth { positions: out.positions.iter().map(|p| Vec3::from(*p)).collect(), uvs: std::mem::take(&mut out.uvs), faces: out.indices.as_chunks::<3>().0.to_vec() };
         let cloth = raw.tailored();
         out.normals = cloth.normals().into_iter().map(|n| n.to_array()).collect();
@@ -155,6 +207,7 @@ impl Garment {
         let faces: Vec<[u32; 3]> = self.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().all(|v| (*v as usize) < n)).map(|t| [t[0], t[2], t[1]]).collect();
         self.positions.truncate(n);
         self.uvs.truncate(n);
+        self.held.truncate(n);
         self.head.clearance = clearance[..n].iter().map(|c| (c[0].clamp(0.0, 0.1) * 1e4).round() as u16).collect();
         self.indices = faces.concat();
         self.normals = self.cloth().normals().into_iter().map(|m| m.to_array()).collect();
@@ -172,7 +225,17 @@ impl Garment {
         for i in &self.indices {
             out.extend(i.to_le_bytes());
         }
+        for v in self.held.iter().flatten() {
+            out.extend(v.to_le_bytes());
+        }
         out
+    }
+
+    /// Its own weights on the joints of a character, if that has every joint they name.
+    pub fn weights(&self, joint: impl Fn(&str) -> Option<usize>) -> Option<Vec<Vec<(u16, f32)>>> {
+        let to: Vec<u16> = self.head.bound.iter().map(|name| joint(name).map(|j| j as u16)).collect::<Option<_>>()?;
+        let row = |h: &[u16; 8]| (0..4).filter(|k| h[k + 4] > 0).map(|k| (to[h[k] as usize], f32::from(h[k + 4]) / 65535.0)).collect();
+        (!self.held.is_empty()).then(|| self.held.iter().map(row).collect())
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Result<Garment, String> {
@@ -184,14 +247,20 @@ impl Garment {
         let head: Head = serde_json::from_slice(bytes.get(12..12 + size).ok_or_else(bad)?).map_err(|_| bad())?;
         let body = &bytes[12 + size..];
         let (n, k) = (head.points, head.corners);
-        if n > MAX_POINTS || k > MAX_POINTS * 6 || body.len() != n * 32 + k * 4 {
+        let bound = if head.bound.is_empty() { 0 } else { n };
+        if n > MAX_POINTS || k > MAX_POINTS * 6 || body.len() != n * 32 + k * 4 + bound * 16 {
+            return Err(bad());
+        }
+        let half = |i: usize| u16::from_le_bytes([body[n * 32 + k * 4 + i * 2], body[n * 32 + k * 4 + i * 2 + 1]]);
+        let held: Vec<[u16; 8]> = (0..bound).map(|i| std::array::from_fn(|c| half(i * 8 + c))).collect();
+        if held.iter().any(|h| h[..4].iter().any(|j| *j as usize >= head.bound.len())) {
             return Err(bad());
         }
         let word = |i: usize| [body[i * 4], body[i * 4 + 1], body[i * 4 + 2], body[i * 4 + 3]];
         let real = |i: usize| f32::from_le_bytes(word(i));
         let triple = |from: usize| (0..n).map(|i| [real(from + i * 3), real(from + i * 3 + 1), real(from + i * 3 + 2)]).collect::<Vec<_>>();
         let indices: Vec<u32> = (0..k).map(|i| u32::from_le_bytes(word(n * 8 + i))).collect();
-        let out = Garment { positions: triple(0), normals: triple(n * 3), uvs: (0..n).map(|i| [real(n * 6 + i * 2), real(n * 6 + i * 2 + 1)]).collect(), indices, head, mask: None };
+        let out = Garment { positions: triple(0), normals: triple(n * 3), uvs: (0..n).map(|i| [real(n * 6 + i * 2), real(n * 6 + i * 2 + 1)]).collect(), indices, held, head, mask: None };
         if out.indices.iter().any(|i| *i as usize >= n) || out.positions.iter().flatten().any(|v| !v.is_finite()) {
             return Err(bad());
         }
@@ -214,6 +283,10 @@ impl Garment {
 
     pub fn clearances(&self) -> Vec<f32> {
         (0..self.positions.len()).map(|v| self.head.clearance.get(v).map_or(CLEAR_M, |c| f32::from(*c) * 1e-4)).collect()
+    }
+
+    pub fn hold(&self, joint: impl Fn(&str) -> Option<usize>) -> Hold {
+        Hold { clearance: self.clearances(), weights: self.weights(joint), spare: self.head.spare }
     }
 
     pub fn mesh(&self) -> Mesh {

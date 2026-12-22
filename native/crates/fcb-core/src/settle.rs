@@ -255,7 +255,7 @@ impl<'a> Surface<'a> {
         self.corner[v as usize]
     }
 
-    /// How far it is from `q` on the surface along `n` to a part of the body that faces it, up to `reach`: the gap a
+    /// How far it is from `q` on the surface along `n` to one of the parts in `mask` that faces it, up to `reach`: the gap a
     /// fold of the hip, an armpit or an arm against the side leaves.
     pub fn gap(&self, q: Vec3, n: Vec3, reach: f32, mask: u16) -> Option<f32> {
         self.ahead(q, n, 1e-5, reach, -1.0, mask)

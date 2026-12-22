@@ -86,7 +86,7 @@ export function wearClothes(root: THREE.Object3D, meshes: readonly THREE.Mesh[])
     const part = skinnedOf(mesh);
     mesh.geometry.setAttribute('position', new THREE.BufferAttribute(part.positions.slice(), 3).setUsage(THREE.DynamicDrawUsage));
     mesh.geometry.setAttribute('normal', new THREE.BufferAttribute(part.normals.slice(), 3).setUsage(THREE.DynamicDrawUsage));
-    return { ...part, points: Number(about.points), thickness: Number(about.thickness), clearance: Float32Array.from(about.clearance as number[], (c) => c * CLEARANCE_UNIT) };
+    return { ...part, points: Number(about.points), thickness: Number(about.thickness), spare: Number(about.spare ?? 0), clearance: Float32Array.from(about.clearance as number[], (c) => c * CLEARANCE_UNIT) };
   });
   const size = body.skeleton.bones.length * 12;
   const it: Dressed = { body, cloth, rest, wardrobe: new Wardrobe(skinnedOf(body), rest, zonesOf(body.skeleton.bones)), bones: new Float32Array(size), last: new Float32Array(size).fill(NaN) };

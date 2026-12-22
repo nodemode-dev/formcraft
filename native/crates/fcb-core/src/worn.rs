@@ -19,7 +19,7 @@ const SLOPE: f32 = 0.0014;
 const BEHIND: f32 = 0.06;
 const SLAB_M: f32 = 0.05;
 
-type Row = Vec<(u16, f32)>;
+pub type Row = Vec<(u16, f32)>;
 
 /// A body as a garment meets it: its skin, which part of the body each point and joint belongs to, and its rest.
 pub struct Wearer {
@@ -227,6 +227,14 @@ fn bary(p: Vec3, [a, b, c]: [Vec3; 3]) -> [f32; 3] {
     [1.0 - (s + t) / k, s / k, t / k]
 }
 
+/// How a garment keeps to a body: how far each point stays off the skin, the weights it came with (without them it
+/// takes the skin's), and the parts of the body it does not answer to.
+pub struct Hold {
+    pub clearance: Vec<f32>,
+    pub weights: Option<Vec<Row>>,
+    pub spare: u16,
+}
+
 /// The layer of a garment next to the skin, on one body at rest.
 pub struct Worn {
     pub cloth: Cloth,
@@ -236,7 +244,8 @@ pub struct Worn {
 }
 
 impl Worn {
-    pub fn new(w: &Wearer, mut cloth: Cloth, clearance: Vec<f32>, under: &[Worn]) -> Worn {
+    pub fn new(w: &Wearer, mut cloth: Cloth, hold: Hold, under: &[Worn]) -> Worn {
+        let Hold { clearance, weights: own, spare } = hold;
         let shell = Shell::new(&cloth.faces, clearance.clone(), vec![u16::MAX; cloth.positions.len()]);
         shell.settle(&w.rest(), &mut cloth.positions);
         let gap = vec![GAP_M; cloth.positions.len()];
@@ -244,8 +253,9 @@ impl Worn {
             let points = other.outer();
             shell.over(&Surface::new(&points, &other.cloth.faces, &across(&other.cloth.faces), &other.parts), &gap, &mut cloth.positions);
         }
-        let weights = w.dress(&cloth, &shell);
-        Worn { parts: w.parts(&weights), cloth, weights, clearance }
+        let weights = own.unwrap_or_else(|| w.dress(&cloth, &shell));
+        let parts = w.parts(&weights).into_iter().map(|m| if m & !spare == 0 { TRUNK } else { m & !spare }).collect();
+        Worn { parts, cloth, weights, clearance }
     }
 
     fn outer(&self) -> Vec<Vec3> {

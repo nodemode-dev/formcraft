@@ -70,7 +70,7 @@ pub fn fit(library: &mut Library, spec: &Spec, glb: &[u8], name: &str, poses: &s
     garment.head.sliders = spec.sliders.clone();
     let wearer = Wearer::new(body, &character, &map_of(spec)?);
     let trials = trials(library, spec, &character, poses)?;
-    let mut piece = Worn::new(&wearer, garment.cloth(), garment.clearances(), &[]);
+    let mut piece = Worn::new(&wearer, garment.cloth(), garment.hold(|name| character.joint(name)), &[]);
     if let Some((count, runs)) = garment.mask.take() {
         garment.head.hide = if count * 3 == body.indices.len() {
             runs
@@ -198,13 +198,13 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
         }
         let cloth = Cloth { positions: mesh.positions.iter().map(|p| Vec3::from(*p)).collect(), ..garment.cloth() };
         let wearer = wearer.get_or_insert_with(|| Wearer::new(body, character, &map));
-        let piece = Worn::new(wearer, cloth, garment.clearances(), &layers);
+        let piece = Worn::new(wearer, cloth, garment.hold(|name| character.joint(name)), &layers);
         let mut hide = garment.head.hide.clone();
         if spec.head == "gnm" && !hide.0.is_empty() {
             hide = hide.carried(skin_mesh(&figure::bare(library, spec, &spec.sliders)?)?, body);
         }
         let far: Vec<u16> = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
-        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "hide": after(&hide, &parts.open) });
+        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "spare": garment.head.spare, "hide": after(&hide, &parts.open) });
         let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
         layers.push(piece);
         clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, worn.color.unwrap_or(garment.head.color), garment.head.roughness) }));
