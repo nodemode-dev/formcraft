@@ -32,6 +32,9 @@ const ROUNDS = 3;
 const SPREAD = 6;
 const HELD = 0.1;
 const LEAD = 0.7;
+const FAR = 0.03;
+const VALLEY = 0.03;
+const STEEP = 0.35;
 const WELD = 1e5;
 
 /** The parts of the body a garment point answers to, so that a sleeve never answers to the chest it rests against. */
@@ -56,6 +59,7 @@ interface Layer {
   moved: Float32Array;
   next: Float32Array;
   still: Uint8Array;
+  left: Uint8Array;
   last: Int32Array[];
   outer: Surface;
   settled: Settled;
@@ -120,7 +124,7 @@ export class Wardrobe {
     }
     const room = (): Float32Array => new Float32Array(n * 3);
     return {
-      garment, faces, parts, mask, start, beside, base: room(), facing: room(), blend: new Float32Array(n * 12), moved: room(), next: room(), still: new Uint8Array(n),
+      garment, faces, parts, mask, start, beside, base: room(), facing: room(), blend: new Float32Array(n * 12), moved: room(), next: room(), still: new Uint8Array(n), left: new Uint8Array(n),
       last: [...this.layers, null].map(() => new Int32Array(n).fill(-1)),
       outer: new Surface(room(), faces, faceZones(faces, (v) => parts[v])),
       settled: { positions: garment.positions.slice(), normals: garment.normals.slice(), posed: new Float32Array(garment.positions.length) },
@@ -152,11 +156,16 @@ export class Wardrobe {
   }
 
   private clear(it: Layer, body: Surface, which: number): void {
-    const { garment, base, parts, start, beside, still } = it;
+    const { garment, base, parts, start, beside, still, left } = it;
     const last = it.last[which];
     const n = garment.points;
     const { hit } = body;
-    still.fill(0);
+    for (let v = 0, p = 0; v < n; v++, p += 3) {
+      const clear = !body.away(base[p], base[p + 1], base[p + 2]) && (!body.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v]) || hit[0] > garment.clearance[v] + FAR);
+      last[v] = body.found >= 0 ? body.found : last[v];
+      left[v] = clear ? 1 : 0;
+      still[v] = left[v];
+    }
     for (let round = 0; round <= ROUNDS; round++) {
       const { moved } = it;
       let any = false;
@@ -172,16 +181,29 @@ export class Wardrobe {
         any = true;
         const gap = body.gap(4 * far);
         const room = gap < Infinity ? Math.min(far, (0.45 * gap * far) / (far + 0.003)) : far;
-        moved[p] = hit[1] + hit[4] * room - x;
-        moved[p + 1] = hit[2] + hit[5] * room - y;
-        moved[p + 2] = hit[3] + hit[6] * room - z;
+        const nx = hit[4], ny = hit[5], nz = hit[6];
+        let tx = hit[1] + nx * room, ty = hit[2] + ny * room, tz = hit[3] + nz * room;
+        if (room >= far && body.nearest(tx, ty, tz, parts[v], body.found) && hit[0] < 0.9 * far) {
+          const along = hit[4] * nx + hit[5] * ny + hit[6] * nz;
+          const sx = hit[4] - nx * along, sy = hit[5] - ny * along, sz = hit[6] - nz * along;
+          const steep = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          if (steep > STEEP) {
+            const by = Math.min((far - hit[0]) / steep, VALLEY) / steep;
+            tx += sx * by;
+            ty += sy * by;
+            tz += sz * by;
+          }
+        }
+        moved[p] = tx - x;
+        moved[p + 1] = ty - y;
+        moved[p + 2] = tz - z;
       }
       if (!any) return;
       if (round < ROUNDS) for (let pass = 0; pass < SPREAD; pass++) spread(it, n, start, beside);
       const by = it.moved;
       for (let v = 0, p = 0; v < n; v++, p += 3) {
         const same = by[p] === 0 && by[p + 1] === 0 && by[p + 2] === 0;
-        still[v] = same ? 1 : 0;
+        still[v] = same || left[v] ? 1 : 0;
         if (same) continue;
         base[p] += by[p];
         base[p + 1] += by[p + 1];

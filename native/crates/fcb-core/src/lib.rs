@@ -10,6 +10,7 @@ mod marks;
 mod motion;
 mod mouth;
 mod pose;
+#[allow(dead_code)]
 mod settle;
 mod spec;
 mod tailor;

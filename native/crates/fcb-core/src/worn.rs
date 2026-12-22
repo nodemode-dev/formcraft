@@ -3,6 +3,7 @@ use form3d_export::Character;
 use frg_core::Mesh;
 use frg_motion::NameMap;
 use glam::{Mat4, Quat, Vec3, Vec4};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::settle::{across, answers, Shell, Surface, ARM, FORE, LEG, SHIN, TRUNK};
@@ -27,6 +28,58 @@ pub struct Wearer {
     zones: Vec<u16>,
     across: Vec<[u32; 3]>,
     joint_zone: Vec<u16>,
+    /// Which triangle of the body's mesh each one is: joining its seams can drop some.
+    number: Vec<u32>,
+}
+
+/// Triangles of a body as ranges of their numbers: the skin a garment covers in every pose, which is not drawn.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Runs(pub Vec<[u32; 2]>);
+
+impl Runs {
+    pub fn of(numbers: impl Iterator<Item = u32>) -> Runs {
+        let mut out: Vec<[u32; 2]> = Vec::new();
+        for n in numbers {
+            match out.last_mut() {
+                Some([first, count]) if *first + *count == n => *count += 1,
+                _ => out.push([n, 1]),
+            }
+        }
+        Runs(out)
+    }
+
+    pub fn contains(&self, n: u32) -> bool {
+        let at = self.0.partition_point(|r| r[0] <= n);
+        at > 0 && n < self.0[at - 1][0] + self.0[at - 1][1]
+    }
+
+    /// The same skin on another mesh of the same body at rest, such as a finer level: a triangle is taken when the
+    /// skin nearest to its middle, and next nearest, is.
+    pub fn carried(&self, from: &Mesh, to: &Mesh) -> Runs {
+        let middle = |m: &Mesh, t: &[u32; 3]| t.iter().map(|v| Vec3::from(m.positions[*v as usize])).sum::<Vec3>() / 3.0;
+        let faces = from.indices.as_chunks::<3>().0;
+        let taken: Vec<Vec3> = faces.iter().enumerate().filter(|(f, _)| self.contains(*f as u32)).map(|(_, t)| middle(from, t)).collect();
+        let (lo, hi) = taken.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+        let (lo, hi) = (lo - SLAB_M, hi + SLAB_M);
+        let within = |p: Vec3| p.cmpge(lo).all() && p.cmple(hi).all();
+        let near: Vec<(Vec3, bool)> = faces.iter().enumerate().map(|(f, t)| (middle(from, t), self.contains(f as u32))).filter(|(p, _)| within(*p)).collect();
+        Runs::of(to.indices.as_chunks::<3>().0.iter().enumerate().filter_map(|(f, t)| {
+            let p = middle(to, t);
+            if !within(p) {
+                return None;
+            }
+            let mut best = [(f32::MAX, false); 3];
+            for (q, k) in &near {
+                let d = p.distance_squared(*q);
+                if d < best[2].0 {
+                    best[2] = (d, *k);
+                    best.sort_by(|a, b| a.0.total_cmp(&b.0));
+                }
+            }
+            best.iter().all(|b| b.1).then_some(f as u32)
+        }))
+    }
 }
 
 pub struct Posed {
@@ -91,6 +144,7 @@ impl Wearer {
         }
         Wearer {
             zones: weights.iter().map(|w| w.first().map_or(TRUNK, |x| joint_zone[x.0 as usize])).collect(),
+            number: body.indices.as_chunks::<3>().0.iter().enumerate().filter(|(_, t)| { let t = t.map(|v| welded.of[v as usize]); t[0] != t[1] && t[1] != t[2] && t[2] != t[0] }).map(|(f, _)| f as u32).collect(),
             across: across(&welded.triangles), points: welded.points, triangles: welded.triangles, weights, joint_zone,
         }
     }
@@ -197,7 +251,7 @@ impl Worn {
     }
 
     /// Runs the garment through poses, raising its clearance where the body comes through.
-    pub fn tried(&mut self, w: &Wearer, poses: &[Posed], raise: bool) -> Found {
+    pub fn tried(&mut self, w: &Wearer, poses: &[Posed], hidden: &Runs, raise: bool) -> Found {
         let mut found = Found { frames: poses.len(), ..Found::default() };
         let mut shell = Shell::new(&self.cloth.faces, self.clearance.clone(), self.parts.clone());
         let mut hits = Vec::new();
@@ -210,7 +264,7 @@ impl Worn {
             for t in &self.cloth.faces {
                 let mask = t.iter().fold(0, |m, v| m | self.parts[*v as usize]);
                 body.crossing(t.map(|v| x[v as usize]), mask, &mut hits);
-                for f in &hits {
+                for (f, _) in hits.iter().filter(|(f, _)| !hidden.contains(w.number[*f as usize])) {
                     let own = w.triangles[*f as usize];
                     let zone = own.iter().fold(0, |m, v| m | w.zones[*v as usize]);
                     let mid = own.iter().map(|v| skin[*v as usize]).sum::<Vec3>() / 3.0;
@@ -251,13 +305,13 @@ impl Worn {
     }
 
     /// Raises clearances until the body stays inside in every pose; what is left is what it could not keep in.
-    pub fn fitted(&mut self, w: &Wearer, poses: &[Posed], rounds: usize) -> Found {
+    pub fn fitted(&mut self, w: &Wearer, poses: &[Posed], hidden: &Runs, rounds: usize) -> Found {
         for _ in 0..rounds {
-            if self.tried(w, poses, true).crossings == 0 {
+            if self.tried(w, poses, hidden, true).crossings == 0 {
                 break;
             }
         }
-        self.tried(w, poses, false)
+        self.tried(w, poses, hidden, false)
     }
 
     /// Both layers with a rim between them: the layer next to the skin first, then the outer one.

@@ -91,9 +91,28 @@ export function wearClothes(root: THREE.Object3D, meshes: readonly THREE.Mesh[])
   const size = body.skeleton.bones.length * 12;
   const it: Dressed = { body, cloth, rest, wardrobe: new Wardrobe(skinnedOf(body), rest, zonesOf(body.skeleton.bones)), bones: new Float32Array(size), last: new Float32Array(size).fill(NaN) };
   dressed.set(root, it);
+  const cover = covering(body, cloth);
   root.updateMatrixWorld = function follow(force?: boolean): void {
     THREE.Object3D.prototype.updateMatrixWorld.call(this, force);
+    cover();
     settle(it);
+  };
+}
+
+/** Leaves out the skin that the worn garments cover in every pose; it stays in the wardrobe as the surface they meet. */
+function covering(body: THREE.SkinnedMesh, cloth: readonly THREE.SkinnedMesh[]): () => void {
+  const all = Uint32Array.from(body.geometry.getIndex()?.array ?? []);
+  const hides = cloth.map((mesh) => (extras(mesh).hide ?? []) as Array<[number, number]>);
+  let shown = '';
+  return () => {
+    const now = cloth.map((mesh) => (mesh.visible ? '1' : '0')).join('');
+    if (now === shown || !hides.some((h) => h.length)) return;
+    shown = now;
+    const gone = new Uint8Array(all.length / 3);
+    hides.forEach((runs, i) => {
+      if (cloth[i].visible) for (const [first, count] of runs) gone.fill(1, first, first + count);
+    });
+    body.geometry.setIndex(new THREE.BufferAttribute(all.filter((_, i) => !gone[(i / 3) | 0]), 1));
   };
 }
 

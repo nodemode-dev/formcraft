@@ -45,6 +45,10 @@ export function bakeClothes(copy: THREE.Object3D, fitting: Fitting, clips: THREE
       });
     }
     mesh.geometry = geometry;
+    const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material).clone();
+    const { layer, points } = mat.userData as { layer?: number; points?: number };
+    mat.userData = { formcraft: 'garment', layer, points };
+    mesh.material = mat;
     mesh.updateMorphTargets();
     clips.forEach((clip, index) => {
       const own = keys.flatMap((key, k) => (key.clip === index ? [k] : []));

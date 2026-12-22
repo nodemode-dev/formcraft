@@ -17,7 +17,7 @@ use crate::mouth::mouth;
 use crate::pose::{locals, strike_solved, Strike};
 use crate::spec::{Source, Spec};
 use crate::tailor::{Cloth, THICK_M};
-use crate::worn::{reach, Posed, Wearer, Worn};
+use crate::worn::{reach, Posed, Runs, Wearer, Worn};
 
 const FULL_POSES: [&str; 5] = ["full_angry", "full_cheerful", "full_relaxed", "full_scared", "full_waving"];
 const ROUNDS: usize = 6;
@@ -71,7 +71,15 @@ pub fn fit(library: &mut Library, spec: &Spec, glb: &[u8], name: &str, poses: &s
     let wearer = Wearer::new(body, &character, &map_of(spec)?);
     let trials = trials(library, spec, &character, poses)?;
     let mut piece = Worn::new(&wearer, garment.cloth(), garment.clearances(), &[]);
-    let found = piece.fitted(&wearer, &trials, ROUNDS);
+    if let Some((count, runs)) = garment.mask.take() {
+        garment.head.hide = if count * 3 == body.indices.len() {
+            runs
+        } else {
+            let cage = library.rigged(spec, 0).ok().and_then(|r| r.document.meshes.first().cloned()).filter(|m| m.indices.len() == count * 3);
+            runs.carried(&cage.ok_or("the garment was made on another mesh of this body")?, body)
+        };
+    }
+    let found = piece.fitted(&wearer, &trials, &garment.head.hide, ROUNDS);
     garment.head.clearance = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
     Ok((garment.to_bytes(), found.told()))
 }
@@ -89,6 +97,14 @@ fn leave_out(mesh: &mut Mesh, gone: &[u32]) {
     }
     let gone: BTreeSet<u32> = gone.iter().copied().collect();
     mesh.indices = mesh.indices.as_chunks::<3>().0.iter().enumerate().filter(|(f, _)| !gone.contains(&(*f as u32))).flat_map(|(_, t)| *t).collect();
+}
+
+/// The same triangles by their numbers once `leave_out` has taken some away.
+fn after(hide: &Runs, gone: &[u32]) -> Runs {
+    let mut gone = gone.to_vec();
+    gone.sort_unstable();
+    gone.dedup();
+    Runs::of(hide.0.iter().flat_map(|[first, count]| *first..first + count).filter_map(|n| gone.binary_search(&n).err().map(|before| n - before as u32)))
 }
 
 /// The eyes and mouth of the head, or GNM's head in place of the body's own.
@@ -183,8 +199,12 @@ pub fn bake(library: &mut Library, spec: &Spec) -> Result<Baked, String> {
         let cloth = Cloth { positions: mesh.positions.iter().map(|p| Vec3::from(*p)).collect(), ..garment.cloth() };
         let wearer = wearer.get_or_insert_with(|| Wearer::new(body, character, &map));
         let piece = Worn::new(wearer, cloth, garment.clearances(), &layers);
+        let mut hide = garment.head.hide.clone();
+        if spec.head == "gnm" && !hide.0.is_empty() {
+            hide = hide.carried(skin_mesh(&figure::bare(library, spec, &spec.sliders)?)?, body);
+        }
         let far: Vec<u16> = piece.clearance.iter().map(|c| (c * 1e4).round() as u16).collect();
-        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far });
+        let extras = json!({ "formcraft": "cloth", "layer": layers.len(), "points": far.len(), "thickness": THICK_M, "clearance": far, "hide": after(&hide, &parts.open) });
         let mesh = Mesh { name: worn.name.clone(), ..piece.mesh() };
         layers.push(piece);
         clothes.push((mesh, Surface { double_sided: true, extras, ..Surface::plain(&worn.name, garment.head.color, garment.head.roughness) }));

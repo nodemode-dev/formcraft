@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::tailor::Cloth;
-use crate::worn::CLEAR_M;
+use crate::worn::{Runs, CLEAR_M};
 
 const MAGIC: &[u8; 8] = b"FCGARM1\0";
 const MAX_POINTS: usize = 200_000;
@@ -25,6 +25,9 @@ pub struct Head {
     /// How far each point keeps from the skin, in tenths of a millimetre.
     #[serde(default)]
     pub clearance: Vec<u16>,
+    /// The skin that is not drawn while it is worn, by triangle of the base's own mesh here.
+    #[serde(default)]
+    pub hide: Runs,
     points: usize,
     corners: usize,
 }
@@ -36,6 +39,8 @@ pub struct Garment {
     pub normals: Vec<[f32; 3]>,
     pub uvs: Vec<[f32; 2]>,
     pub indices: Vec<u32>,
+    /// As FormFabric gives it: the triangles to hide, and how many the body has that they count.
+    pub mask: Option<(usize, Runs)>,
 }
 
 fn floats<const N: usize>(json: &Value, bin: &[u8], index: &Value) -> Result<Vec<[f32; N]>, String> {
@@ -125,6 +130,11 @@ impl Garment {
         let shade = |i: usize| pbr["baseColorFactor"][i].as_f64().unwrap_or(0.8) as f32;
         out.head.color = [shade(0), shade(1), shade(2)];
         out.head.roughness = pbr["roughnessFactor"].as_f64().unwrap_or(0.9) as f32;
+        let hide = &json["meshes"][0]["extras"]["hide_skin"];
+        if let (Some(count), Ok(mut runs)) = (hide["base_triangles"].as_u64(), serde_json::from_value::<Runs>(hide["runs"].clone())) {
+            runs.0.sort_unstable();
+            out.mask = Some((count as usize, runs));
+        }
         if let Some(kept) = kept.filter(|k| k.len() == out.positions.len() && k.len() % 2 == 0) {
             out.finished(&kept);
             return Ok(out);
@@ -181,7 +191,7 @@ impl Garment {
         let real = |i: usize| f32::from_le_bytes(word(i));
         let triple = |from: usize| (0..n).map(|i| [real(from + i * 3), real(from + i * 3 + 1), real(from + i * 3 + 2)]).collect::<Vec<_>>();
         let indices: Vec<u32> = (0..k).map(|i| u32::from_le_bytes(word(n * 8 + i))).collect();
-        let out = Garment { positions: triple(0), normals: triple(n * 3), uvs: (0..n).map(|i| [real(n * 6 + i * 2), real(n * 6 + i * 2 + 1)]).collect(), indices, head };
+        let out = Garment { positions: triple(0), normals: triple(n * 3), uvs: (0..n).map(|i| [real(n * 6 + i * 2), real(n * 6 + i * 2 + 1)]).collect(), indices, head, mask: None };
         if out.indices.iter().any(|i| *i as usize >= n) || out.positions.iter().flatten().any(|v| !v.is_finite()) {
             return Err(bad());
         }
