@@ -2,7 +2,7 @@
 """Take finished garments from a folder into backend/app/garments: `python setup/garments.py FOLDER [garment ...]`.
 
 FOLDER holds passed.json and one folder of .glb files for each base. A garment is taken when its row there has no
-crossings and it has none here either; one that is listed there as not offered is taken out again. A new person wears a top over a bottom only after a line under
+crossings and it has none here either; a garment that is not in FOLDER, or fails, is taken out here. A new person wears a top over a bottom only after a line under
 "pairs" ({"base", "wear": [bottom, top], "crossings": 0}) is written by hand, once the two were tried together; a
 garment that is taken in again takes its pairs out. The character packs have to be in the data folder (FORMCRAFT_DATA_DIR).
 """
@@ -50,12 +50,7 @@ def take(folder: Path, row: dict) -> dict | None:
 def main(folder: Path, only: list[str]) -> int:
     told = json.loads((folder / "passed.json").read_text(encoding="utf-8"))
     given = told["passed"]
-    kept = {(row["garment"], row["base"]): row for row in garments.passed()}
-    for row in told.get("not_offered") or []:
-        garment, base = row.get("garment"), BASES.get(str(row.get("folder")))
-        if kept.pop((garment, base), None):
-            (garments.BUNDLED / f"{garment}-{base}.fcg").unlink(missing_ok=True)
-            print(f"taken out: {garment} on {base}, it is not offered any more")
+    kept = {(row["garment"], row["base"]): row for row in garments.passed() if only and row["garment"] not in only}
     taken: set[tuple[str, str]] = set()
     for row in given:
         if (only and row.get("garment") not in only) or (row.get("garment"), BASES.get(str(row.get("folder")))) in taken:
@@ -67,6 +62,10 @@ def main(folder: Path, only: list[str]) -> int:
     order = list(NAMES)
     rows = sorted(kept.values(), key=lambda row: (order.index(row["garment"]), row["base"]))
     here = {(row["garment"], row["base"]) for row in rows}
+    for path in garments.BUNDLED.glob("*.fcg"):
+        if tuple(path.stem.split("-", 1)) not in here:
+            path.unlink()
+            print(f"taken out: {path.stem}")
     pairs = [row for row in garments.pairs() if all((garment, row["base"]) in here for garment in row["wear"])]
     pairs = [row for row in pairs if not any((garment, row["base"]) in taken for garment in row["wear"])]
     durable.write_json(garments.BUNDLED / "passed.json", {"passed": rows, "pairs": pairs}, keep_backup=False)

@@ -53,6 +53,8 @@ export class Surface {
   private mx = 1;
   private my = 1;
   private mz = 1;
+  private readonly lo = new Float64Array(3);
+  private readonly hi = new Float64Array(3);
   private state = new Uint8Array(1);
   private open = new Int32Array(1);
   private ax = 0;
@@ -86,6 +88,17 @@ export class Surface {
     }
     this.fine(lo.map((v) => v - MARGIN), hi.map((v) => v + MARGIN), mask);
     if (this.closed) this.coarse();
+    else this.bound();
+  }
+
+  private bound(): void {
+    const { points, lo, hi } = this;
+    lo.fill(Infinity);
+    hi.fill(-Infinity);
+    for (let i = 0; i < points.length; i++) {
+      if (points[i] < lo[i % 3]) lo[i % 3] = points[i];
+      if (points[i] > hi[i % 3]) hi[i % 3] = points[i];
+    }
   }
 
   private fine(lo: number[], hi: number[], mask: number): void {
@@ -168,6 +181,12 @@ export class Surface {
     }
   }
 
+  /** Whether a point is farther than `by` from the box round the surface. */
+  beyond(px: number, py: number, pz: number, by: number): boolean {
+    const { lo, hi } = this;
+    return px < lo[0] - by || py < lo[1] - by || pz < lo[2] - by || px > hi[0] + by || py > hi[1] + by || pz > hi[2] + by;
+  }
+
   /** Whether a point hangs clear of a closed body: outside it, with no skin in its cell or a cell beside it. */
   away(px: number, py: number, pz: number): boolean {
     if (!this.closed) return false;
@@ -178,7 +197,7 @@ export class Surface {
     return true;
   }
 
-  nearest(px: number, py: number, pz: number, mask: number, from: number): boolean {
+  nearest(px: number, py: number, pz: number, mask: number, from: number, most = REACH): boolean {
     const { zones, seen, start, held, nx, ny, nz, lx, ly, lz } = this;
     const stamp = ++this.stamp;
     let best = Infinity, bx = 0, by = 0, bz = 0, bf = -1, on = 0;
@@ -191,7 +210,7 @@ export class Surface {
       bz = this.az;
       on = this.on;
     }
-    let reach = Math.min(REACH, bf < 0 ? 1.2 * FINE : Math.sqrt(best) + 1e-7);
+    let reach = Math.min(most, bf < 0 ? 1.2 * FINE : Math.sqrt(best) + 1e-7);
     for (;;) {
       const x0 = Math.max(0, Math.floor((px - reach - lx) / FINE)), x1 = Math.min(nx - 1, Math.floor((px + reach - lx) / FINE));
       const y0 = Math.max(0, Math.floor((py - reach - ly) / FINE)), y1 = Math.min(ny - 1, Math.floor((py + reach - ly) / FINE));
@@ -214,11 +233,11 @@ export class Surface {
           }
         }
       }
-      if (best <= reach * reach || reach >= REACH) break;
-      reach = Math.min(REACH, reach * 2);
+      if (best <= reach * reach || reach >= most) break;
+      reach = Math.min(most, reach * 2);
     }
     this.found = bf;
-    if (bf < 0 || best > REACH * REACH) return false;
+    if (bf < 0 || best > most * most) return false;
     this.lean(bf, on);
     const { hit } = this;
     const d = Math.sqrt(best);

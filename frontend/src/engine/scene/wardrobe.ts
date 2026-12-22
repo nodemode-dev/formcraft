@@ -220,7 +220,7 @@ export class Wardrobe {
 
   /** Moves a garment that is clear of the body outside one worn under it; the push fades past that one's edges. */
   private over(it: Layer, under: Surface, which: number): void {
-    const { garment, base, parts, start, beside } = it;
+    const { garment, base, parts, start, beside, still } = it;
     const last = it.last[which];
     const n = garment.points;
     const { hit } = under;
@@ -229,8 +229,12 @@ export class Wardrobe {
       let any = false;
       for (let v = 0, p = 0; v < n; v++, p += 3) {
         moved[p] = moved[p + 1] = moved[p + 2] = 0;
-        const found = under.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v]);
-        last[v] = under.found;
+        if (round > 0 && still[v]) continue;
+        still[v] = under.beyond(base[p], base[p + 1], base[p + 2], LAP) ? 1 : 0;
+        if (still[v]) continue;
+        const found = under.nearest(base[p], base[p + 1], base[p + 2], parts[v], last[v], LAP);
+        last[v] = found ? under.found : -1;
+        still[v] = found ? 0 : 1;
         if (!found) continue;
         const rx = base[p] - hit[1], ry = base[p + 1] - hit[2], rz = base[p + 2] - hit[3];
         const side = rx * hit[4] + ry * hit[5] + rz * hit[6];
