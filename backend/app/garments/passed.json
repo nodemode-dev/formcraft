@@ -20,12 +20,13 @@
         "drawn_crossings": 0,
         "drawn_crossings_in_sight": 0,
         "visible_skin": 0,
+        "inside_out": 0,
         "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 684,
+        "masked_triangles": 676,
         "body_triangles": 21160,
-        "crossings_under_mask": 0,
-        "points": 11236,
-        "triangles": 22492,
+        "crossings_under_mask": 24,
+        "points": 11078,
+        "triangles": 13429,
         "clearance_mm": [
           4.5,
           5.699999809265137
@@ -52,53 +53,17 @@
         "drawn_crossings": 0,
         "drawn_crossings_in_sight": 0,
         "visible_skin": 0,
-        "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 747,
+        "inside_out": 0,
+        "hidden_skin_out_mm": 1.2739986181259155,
+        "masked_triangles": 744,
         "body_triangles": 21160,
-        "crossings_under_mask": 4666,
-        "points": 14860,
-        "triangles": 29728,
+        "crossings_under_mask": 2999,
+        "points": 14424,
+        "triangles": 17570,
         "clearance_mm": [
           4.5,
           5.699999809265137
         ]
-      }
-    },
-    {
-      "garment": "shorts",
-      "base": "mpfb2",
-      "name": "Shorts",
-      "part": "bottom",
-      "color": [
-        0.035,
-        0.05,
-        0.085
-      ],
-      "crossings": 0,
-      "poses": 36,
-      "from": "FormFabric",
-      "gate": {
-        "folder": "mpfb2-female",
-        "garment": "shorts",
-        "frames": 149,
-        "drawn_crossings": 0,
-        "drawn_crossings_in_sight": 0,
-        "visible_skin": 0,
-        "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 1570,
-        "body_triangles": 26756,
-        "crossings_under_mask": 13112,
-        "points": 17206,
-        "triangles": 34436,
-        "clearance_mm": [
-          4.5,
-          5.699999809265137
-        ],
-        "sliders": {
-          "form": 100,
-          "age": 25.0,
-          "height": 159.0
-        }
       }
     },
     {
@@ -122,12 +87,13 @@
         "drawn_crossings": 0,
         "drawn_crossings_in_sight": 0,
         "visible_skin": 0,
+        "inside_out": 0,
         "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 962,
+        "masked_triangles": 938,
         "body_triangles": 21160,
         "crossings_under_mask": 0,
-        "points": 12512,
-        "triangles": 25036,
+        "points": 11300,
+        "triangles": 15342,
         "clearance_mm": [
           5.0,
           6.199999809265137
@@ -154,12 +120,47 @@
         "drawn_crossings": 0,
         "drawn_crossings_in_sight": 0,
         "visible_skin": 0,
+        "inside_out": 0,
         "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 395,
+        "masked_triangles": 376,
         "body_triangles": 21160,
         "crossings_under_mask": 0,
-        "points": 9434,
-        "triangles": 18876,
+        "points": 8614,
+        "triangles": 14230,
+        "clearance_mm": [
+          5.0,
+          6.199999809265137
+        ]
+      }
+    },
+    {
+      "garment": "tank",
+      "base": "stylized-female",
+      "name": "Tank top",
+      "part": "top",
+      "color": [
+        0.6,
+        0.57,
+        0.52
+      ],
+      "crossings": 0,
+      "poses": 36,
+      "from": "FormFabric",
+      "gate": {
+        "folder": "body-female-stylized",
+        "garment": "tank",
+        "bust_bare": 0,
+        "frames": 162,
+        "drawn_crossings": 0,
+        "drawn_crossings_in_sight": 0,
+        "visible_skin": 0,
+        "inside_out": 0,
+        "hidden_skin_out_mm": 0.0,
+        "masked_triangles": 696,
+        "body_triangles": 25000,
+        "crossings_under_mask": 0,
+        "points": 5828,
+        "triangles": 9332,
         "clearance_mm": [
           5.0,
           6.199999809265137
@@ -186,12 +187,13 @@
         "drawn_crossings": 0,
         "drawn_crossings_in_sight": 0,
         "visible_skin": 0,
+        "inside_out": 0,
         "hidden_skin_out_mm": 0.0,
-        "masked_triangles": 509,
+        "masked_triangles": 504,
         "body_triangles": 25000,
         "crossings_under_mask": 0,
-        "points": 9586,
-        "triangles": 19180,
+        "points": 8760,
+        "triangles": 13714,
         "clearance_mm": [
           5.0,
           6.199999809265137

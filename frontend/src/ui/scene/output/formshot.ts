@@ -12,6 +12,7 @@ const SKIP: ReadonlySet<ObjectKind> = new Set<ObjectKind>(['light', 'camera', 'g
 const MAX_TEXTURE = 2048;
 const SENSOR_MM = 36;
 const CHUNK = 0x8000;
+const SAME_COLOR = 2e-3;
 
 interface Part {
   key: string;
@@ -50,12 +51,21 @@ function pngOf(map: THREE.Texture): string | null {
 
 const unit = (v: number): number => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
-function shapeOf(mesh: THREE.Mesh, origin: THREE.Vector3, map: THREE.Texture | null): { mesh: Record<string, string>; tint: [number, number, number] } | null {
+/** Tells the triangles of a body's base layer, which FormShot gets as a part of its own: it takes one colour a part. */
+function layerOf(mesh: THREE.Mesh): ((corners: readonly number[]) => boolean) | null {
+  const layer = (mesh.material as THREE.MeshStandardMaterial).userData.layer as unknown;
+  const color = mesh.geometry.getAttribute('color');
+  if (!Array.isArray(layer) || !color) return null;
+  return (corners) => corners.every((v) => layer.every((c, k) => Math.abs(color.getComponent(v, k) - Number(c)) < SAME_COLOR));
+}
+
+function shapeOf(mesh: THREE.Mesh, origin: THREE.Vector3, map: THREE.Texture | null, keep: ((corners: readonly number[]) => boolean) | null): { mesh: Record<string, string>; tint: [number, number, number] } | null {
   const { geometry } = mesh;
   const position = geometry.getAttribute('position');
   if (!position) return null;
   const index = geometry.getIndex();
-  const corners = index ? Array.from(index.array) : Array.from({ length: position.count }, (_, i) => i);
+  const all = index ? Array.from(index.array) : Array.from({ length: position.count }, (_, i) => i);
+  const corners = keep ? all.filter((_, i) => keep(all.slice(i - (i % 3), i - (i % 3) + 3))) : all;
   const usable = corners.length - (corners.length % 3);
   if (!usable) return null;
   const flipped = mesh.matrixWorld.determinant() < 0;
@@ -143,7 +153,13 @@ function gather(ctx: SceneContext, o: Readonly<SceneObject>, pictures: Map<THREE
       const map = mat.map ?? null;
       if (map && !pictures.has(map)) pictures.set(map, pngOf(map));
       const picture = map ? (pictures.get(map) ?? null) : null;
-      const shape = shapeOf(mesh, origin, map);
+      const layer = layerOf(mesh);
+      const shape = shapeOf(mesh, origin, map, layer && ((corners) => !layer(corners)));
+      const worn = layer && shapeOf(mesh, origin, map, layer);
+      if (worn) {
+        const name = `${o.name} base layer`;
+        out.push({ key: `${o.id}:${mesh.name || 'mesh'}:layer`, name, matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, origin.x, origin.y, origin.z, 1], mesh: worn.mesh, material: lookOf(mesh, name, worn.tint, false, null) });
+      }
       if (shape) {
         const stem = mesh.name || 'mesh';
         let key = stem;

@@ -201,10 +201,11 @@ impl Garment {
     }
 
     /// A garment FormFabric has finished: its layer next to the skin is the first half of the points, facing the
-    /// skin, with how far each point keeps from it. The outer layer is made again from that one.
+    /// skin, with how far each point keeps from it. The triangles come from the outer layer, which has them all, and
+    /// the outer layer is made again from the inner one.
     fn finished(&mut self, clearance: &[[f32; 1]]) {
         let n = self.positions.len() / 2;
-        let faces: Vec<[u32; 3]> = self.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().all(|v| (*v as usize) < n)).map(|t| [t[0], t[2], t[1]]).collect();
+        let faces: Vec<[u32; 3]> = self.indices.as_chunks::<3>().0.iter().filter(|t| t.iter().all(|v| (*v as usize) >= n)).map(|t| t.map(|v| v - n as u32)).collect();
         self.positions.truncate(n);
         self.uvs.truncate(n);
         self.held.truncate(n);
