@@ -708,6 +708,51 @@ async def starter_pack_install(a, ctx):
     return await _t(svc.pack.start_install, a.get("ids"))
 
 
+@tool("body_status", "Character bases", "Whether characters can be made and shaped here, the character bases to choose from, and which character packs are installed.")
+async def body_status(a, ctx):
+    return await _t(svc.bodies.status)
+
+
+@tool("body_sliders", "Body sliders", "The body sliders with their groups, ranges and defaults in the units people read: centimetres, years, or -100 to 100. Ids that have sides also take .left and .right. looks holds the skin sliders (0 to 100) and skin presets.")
+async def body_sliders(a, ctx):
+    return await _t(svc.bodies.sliders)
+
+
+@tool("motions_list", "Motion library", "The motions a character made in formcraft can play, with their category, length and whether they travel. Two idles are always there; the rest need the motion pack from body_status. Put one on the timeline with motionId in scene_character_clip.", {"query": _s("Text to find in the name."), "category": _s("Only this category, such as walk, sit, talk or idle."), "offset": _i("Skip this many.", minimum=0), "limit": _i("At most this many (default 60).", minimum=1, maximum=500)})
+async def motions_list(a, ctx):
+    found = await _t(svc.bodies.motions)
+    text = (a.get("query") or "").lower()
+    rows = [row for row in found["motions"] if (not a.get("category") or row["category"] == a["category"]) and text in row["name"].lower()]
+    start = a.get("offset", 0)
+    return {"installed": found["installed"], "total": len(rows), "categories": sorted({row["category"] for row in found["motions"]}), "motions": rows[start : start + a.get("limit", 60)]}
+
+
+@tool("poses_list", "Pose library", "The poses a character made in formcraft can take, by category: full, hands, face, eyes and mouth. They need the pose pack from body_status. Face, eye and mouth poses work only on a base whose shapes is true. Put one on with library in scene_character_pose.", {"category": _s("Only this category.", enum=["full", "hands", "face", "eyes", "mouth"])})
+async def poses_list(a, ctx):
+    found = await _t(svc.bodies.poses)
+    return {**found, "poses": [row for row in found["poses"] if not a.get("category") or row["category"] == a["category"]]}
+
+
+@tool("base_meshes_list", "Base meshes", "Blender Studio's separate sculpting meshes: heads with their shapes, a skull, a skeleton, hands, feet, eyes and jaws. The child heads stand alone and are never joined to a body. They need the meshes pack from body_status. Put one in the scene with scene_base_mesh_add.")
+async def base_meshes_list(a, ctx):
+    return {"meshes": await _t(svc.bodies.meshes)}
+
+
+@tool("body_pack_install", "Install a character pack", "Download one of the character packs from body_status as a job. The owner is asked to approve.", {"id": _s("Pack id from body_status.")}, ("id",), hint="UN", risky=True)
+async def body_pack_install(a, ctx):
+    return await _t(rts.bodies.install_pack, a["id"])
+
+
+@tool("garments_list", "Garments", "The garments a character made here can wear, which bases each one fits, and whether FormFabric is open for fitting more. Put them on with wear in scene_character_create or scene_character_shape.")
+async def garments_list(a, ctx):
+    return await _t(rts.bodies.read_garments)
+
+
+@tool("garment_fit", "Fit a garment", "Have FormFabric, open on this computer, draft a sample garment for a body and drape it, as a job; the finished job's payload.garment is the new garment id. The garment is then tried in a row of poses, and the job fails with the name of the pose when the body comes through. FormFabric asks the person there as well. Refuses when FormFabric has a project open: replace true replaces it. The owner is asked to approve.", {"base": _s("Base id from body_status."), "sliders": _o("The body's sliders, as in scene_character_get character."), "sample": _s("What to draft.", enum=["tshirt", "shorts", "trousers", "skirt", "dress"]), "name": _s("Name for the garment."), "replace": _b("Replace the project open in FormFabric.")}, ("base", "sample"), hint="A", risky=True)
+async def garment_fit(a, ctx):
+    return await _t(svc.garments.start, a["base"], a.get("sliders") or {}, a.get("name") or "", a["sample"], None, bool(a.get("replace")))
+
+
 @tool("edit_capability", "Video export capability", "Whether the engine can export video and which formats and limits apply.")
 async def edit_capability(a, ctx):
     return await _t(rts.edit.edit_capability)

@@ -9,6 +9,7 @@
 - [[User-Manual]]
 - [[Manual-Studios]]
 - [[Manual-Scene]]
+- [[Manual-Characters]]
 - [[Manual-Edit]]
 - [[Manual-Menus]]
 - [[Manual-Keyboard-Shortcuts]]

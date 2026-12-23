@@ -2,7 +2,7 @@ from fastapi import APIRouter, Body, Depends
 
 from app.core import window_key
 from app.core.errors import ApiError
-from app.services import settings
+from app.services import bodies, settings
 
 router = APIRouter()
 
@@ -33,3 +33,10 @@ def write_window(body: dict = Body(...)):
         raise ApiError(400, "invalid_setting", "desktopTitleBar must be true or false.")
     settings.set_section("window", {**_window(), "desktopTitleBar": body["desktopTitleBar"]})
     return _window()
+
+
+@router.put("/settings/characters", dependencies=[Depends(window_key.require)])
+def write_characters(body: dict = Body(...)):
+    if not isinstance(body.get("mhrCorrectives"), bool):
+        raise ApiError(400, "invalid_setting", "mhrCorrectives must be true or false.")
+    return bodies.set_correctives(body["mhrCorrectives"])

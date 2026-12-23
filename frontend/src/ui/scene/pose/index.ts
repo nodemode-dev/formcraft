@@ -18,6 +18,7 @@ interface Parts {
 }
 
 const made = new WeakMap<SceneContext, Parts>();
+const PANELS = ':scope > .fc-pz-pop:not([hidden]), :scope > .fc-an:not([hidden])';
 
 function partsOf(ctx: SceneContext): Parts {
   let p = made.get(ctx);
@@ -36,6 +37,14 @@ function partsOf(ctx: SceneContext): Parts {
   library.onChange = () => {
     if (library.isOpen) closeAnimationLibrary(ctx);
     bar.paint();
+    const id = library.isOpen ? library.target() : null;
+    if (id) ctx.view.uncover(id);
+  };
+  ctx.view.panelReach = () => {
+    const stage = ctx.view.canvas.getBoundingClientRect();
+    const scale = stage.width > 0 ? ctx.view.canvas.clientWidth / stage.width : 1;
+    const reach = Array.from(ctx.slots.modal.querySelectorAll<HTMLElement>(PANELS), (panel) => panel.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => (r.right - stage.left) * scale);
+    return Math.max(0, ...reach);
   };
   ctx.editor.on('pose', (id) => {
     if (id) closeAnimationLibrary(ctx);
@@ -82,6 +91,8 @@ export function togglePose(ctx: SceneContext): void {
   }
   editor.setPoseTarget(id);
 }
+
+export const rigsOf = (ctx: SceneContext): Rigs => partsOf(ctx).rigs;
 
 export function openPoseLibrary(ctx: SceneContext): void {
   const { library } = partsOf(ctx);

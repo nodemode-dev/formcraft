@@ -220,12 +220,38 @@ def npm_sections() -> List[Section]:
     return sections
 
 
+def shipped_crates() -> List[Tuple[str, str]]:
+    shell = notices_crates.locked_crates(os.path.join(REPO, "src-tauri"))
+    bodies = notices_crates.locked_crates(os.path.join(REPO, "native"), "fcb-py")
+    return sorted({*shell, *bodies})
+
+
+def form3d_record() -> dict:
+    with open(os.path.join(REPO, "native", "form3d.json"), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def form3d_section(kept: Dict[Tuple[str, str], Section]) -> Section:
+    record = form3d_record()
+    version = record["version"]
+    folder = os.path.join(REPO, "vendor", f"form3d-{version}")
+    files = []
+    for name in ("LICENSE", "NOTICE.md", "THIRD-PARTY-NOTICES.txt"):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            files.append((name, open(path, encoding="utf-8").read()))
+    if not files and ("form3d", version) in kept:
+        return kept[("form3d", version)]
+    note = "" if files else CRATE_NOTES["missing"]
+    return Section("crate", "form3d", version, "Apache-2.0", record["url"], files, note)
+
+
 def crate_sections(offline: bool, previous: Optional[List[Section]] = None) -> List[Section]:
     tauri = os.path.join(REPO, "src-tauri")
-    metadata = notices_crates.cargo_metadata(tauri, offline)
+    metadata = {**notices_crates.cargo_metadata(os.path.join(REPO, "native"), offline), **notices_crates.cargo_metadata(tauri, offline)}
     kept = {(s.name, s.version): s for s in previous or [] if s.kind == "crate" and s.files}
-    sections = []
-    for crate in notices_crates.locked_crates(tauri):
+    sections = [form3d_section(kept)]
+    for crate in shipped_crates():
         info = notices_crates.describe(crate, metadata)
         if info["state"] == "missing" and crate in kept:
             print(f"kept from the previous file (not in the cargo registry here): {crate[0]} {crate[1]}", file=sys.stderr)
@@ -364,7 +390,7 @@ def check() -> List[str]:
         if name not in python:
             problems.append(f"python {name} {dist.version} ships but has no notice")
     problems += _compare("npm", {(n, m["version"]) for n, m in npm_production(os.path.join(REPO, "frontend", "package-lock.json"))}, listed)
-    problems += _compare("crate", set(notices_crates.locked_crates(os.path.join(REPO, "src-tauri"))), listed)
+    problems += _compare("crate", {*shipped_crates(), ("form3d", form3d_record()["version"])}, listed)
     problems += _compare("binary", {("ffmpeg", ffmpeg_section().version)}, listed)
     if not any(kind == "runtime" and name == "python" for kind, name, _version in listed):
         problems.append("the Python runtime has no notice")

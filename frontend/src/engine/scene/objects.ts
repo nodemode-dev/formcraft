@@ -5,6 +5,7 @@ import {
 import { newId, validId } from './ids';
 import { cleanTransform } from './timeline';
 import { cleanMaterial, type MaterialPatch } from './material';
+import { cleanKnownData } from './character';
 
 export const OBJECT_KINDS: readonly ObjectKind[] = ['shape', 'water', 'light', 'image', 'video', 'model', 'splat', 'group', 'camera'];
 export const SHAPE_KEYS: readonly ShapeKey[] = ['cube', 'sphere', 'cylinder', 'torus', 'cone', 'capsule'];
@@ -108,7 +109,7 @@ export function cleanData(v: unknown): Record<string, unknown> | undefined {
   try {
     const text = JSON.stringify(v);
     if (text.length > MAX_DATA_BYTES) return undefined;
-    return sortDeep(JSON.parse(text), 0) as Record<string, unknown>;
+    return sortDeep(cleanKnownData(JSON.parse(text) as Record<string, unknown>), 0) as Record<string, unknown>;
   } catch {
     return undefined;
   }

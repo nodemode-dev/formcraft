@@ -24,6 +24,10 @@ const ROAM = 1200;
 const FIT_SLACK = 1.15;
 const ORTHO_MIN = 0.02;
 const ORTHO_MAX = 600;
+const MIN_ROOM = 160;
+
+/** How many pixels at the left and right of the view lie under a panel or the view's own controls. */
+export interface Beside { left: number; right: number }
 
 function flagOrtho(cam: THREE.PerspectiveCamera, on: boolean, half: number): void {
   const c = cam as unknown as { isPerspectiveCamera: boolean; isOrthographicCamera: boolean; top: number; bottom: number; left: number; right: number };
@@ -387,28 +391,63 @@ export class CameraRig {
     this.lastProject = '';
   }
 
-  frameClear(box: THREE.Box3): boolean {
-    if (this.inCameraView || box.isEmpty()) return false;
-    const { height } = this.deps.size();
-    if (height < 1) return false;
+  /** Looks level at these points, near enough that they fill what `beside` and the insets leave of the view. */
+  frameClear(points: readonly THREE.Vector3[], beside: Beside): boolean {
+    if (this.inCameraView || !points.length) return false;
+    const { width, height } = this.deps.size();
+    if (height < 1 || width < 1) return false;
     const inset = this.insets();
-    const clear = Math.max(0.3, (height - inset.top - inset.bottom) / height);
-    const size = box.getSize(new THREE.Vector3());
-    const centre = box.getCenter(new THREE.Vector3());
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    const forward = this.camera.getWorldDirection(new THREE.Vector3());
+    const wide = (half * width) / height;
+    const room = width - beside.left - beside.right >= MIN_ROOM;
+    const up = half * (1 - (2 * inset.top) / height), down = half * (1 - (2 * inset.bottom) / height);
+    const left = wide * (1 - (2 * (inset.left + (room ? beside.left : 0))) / width), right = wide * (1 - (2 * (inset.right + (room ? beside.right : 0))) / width);
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.tween?.toQ ?? this.fly.quaternion);
     forward.y = 0;
     if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
     forward.normalize();
-    const reach = (size.y / 2 / (half * clear)) * FRAME_SLACK + Math.max(size.x, size.z) / 2;
-    const drop = ((inset.bottom - inset.top) / 2 / height) * 2 * half * reach;
-    const aim = centre.clone();
-    aim.y -= drop;
+    const aside = new THREE.Vector3(-forward.z, 0, forward.x);
+    const centre = new THREE.Box3().setFromPoints(points as THREE.Vector3[]).getCenter(new THREE.Vector3());
+    let top = -Infinity, bottom = Infinity, most = -Infinity, least = Infinity, near = Infinity;
+    const p = new THREE.Vector3();
+    for (const point of points) {
+      p.subVectors(point, centre);
+      const x = p.dot(aside), z = p.dot(forward);
+      top = Math.max(top, p.y - up * z);
+      bottom = Math.min(bottom, p.y + down * z);
+      most = Math.max(most, x - right * z);
+      least = Math.min(least, x + left * z);
+      near = Math.min(near, z);
+    }
+    const reach = Math.max((top - bottom) / Math.max(0.1, up + down), (most - least) / Math.max(0.1, left + right), 2 * VIEW_NEAR - near) * FRAME_SLACK;
     const to = centre.clone().addScaledVector(forward, -reach);
-    to.y = aim.y;
-    const look = new THREE.Matrix4().lookAt(to, aim, new THREE.Vector3(0, 1, 0));
+    to.y += (top - up * reach + bottom + down * reach) / 2;
+    to.addScaledVector(aside, (most - right * reach + least + left * reach) / 2);
+    const look = new THREE.Matrix4().lookAt(to, to.clone().add(forward), new THREE.Vector3(0, 1, 0));
+    this.pivot.copy(centre);
+    if (this.ortho) this.orthoHalf = THREE.MathUtils.clamp(half * reach, ORTHO_MIN, ORTHO_MAX);
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.fly.stop();
     this.tween = { from: this.fly.position.clone(), to, fromQ: this.fly.quaternion.clone(), toQ: new THREE.Quaternion().setFromRotationMatrix(look), t: 0 };
     return true;
+  }
+
+  /** Where these points come to lie once the view rests: all in sight, and whether any is under what lies over the view. */
+  sight(points: readonly THREE.Vector3[], beside: Beside): { whole: boolean; covered: boolean } {
+    const out = { whole: points.length > 0, covered: false };
+    if (this.inCameraView || this.ortho) return { whole: false, covered: false };
+    const { width, height } = this.deps.size();
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const back = new THREE.Matrix4().compose(this.tween?.to ?? this.fly.position, this.tween?.toQ ?? this.fly.quaternion, new THREE.Vector3(1, 1, 1)).invert();
+    const p = new THREE.Vector3();
+    for (const point of points) {
+      p.copy(point).applyMatrix4(back);
+      const x = width / 2 + (p.x / -p.z / half) * (height / 2);
+      if (p.z > -VIEW_NEAR || Math.abs(p.y / p.z / half) > 1 || x < 0 || x > width) out.whole = false;
+      else if (x < beside.left || x > width - beside.right) out.covered = true;
+    }
+    return out;
   }
 
   update(dt: number, keys: Keys, enabled: boolean): boolean {

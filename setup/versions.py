@@ -46,6 +46,10 @@ def cargo_lock_version(rel):
     raise LookupError("package " + name + " is not in the lock file")
 
 
+def workspace_version(rel):
+    return tomllib.loads(read_text(rel))["workspace"]["package"]["version"]
+
+
 REQUIRED = [
     ("src-tauri/tauri.conf.json", json_version),
     ("frontend/package.json", json_version),
@@ -55,6 +59,7 @@ REQUIRED = [
 ]
 
 OPTIONAL = [
+    ("native/Cargo.toml", workspace_version),
     ("frontend/package-lock.json", json_version),
     ("frontend/package-lock.json (root package)", package_lock_root),
     ("src-tauri/Cargo.lock", cargo_lock_version),

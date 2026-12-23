@@ -4,7 +4,10 @@ import { boneKey } from '../../../engine/scene/bones';
 import type { Pose, Quat, Vec3 } from '../../../engine/scene/types';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
+import { BONES, REST } from '../kit/rig';
+import { retargetFor } from '../rig/retarget';
 import type { OptionalBuilt } from '../view';
+import { fromSaved, type SavedPose } from './saved';
 
 export type RigKind = 'humanoid' | 'custom';
 
@@ -58,7 +61,7 @@ export function makeRig(id: string, built: OptionalBuilt): RigInfo | null {
     const key = boneKey(b.name);
     if (!byKey.has(key)) byKey.set(key, b);
   }
-  const hips = findHips(bones);
+  const hips = skinned.rig?.bones.get('Hips') ?? findHips(bones);
   const anchor = hips ?? findRoot(bones);
   return {
     id,
@@ -121,7 +124,29 @@ export function capturePoseOf(rig: RigInfo, isCharacter: boolean): Capture {
   if (moved === 0 && !shifted) return { ok: true, pose: null };
   const p = anchor.position;
   const hips: Vec3 = [round(p.x), round(p.y), round(p.z)];
-  return { ok: true, pose: { rig: rig.kind, bones, hips } };
+  return { ok: true, pose: { rig: rig.built.skinned?.rig?.id ?? rig.kind, bones, hips } };
+}
+
+const KIT_HIPS = REST.Hips[1];
+
+export function kitPoseFor(rig: RigInfo, bones: Pose['bones'], hips: Vec3 | null): Pose {
+  const fit = rig.built.skinned ? retargetFor(rig.built.skinned) : null;
+  if (fit) return { rig: rig.built.skinned?.rig?.id ?? rig.kind, ...fit.solve({ bones, hips }) };
+  const k = anchorUnit(rig) / KIT_HIPS;
+  return { rig: 'humanoid', bones, ...(hips ? { hips: [hips[0] * k, hips[1] * k, hips[2] * k] as Vec3 } : {}) };
+}
+
+export function savedPoseFor(rig: RigInfo, saved: Pick<SavedPose, 'rig' | 'bones' | 'hips'>): Pose | null {
+  const own = rig.built.skinned?.rig?.id ?? null;
+  const native = Object.keys(saved.bones).some((k) => rig.byKey.has(boneKey(k)));
+  const kitKeys = new Map(BONES.map((b) => [boneKey(b.name), b.name]));
+  const fromKit = saved.rig === 'humanoid' && Object.keys(saved.bones).every((k) => kitKeys.has(boneKey(k)));
+  if (own && fromKit) {
+    const bones = Object.fromEntries(Object.entries(saved.bones).map(([k, q]) => [kitKeys.get(boneKey(k)) as string, q]));
+    return kitPoseFor(rig, bones, saved.hips ? [saved.hips[0] * KIT_HIPS, saved.hips[1] * KIT_HIPS, saved.hips[2] * KIT_HIPS] : null);
+  }
+  if (!native || (saved.rig === 'humanoid' && rig.kind !== 'humanoid') || (saved.rig.startsWith('form3d-') && saved.rig !== own)) return null;
+  return fromSaved(saved, anchorUnit(rig));
 }
 
 export class Rigs {
@@ -213,7 +238,7 @@ export class Rigs {
   apply(id: string, pose: Pose | null): boolean {
     const rig = this.get(id);
     if (!rig) return false;
-    applyPoseTo(rig, pose);
+    this.ctx.view.keepInSight(id, () => applyPoseTo(rig, pose));
     this.ctx.view.requestRender();
     return this.save(id);
   }

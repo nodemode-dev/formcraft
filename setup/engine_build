@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_rust_ok || fc_die "Rust is not installed. Install it from https://rustup.rs then run ./formcraft characters again"
+fc_venv_activate
+python -I "$FORMCRAFT_ROOT/setup/form3d.py" || fc_die "form3d is not in vendor/ (see native/form3d.json; FORM3D_ARCHIVE names a local copy)"
+python -c "import maturin" 2>/dev/null || python -m pip install -q 'maturin>=1.9,<2'
+cd "$FORMCRAFT_ROOT/native/crates/fcb-py"
+CARGO_TARGET_DIR="$FORMCRAFT_ROOT/native/target" python -m maturin develop --release --locked
+python -c "import fcb_engine; print('[formcraft] character engine', fcb_engine.version(), 'on form3d', fcb_engine.form3d())"

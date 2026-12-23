@@ -8,7 +8,7 @@ export type Thumb = 'idle' | 'busy' | 'ready' | 'none';
 
 export function cardNode(card: PresetCard): HTMLButtonElement {
   const node = el<HTMLButtonElement>(
-    `<button type="button" class="fc-pr-card" data-key="${escapeHtml(card.key)}" data-thumb="${card.kit ? 'idle' : 'none'}">` +
+    `<button type="button" class="fc-pr-card" data-key="${escapeHtml(card.key)}" data-thumb="${card.kit || card.picture ? 'idle' : 'none'}">` +
       `<span class="fc-pr-pic"><span class="fc-pr-glyph">${icon(card.glyph, 24)}</span><img class="fc-pr-img" alt="" draggable="false" decoding="async"></span>` +
       `<span class="fc-pr-name"></span></button>`,
   );
@@ -40,7 +40,7 @@ export class ThumbLoader {
   }
 
   watch(card: PresetCard, node: HTMLElement): void {
-    if (!card.kit) return;
+    if (!card.kit && !card.picture) return;
     this.nodes.set(node, card);
     if (this.watcher) this.watcher.observe(node);
     else void this.load(node, card);
@@ -60,11 +60,11 @@ export class ThumbLoader {
   }
 
   private async load(node: HTMLElement, card: PresetCard): Promise<void> {
-    if (node.dataset.thumb !== 'idle' || !card.kit) return;
+    if (node.dataset.thumb !== 'idle') return;
     node.dataset.thumb = 'busy';
     this.watcher?.unobserve(node);
     try {
-      const url = await this.kit.thumb(card.kit.id);
+      const url = card.picture ?? (await this.kit.thumb(card.kit?.id ?? ''));
       const img = q<HTMLImageElement>(node, '.fc-pr-img');
       img.src = url;
       await img.decode();

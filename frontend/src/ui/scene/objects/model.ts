@@ -3,10 +3,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { Builder, BuildEnv } from '../contract';
+import { morphsOf, partsOf } from '../../../engine/scene/character';
 import type { SceneObject } from '../../../engine/scene/types';
 import { download } from '../../viewers/download';
 import { disposeTree } from '../../viewers/stage';
+import { letGo } from '../hand/held';
 import { describeSkinned } from './bones';
+import { applyMorphs, collectMorphs, collectParts, PartBinder } from './parts';
+import { wearClothes } from './cloth';
+import { fourInfluences } from './skin';
+import { layStrands, strandKind } from './strands';
 import { boundsOf, checkAbort, loadError, localBox, MESSAGES, type ObjectBuilt, once, releaseTexture } from './common';
 import { advance, createEntrance } from './entrance';
 import { MaterialBinder } from '../materials/binder';
@@ -154,9 +160,11 @@ export const modelBuilder: Builder = {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       meshes.push(mesh);
+      if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) fourInfluences(mesh as THREE.SkinnedMesh);
       for (const mat of materialsOf(mesh)) {
         if (materials.has(mat)) continue;
         materials.add(mat);
+        if (strandKind(mat)) continue;
         const item = own(mat);
         if (!item) continue;
         owns.set(mat, item);
@@ -165,8 +173,21 @@ export const modelBuilder: Builder = {
       }
     });
     for (const node of strip) node.removeFromParent();
-    const binder = new MaterialBinder(env, Array.from(owns.keys()) as THREE.MeshStandardMaterial[]);
+    for (const mesh of meshes) layStrands(mesh);
+    wearClothes(model, meshes);
+    const parts = collectParts(model, meshes);
+    const dress = new PartBinder(parts);
+    const binderEnv = {
+      mediaUrl: env.mediaUrl,
+      requestRender: () => {
+        dress.sync();
+        env.requestRender();
+      },
+    };
+    const binder = new MaterialBinder(binderEnv, Array.from(owns.keys()) as THREE.MeshStandardMaterial[]);
     binder.apply(obj.material);
+    dress.apply(partsOf(obj));
+    applyMorphs(meshes, morphsOf(obj));
     let fit = 1;
     if (!(ref && 'kit' in ref)) {
       fit = fitFactor(localBox(model).getSize(new THREE.Vector3()).toArray());
@@ -184,6 +205,8 @@ export const modelBuilder: Builder = {
       root,
       pickTargets: meshes,
       skinned,
+      parts,
+      morphs: collectMorphs(meshes),
       bounds: boundsOf(root, local),
       localBounds: () => local.clone(),
       update(next, keys) {
@@ -192,13 +215,19 @@ export const modelBuilder: Builder = {
           for (const item of owns.values()) apply(item, now);
           binder.apply(next.material);
         }
+        if (keys.has('data')) {
+          dress.apply(partsOf(next));
+          applyMorphs(meshes, morphsOf(next));
+        }
         env.requestRender();
       },
       dispose: once(() => {
         entrance?.finish();
         built.tick = undefined;
         node.removeFromParent();
+        letGo(model);
         model.removeFromParent();
+        dress.dispose();
         binder.dispose();
         if (shared) freeShared(model);
         else disposeTree(model);

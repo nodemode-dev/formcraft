@@ -16,12 +16,13 @@ formcompiler holds the Apple and Windows signing identities, the updater key and
 
 ## Version sites
 
-The v0.14.1 release commit (`git show --stat 70a3fb5`) changed these, and every release changes the same set. `./formcraft version` (which runs `setup/versions.py`) lists the sites and exits 1 when any disagree; CI runs it too.
+Every release commit changes the same set. `./formcraft version` (which runs `setup/versions.py`) lists the sites and exits 1 when any disagree; CI runs it too.
 
 | File | What changes |
 | --- | --- |
 | `src-tauri/tauri.conf.json` | `version`. formcompiler and the Android build read the version here |
 | `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` | the shell crate |
+| `native/Cargo.toml`, `native/Cargo.lock` | the character engine's crates (two entries in the lock file) |
 | `frontend/package.json`, `frontend/package-lock.json` | `version` (two fields in the lock file) |
 | `backend/app/core/config.py` | `VERSION` |
 | `setup/form-app.json`, `setup/mcpb/manifest.json` | the agent block and the Claude Desktop bundle manifest |
@@ -40,6 +41,7 @@ A pre-release suffix such as `0.15.0-beta.1` is accepted; formcompiler treats `-
 | --- | --- | --- |
 | `check` | ubuntu, macOS, Windows | `npm ci`, `npm run typecheck` and `npm run build` in `frontend/`, the engine's requirements, `backend/formcraft_engine.py --selfcheck`, `setup/versions.py`, and `.claude/skills/check_skills.py` |
 | `tests` | ubuntu | `npm test` (vitest) in `frontend/`, `python -m pytest` in `backend/`, and `setup/notices.py --check` (the third-party notices cover what ships) |
+| `characters` | ubuntu, macOS, Windows | `setup/form3d.py` fetches the pinned form3d and checks it, `cargo clippy` in `native/`, then the Python module is built and imported |
 | `install` | ubuntu | `./formcraft install`, then the engine self-check from the virtual environment it made in `backend/` |
 
 There is no Android job in this repository; the APK is built only by formcompiler's extra, or by hand.
@@ -51,14 +53,14 @@ There is no Android job in this repository; the APK is built only by formcompile
 ./formcraft install-desktop
 ./formcraft desktop build
 python3 setup/package_desktop.py linux-tar    # a tarball of the deb's files, Linux only
-setup/build_android 0.14.1                     # the APK, see the Android page
+setup/build_android 0.19.1                     # the APK, see the Android page
 ```
 
 `desktop build` builds the window, freezes the engine with PyInstaller (it runs `--selfcheck` on the result), copies it beside the shell and runs `tauri build`. `LICENSE`, `NOTICE`, `LICENSES.md`, `THIRD-PARTY-NOTICES.txt`, the LGPL 2.1 text and `setup/form-app.json` ship inside the bundle, and so do `assets/starter/` and `assets/demos/`, through `bundle.resources` in `src-tauri/tauri.conf.json`.
 
 ## Notes and the MCP bundle
 
-- `python3 setup/release_notes.py v0.14.1` prints the `CHANGELOG.md` section for a version, without its heading.
+- `python3 setup/release_notes.py v0.19.1` prints the `CHANGELOG.md` section for a version, without its heading.
 - `python3 setup/mcpb.py` packs one `.mcpb` per platform and architecture, the Claude Desktop bundle, from the built engine (`--binary`, `--platform`, `--arch`, `--out`) with `setup/mcpb/manifest.json`. It is not part of the release.
 - `setup/form-app.json` is the agent block (`formcraft mcp`) that formcompiler's generated `form-app.json` can supersede.
 

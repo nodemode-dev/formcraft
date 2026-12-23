@@ -36,7 +36,11 @@ python -m pip install --upgrade pip
 if errorlevel 1 exit /b 1
 python -m pip install -r requirements.txt
 if errorlevel 1 exit /b 1
-if defined LITE echo [formcraft] --lite accepted: there are no optional heavy extras yet, so nothing is skipped
+if defined LITE echo [formcraft] --lite: the character engine is not built, formcraft.bat characters builds it later
+if defined LITE goto frontend
+call "%ROOT%\setup\engine_build.bat"
+if errorlevel 1 echo [formcraft] the character engine did not build, so making characters is off. Everything else works. Run formcraft.bat characters to try again
+:frontend
 echo [formcraft] installing the frontend
 cd /d "%ROOT%\frontend"
 call npm install

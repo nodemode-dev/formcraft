@@ -1,21 +1,18 @@
-import { boneKey } from '../../../engine/scene/bones';
-import type { Pose } from '../../../engine/scene/types';
 import { confirmAction, promptName } from '../../dialogs';
 import { el, patchList, q, setDisabled, setHidden, setText } from '../../dom';
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import type { SceneContext } from '../context';
 import { poseHips } from '../kit';
-import { pos } from '../kit/rig';
-import { addSaved, fromSaved, onSavedChange, removeSaved, renameSaved, savedPoses, toSaved, MAX_NAME, type SavedPose } from './saved';
-import { anchorUnit, capturePoseOf, type RigInfo, type Rigs } from './rigs';
-
-const KIT_UNIT = pos('Hips')[1];
+import { addSaved, onSavedChange, removeSaved, renameSaved, savedPoses, toSaved, MAX_NAME, type SavedPose } from './saved';
+import { anchorUnit, capturePoseOf, kitPoseFor, savedPoseFor, type RigInfo, type Rigs } from './rigs';
+import { PoseShelf } from './shelf';
 
 export class PoseLibrary {
   readonly root: HTMLElement;
   onChange: (() => void) | null = null;
 
+  private readonly shelf: PoseShelf;
   private readonly kitGrid: HTMLElement;
   private readonly mine: HTMLElement;
   private readonly note: HTMLElement;
@@ -46,6 +43,8 @@ export class PoseLibrary {
     this.kitGrid = q(this.root, '[data-role="kit"]');
     this.mine = q(this.root, '[data-role="mine"]');
     this.note = q(this.root, '.fc-pz-note');
+    this.shelf = new PoseShelf(ctx, rigs, () => this.target());
+    this.note.after(this.shelf.root);
     this.empty = q(this.root, '.fc-pz-empty');
     this.name = q<HTMLInputElement>(this.root, '.fc-pz-name');
     this.save = q<HTMLButtonElement>(this.root, '[data-act="save"]');
@@ -53,7 +52,7 @@ export class PoseLibrary {
     for (const item of ctx.kit.items.filter((i) => i.category === 'poses')) {
       const card = el<HTMLButtonElement>(
         `<button type="button" class="fc-pz-card" data-kit="${item.id}" title="${item.description.replace(/"/g, '&quot;')}">` +
-          `<span class="fc-pz-thumb">${icon('poseFigure', 22)}</span><span class="fc-pz-card-name"></span></button>`,
+          `<span class="fc-pz-thumb is-loading">${icon('poseFigure', 22)}</span><span class="fc-pz-card-name"></span></button>`,
       );
       setText(q(card, '.fc-pz-card-name'), t(item.name));
       this.kitGrid.append(card);
@@ -77,6 +76,7 @@ export class PoseLibrary {
   show(): void {
     if (this.opened) return;
     this.opened = true;
+    this.shelf.open();
     setHidden(this.root, false);
     this.refresh();
     this.askThumbs();
@@ -104,6 +104,7 @@ export class PoseLibrary {
     setText(this.note, !rig ? t('Select a character or rigged model to use poses.') : obj?.locked ? t('Unlock this object to change its pose.') : t('Click a pose to apply it to the selected character.'));
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('button[data-kit], button[data-apply], button[data-act="save"], button[data-act="reset"]')) setDisabled(b, !usable);
     setDisabled(this.name, !usable);
+    this.shelf.refresh();
   }
 
   private askThumbs(): void {
@@ -112,16 +113,17 @@ export class PoseLibrary {
     const cards = Array.from(this.kitGrid.querySelectorAll<HTMLElement>('[data-kit]'));
     void (async () => {
       for (const card of cards) {
+        const holder = q(card, '.fc-pz-thumb');
         try {
           const url = await this.ctx.kit.thumb(card.dataset.kit ?? '');
-          const holder = q(card, '.fc-pz-thumb');
           const img = el<HTMLImageElement>(`<img alt="" draggable="false" src="${url}">`);
           await img.decode().catch(() => undefined);
           holder.append(img);
           requestAnimationFrame(() => img.classList.add('is-in'));
-        } catch {
-          return;
+        } catch (err) {
+          console.warn('pose picture', card.dataset.kit, err);
         }
+        holder.classList.remove('is-loading');
       }
     })();
   }
@@ -204,23 +206,19 @@ export class PoseLibrary {
       this.ctx.toast(t('Starter poses are made for humanoid characters.'), 'warning');
       return;
     }
-    const raw = poseHips(kitId);
-    const unit = anchorUnit(at.rig);
-    const pose: Pose = { rig: 'humanoid', bones: kitPose.bones };
-    if (raw) pose.hips = [(raw[0] / KIT_UNIT) * unit, (raw[1] / KIT_UNIT) * unit, (raw[2] / KIT_UNIT) * unit];
-    this.rigs.apply(at.id, pose);
+    this.rigs.apply(at.id, kitPoseFor(at.rig, kitPose.bones, poseHips(kitId) ?? null));
   }
 
   private applySaved(id: string): void {
     const at = this.ready();
     const saved: SavedPose | undefined = savedPoses().find((p) => p.id === id);
     if (!at || !saved) return;
-    const fits = Object.keys(saved.bones).some((k) => at.rig.byKey.has(boneKey(k)));
-    if (!fits || (saved.rig === 'humanoid' && at.rig.kind !== 'humanoid')) {
+    const pose = savedPoseFor(at.rig, saved);
+    if (!pose) {
       this.ctx.toast(t('This pose does not match the character\'s skeleton.'), 'warning');
       return;
     }
-    this.rigs.apply(at.id, fromSaved(saved, anchorUnit(at.rig)));
+    this.rigs.apply(at.id, pose);
   }
 
   private saveCurrent(): void {

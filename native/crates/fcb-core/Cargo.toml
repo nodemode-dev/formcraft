@@ -1,0 +1,25 @@
+[package]
+name = "fcb-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+form3d-export.workspace = true
+frg-attach.workspace = true
+frg-basemesh.workspace = true
+frg-body.workspace = true
+frg-core.workspace = true
+frg-gnm.workspace = true
+frg-groom.workspace = true
+frg-mouth.workspace = true
+glam.workspace = true
+frg-facesolve.workspace = true
+frg-look.workspace = true
+frg-motion.workspace = true
+frg-pose.workspace = true
+serde.workspace = true
+serde_json.workspace = true

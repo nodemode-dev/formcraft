@@ -24,7 +24,11 @@ fc_say "installing the engine from backend/$req"
 python -m pip install --upgrade pip
 python -m pip install -r "$req"
 if [ "$lite" = 1 ]; then
-  fc_say "--lite accepted: there are no optional heavy extras yet, so nothing is skipped"
+  fc_say "--lite: the character engine is not built, ./formcraft characters builds it later"
+elif ! fc_rust_ok; then
+  fc_say "Rust is not installed, so the character engine is not built. Everything else works. Install Rust from https://rustup.rs then run ./formcraft characters"
+elif ! "$FORMCRAFT_ROOT/setup/engine_build"; then
+  fc_say "the character engine did not build, so making characters is off. Everything else works. Run ./formcraft characters to try again"
 fi
 fc_say "installing the frontend"
 cd "$FORMCRAFT_ROOT/frontend"

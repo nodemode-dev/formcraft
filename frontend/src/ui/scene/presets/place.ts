@@ -69,7 +69,7 @@ export function spotUnder(ctx: PlaceParts, clientX: number, clientY: number): Sp
   return { x: hit.point.x, y: hit.point.y, z: hit.point.z };
 }
 
-function facing(ctx: PlaceParts, at: Spot): number {
+export function turnToCamera(ctx: PlaceParts, at: Spot): number {
   const eye = ctx.view.camera.position;
   return Math.atan2(eye.x - at.x, eye.z - at.z);
 }
@@ -128,14 +128,17 @@ export function addPreset(ctx: PlaceParts, card: PresetCard, at: Spot): Placed {
   if (card.kind === 'model' && item) {
     if (isPackId(item.id) && item.role === 'set') return placePackSet(ctx, item.id, card.name);
     const turns = item.role === 'character' || item.role === 'creature';
-    return made(
+    const placed = made(
       ctx.store.create('model', {
         name: card.name,
         asset: { kit: item.id },
         role: item.role ?? 'object',
-        transform: { position: position(), rotation: [0, turns ? facing(ctx, at) : 0, 0] },
+        transform: { position: position(), rotation: [0, turns ? turnToCamera(ctx, at) : 0, 0] },
       }),
     );
+    const { id } = placed;
+    if (id && item.role === 'character') void ctx.view.whenBuilt(id).then((built) => void (built && ctx.view.frameClear(id)));
+    return placed;
   }
   return NOT_PLACED;
 }
@@ -183,6 +186,11 @@ function keepResting(ctx: PlaceParts, id: string, at: Spot): void {
   void restOnFloor(ctx, id, at);
 }
 
+export async function knowCharacter(ctx: PlaceParts, id: string): Promise<void> {
+  const built = await ctx.view.whenBuilt(id);
+  if (built?.skinned?.humanoid && ctx.store.object(id)?.role === 'object') ctx.store.update(id, { role: 'character' }, { history: false });
+}
+
 export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string | null {
   if (!ready(ctx)) return null;
   const at = spot ?? spotInFront(ctx);
@@ -207,9 +215,10 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
       return null;
     }
     const known = role && MODEL_ROLES.has(role) ? (role as ModelRole) : 'object';
-    const made = ctx.store.create('model', { name, asset, role: known, transform: { position: [at.x, at.y, at.z], rotation: [0, known === 'character' || known === 'creature' ? facing(ctx, at) : 0, 0] } });
+    const made = ctx.store.create('model', { name, asset, role: known, transform: { position: [at.x, at.y, at.z], rotation: [0, known === 'character' || known === 'creature' ? turnToCamera(ctx, at) : 0, 0] } });
     if (!made) return null;
     keepResting(ctx, made.id, at);
+    if (!role) void knowCharacter(ctx, made.id);
     return made.id;
   }
   if (media.kind === 'splat') {
@@ -223,7 +232,7 @@ export function placeMedia(ctx: PlaceParts, media: Media, spot?: Spot): string |
   }
   if (media.kind === 'image' || media.kind === 'video') {
     const aspect = media.width && media.height ? Math.min(20, Math.max(0.05, media.width / media.height)) : 1;
-    return ctx.store.create(media.kind, { name, asset, plane: { aspect }, transform: { position: [at.x, at.y + PLANE_LIFT, at.z], rotation: [0, facing(ctx, at), 0] } })?.id ?? null;
+    return ctx.store.create(media.kind, { name, asset, plane: { aspect }, transform: { position: [at.x, at.y + PLANE_LIFT, at.z], rotation: [0, turnToCamera(ctx, at), 0] } })?.id ?? null;
   }
   ctx.toast(t('This kind of file cannot be placed in a scene.'), 'warning', { key: 'scene-place' });
   return null;

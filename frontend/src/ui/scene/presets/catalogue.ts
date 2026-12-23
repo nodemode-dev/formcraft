@@ -2,9 +2,9 @@ import type { ClipSource } from '../../../engine/scene/types';
 import type { ClipMeta, MetaMedia } from '../../../io/api-media-meta';
 import type { KitCategory, KitItem } from '../contract';
 
-export type SectionId = 'pack' | 'characters' | 'objects' | 'sets' | 'creatures' | 'animations' | 'skybox';
+export type SectionId = 'pack' | 'characters' | 'meshes' | 'objects' | 'sets' | 'creatures' | 'animations' | 'skybox';
 export type TabId = 'all' | SectionId;
-export type CardKind = 'model' | 'shape' | 'water' | 'light' | 'sky' | 'clip';
+export type CardKind = 'model' | 'shape' | 'water' | 'light' | 'sky' | 'clip' | 'figure' | 'mesh';
 
 export interface TabDef {
   id: TabId;
@@ -23,12 +23,14 @@ export interface PresetCard {
   source: ClipSource | null;
   uploaded: boolean;
   haystack: string;
+  picture?: string;
 }
 
 export const TABS: readonly TabDef[] = [
   { id: 'all', label: 'All', icon: 'viewGrid' },
   { id: 'pack', label: 'Starter pack', icon: 'download' },
   { id: 'characters', label: 'Characters', icon: 'spFigure' },
+  { id: 'meshes', label: 'Base meshes', icon: 'eye' },
   { id: 'objects', label: 'Objects', icon: 'cube' },
   { id: 'sets', label: 'Sets', icon: 'scene' },
   { id: 'creatures', label: 'Creatures', icon: 'spPaw' },
@@ -52,6 +54,7 @@ const SECTION_OF: Partial<Record<KitCategory, SectionId>> = {
 const GLYPH: Record<SectionId, string> = {
   pack: 'download',
   characters: 'spFigure',
+  meshes: 'spFigure',
   objects: 'cube',
   sets: 'scene',
   creatures: 'spPaw',
@@ -80,6 +83,23 @@ export function packCard(item: { id: string; kind: string; name: string; descrip
   card.haystack = `${item.name} ${item.description} starter pack`.toLowerCase();
   return card;
 }
+
+const FIGURE = 'figure:';
+
+export const figureCard = (base: { id: string; name: string; description: string }): PresetCard => ({
+  ...make(`${FIGURE}${base.id}`, 'characters', 'figure', base.name, base.description, 'spFigure', null, null, false),
+  picture: `/characters/${encodeURIComponent(base.id)}.webp`,
+});
+
+export const figureBase = (card: PresetCard): string => card.key.slice(FIGURE.length);
+
+const MESH = 'mesh:';
+
+export function meshCard(mesh: { id: string; name: string; category: string }, description: string, picture: string): PresetCard {
+  return { ...make(`${MESH}${mesh.id}`, 'meshes', 'mesh', mesh.name, description, 'spFigure', null, null, true), haystack: `${mesh.name} ${mesh.category} base mesh`.toLowerCase(), picture };
+}
+
+export const meshId = (card: PresetCard): string => card.key.slice(MESH.length);
 
 export function kitCards(items: readonly KitItem[]): PresetCard[] {
   const bySection = new Map<SectionId, PresetCard[]>(SECTIONS.map((s) => [s.id as SectionId, []]));

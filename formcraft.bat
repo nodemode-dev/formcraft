@@ -21,6 +21,7 @@ goto collect
 if /i "%CMD%"=="boot" goto do_boot
 if /i "%CMD%"=="dev" goto do_boot
 if /i "%CMD%"=="install" goto do_install
+if /i "%CMD%"=="characters" goto do_characters
 if /i "%CMD%"=="install-desktop" goto do_install_desktop
 if /i "%CMD%"=="engine" goto do_engine
 if /i "%CMD%"=="backend" goto do_engine
@@ -49,6 +50,10 @@ exit /b %errorlevel%
 
 :do_install
 call setup\install_all.bat%REST%
+exit /b %errorlevel%
+
+:do_characters
+call setup\engine_build.bat%REST%
 exit /b %errorlevel%
 
 :do_install_desktop
@@ -110,7 +115,8 @@ exit /b 0
 echo formcraft.bat [command] [options]
 echo.
 echo   boot [--desktop]    engine (8400) and Vite (5400) in dev mode, each in its own window; --desktop opens the window (it loads the engine-served frontend\dist, built once if missing)
-echo   install [--lite]    backend venv with pip install, then frontend npm install
+echo   install [--lite]    backend venv with pip install, the character engine where Rust is installed, then frontend npm install (--lite leaves the character engine out)
+echo   characters          build the character engine (Rust) into the backend venv; FORM3D_ARCHIVE names a local form3d pack
 echo   install-desktop     check Rust, install PyInstaller into the venv, add the Tauri CLI to frontend only if missing
 echo   engine              boot the engine only
 echo   frontend            boot Vite only

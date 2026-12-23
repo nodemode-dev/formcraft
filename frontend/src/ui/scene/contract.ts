@@ -18,6 +18,22 @@ export interface SkinnedInfo {
   bones: readonly THREE.Bone[];
   clips: readonly THREE.AnimationClip[];
   humanoid: boolean;
+  rig?: RigMatch | null;
+}
+
+export interface RigMatch {
+  id: string;
+  bones: ReadonlyMap<string, THREE.Bone>;
+}
+
+export interface ModelPart {
+  key: string;
+  label: string;
+  meshes: readonly THREE.Mesh[];
+}
+
+export interface MorphSet {
+  names: readonly string[];
 }
 
 export interface Built {
@@ -25,6 +41,8 @@ export interface Built {
   helpers?: THREE.Object3D[];
   pickTargets?: THREE.Object3D[];
   skinned?: SkinnedInfo | null;
+  parts?: readonly ModelPart[];
+  morphs?: MorphSet | null;
   bounds?(): THREE.Box3;
   update?(obj: Readonly<SceneObject>, keys: ReadonlySet<keyof SceneObject>): void;
   tick?(dt: number, time: number): void;

@@ -34,7 +34,7 @@ SPEND_MAX = 1000.0
 ACTIVITY_MAX = 200
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 BLOCKED_PREFIXES = ("keys_", "key_", "settings_", "encode_", "cover_", "agents_", "agent_")
-LONG_CALLS = {"edit_export": 900, "scene_capture": 180, "scene_export": 900, "scene_save": 180, "scene_open": 180, "scene_record_start": 120}
+LONG_CALLS = {"edit_export": 900, "scene_capture": 180, "scene_export": 900, "scene_character_create": 300, "scene_character_shape": 300, "scene_character_export": 900, "scene_save": 180, "scene_open": 180, "scene_record_start": 120}
 _lock = threading.RLock()
 
 
@@ -725,6 +725,8 @@ WINDOW_TOOL_NAMES = frozenset((
     "edit_remove", "edit_set_param", "edit_toggle_key", "edit_set_speed", "edit_add_effect", "edit_set_mask", "edit_bookmark",
     "edit_settings", "edit_undo", "edit_redo", "edit_export", "scene_state", "scene_add", "scene_update", "scene_capture",
     "scene_list_objects", "scene_add_many", "scene_delete", "scene_select", "scene_group", "scene_ungroup", "scene_camera",
+    "scene_kit_list", "scene_character_get", "scene_character_set", "scene_character_pose", "scene_character_clip", "scene_character_attach",
+    "scene_character_create", "scene_character_shape", "scene_base_mesh_add", "scene_character_export", "scene_send_formshot",
     "scene_mode", "scene_timeline_get", "scene_keys_set", "scene_keys_delete", "scene_timeline_set",
     "scene_schema", "scene_record_start", "scene_record_status", "scene_record_stop", "scene_save", "scene_export", "scene_open",
 ))

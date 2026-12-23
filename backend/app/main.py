@@ -10,7 +10,7 @@ from app.core.local_guard import LocalGuard
 from app.core.window import WindowFiles
 from app import catalogue, providers
 from app.routers import agents as agents_router, mcp as mcp_router, characters as characters_router, costs, edit as edit_router, events as events_router, folders, generate, jobs as jobs_router, keys, media as media_router, models as models_router, pack as pack_router, plan, projects, prompts, scene, settings as settings_router, system, tags
-from app.services import agents, builtin_runners, characters, edit_encode, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
+from app.services import agents, bodies, builtin_runners, characters, edit_encode, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
 from app.routers import terminal as terminal_router
 from app.services import claude_code, terminal as terminals
 
@@ -42,6 +42,7 @@ async def lifespan(_: FastAPI):
     loop.run_in_executor(None, secrets.warm)
     loop.run_in_executor(None, media.sweep_partials)
     loop.run_in_executor(None, media.purge_trash)
+    loop.run_in_executor(None, bodies.sweep)
     loop.run_in_executor(None, media.reclassify_models)
     loop.run_in_executor(None, ffmpeg_fetch.start, media.backfill_probe)
     loop.run_in_executor(None, encoders.warm)
@@ -84,6 +85,8 @@ from app.routers import starter as starter_router  # noqa: E402
 app.include_router(starter_router.router, prefix="/api")
 from app.routers import demos as demos_router  # noqa: E402
 app.include_router(demos_router.router, prefix="/api")
+from app.routers import bodies as bodies_router  # noqa: E402
+app.include_router(bodies_router.router, prefix="/api")
 from app.routers import providers as providers_router  # noqa: E402
 app.include_router(providers_router.router, prefix="/api")
 app.add_middleware(claude_code.TabBearer)

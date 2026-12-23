@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.14.1 · 2026-12-16
+Version v0.19.1 · 2026-12-22
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -111,6 +111,33 @@ Versions are the pins in `backend/requirements.txt` and `backend/requirements_ma
 | pywinpty | 3.0.5 | MIT (from the package's published metadata; the Windows-only wheel is not installed on the machine that wrote this row) | Engine on Windows only; the dock's pseudo-terminal through the Windows console API, a native extension inside the wheel | Keep notice and licence text |
 
 Engine files adapted from the owner's formvis backend are listed in section 8.
+
+The character engine (v0.16.0, `native/`, the Python module `fcb_engine`) is formcraft's own Rust, compiled into the desktop engine and absent on Android. It builds from form3d, the Form family's 3D library, fetched as source and checked against `native/form3d.json`; it is not kept in this repository. Versions are those of `native/Cargo.lock`.
+
+| Item | Version | Licence | Where it ships | Obligation |
+| --- | --- | --- | --- | --- |
+| form3d (Copyright 2026 NodeAgentc, Inc.; its `NOTICE.md` names the parts it ported) | 0.17.2 | Apache-2.0 | Compiled into the engine | Keep its licence, `NOTICE.md` and `THIRD-PARTY-NOTICES.txt` (all three are in `THIRD-PARTY-NOTICES.txt`) |
+| pyo3, pyo3-ffi, pyo3-macros, pyo3-macros-backend, pyo3-build-config | 0.29.3 | MIT OR Apache-2.0 | Compiled into the engine (the last two at build time only) | Keep the licence text |
+| glam | 0.34.4 | MIT OR Apache-2.0 | Compiled into the engine | Keep the licence text |
+| serde, serde_core, serde_derive, serde_json | 1.0.230, 1.0.230, 1.0.230, 1.0.157 | MIT OR Apache-2.0 | Compiled into the engine | Keep the licence text |
+| All other crates of `native/Cargo.lock` | see the lock file | Permissive: MIT, Apache-2.0, Zlib, Unlicense OR MIT, Apache-2.0 WITH LLVM-exception | Compiled into the engine or used to build it | Keep the licence texts |
+| maturin | 1.9 or later, below 2 (installed into `backend/venv` by `setup/engine_build`) | MIT OR Apache-2.0 | Build tool only | None for the distribution |
+
+The starter garments in `backend/app/garments` are our own work: sewn and draped in FormFabric 0.66.0 (Apache-2.0, Copyright 2026 NodeAgentc, Inc.) on the bodies named in their file names. Apache-2.0. Nothing in them comes from another app or a scan.
+
+The character packs are data that the engine downloads only when the person asks, never part of an installer. formcraft records each pack's address, size and SHA-256 in `backend/app/bodypacks`.
+
+| Pack | Version | Licence | What is in it | Obligation |
+| --- | --- | --- | --- | --- |
+| form3d-bodies | 0.3.0 | Momentum Human Rig by Meta: Apache-2.0. MakeHuman base mesh, rig, weights and targets from MPFB2: CC0 1.0 | Two adjustable adult bodies and the table of 30 body sliders | The pack carries both licence texts and its own `NOTICE.md`; Preferences, Library and Files, names both sources |
+| form3d-basemeshes | 0.1.1 | Human Base Meshes by Blender Studio (Dan Ulrich, Julien Kaspar, Paul Kotelevets and Tonatiuh de San Julián): CC0 1.0 | Realistic, stylized and simple adult bodies, and separate heads, hands, feet, eyes, jaws, a skull and a skeleton | None; the credit is given all the same in Preferences, Library and Files |
+| form3d-groom | 0.2.1 | NodeAgentc, Inc.: Apache-2.0 | 24 hairstyles, 12 brow and 8 lash styles | The pack carries its licence and `NOTICE.md` |
+| form3d-ellie | 0.1.0 | Ellie from Sprite Fright, (c) Blender Foundation / Blender Studio: CC-BY, https://creativecommons.org/licenses/by/4.0/ | The character with her clothes, two hairstyles and 39 clips, converted to glTF and given a bodysuit | Credit, licence link and a note of the changes: in Preferences, Library and Files, in `NOTICE` and in the pack. Work that shows or holds Ellie needs the same credit |
+| form3d-poses | 0.1.0 | Ellie Pose Library v2.0.0 by Blender Studio, copyright Blender Foundation: CC-BY (the source names no version), https://creativecommons.org/licenses/by/4.0/ | 37 full body, hand, face, eye and mouth poses, retargeted | The same as for Ellie; the pose library shows the credit with its link |
+| form3d-gnm | 0.1.1 | GNM Head, Copyright 2026 Google LLC: Apache-2.0. Tongue adapted from meshes Copyright (c) 2022 Salvador Medina: MIT | A head model with 66 face shapes, eyes, teeth and tongue | The pack carries both licence texts and its own `NOTICE.md`; Preferences, Library and Files, names both |
+| form3d-motion | 0.1.0 | Microsoft Rocketbox Avatar library motion: MIT, Copyright (c) 2020 Microsoft. The rest: Apache-2.0 | 471 motion clips, converted, with a name map and an index | The pack carries the MIT text and its own `NOTICE.md`; Preferences, Library and Files, names the source. An exported GLB holds motion made from the clips |
+
+The pictures of the characters in `frontend/public/characters` ship with the window. They were rendered in FormRig from the same sources: Human Base Meshes (CC0 1.0), the Momentum Human Rig (Copyright Meta Platforms, Inc. and affiliates, Apache-2.0), MPFB2 (CC0 1.0) and Ellie from Sprite Fright ((c) Blender Foundation / Blender Studio, CC-BY, https://creativecommons.org/licenses/by/4.0/). `CREDITS.md` beside them says which is which.
 
 The Android app (v0.14.0, `backend/requirements_android.txt`) carries the same engine packages from Chaquopy's index where it builds them, with these differences, all permissive: pillow 11.0.0 (MIT-CMU), cryptography 42.0.8 (Apache-2.0 OR BSD-3-Clause, with OpenSSL, Apache-2.0) and cffi 1.17.1 (MIT) in Chaquopy's Android builds, pydantic 2.14.4 with pydantic-core 2.50.5 (MIT, built for Android by `setup/android_wheels.py`), and wsproto 1.2.0 (MIT) in place of websockets under uvicorn. The shell adds Chaquopy 17.2.0 (MIT) with CPython 3.13 (PSF-2.0), AndroidX AppCompat 1.7.1, Activity 1.10.1 and WebKit 1.14.0 and the Kotlin standard library 2.2.21 (all Apache-2.0). FFmpeg, when the build carries it, is formai-binaries' LGPL build run as a separate program from `jniLibs`, never linked. `setup/notices_android.py` writes the APK's `THIRD-PARTY-NOTICES.txt` from the installed packages' own metadata and licence texts on every build.
 

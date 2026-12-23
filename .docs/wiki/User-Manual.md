@@ -2,7 +2,7 @@
 
 This manual is for the person using formcraft. formcraft makes images, video, audio, 3D models and explorable worlds with your own provider keys, lets you arrange them on a 2D canvas, a moodboard and a 3D stage, and cuts the results into a video. Everything is kept in a library on your own computer or device. There is no account and there are no credits.
 
-The manual describes formcraft v0.14.1. In these pages Mod means Ctrl on Windows, Linux and Android, and Command on a Mac.
+The manual describes formcraft v0.19.1. In these pages Mod means Ctrl on Windows, Linux and Android, and Command on a Mac.
 
 ## The window
 
@@ -26,6 +26,7 @@ Home asks "What do you want to make?" and lists Continue (your recent projects),
 | --- | --- |
 | [[Manual-Studios]] | Create, Canvas, Scene, Board, Edit, the Tools and the Library, Home, the Jobs list and the tours |
 | [[Manual-Scene]] | the 3D stage: layout, moving around, display modes, materials, capture and record |
+| [[Manual-Characters]] | characters in the 3D stage: parts, face shapes, poses, motions, things attached to a bone |
 | [[Manual-Edit]] | the video editor: timeline, transitions, effects and export |
 | [[Manual-Menus]] | every menu and every item in it |
 | [[Manual-Keyboard-Shortcuts]] | the cheatsheet, changing keys, presets and the default keys |

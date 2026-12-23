@@ -2,6 +2,145 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.19.1 · 2026-12-22
+
+A new person fills the view, a panel no longer covers them, and the starter garments lie as FormFabric made them.
+
+### Changed
+
+- Scene: a new character fills most of the height of the view at every window size. The view is fitted to the skin itself, so it also holds for a posed one. Mannequins from the Characters tab are framed the same way.
+- Scene: when the Poses or Animations panel opens over a character, the view moves so that the character stands beside it. In a window too narrow for both, the view stays as it is.
+- Scene: a card whose picture is still being drawn shows a moving sheen instead of a plain tile.
+
+### Fixed
+
+- Scene: clothes settle with FormFabric's final step, for both layers of cloth and for a tank top over shorts, and keep the thickness and the facing they were made with. Tight folds no longer show the inside of the cloth.
+- Scene: orbiting after a character was added turned around the old point instead of the character.
+- Scene: one pose picture that could not be drawn left all later ones empty.
+
+### Notes
+
+- The final step takes about twice as long. With two garments on, playback can be slower than in 0.19.0 on older computers.
+
+## 0.19.0 · 2026-12-22
+
+People made in formcraft have hair, eyes and a face, on new bodies, and clothes stay outside the body when they move.
+
+### Added
+
+- Scene: Blender's realistic and stylized adult bodies, female and male. The realistic female is the default base. Each base has a portrait on its card.
+- Scene: Ellie from Blender Studio's Sprite Fright as a character, with her own clothes to put on and take off, and her credit.
+- Scene: hair in 44 styles with colour, brows and lashes, drawn as strands. It is kept in Export GLB and Send to FormShot.
+- Scene: eyes in several colours, a mouth with teeth, and on the two adjustable bodies a choice of head: the body's own or the GNM head with new adult faces.
+- Scene: a pose library with full body and hand poses, an amount, and a mirrored version. Face, eye and mouth poses are there on bases with face shapes.
+- Scene: Blender's separate heads, hands, feet, a skull and a skeleton as base meshes to place.
+- Preferences: every character pack with its size, credit and licence, and a setting for MHR pose correctives. It is off, and turning it on shows a warning first.
+- Agents: tools to list poses and base meshes and to place a base mesh; hair, eyes, head and library poses when making, shaping or posing a character.
+- An Acceptable use section in the code of conduct.
+
+### Changed
+
+- Scene: a garment is a mesh of its own that is moved clear of the skin in every pose and every frame, in the view and in exported clips. A garment is offered only on a base where it stayed whole in every pose it was tried in. A garment you fit that the body comes through is refused, with the pose that showed it.
+- Scene: new starter garments made in FormFabric: shorts and a tank top for the two realistic bodies, and a tank top for the two stylized ones. The T-shirt, skirt and dress of 0.17.0 did not pass and are gone. A new person on a realistic body starts in shorts and tank top.
+
+### Fixed
+
+- Scene: a hat fixed to the head sits on the head instead of round the neck.
+- Scene: torn armpits in fitted shirts.
+- Scene: blank eyes and mouths.
+
+### Notes
+
+- MHR, MakeHuman and the stylized male have no full outfit yet and start without one. The stylized female wears a plain layer that is part of her body.
+- Exported clips carry the clothes as they lie in those clips. In another pose, made in another app, the skin can come through.
+- With two garments on, playback can be slower on older computers.
+
+## 0.18.0 · 2026-12-22
+
+Characters made in formcraft move, have a skin of their own, and leave the app whole.
+
+### Added
+
+- Scene: a Motion library in Animations. Click one of 471 motions, or one of two idles that need no download, and it is made for the selected character's own body and put on its timeline row. Search by name, filter by kind, or keep the character in place. The library is one optional download of about 81 MB.
+- Scene: a Skin group in the Character section: eight presets, and sliders for tone, undertone, flush, sun, freckles and shine. The colour comes from a pigment model, with redder cheeks, nose, ears and joints.
+- Scene: Export GLB writes a character to the library as one file with its skeleton, clothes, face shapes, part looks, what it carries, every clip on its row, and the row as arranged. It is in the Character section and in File.
+- Scene: Send to FormShot sends a character, or the whole scene from File, as it looks now, with the view. Sending again updates the same parts. FormShot has to be open on this computer and asks before the first change.
+- Agents: three tools to list motions, export a character and send the scene to FormShot; `motionId` when putting a motion on a character and `look` when making or shaping one.
+
+### Fixed
+
+- Scene: a looping clip that an agent adds with a length keeps that length.
+
+### Notes
+
+- Skin is coloured per point of the body, so freckles and region colours are soft. Eyes, mouth and hair come in 0.19.0, with the Ellie pose library.
+- A motion is made for the body as it is. After a large change of proportions, add the motion again.
+
+## 0.17.0 · 2026-12-22
+
+Characters made in formcraft are dressed.
+
+### Added
+
+- Scene: a Wearing section for characters made here: put on and take off shorts, a T-shirt, a skirt, a dress or your own garments. Clothes follow the body's sliders, every pose and every motion, and each is a part you can tint or hide.
+- Scene: fit a garment in FormFabric for exactly this body: a sample it drafts, or a garment from a FormFabric project. FormFabric has to be open on this computer and asks before it acts.
+- Scene: Add accessory picks a model from the library and fixes it to a bone.
+- Agents: two tools to list garments and to fit one, and `wear` when making or shaping a character.
+
+### Changed
+
+- Scene: a new character starts in shorts and a T-shirt.
+
+### Notes
+
+- Hair comes in 0.19.0.
+
+## 0.16.0 · 2026-12-21
+
+Make adult characters in the Scene studio and shape their bodies.
+
+### Added
+
+- Scene: New character in the Add menu, and two bodies in the Characters tab: the Momentum Human Rig, with 72 face shapes, and MakeHuman.
+- Scene: a Character section in the inspector: change the base, and shape the body with 30 sliders for height, age, build and proportions. Pose, motions, parts and attached things stay, and one change is one undo step.
+- The bodies are one optional download of about 137 MB. formcraft asks first, checks the files and can remove them again in Preferences, Library and Files.
+- Agents: five tools: read the bases and the sliders, install a character pack after you approve, make a character and shape it.
+- `./formcraft characters` builds the character engine from source where Rust is installed.
+
+### Changed
+
+- Scene: when a model gets another file, the old one stays on screen until the new one is ready.
+
+### Coming in 0.19.0
+
+- Blender's human base meshes as the default bodies, GNM heads, drawn eyes and a mouth, and a setting for the pose correctives of the Momentum Human Rig.
+
+### Notes
+
+- Making and shaping characters needs a computer. On Android, characters made on a computer open, pose and animate.
+
+## 0.15.0 · 2026-12-21
+
+Characters from the Form apps and other tools behave as characters in the Scene studio.
+
+### Added
+
+- Scene: a Parts section for models made of several meshes (skin, eyes, teeth, hair, clothing): show or hide a part, tint it, and set its roughness, metalness and opacity.
+- Scene: a Face shapes section for characters that carry them, with a search box and Reset.
+- Scene: Attached to, in the inspector: fix a prop, a light, a picture, a model or a group to any bone of a character, and it follows every pose and clip.
+- Scene: the starter poses and motions work on characters exported by FormCharacter, FormSculpt and FormRig.
+- Agents: six tools to list the kit, read a character, change its parts and face shapes, pose it, put motions on it and attach things to it. `scene_add` and `scene_add_many` can place mannequins, starter pack characters, creatures, props and sets, and `scene_state` says what each character's rig is.
+
+### Changed
+
+- Scene: a model with a humanoid skeleton becomes a character by itself when you place it.
+
+### Fixed
+
+- Scene: skins that give a point more than four bones no longer lose the extra ones, which could make the skin tear or lag at the joints.
+- Scene: deleting a character no longer breaks an object it was holding.
+- Scene: the Pose, Poses and Animations bar sits over the viewport instead of covering the top of the outliner.
+
 ## 0.14.1 · 2026-12-16
 
 A small fix release.

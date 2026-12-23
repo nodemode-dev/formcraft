@@ -1,6 +1,8 @@
 import '../../../styles/scene-presets.css';
 import { closeAnimationLibrary, openAnimationLibrary } from '../anims';
 import type { SceneContext } from '../context';
+import { createCharacter } from '../figure/bake';
+import { figureStore } from '../figure/state';
 import { openMake } from '../make';
 import { registerOnce, sceneCommand } from '../view/commands';
 import type { TabId } from './catalogue';
@@ -39,6 +41,13 @@ export function closePresets(): void {
   panel?.close();
 }
 
+async function newFigure(ctx: SceneContext): Promise<void> {
+  const { status } = await figureStore.ready();
+  const ready = !!status?.available && figureStore.base(status.defaultBase)?.installed === true;
+  if (ready) await createCharacter(ctx);
+  else openPresets(ctx, 'characters');
+}
+
 export function mountPresets(ctx: SceneContext): void {
   const handlers: MenuHandlers = {
     presets: () => openPresets(ctx),
@@ -46,6 +55,7 @@ export function mountPresets(ctx: SceneContext): void {
       closePresets();
       openAnimationLibrary(ctx);
     },
+    figure: () => settle(newFigure(ctx)),
     library: () => settle(fromLibrary(ctx)),
     upload: (kind) => settle(fromUpload(ctx, kind)),
     make: (kind) => openMake(ctx, kind),

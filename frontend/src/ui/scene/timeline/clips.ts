@@ -6,6 +6,7 @@ import { mediaFileUrl } from '../../../io/api';
 import { download } from '../../viewers/download';
 import type { KitApi, SkinnedInfo } from '../contract';
 import { normaliseBone } from '../objects/bones';
+import { kitClipFor } from '../rig/retarget';
 
 const MAX_LIBRARY = 24;
 const library = new Map<string, Promise<THREE.AnimationClip[]>>();
@@ -16,7 +17,11 @@ async function fetchLibrary(mediaId: string): Promise<THREE.AnimationClip[]> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.parseAsync(bytes.buffer as ArrayBuffer, THREE.LoaderUtils.extractUrlBase(url));
-  return gltf.animations ?? [];
+  const clips = gltf.animations ?? [];
+  const about = (gltf.parser.json as { extras?: Record<string, unknown> }).extras;
+  const hips = about?.form3d_game_skeleton ? gltf.scene.getObjectByName('Hips') : undefined;
+  if (hips) for (const clip of clips) clip.userData = { ...clip.userData, hipsRest: hips.position.length() };
+  return clips;
 }
 
 export function libraryClips(mediaId: string): Promise<THREE.AnimationClip[]> {
@@ -39,7 +44,8 @@ export interface RawClip {
 
 export async function rawClip(kit: KitApi, source: ClipSource, info: SkinnedInfo | null): Promise<RawClip | null> {
   if ('kit' in source) {
-    const clip = await kit.clip(source.kit);
+    const made = await kit.clip(source.kit);
+    const clip = (info?.rig ? kitClipFor(made, info) : null) ?? made;
     const flag = (clip.userData as { loop?: unknown }).loop;
     return { clip, foreign: false, loop: typeof flag === 'boolean' ? flag : null };
   }
@@ -61,7 +67,7 @@ interface Targets {
 function targetsOf(info: SkinnedInfo): Targets {
   const exact = new Set<string>();
   const byKey = new Map<string, string>();
-  let hips: string | null = null;
+  let hips: string | null = info.rig?.bones.get('Hips')?.name ?? null;
   info.root.traverse((node) => {
     if (node === info.root || !node.name) return;
     exact.add(node.name);
@@ -90,6 +96,9 @@ export function prepareClip(raw: THREE.AnimationClip, info: SkinnedInfo, foreign
   const clip = raw.clone();
   const targets = targetsOf(info);
   const kept: THREE.KeyframeTrack[] = [];
+  const from = (raw.userData as { hipsRest?: unknown } | undefined)?.hipsRest;
+  const hipsFrom = typeof from === 'number' && from > 1e-6 ? from : null;
+  const same = hipsFrom !== null && raw.tracks.every((track) => targets.exact.has(nodeOf(track.name)?.node ?? ''));
   for (const track of clip.tracks) {
     const split = nodeOf(track.name);
     if (!split) continue;
@@ -97,10 +106,10 @@ export function prepareClip(raw: THREE.AnimationClip, info: SkinnedInfo, foreign
     if (!target) continue;
     const property = split.rest.slice(1);
     const isHips = target === targets.hips;
-    if (foreign && property !== 'quaternion' && !(isHips && property === 'position')) continue;
+    if (foreign && !same && property !== 'quaternion' && !(isHips && property === 'position')) continue;
     if (foreign && isHips && property === 'position' && hipsRest) {
       const v = track.values;
-      const first = Math.hypot(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0);
+      const first = hipsFrom ?? Math.hypot(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0);
       const ratio = first > 1e-6 ? hipsRest.length() / first : 1;
       if (Number.isFinite(ratio) && ratio > 1e-3 && ratio < 1e3 && Math.abs(ratio - 1) > 1e-6) for (let i = 0; i < v.length; i++) v[i] *= ratio;
     }

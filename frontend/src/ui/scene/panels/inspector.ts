@@ -277,7 +277,7 @@ export function mountInspector(ctx: SceneContext): Inspector {
     if (id === store.selected) paint();
   });
   new ResizeObserver(() => {
-    const right = root.hidden ? 0 : Math.round(ctx.host.getBoundingClientRect().right - root.getBoundingClientRect().left);
+    const right = root.hidden ? 0 : Math.round(view.canvas.getBoundingClientRect().right - root.getBoundingClientRect().left);
     setInset(ctx, 'inspector', { right });
   }).observe(root);
   paint();

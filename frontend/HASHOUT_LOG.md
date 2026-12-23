@@ -2,7 +2,7 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the frontend side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, anchored by file and symbol. Read the map and the table of contents first.
 
-Current build version: v0.14.1
+Current build version: v0.19.1
 Last updated: 2026-11-02 · v0.8.0 command metadata, live edit commands, the automation bridge and 30 window tools, approvals with withdrawal, the Agents and Updates panels, the bridge goodbye beacon, the new icon in the splash and favicon. Before that, v0.7.0 Edit studio (engine/edit, ui/edit: contract, store and operations, renderer, effects, masks and audio mix, preview and transport, timeline, properties and assets panels, studio shell, files and export), the shared media panel in Canvas, Board and Scene (ui/panels), Add to edit in the Scene strip, lightbox and library, and the F1 and F2 fixes. Before that, v0.6.0 Scene studio from scene to shot: worlds as the environment (ui/scene/world), light and materials (view/ibl.ts, view/contact.ts, models keep their materials), the prompt bar and shot results (ui/scene/shot, replacing the Generate panel), generate into the scene (ui/scene/make), the downloadable starter pack (ui/scene/pack). Before that, 2026-11-01 · v0.5.0 Canvas studio (engine/canvas, ui/canvas: stage and tools, files, generate, results, 3D model nodes), Board studio (engine/board, ui/board: shell, grid, inspector, Present, board canvas view), Background change and video region removal (ui/tools/background-change, remove-region video mode), the app.ts wiring and `maskVideo` in io/api.ts. Before that, v0.4.0 F5 fixes (FBX conversion, pooled model renderer, Coming later), v0.4.0 Scene studio (engine/scene, ui/scene: host and view, object builders, procedural starter kit, editor chrome and files, presets and placement, outliner and inspector, timeline, posing and animation library, capture and record with mediabunny, Generate box and preview), Mesh tools and FBX conversion (ui/tools/mesh-tools.ts, ui/viewers/fbx-convert.ts, io/api-media-meta.ts), the upload dialog's 3D review step, and the app.ts wiring (mounts, studio-aware drops, close guard). Before that, v0.3.0 F1 fixes (lightbox hand-offs to Remove background, 3D object and World, Open in Scene placeholders, batch groups in the Library studio and the picker, mask polarity from the catalogue, one-step hidden import, character dedupe by content), on top of v0.3.0 Library studio (virtual grid, folders, tags, favourites, hidden items, covers), characters and prompt history, tags and favourite in the lightbox, 3D object and Gaussian splat viewers with covers, the 3D object and World pages, the tool pages (Angles, Remove background, Remove a region, Frame extractor, Storyboard) and projects (New and Open, .fcrft files, Home project lists). Before that (v0.2.0) Create pages: window model store and labels, model picker and options bar, prompt box with the mention editor and the fullscreen editor, reference deck and library modal, generation feed, lightbox, audio player and upload dialog, the Image, Video and Audio pages with the prompt store and handoffs, Behavior and Generation preferences, and gen.* job names in the job toasts. Before that (v0.1.0), E2 gap closing (job toasts, downloads with Ask where to save, Home file selection and delete, studio restore prefs, About dialog, cheatsheet hold time and pin), on top of wave 2 (title bar and menus, status bar and Jobs list, Home and importer, Preferences and panels, shortcuts panel, cheatsheet, alert sounds) and the orchestrator's integration edits in app.ts, ui/dom.ts, ui/menus.ts and styles/home.css
 
 ---
@@ -7349,3 +7349,105 @@ overflow-y: auto; overscroll-behavior: contain;
 - Removed code: `CUSTOM_TITLE_KEY`, `storedWant`, `storeWant`, the `custom-title-bar` command, `MENUS_IN_WINDOW_KEY`, `menusInWindow`, `registerMenusInWindow` and the `menus-in-window` command.
 - refers-to: src/ui/android.ts; src/ui/termux.ts; src/ui/ollama-tab.ts; src/styles/android.css; src/app.ts :: desktopOnly
 - **Android.** `data-form` (desktop, tablet, phone) comes from `__FORM_PLATFORM__`, set by the boot script and followed on `form-platform`. The titlebar is the menu row with every menu and scrolls sideways; touch sizes on tablet and phone. The dock offers the Assistant, Termux agents (rows patched in place) and Ollama. `__formcraftOpen` opens a project handed over by the shell; `__formcraftAndroidDone` settles the bridge's calls by token.
+
+## 2026-12-21 · v0.15.0 characters in the scene: skins, parts, shapes, rigs, attachments and tools {#characters-v0150}
+
+- **What JavaScript may do here.** The Scene viewport stays three.js: it loads, shows, poses and picks finished characters. Bodies, garments, hair and skin weights are computed by form3d (Rust), never here.
+- refers-to: src/engine/scene/character.ts :: cleanKnownData, cleanCharacter, cleanParts, cleanMorphs, cleanAttach; src/engine/scene/objects.ts :: cleanData
+- **The document.** Four known keys inside `SceneObject.data`, so `SCENE_FORMAT` stays 1 and an older formcraft keeps them untouched: `character` (how a Form app made it: base, sliders as shown to the person, head model; age is never below 18), `parts` (a look per part key), `morphs` (shape weights) and `attach`. Unknown keys are kept as they are. Cleaning runs before the key sort, so a second pass gives the same text and no false change.
+- refers-to: src/ui/scene/objects/skin.ts :: fourInfluences
+- **More than one weight set.** three skins with four influences. form3d writes its own four-influence palette beside the full sets (`_JOINTS_REDUCED`, `_WEIGHTS_REDUCED`), and that is used when present; otherwise the four largest are kept and normalised. GLTFLoader has already normalised set 0 on its own, so its share is scaled back by what the other sets hold before they are compared.
+- refers-to: src/ui/scene/objects/parts.ts :: collectParts, PartBinder, applyMorphs; src/ui/scene/objects/model.ts
+- **Parts.** One per mesh, keyed by the node name GLTFLoader gives, which is the same on every load. A part takes its own copy of a material only while it has a look; the copy is made again from the shared material whenever the model's own material or a late texture changes (`sync`), and is dropped before the tree is disposed. Shapes start from the file's own weights; `userData.restMorphs` is what the timeline goes back to between clips.
+- refers-to: src/ui/scene/rig/names.ts; src/ui/scene/pack/rigtables.ts :: detectRig; src/ui/scene/objects/bones.ts :: matchRig
+- **Rig names.** Exact tables for the three skeletons form3d writes: the game skeleton, MHR and MPFB2 (from form3d's own `data/game.json` and frg-motion's name maps). `classify` cannot read MHR (`l_lowarm` looks like an upper arm), so the tables are matched whole, before any guessing.
+- refers-to: src/ui/scene/rig/retarget.ts :: KitRetarget, kitClipFor
+- **Starter poses and motions on those rigs.** The kit's rig rests in a T-pose with no bone rotation; form3d's rests in an A-pose with bone axes along the limbs. The kit's world rotation of a bone is applied to that bone's bind rotation, with the arms and legs first turned to the kit's rest direction, hands and fingers following the forearm, and spine, neck, feet and shoulders kept as they are in the body. Hips move by the ratio of hip heights.
+- refers-to: src/ui/scene/pose/rigs.ts :: kitPoseFor, savedPoseFor, capturePoseOf
+- A pose captured on such a rig is tagged with the table's id instead of `humanoid`, so a saved pose is never read in the wrong bone axes.
+- refers-to: src/ui/scene/hand/index.ts :: heldBy, attachToBone, detach, holderOf, watchHands; src/ui/scene/hand/held.ts :: release, letGo; src/ui/scene/timeline/poser.ts :: eachOwn
+- **Attach.** `data.attach` holds the object, the bone and the place in the bone's space; `data.hand` is still read and still written by Put in hand. The bone is stored by its kit name where the rig has a table, so it survives a change of skeleton. A model lets go of what it carries before it is disposed (its tree disposal used to free the carried object's geometry too), and the timeline's snapshot of a character leaves carried objects out.
+- refers-to: src/ui/scene/presets/place.ts :: knowCharacter
+- A model without a role in the library becomes a character when its skeleton is humanoid.
+- refers-to: src/automation/tools-scene-character.ts; src/automation/scene-kit.ts; src/automation/tools-scene.ts; src/automation/tools-scene-build.ts
+- **Tools.** Six new window tools and `kitId` and `role` on `scene_add` and `scene_add_many`. They call the store, the pose rigs, `addClip` and `attachToBone`, the same code as the interface, and load those modules on use so the bridge stays light.
+- refers-to: src/ui/scene/pose/bar.ts :: measure; src/styles/scene-pose.css :: --pz-x
+- **The pose bar.** It was placed from the left edge of the whole studio, so since the docked layout of 0.10 it covered the outliner's header. It is now placed from the canvas's left edge, followed with a ResizeObserver, and the pose and animation panels open under it.
+- refers-to: src/ui/scene/kit/mannequin.ts :: char.small
+- The small mannequin's description no longer calls it child-sized: nothing formcraft offers is a person under 18.
+- Removed code: `KIT_UNIT` and the scaling of starter pose hips in `ui/scene/pose/library.ts` (now `kitPoseFor`).
+
+## 2026-12-21 · v0.16.0 characters made and shaped in the scene {#characters-v0160}
+
+- refers-to: src/ui/scene/figure/bake.ts :: shapeCharacter, run, createCharacter; src/io/api-bodies.ts
+- **One undo step per change.** Dragging a slider changes only the slider. On release the wanted settings go to the engine, and `asset` and `data.character` are written together when the body is back, so undo and redo swap the finished bodies without asking the engine again. Changes made while a body is being made replace the wanted settings; the loop makes the newest and drops the rest.
+- The window computes no body, skin or weight. It sends settings and places what comes back.
+- refers-to: src/ui/scene/view/objects.ts :: change, start, takeOver
+- **No flash on a new body.** A model whose file changes used to be thrown away first, which showed the placeholder and "Loading" for a moment. The old one now stays, posed and visible, until the new one is built, then both change places in one frame. A second change aborts the first build. Settings changed meanwhile are applied to the new model before it shows.
+- refers-to: src/ui/scene/panels/figure.ts; src/ui/scene/figure/state.ts, pack-row.ts; src/ui/scene/presets/panel.ts :: syncFigures; src/ui/prefs-dialog.ts
+- **The Character section** shows only for objects with `data.character`. Its rows come from the engine's slider table, so the window holds no list of its own. The pack row is one component in the inspector, the Characters tab and Preferences; in the first two it hides once the pack is there.
+- `figure/state.ts` and `pack-row.ts` import nothing of three, because Preferences loads them with the first chunk.
+- refers-to: src/automation/tools-scene-figure.ts
+- `scene_character_create` and `scene_character_shape` check base and slider ids against the engine before anything changes.
+- Renamed: `facing` in `ui/scene/presets/place.ts` is `turnToCamera`, exported for new characters.
+- A new character is framed with `view.frameClear`, the move pose mode makes, once it is built: at the usual distance of a new object a person is too small to see what a slider does. It does nothing in camera view.
+
+## 2026-12-22 · v0.17.0 clothes and accessories {#wearing-v0170}
+
+- refers-to: src/ui/scene/panels/wear.ts; src/engine/scene/character.ts :: cleanWear; src/ui/scene/figure/state.ts :: fit
+- `data.character.wear` is the ordered list of garment ids, skin outwards. Putting on and taking off go through `shapeCharacter`, so they share its undo step, its queue and the swap without a flash. Garments arrive as parts of the model: colour, look and hiding are the Parts section's, not a second set of controls.
+- The same list shows what is attached to the character's bones, because to the person a hat and a shirt are both worn. An accessory stays an object of the scene with `data.attach`.
+- A new character gets the engine's `outfit`. A character from 0.16.0 has no list and stays as it was.
+- `fit` listens for jobs before it starts one: a short job can end before the answer with its id arrives.
+
+## 2026-12-22 · v0.18.0 motion library, skin, GLB export and FormShot {#motion-library-v0180}
+
+- refers-to: src/ui/scene/anims/library.ts :: MotionLibrary, addMotion; src/styles/scene-motion.css
+- The motion library is a block of the Animations panel, above the person's own clips. Its rows are text: 471 pictures would be another download. A click asks the engine for the motion fitted to the selected character and hands the file to `addClip`, so the strip, its undo and its blending are the ones every clip has.
+- refers-to: src/ui/scene/timeline/clips.ts :: fetchLibrary, prepareClip
+- A foreign clip's hips were scaled by the height of its first frame, which stands a sitting clip up. A file with form3d's game skeleton carries its own rest, so the hips scale by rest height to rest height there, and every position track is kept when all its joints exist on the character.
+- refers-to: src/ui/scene/timeline/driver.ts :: fit
+- `fit` shortens a new strip to its clip after an asynchronous look at the file. An agent's `lengthSec` could land in between and was undone; it now leaves a strip whose length changed meanwhile.
+- refers-to: src/ui/scene/panels/figure.ts
+- Skin rows and body rows share one row builder and one commit; `field` says which record of `data.character` they write.
+- refers-to: src/ui/scene/output/glb.ts :: exportCharacter, copyOf, settle, sampled
+- **Export copies what is on screen.** The live tree is cloned with its materials, part looks and held objects, then put back to the file's rest from a fresh load, because the live one is posed. Clips come from the same `Poser` that plays them. `Timeline` is the row sampled at the scene's frame rate, so trims, loops and blends survive in tools that know none of them. The live nodes' `userData` is set aside while cloning: it holds references to other nodes, and three copies it through JSON.
+- three's exporter writes face shapes dense, which is most of the 20 MB of a Momentum Human Rig export.
+- refers-to: src/ui/scene/output/formshot.ts :: sendScene, shapeOf, lookOf, cameraOf
+- Points are sent as three draws them (`getVertexPosition` and `applyBoneTransform` for normals), moved to the object's origin, with vertices no triangle uses left out. Vertex colours become one average colour, because the link carries none. The whole scene is a complete sync, so what was deleted here is hidden there; one character is not.
+
+## 2026-12-22 · v0.19.0 clothes that collide, hair as strands, library poses {#characters-v0190}
+
+- refers-to: src/engine/scene/wardrobe.ts, surface.ts; src/ui/scene/objects/cloth.ts; native/crates/fcb-core/src/settle.rs
+- `Surface` keeps the triangles in a 1 cm grid round the cloth only, starts each search from the triangle that was nearest the last time (a starting guess, never a result) and skips cloth that a fill from outside shows to hang clear. The answer is that of a full search; the first version took half a second a frame on an 85,000 triangle body.
+- **Clothes settle in the window.** Skinning alone puts cloth inside the body in most poses. `Wardrobe` is the step of `settle.rs` on typed arrays: it skins the body near the clothes and the layer next to the skin, moves cloth points out to their clearance, puts the outer layer on top and writes the result back into bind space, so three's own skinning draws it. It is the only clothing computation here, because it changes with every frame.
+- It runs from the model's own `updateMatrixWorld`, which three calls before every picture, still and video frame, and does nothing when no bone moved. `Mesh.onBeforeRender` is too late: the buffers are already sent.
+- FormFabric's garments name the skin they cover in every pose they were tried in. While one is worn that skin is not drawn and not exported; it comes back when the garment is taken off or hidden in Parts. The wardrobe keeps the whole body, because the clothes collide with it.
+- refers-to: src/ui/scene/output/clothes.ts :: bakeClothes
+- **An export carries the result.** Another app only skins the file, so every clip gets shapes that place the clothes key by key, 12 a second and at most 240 in one file. The work gives way to the window between keys: with two garments it takes half a minute and more on a slow computer, and in one go it froze the window until agents were told it had gone. Keys with the same shape share it. The message says that the clothes are settled for these clips and this pose only. An exported garment is no longer marked as cloth, so a file that comes back in is played as it is.
+- refers-to: src/ui/scene/objects/strands.ts
+- **Hair.** Each strip is two vertices wide and is turned to the camera in the vertex shader, never under one pixel wide. An opaque core writes depth and a second, blended copy draws the soft ends, because one transparent draw sorts wrongly and alpha test breaks the tips into dots. The copy is left out of parts, picking, export and FormShot, and an export gets the file's own materials back.
+- refers-to: src/ui/scene/hand/crown.ts
+- **The stylized female's base layer goes to FormShot as its own part.** FormShot takes one colour for a part, and the average of skin and layer made her look undressed there. The skin's extras name the layer's colour, and the triangles that have it are split off when sending.
+- **A hat sits on the head.** The head bone's origin is at the neck, so a hat centred on it hung there like a collar. On the head bone the object is placed on the bounds of the points that bone carries. The bounds are taken with the pose's turn of the head undone and the hat gets that turn afterwards, so it also fits a head that is bent forward. The points of the bones under the head count as well: on Blender's bodies the jaw bone carries most of the skull, and with the head bone alone the brim came down to the nose. An object or person still arriving is put in place first.
+- refers-to: src/ui/scene/pose/strike.ts, shelf.ts
+- A library pose replaces the pose; a hand pose keeps the rest of it; face, eyes and mouth poses set face shapes and are hidden when the character has none. A pose correction belongs to one pose and is dropped as soon as the pose changes or a clip is there.
+- A change of base keeps the garments only when all of them fit there. Otherwise the base's own outfit goes on, so nobody is left half dressed.
+
+## 2026-12-22 · v0.19.1 a figure that fills the view, and the final settle step {#framing-v0191}
+
+- refers-to: src/ui/scene/view/rig.ts :: frameClear, covered; scene-view.ts :: figureOf, beside, uncover, panelReach
+- **Framing.** `frameClear` took the box of the file at rest and half its larger side as depth, so spread arms pushed the view back and a person filled two thirds of the height. It now looks level at a sample of the posed skin and solves for the nearest place from which all of it lies between four slopes: the insets, and at the sides what a panel or the view's own controls cover. Each pair of slopes gives one distance, the larger one counts, and the other pair is centred.
+- A character that is still popping in is scaled by its entrance node. `figureOf` undoes that node, otherwise the view was fitted to a person half as tall.
+- `panelReach` is asked for when it is needed and not kept as an inset: insets also place the camera frame, which would jump whenever a panel opens. `uncover` moves the view only when a panel really lies over the figure. With less than 160 px left beside the panel the panel is ignored.
+- refers-to: src/ui/scene/panels/inspector.ts
+- The inspector still reported its whole width as covered, from the time it lay over the view. It stands beside the view now, so a new character stood 130 px left of the middle and the camera frame was set in by 300 px. It reports only what lies over the canvas, which is nothing.
+- refers-to: src/ui/scene/view/scene-view.ts :: keepInSight, flowing
+- `keepInSight` compares before and after a pose: a figure that was all in sight, such as one framed by the view itself, is framed again when raised arms leave the view or go under a panel. Someone who has zoomed in on a hand is left where they are.
+- A frame that took longer than a quarter of a second counted as the first after a pause and moved every animation by a sixtieth, so on a computer without a graphics card a move of a third of a second took two minutes and pictures caught it halfway. A long frame inside a running move now counts as a tenth.
+- The view aims from where a running move will end, so a panel opened right after a character was added does not frame from halfway.
+- refers-to: src/engine/scene/wardrobe.ts :: settle, free, unfold, thick; surface.ts :: crossed, ball, beyond
+- **The final step in the window.** Both layers settle now, so there are twice the points, and triangles are tested against the skin as well. Written straight over, two garments took 570 ms a frame on the 2.1 GHz test machine against 110 ms in 0.19.0; it is about 220 ms now, with the same result: triangles are passed over by a ball round them, the first search is not repeated for points that already lie clear, points that did not move since they were last found clear of the garment below are skipped, and the body's coarse grid is filled once for all garments.
+- `show` tells the wardrobe which garments are visible, because skin that is drawn again must not cut the ones still worn.
+- refers-to: src/styles/scene.css :: fc-sc-sweep
+- A pose or preset picture is drawn one after another in a renderer of its own, and on a computer without a graphics card each can take seconds. Until then the tile keeps its glyph and a sheen passes over it. The sheen only moves, so it runs while the pictures keep the page busy.
