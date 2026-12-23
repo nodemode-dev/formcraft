@@ -9,4 +9,5 @@ if [ ! -x "$py" ]; then
   done
 fi
 [ -x "$py" ] || { printf '[formcraft] error: no Python 3.11+ found, run ./formcraft install\n' >&2; exit 1; }
+if [ "${1:-}" = --check ]; then exec "$py" "$ROOT/backend/formcraft_engine.py" run mcp --check; fi
 exec "$py" "$ROOT/setup/mcp_stdio.py" "$@"

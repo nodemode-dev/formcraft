@@ -20,7 +20,8 @@ usage: ./formcraft [command] [options]
   desktop build [--config FILE] [--target TRIPLE]  build the frontend, freeze the engine, then tauri build; extra arguments go to tauri build
   selfcheck                  engine --selfcheck and the frontend typecheck
   test [interface|engine]    run the tests: interface (vitest), engine (pytest), or both when no layer is given
-  mcp [--attach] [--root DIR] [--read-root DIR] [--where]  MCP server on stdio for agents: attaches to the running engine or starts a headless one, stops it at EOF; stdout carries only protocol lines
+  run mcp --check            print the MCP server's name, version and number of tools, then stop
+  run mcp [--attach] [--root DIR] [--read-root DIR] [--where]  MCP server on stdio for agents (mcp alone works too): attaches to the running engine or starts a headless one, stops it at EOF; stdout carries only protocol lines
   agents install [--dry-run] set up Claude Code, Codex, Cursor, Antigravity and Grok for formcraft, here and in the folder you ran it from (--dry-run shows what it would write)
   agents sync [--check]      mirror the skills to .agents/skills and write agents/manifest.json (--check changes nothing and exits 1 when stale)
   version                   every version site and whether they agree (exit 1 if not)
@@ -31,6 +32,7 @@ EOF
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd" = run ] && [ "${1:-}" = mcp ]; then cmd=mcp; shift; fi
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;
@@ -49,7 +51,7 @@ case "$cmd" in
     esac ;;
   selfcheck) exec setup/selfcheck "$@" ;;
   test) exec setup/test "$@" ;;
-  mcp) exec setup/mcp "$@" ;;
+  mcp|--mcp) exec setup/mcp "$@" ;;
   agents) exec setup/agents "$@" ;;
   version|--version|-V) exec setup/version "$@" ;;
   help|-h|--help) usage ;;

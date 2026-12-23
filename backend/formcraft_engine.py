@@ -2,6 +2,8 @@ import json
 import os
 import sys
 
+import engine_start
+
 
 def resource_dir() -> str:
     return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -134,10 +136,10 @@ def run_mcp(argv: list[str]) -> int:
 
 
 def main() -> int:
+    if engine_start.prepare():
+        return run_mcp(sys.argv[2:])
     if "--selfcheck" in sys.argv:
         return selfcheck()
-    if len(sys.argv) > 1 and sys.argv[1] == "mcp":
-        return run_mcp(sys.argv[2:])
     from app.core import runtime
 
     runtime.apply_switches(sys.argv[1:])
@@ -163,12 +165,14 @@ def main() -> int:
     except runtime.AlreadyRunning as err:
         print(err, file=sys.stderr)
         return 2
+    starting = engine_start.watch_start("formcraft")
     import uvicorn
 
     from app.main import app as fastapi_app
 
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3))
     runtime.announce_port(data, server)
+    starting.set()
     try:
         server.run()
     finally:

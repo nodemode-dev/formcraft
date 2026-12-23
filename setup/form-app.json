@@ -9,7 +9,7 @@
     "mcp": {
       "available": true,
       "binary": "formcraft",
-      "args": ["mcp"]
+      "args": ["run", "mcp"]
     }
   }
 }

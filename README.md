@@ -93,7 +93,8 @@
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
 claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register with Claude Code, from the repository folder
-./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build
+./formcraft run mcp      # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build
+./formcraft run mcp --check   # its name, version and number of tools
 ./formcraft agents install   # writes .mcp.json (Claude Code and Grok Build), .codex/config.toml, .cursor/mcp.json, opencode.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 

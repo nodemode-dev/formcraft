@@ -21,7 +21,7 @@
     "entry_point": "server/formcraft-engine",
     "mcp_config": {
       "command": "${__dirname}/server/formcraft-engine",
-      "args": ["mcp"],
+      "args": ["run", "mcp"],
       "platform_overrides": {
         "win32": {
           "command": "${__dirname}/server/formcraft-engine.exe"
