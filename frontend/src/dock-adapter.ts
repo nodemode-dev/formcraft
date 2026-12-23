@@ -1,4 +1,5 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
+import { DOCK_KEY, dockTourSeen, setDockTourSeen } from './dock-tour';
 import { Emitter } from './engine/emitter';
 import { shortcuts } from './engine/shortcuts';
 import { ApiError, request } from './io/api';
@@ -41,7 +42,6 @@ function mark(id: string, on: boolean): void {
   activity.emit('change');
 }
 
-export const DOCK_KEY = 'formcraft.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 460, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 440 };
 const RIGHT_FROM = 900;
 export const AGENTS_OFF = 'Agents are off. Turn them on in Preferences, Agents, then try again.';
@@ -147,6 +147,7 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
       empty: 'No terminal is open. Start a shell with the plus button, or Claude Code with the agent button.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a new tab and does it in {app}.',
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${ALL_AGENTS}`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${ALL_AGENTS}`,
     },
@@ -182,7 +183,11 @@ export function formcraftDock(host: DockHost): DockAdapter<OwnKind> {
         return err.status === 502 || err.status === 503 || err.status === 504 ? 'unreachable' : null;
       },
     },
-    firstRun: () => host.firstRun(),
+    firstRun: () => {
+      if (dockTourSeen() || !host.firstRun()) return false;
+      setDockTourSeen(true);
+      return true;
+    },
     terminal: {
       list: async () => {
         const out = (await call<{ terminals: EngineTerminal[] }>('/terminal')).terminals.map(record);

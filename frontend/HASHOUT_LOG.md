@@ -7451,3 +7451,14 @@ overflow-y: auto; overscroll-behavior: contain;
 - `show` tells the wardrobe which garments are visible, because skin that is drawn again must not cut the ones still worn.
 - refers-to: src/styles/scene.css :: fc-sc-sweep
 - A pose or preset picture is drawn one after another in a renderer of its own, and on a computer without a graphics card each can take seconds. Until then the tile keeps its glyph and a sheen passes over it. The sheen only moves, so it runs while the pictures keep the page busy.
+## 2026-12-21 · v0.15.0 the family's gear, dropdown, themes, dock tour and side panel {#family-pass-v0150}
+- refers-to: src/ui/icons.ts :: settings; src/ui/titlebar-tools.ts; src/ui/home.ts :: navSide; src/ui/prefs-dialog.ts :: pressOpeners
+- **Gear.** `settings` is the family's solid gear, one path in the title bar, Home and Preferences. Every opener carries `data-prefs-open`, so `aria-expanded` follows the window. Mod+comma closes Preferences as well as opens it; the listener is on the scrim because the dialog stops its keys there.
+- refers-to: src/ui/dropdown.ts; src/styles/dropdown.css; src/app.ts :: enhanceAllSelects
+- **Dropdown.** Every `<select>` gets a button and a list on the overlay layer (from FormCite, after FormVis). The select stays in the page and keeps its value and events, so no caller changed. A select that is hidden hides its button. Lists of 16 or more get a search field.
+- refers-to: src/ui/themes.ts :: FAMILY_THEMES, MENU_THEMES, themeSwatchesHtml; index.html :: PROFILES, LIGHT
+- **Themes.** The picker shows the family's 26 first, in the family's order, then formcraft's 13 own looks under More looks. Nine were new here. This replaces the rule that exactly 26 are offered; `themes.test.ts` pinned it and got the smallest edit (39 offered).
+- refers-to: src/dock-tour.ts; src/dock-adapter.ts :: firstRun; src/app.ts :: bindDockTour; src/ui/prefs-dialog.ts :: Agents
+- **Dock tour.** The flag is set when the tour starts and is kept by the engine (`/settings/dock`), so closing the dock half way, another port or an update cannot bring it back. The dock's layout key holds a copy, because the dock module reads that. The studio tours keep their own flags.
+- refers-to: src/ui/home.ts :: navSide; src/styles/prefs.css (900 px); src/ui/edit/timeline/menu.ts :: openList; src/ui/prefs-agents.ts :: snippet
+- **Smaller.** The side panel's edge takes the arrow keys, Home, End and Enter, and a double-click resets it. Under 900 px the Preferences tabs are icons. The timeline's right-click menu takes the arrow keys. The client snippets say `run mcp`.

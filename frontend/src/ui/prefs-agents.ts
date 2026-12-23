@@ -60,10 +60,10 @@ function note(english: string): HTMLElement {
 export function snippet(flavour: Flavour, command: string): string {
   const cmd = command.trim() || 'formcraft';
   const quoted = /\s/.test(cmd) ? `"${cmd}"` : cmd;
-  const json = JSON.stringify({ mcpServers: { formcraft: { type: 'stdio', command: cmd, args: ['mcp'] } } }, null, 2);
-  if (flavour === 'claude') return `claude mcp add --transport stdio formcraft -- ${quoted} mcp\n\n${json}`;
-  if (flavour === 'codex') return `[mcp_servers.formcraft]\ncommand = ${JSON.stringify(cmd)}\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 120`;
-  if (flavour === 'antigravity') return JSON.stringify({ mcpServers: { formcraft: { command: cmd, args: ['mcp'] } } }, null, 2);
+  const json = JSON.stringify({ mcpServers: { formcraft: { type: 'stdio', command: cmd, args: ['run', 'mcp'] } } }, null, 2);
+  if (flavour === 'claude') return `claude mcp add --transport stdio formcraft -- ${quoted} run mcp\n\n${json}`;
+  if (flavour === 'codex') return `[mcp_servers.formcraft]\ncommand = ${JSON.stringify(cmd)}\nargs = ["run", "mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 120`;
+  if (flavour === 'antigravity') return JSON.stringify({ mcpServers: { formcraft: { command: cmd, args: ['run', 'mcp'] } } }, null, 2);
   return json;
 }
 

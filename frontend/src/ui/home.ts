@@ -15,7 +15,7 @@ import { showProject } from './projects/session';
 import { projectStore } from './projects/store';
 import { mountToolMenu } from './tool-menu';
 import { listStarter } from './library/starter/api-starter';
-import { el, escapeHtml, mountOnce, patchList, q, setAttr, setClass, setHidden, setText } from './dom';
+import { el, escapeHtml, mountOnce, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText } from './dom';
 import { HomeFiles } from './home-files';
 import { onLanguage, t } from './i18n';
 import { icon } from './icons';
@@ -35,6 +35,7 @@ export interface HomeApi {
 const AUTO_KEY = 'formcraft.home.autoShow';
 const NAV_W_KEY = 'formcraft.home.nav';
 const NAV_HIDDEN_KEY = 'formcraft.home.navHidden';
+const NAV_MIN = 180, NAV_MAX = 420, NAV_DEFAULT = 232, NAV_COLLAPSE = 120;
 const AGENTS = 'Claude Code, Codex, Cursor, Antigravity, Grok';
 const PAGES = ['recent', 'library', 'outputs'] as const;
 const DEMO_CATS: readonly string[] = ['scene', 'canvas', 'board', 'edit'];
@@ -173,9 +174,9 @@ function homeHtml(open: boolean): string {
     `<button class="cv-home-nav-item" type="button" data-a="agents" title="${escapeHtml(AGENTS)}">${icon('agent', 16)}${text('Agents')}</button>` +
     `<div class="cv-home-nav-foot"><button class="cv-home-nav-item cv-home-back" type="button" data-back hidden>${icon('chevronLeft', 16)}${text('Back')}</button>` +
     `<button class="cv-home-nav-item" type="button" data-a="local" data-en-title="Your projects and library stay on this computer" title="${tx('Your projects and library stay on this computer')}">${icon('lock', 16)}${text('Local only')}</button>` +
-    `${cmdItem('settings', 'settings', 'Preferences')}<button class="cv-home-nav-item" type="button" data-cmd="about">${icon('info', 16)}${text('About')}<span class="cv-home-ver" translate="no">v${escapeHtml(VERSION)}</span></button></div>` +
+    `<button class="cv-home-nav-item" type="button" data-cmd="settings" data-prefs-open aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}${text('Preferences')}</button><button class="cv-home-nav-item" type="button" data-cmd="about">${icon('info', 16)}${text('About')}<span class="cv-home-ver" translate="no">v${escapeHtml(VERSION)}</span></button></div>` +
     `</nav>` +
-    `<div class="cv-home-resizer" role="separator" aria-orientation="vertical" data-en-title="Resize the side panel" aria-label="${tx('Resize the side panel')}"></div>` +
+    `<div class="cv-home-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="${NAV_MIN}" aria-valuemax="${NAV_MAX}" aria-valuenow="${NAV_DEFAULT}" data-en-title="Drag to resize, double-click to reset" title="${tx('Drag to resize, double-click to reset')}" aria-label="${tx('Resize the side panel')}"></div>` +
     `<button class="cv-home-nav-hide" type="button" data-en-title="Hide the side panel" title="${tx('Hide the side panel')}" aria-label="${tx('Hide the side panel')}">${icon('chevronLeft', 14)}</button>` +
     `<button class="cv-home-nav-show" type="button" data-en-title="Show the side panel" title="${tx('Show the side panel')}" aria-label="${tx('Show the side panel')}">${icon('chevronRight', 14)}</button>` +
     `<div class="cv-home-main">` +
@@ -364,34 +365,54 @@ export function mountHome(m: ShellMounts): HomeApi {
       save();
       (on ? showBtn : hideBtn).focus({ preventScroll: true });
     };
+    let width = NAV_DEFAULT;
+    const paintWidth = (w: number): void => {
+      width = Math.round(Math.max(NAV_MIN, Math.min(NAV_MAX, w)));
+      setStyleVar(root, '--cv-home-nav-w', `${width}px`);
+      setAttr(bar, 'aria-valuenow', String(width));
+    };
     try {
-      const w = localStorage.getItem(NAV_W_KEY);
-      if (w) root.style.setProperty('--cv-home-nav-w', w.trim());
+      const w = Number.parseFloat(localStorage.getItem(NAV_W_KEY) ?? '');
+      if (Number.isFinite(w)) paintWidth(w);
       if (localStorage.getItem(NAV_HIDDEN_KEY) === '1') root.classList.add('is-nav-hidden');
     } catch {
       void 0;
     }
     hideBtn.addEventListener('click', () => collapse(true));
     showBtn.addEventListener('click', () => collapse(false));
-    bar.addEventListener('pointerdown', (e) => {
+    bar.addEventListener('dblclick', () => {
+      paintWidth(NAV_DEFAULT);
+      save();
+    });
+    bar.addEventListener('keydown', (e) => {
+      const to = e.key === 'ArrowLeft' ? width - 10 : e.key === 'ArrowRight' ? width + 10 : e.key === 'Home' ? NAV_MIN : e.key === 'End' ? NAV_MAX : e.key === 'Enter' ? NAV_DEFAULT : null;
+      if (to === null) return;
       e.preventDefault();
+      e.stopPropagation();
+      paintWidth(to);
+      save();
+    });
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       const x0 = e.clientX;
-      const start = q(root, '.cv-home-nav').getBoundingClientRect().width || 232;
+      const start = q(root, '.cv-home-nav').getBoundingClientRect().width || NAV_DEFAULT;
       bar.classList.add('is-dragging');
       const mv = (ev: PointerEvent): void => {
         const raw = start + ev.clientX - x0;
-        const shut = raw < 120;
+        const shut = raw < NAV_COLLAPSE;
         if (root.classList.contains('is-nav-hidden') !== shut) setClass(root, 'is-nav-hidden', shut);
-        if (!shut) root.style.setProperty('--cv-home-nav-w', `${Math.round(Math.max(180, Math.min(420, raw)))}px`);
+        if (!shut) paintWidth(raw);
       };
       const up = (): void => {
         bar.classList.remove('is-dragging');
         window.removeEventListener('pointermove', mv);
         window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
         save();
       };
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     });
   };
 

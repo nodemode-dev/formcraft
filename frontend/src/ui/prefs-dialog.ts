@@ -1,6 +1,8 @@
 import '../styles/prefs.css';
 import { commands } from '../engine/commands';
+import { showDockTourAgain } from '../dock-tour';
 import { promptStore } from '../engine/prompt-store';
+import { shortcuts } from '../engine/shortcuts';
 import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
 import { checkRow, colorRow, numberRow, selectRow, sliderRow } from './controls';
 import { Dialog, confirmAction } from './dialogs';
@@ -143,8 +145,7 @@ function cols(...content: HTMLElement[]): HTMLElement {
 }
 
 function themeOptions(light: boolean): Array<readonly [string, string]> {
-  const p = loadPrefs();
-  return menuThemes(readChoice().theme, p.themeLight, p.themeDark)
+  return menuThemes()
     .filter(([, th]) => !!th.light === light)
     .map(([id, th]) => [id, th.label] as const);
 }
@@ -169,6 +170,10 @@ function soundRow(label: string, onToggle: (on: boolean) => void, onPreview: () 
   return { el: root, box };
 }
 
+function pressOpeners(on: boolean): void {
+  for (const b of Array.from(document.querySelectorAll('[data-prefs-open]'))) setAttr(b, 'aria-expanded', String(on));
+}
+
 class PreferencesDialog extends Dialog {
   private prefs: Prefs = loadPrefs();
   private own = false;
@@ -188,6 +193,8 @@ class PreferencesDialog extends Dialog {
   private readonly enterRow = checkRow('Press Enter to generate', (v) => this.change({ enterToGenerate: v }));
 
   private readonly swatches = el('<div class="cv-prefs-themes" role="group"></div>');
+  private readonly tourNote = el('<p class="cv-note cv-theme-name" role="status"></p>');
+  private readonly themeName = el('<p class="cv-note cv-theme-name" role="status"></p>');
   private readonly accentRow = colorRow('Accent', (hex) => setAccent(hex));
   private readonly intensityRow = sliderRow('Accent intensity (%)', 0, 150, 5, (v) => setIntensity(v / 100), { def: 100 });
   private readonly matchRow = checkRow('Match system appearance', (v) => this.change({ matchSystem: v }));
@@ -278,7 +285,7 @@ class PreferencesDialog extends Dialog {
         nt('Puts every preference, the theme, the shortcuts and the sound settings back to how formcraft comes, then reloads the window. Your library and projects are kept.')));
 
     this.add('Interface',
-      grp('Theme', this.swatches,
+      grp('Theme', this.swatches, this.themeName,
         nt('Theme and accent are shared with the other form apps on this device.'),
         this.accentRow.el, this.intensityRow.el,
         nt('Intensity sets how strongly the accent tints what it marks. 100% is the design as drawn.'),
@@ -347,7 +354,15 @@ class PreferencesDialog extends Dialog {
         nt('Preview plays a tone even while sounds are off.')));
 
     const agents = new AgentsPanel(() => this.isOpen);
+    const tour = el<HTMLButtonElement>('<button class="cv-btn" type="button"></button>');
+    tour.dataset.en = 'Show agent dock tour again';
+    setText(tour, t('Show agent dock tour again'));
+    tour.addEventListener('click', () => {
+      if (!showDockTourAgain(() => this.close())) setText(this.tourNote, t('The tour starts the next time you open the agent dock.'));
+    });
     this.add('Agents',
+      grp('Agent dock', tour, this.tourNote,
+        nt('The short tour of the agent dock shows by itself once, the first time the dock opens.')),
       grp('Outside agents', ...agents.access),
       grp('Clients', ...agents.clients),
       grp('Allowed', ...agents.grants),
@@ -421,7 +436,16 @@ class PreferencesDialog extends Dialog {
     });
 
     this.button('Done', 'primary', () => this.close());
-    this.onClose = () => this.connections.clearInputs();
+    this.onClose = () => {
+      this.connections.clearInputs();
+      pressOpeners(false);
+    };
+    this.scrim.addEventListener('keydown', (e) => {
+      const b = e.defaultPrevented || e.isComposing ? null : shortcuts.parse(e);
+      if (!b || !shortcuts.has('settings') || !shortcuts.bindings('settings').includes(b)) return;
+      e.preventDefault();
+      this.close();
+    });
 
     onThemeChange(() => {
       if (this.isOpen) this.syncTheme();
@@ -457,7 +481,9 @@ class PreferencesDialog extends Dialog {
     void this.filesOutput.refresh();
     void this.loadStrategy();
     const target = resolveSection(section) ?? (this.current || 'General');
+    setText(this.tourNote, '');
     this.open(this.tabOf(target));
+    pressOpeners(true);
     this.markSection(target);
     this.scrollToSection(target, 'auto');
     this.drawWire();
@@ -597,6 +623,7 @@ class PreferencesDialog extends Dialog {
 
   private syncTheme(): void {
     const c = readChoice();
+    setText(this.themeName, THEMES[c.theme]?.label ?? '');
     this.accentRow.set(c.accentColor.toLowerCase());
     this.intensityRow.set(Math.round((c.intensity ?? 1) * 100));
     for (const b of Array.from(this.swatches.querySelectorAll<HTMLElement>('[data-theme-id]'))) {
