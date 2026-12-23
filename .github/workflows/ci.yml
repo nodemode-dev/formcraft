@@ -41,6 +41,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - name: Install window dependencies
         working-directory: frontend
         run: npm ci
@@ -56,6 +58,8 @@ jobs:
         run: python backend/formcraft_engine.py --selfcheck
       - name: Version agreement
         run: python setup/versions.py
+      - name: Agent files in step with the code
+        run: python setup/agents.py sync --check
       - name: Skills check
         run: |
           if [ -f .claude/skills/check_skills.py ]; then
@@ -137,6 +141,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - name: Installer
         run: ./formcraft install
       - name: Engine self-check
