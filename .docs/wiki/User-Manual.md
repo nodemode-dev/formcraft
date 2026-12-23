@@ -2,7 +2,7 @@
 
 This manual is for the person using formcraft. formcraft makes images, video, audio, 3D models and explorable worlds with your own provider keys, lets you arrange them on a 2D canvas, a moodboard and a 3D stage, and cuts the results into a video. Everything is kept in a library on your own computer or device. There is no account and there are no credits.
 
-The manual describes formcraft v0.20.0. In these pages Mod means Ctrl on Windows, Linux and Android, and Command on a Mac.
+The manual describes formcraft v0.20.1. In these pages Mod means Ctrl on Windows, Linux and Android, and Command on a Mac.
 
 ## The window
 

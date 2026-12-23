@@ -4,7 +4,7 @@ There are three ways to get formcraft: install the desktop app that formcompiler
 
 ## Install the desktop app
 
-The current release is v0.20.0. Download it from https://formai.tools/download/ (the download index; it picks the file for your system on a computer) or from FormPortal, which lists formcraft, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). Each release carries:
+The current release is v0.20.1. Download it from https://formai.tools/download/ (the download index; it picks the file for your system on a computer) or from FormPortal, which lists formcraft, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). Each release carries:
 
 | System | Files |
 | --- | --- |
@@ -17,7 +17,7 @@ On first start formcraft downloads the LGPL build of ffmpeg once from the Form f
 
 ## Install the Android app
 
-The APK is in the same release as the desktop files: `formcraft-0.20.0-android-arm64.apk`. It installs on Android 14 or later, on 64-bit Arm devices only (arm64-v8a). Download it on the device, allow your browser or file manager to install apps when Android asks, and open it. The Android app is new in v0.14.0 and has not been checked on a physical device by the developers; see [[Manual-Android]] for what it can and cannot do, and [[Android]] for how it is built.
+The APK is in the same release as the desktop files: `formcraft-0.20.1-android-arm64.apk`. It installs on Android 14 or later, on 64-bit Arm devices only (arm64-v8a). Download it on the device, allow your browser or file manager to install apps when Android asks, and open it. The Android app is new in v0.14.0 and has not been checked on a physical device by the developers; see [[Manual-Android]] for what it can and cannot do, and [[Android]] for how it is built.
 
 ## Run from the repository
 
