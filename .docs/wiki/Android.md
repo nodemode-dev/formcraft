@@ -21,7 +21,7 @@ formcraft for Android (new in v0.14.0) is the same window and the same engine as
 ## How the APK is built
 
 ```sh
-setup/build_android 0.19.1
+setup/build_android 0.20.0
 ```
 
 The build machine needs Java 17, the Android SDK (`ANDROID_SDK_ROOT` or `ANDROID_HOME`), Node 22, Python 3.13 as python3.13 (Chaquopy's build Python must match the app's) and Rust with the `aarch64-linux-android` target. The script installs NDK 28.2 unless `NDK_HOME` names one. It builds the window, makes a venv with maturin 1.16.0, builds pydantic-core with `setup/android_wheels.py` (the Chaquopy runtime comes from Maven Central, or Google's mirror of it, and must match a pinned SHA-256), stages only `backend/app` and `backend/formcraft_android.py` with the built window, fetches the `aarch64-linux-android` FFmpeg from formai-binaries (release 7.1.5-3, every file checked against `backend/app/services/ffmpeg_record.py`) into the staged jniLibs folder for arm64-v8a as `libffmpeg.so`, `libffprobe.so` and their libraries, and runs Gradle. The result is `release-dist/formcraft-<version>-android-arm64.apk`.
