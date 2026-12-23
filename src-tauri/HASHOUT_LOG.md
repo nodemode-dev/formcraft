@@ -621,3 +621,17 @@ FormCut and FormVFX are looked for where FormPortal installed them first: the in
 - logged: v0.14.0 · 2026-12-15
 
 Windows and Linux build the main window without decorations, so formcraft's own titlebar is the only one; on Linux `window.desktopTitleBar` in the engine's `settings/settings.json` keeps the desktop's titlebar. The mode reaches the page as `window.__FORMCRAFT_TITLEBAR__` through an initialization script, so the boot script can set the classes before the first paint, and a change applies at the next start, never after load. macOS keeps its overlay title bar and traffic lights and only the global menu bar. `core:window:allow-start-resize-dragging` lets the page's edges resize the undecorated window.
+
+### src/packaged.rs · mcp_words
+- refers-to: src/packaged.rs :: mcp_words; src/main.rs :: main; tauri.windows.conf.json
+- kind: feat
+- logged: v0.15.0 · 2026-12-21
+
+`formcraft run mcp` and `formcraft --mcp` are handed to the engine like `formcraft mcp`, with whatever follows them, `--check` included. Only the exact pair `run mcp` is taken, so a file named `run` still opens. `tauri.windows.conf.json` carries the engine's folder `formcraft-engine-files`; `tauri.conf.json` lists its resources as a map, so Tauri merges the two.
+
+### src/window_store.rs, src/main.rs :: open_main · the window's own storage lasts {#window-store}
+- refers-to: src/window_store.rs (from FormPath); src/main.rs :: open_main; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-window-store-set
+- kind: fix
+- logged: v0.15.0 · 2026-12-21
+
+The page's localStorage belongs to its port and the engine takes a new one at each start, so the theme, the side panel's width, the dock's size and the place of a moved dialog were lost at every restart. The script puts the saved entries back before any page script and copies every later change to `window-store.json` in the config folder. No secret is in localStorage: the window key is kept in memory and session storage only.
