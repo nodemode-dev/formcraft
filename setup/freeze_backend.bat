@@ -36,18 +36,21 @@ if exist "%ROOT%\setup\mcp_stdio.py" set EXTRA=%EXTRA% --add-data "%ROOT%\setup\
 if defined FORMCRAFT_PYI_ARCH set EXTRA=%EXTRA% --target-arch %FORMCRAFT_PYI_ARCH%
 set EXTRA=%EXTRA% --collect-all winpty
 for %%p in (build\pyinstaller dist-engine) do if exist %%p rmdir /s /q %%p
-pyinstaller --noconfirm --clean --onefile --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack" --add-data "%ROOT%\backend\app\bodypacks;app\bodypacks" --add-data "%ROOT%\backend\app\garments;app\garments" --add-data "%ROOT%\THIRD-PARTY-NOTICES.txt;." --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring --collect-submodules win32ctypes %EXTRA% "%ROOT%\backend\formcraft_engine.py"
+pyinstaller --noconfirm --clean --onedir --contents-directory formcraft-engine-files --name formcraft-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller --add-data "%ROOT%\frontend\dist;frontend_dist" --add-data "%ROOT%\backend\app\catalogue\data;app\catalogue\data" --add-data "%ROOT%\backend\app\pack;app\pack" --add-data "%ROOT%\backend\app\bodypacks;app\bodypacks" --add-data "%ROOT%\backend\app\garments;app\garments" --add-data "%ROOT%\THIRD-PARTY-NOTICES.txt;." --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --copy-metadata keyring --collect-submodules win32ctypes %EXTRA% "%ROOT%\backend\formcraft_engine.py"
+if errorlevel 1 exit /b 1
+dist-engine\formcraft-engine\formcraft-engine.exe --selfcheck
 if errorlevel 1 exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
-copy /y dist-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" >nul
+copy /y dist-engine\formcraft-engine\formcraft-engine.exe "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" >nul
 if errorlevel 1 exit /b 1
-"%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" --selfcheck
+if exist "%ROOT%\src-tauri\binaries\formcraft-engine-files" rmdir /s /q "%ROOT%\src-tauri\binaries\formcraft-engine-files"
+xcopy /e /i /q /y dist-engine\formcraft-engine\formcraft-engine-files "%ROOT%\src-tauri\binaries\formcraft-engine-files" >nul
 if errorlevel 1 exit /b 1
-echo {"jsonrpc":"2.0","id":1,"method":"ping"}| "%ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe" mcp --user-data-dir "%TEMP%\formcraft-mcp-smoke" | findstr /c:"\"id\"" >nul
+echo {"jsonrpc":"2.0","id":1,"method":"ping"}| dist-engine\formcraft-engine\formcraft-engine.exe run mcp --user-data-dir "%TEMP%\formcraft-mcp-smoke" | findstr /c:"\"id\"" >nul
 set "SMOKE=%ERRORLEVEL%"
 if exist "%TEMP%\formcraft-mcp-smoke" rmdir /s /q "%TEMP%\formcraft-mcp-smoke"
 if not "%SMOKE%"=="0" goto nosmoke
-echo [formcraft] sidecar ready: %ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe
+echo [formcraft] sidecar ready: %ROOT%\src-tauri\binaries\formcraft-engine-%TRIPLE%.exe and the folder formcraft-engine-files beside it
 exit /b 0
 
 :nosmoke
