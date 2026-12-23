@@ -2,6 +2,14 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.20.1 · 2026-12-23
+
+A small fix release.
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste, and FormCraft's own right-click menus work as before.
+
 ## 0.20.0 · 2026-12-23
 
 All 26 Form themes, an agent dock tour that shows once, one look for every list, and a Windows app that starts faster.

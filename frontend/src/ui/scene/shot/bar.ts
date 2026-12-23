@@ -129,7 +129,7 @@ export class ShotBar {
       this.aspectPop.close(true);
     });
     this.aspectBtn.addEventListener('click', () => this.paintAspectList(), { capture: true });
-    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'] as const) {
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'wheel', 'touchstart'] as const) {
       this.el.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
     }
     this.float.onDropReference((id) => this.dropReference(id));
