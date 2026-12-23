@@ -3,7 +3,7 @@
 
 install writes the MCP entries for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build (which reads Claude Code's .mcp.json) and copies the skill pack where they read it.
 sync mirrors .claude/skills to .agents/skills and writes agents/manifest.json from the MCP tool table; --check changes
-nothing and exits 1 when anything is stale. The agent entries launch ./formcraft mcp, which attaches to the running
+nothing and exits 1 when anything is stale. The agent entries launch ./formcraft run mcp, which attaches to the running
 engine or starts a headless one, so no engine address or token goes into any file."""
 import ast
 import hashlib
@@ -47,13 +47,13 @@ def entries(portable: bool) -> dict:
     claude = "${CLAUDE_PROJECT_DIR:-.}/formcraft" if portable else str(LAUNCHER)
     cursor = "${workspaceFolder}/formcraft" if portable else str(LAUNCHER)
     codex = (
-        f"[mcp_servers.{NAME}]\ncommand = {json.dumps('./formcraft' if portable else claude)}\nargs = [\"mcp\"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 120\n"
+        f"[mcp_servers.{NAME}]\ncommand = {json.dumps('./formcraft' if portable else claude)}\nargs = [\"run\", \"mcp\"]\nstartup_timeout_sec = 60\ntool_timeout_sec = 120\n"
     )
     return {
-        "claude": {NAME: {"type": "stdio", "command": claude, "args": ["mcp"]}},
+        "claude": {NAME: {"type": "stdio", "command": claude, "args": ["run", "mcp"]}},
         "codex": codex,
-        "cursor": {NAME: {"type": "stdio", "command": cursor, "args": ["mcp"]}},
-        "antigravity": {NAME: {"command": str(LAUNCHER), "args": ["mcp"]}},
+        "cursor": {NAME: {"type": "stdio", "command": cursor, "args": ["run", "mcp"]}},
+        "antigravity": {NAME: {"command": str(LAUNCHER), "args": ["run", "mcp"]}},
     }
 
 
@@ -113,7 +113,7 @@ def merge_toml(path: Path, block: str, dry: bool, said: list) -> None:
 
 
 def merge_opencode(path: Path, portable: bool, dry: bool, said: list) -> None:
-    entry = {"type": "local", "command": ["./formcraft" if portable else str(LAUNCHER), "mcp"], "enabled": True}
+    entry = {"type": "local", "command": ["./formcraft" if portable else str(LAUNCHER), "run", "mcp"], "enabled": True}
     data: dict = {}
     if path.exists() and path.read_text(encoding="utf-8").strip():
         try:
@@ -201,6 +201,20 @@ def window_tool_names() -> list:
     return names
 
 
+def launch_line() -> dict | None:
+    sys.path.insert(0, str(ROOT / "backend"))
+    import engine_start
+
+    try:
+        bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+        entry = (ROOT / "backend" / "formcraft_engine.py").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        return None
+    engine = next((Path(b).name for b in bins if Path(b).name.endswith("-engine")), None)
+    answers = re.search(r"if engine_start\.prepare\(\):\n\s+return run_mcp\(", entry)
+    return {"binary": engine, "args": list(engine_start.MCP_WORDS[0])} if engine and answers else None
+
+
 def manifest_data() -> dict:
     tools, read_only, gated = [], [], []
     for call in _tool_calls(ast.parse(TOOL_TABLE.read_text(encoding="utf-8"))):
@@ -228,6 +242,7 @@ def manifest_data() -> dict:
             "approval_gated": gated + [n for n in GATED_WINDOW if n in window],
             "window_tools": window,
             "transports": transports,
+            **({"launch": launch} if (launch := launch_line()) else {}),
         },
         "skills": [{"name": n, "sub_skills": _names(folder / n / "sub-skills")} for n in _names(folder) if (folder / n / "SKILL.md").is_file()],
         "dock": DOCK,

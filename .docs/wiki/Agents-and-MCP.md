@@ -177,7 +177,7 @@ A program tab started from the dock gets formcraft's tools through a config of i
 
 ## Launcher options
 
-`formcraft mcp [--attach] [--root DIR] [--read-root DIR] [--user-data-dir DIR] [--where]`. `--attach` never starts an engine. `--root` and `--read-root` confine where agents may import from and save to. `--user-data-dir` picks the data folder. `--where` prints the data folder, the engine it found and the token file, and starts nothing. The environment variable `FORMCRAFT_MCP_URL` points at a specific engine and `FORMCRAFT_MCP_TOKEN` supplies the token. On stdout the launcher writes only protocol messages, one per line; logs go to standard error and the engine log.
+`formcraft run mcp [--attach] [--root DIR] [--read-root DIR] [--user-data-dir DIR] [--where]`, the command every Form app has; `formcraft mcp` and `formcraft --mcp` mean the same. `formcraft run mcp --check` prints one JSON line with the name, version and number of tools. `--attach` never starts an engine. `--root` and `--read-root` confine where agents may import from and save to. `--user-data-dir` picks the data folder. `--where` prints the data folder, the engine it found and the token file, and starts nothing. The environment variable `FORMCRAFT_MCP_URL` points at a specific engine and `FORMCRAFT_MCP_TOKEN` supplies the token. On stdout the launcher writes only protocol messages, one per line; logs go to standard error and the engine log.
 
 ## Skills
 

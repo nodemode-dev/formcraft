@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.19.1" src="https://img.shields.io/badge/version-v0.19.1-eef0f4?style=flat-square">
+  <img alt="version v0.20.0" src="https://img.shields.io/badge/version-v0.20.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.19.1" src="https://img.shields.io/badge/status-Live%20--%20v0.19.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -93,7 +93,8 @@
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use
 claude mcp add --transport stdio formcraft -- "$PWD/formcraft" mcp   # register with Claude Code, from the repository folder
-./formcraft mcp          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build
+./formcraft run mcp      # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, OpenCode and Grok Build
+./formcraft run mcp --check   # its name, version and number of tools
 ./formcraft agents install   # writes .mcp.json (Claude Code and Grok Build), .codex/config.toml, .cursor/mcp.json, opencode.json and Antigravity's ~/.gemini/config/mcp_config.json, installs the skills
 ```
 

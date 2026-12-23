@@ -1,4 +1,5 @@
 import { Dock } from './dock/dock';
+import { bindDockTour, readDockTour, setDockTourSeen } from './dock-tour';
 import { AGENTS_ID, formcraftDock, reserveDock, showAssistant, type OwnKind } from './dock-adapter';
 import { onAndroid, startAndroid } from './ui/android';
 import { startDesktopEntry } from './ui/desktop-entry';
@@ -11,6 +12,7 @@ import { studios, type Studio } from './engine/studios';
 import { connectEvents, onWarning } from './io/events';
 import { showAbout } from './ui/about';
 import { anyDialogOpen } from './ui/dialogs';
+import { enhanceAllSelects } from './ui/dropdown';
 import { escapeHtml, mountOnce, q, revealApp, setClass, setHidden } from './ui/dom';
 import { icon } from './ui/icons';
 import { onLanguage, relabel, t } from './ui/i18n';
@@ -412,6 +414,7 @@ export function startApp(): void {
   mountTitleBar(m);
   mountStatusBar(m);
   installTooltips();
+  enhanceAllSelects();
   const home = mountHome(m);
   const prefs = mountPreferences();
   hooks.showHome = () => home.show();
@@ -427,6 +430,17 @@ export function startApp(): void {
   dock.onChange = () => commands.refresh();
   dock.onTab = () => commands.refresh();
   dock.mount(m.root, m.status);
+  void readDockTour();
+  bindDockTour((before) => {
+    if (!dock.isOpen()) {
+      setDockTourSeen(false);
+      return false;
+    }
+    before();
+    setDockTourSeen(true);
+    void dock.guide();
+    return true;
+  });
   const desktopOnly = (): boolean => !onAndroid();
   const PANELS_KEY = 'formcraft.panels';
   const panelsShown = (): boolean => document.documentElement.getAttribute('data-fc-panels') !== 'hidden';

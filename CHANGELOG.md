@@ -2,6 +2,31 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.20.0 · 2026-12-23
+
+All 26 Form themes, an agent dock tour that shows once, one look for every list, and a Windows app that starts faster.
+
+### Added
+
+- Nine more themes: Paper, Mist, Sage, Blossom, Graphite, Dusk, Fjord, Aurora and Cocoa. Deep Ocean, Rose Noir, Terminal Green and High Contrast can be chosen again. FormCraft's own looks follow under More looks, and the chosen theme's name shows under the squares.
+- Preferences, Agents has Show agent dock tour again.
+- The edge of Home's side panel takes the arrow keys, and a double-click puts the panel back to its first width.
+- `run mcp`: `./formcraft run mcp`, and `formcraft run mcp` in an installed app, start the MCP server. `mcp` alone still works, and `run mcp --check` prints the server's name, version and number of tools.
+
+### Changed
+
+- The settings button is the family's solid gear, and Ctrl or Cmd with comma closes Preferences as well as opens it.
+- Every list to choose from opens as a menu in FormCraft's own look, with arrow keys, and a search field when it is long.
+- In a narrow window the tabs of Preferences shrink to icons.
+- The right-click menu of the Edit timeline takes the arrow keys.
+- On Windows the engine is a folder beside the app, so it no longer unpacks itself into the temporary folder at every start.
+
+### Fixed
+
+- The agent dock's tour came back at every start. It now shows once.
+- The theme, the panel sizes and the dock's layout are kept between starts of the desktop app.
+- On Windows, two ways a start could hang are closed. The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormCraft. The engine's log says where a slow start hangs.
+
 ## 0.19.1 · 2026-12-22
 
 A new person fills the view, a panel no longer covers them, and the starter garments lie as FormFabric made them.

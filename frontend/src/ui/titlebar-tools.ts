@@ -53,7 +53,7 @@ export class TitleTools {
     );
     this.badge = q(this.agents, '.cv-tt-badge');
     this.shell = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="terminal" aria-pressed="false">${icon('terminal', 16)}</button>`);
-    this.gear = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="settings">${icon('settings', 16)}</button>`);
+    this.gear = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-tt="settings" data-prefs-open aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>`);
     const jobsBtn = el<HTMLButtonElement>(
       `<button class="cv-tt-btn cv-tt-jobs" type="button" data-tt="jobs" aria-haspopup="dialog" aria-expanded="false">${icon('viewList', 16)}<span class="cv-tt-ring" aria-hidden="true"></span><span class="cv-tt-badge" aria-hidden="true" hidden></span></button>`,
     );

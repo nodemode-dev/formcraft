@@ -7,8 +7,8 @@ The desktop shell is a Tauri 2 program in Rust. It shows a splash, starts the fr
 | Path | What lives there |
 | --- | --- |
 | `src-tauri/src/main.rs` | the builder: plugins, the command list, setup, the boot thread, the failure dialog |
-| `src-tauri/src/engine.rs` | starts the engine (a one-file sidecar on Windows and Linux, a one-folder engine in the app's Resources on macOS), reads the port it prints, stops it with the app |
-| `src-tauri/src/packaged.rs` | the packaged program's `mcp` hand-off, so the installed app can run `formcraft mcp` |
+| `src-tauri/src/engine.rs` | starts the engine (a one-file sidecar on Linux, a program with its folder `formcraft-engine-files` beside it on Windows, a one-folder engine in the app's Resources on macOS), reads the port it prints, stops it with the app |
+| `src-tauri/src/packaged.rs` | the packaged program's `mcp` hand-off, so the installed app can run `formcraft run mcp`, `formcraft mcp` and `formcraft --mcp` |
 | `src-tauri/src/reveal.rs` | the splash and showing the main window only when the window says it is ready |
 | `src-tauri/src/external.rs` | open a URL, the folder picker, the native save and open dialogs |
 | `src-tauri/src/file_manager.rs` | Reveal in Finder, Show in Explorer, Show in Folder |

@@ -4,12 +4,12 @@
   "id": "formcraft",
   "app": "formcraft",
   "name": "FormCraft",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "agents": {
     "mcp": {
       "available": true,
       "binary": "formcraft",
-      "args": ["mcp"]
+      "args": ["run", "mcp"]
     }
   }
 }

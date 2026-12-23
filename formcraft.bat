@@ -8,6 +8,8 @@ set "ARG2=%~2"
 set "REST="
 set "SKIP=0"
 if /i "%CMD%"=="desktop" set "SKIP=1"
+if /i "%CMD%"=="--mcp" set "CMD=mcp"
+if /i "%CMD%"=="run" if /i "%ARG2%"=="mcp" ( set "SKIP=1" & set "CMD=mcp" )
 :collect
 shift
 if "%~1"=="" goto collected
@@ -125,7 +127,8 @@ echo   freeze              freeze the engine into src-tauri\binaries
 echo   desktop build [--config FILE] [--target TRIPLE]   build the frontend, freeze the engine, then tauri build
 echo   selfcheck           engine --selfcheck and the frontend typecheck
 echo   test [interface^|engine]   run the tests: interface (vitest), engine (pytest), or both when no layer is given
-echo   mcp [--attach] [--root DIR] [--read-root DIR] [--where]   MCP server on stdio for agents
+echo   run mcp [--attach] [--root DIR] [--read-root DIR] [--where]   MCP server on stdio for agents (mcp alone works too)
+echo   run mcp --check     print the MCP server's name, version and number of tools, then stop
 echo   agents install^|sync   set up Claude Code, Codex, Cursor, Antigravity and Grok for formcraft (install, --dry-run shows what), or mirror the skills and write agents\manifest.json (sync, --check changes nothing)
 echo   version             every version site and whether they agree
 echo   help                this text

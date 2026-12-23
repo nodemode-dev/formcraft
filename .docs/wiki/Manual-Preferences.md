@@ -5,7 +5,7 @@ Open Preferences with Mod+Comma or the gear in the title bar. Settings are kept 
 | Section | What is in it |
 | --- | --- |
 | General | Startup (Show Home at launch, Reopen the studio I was last in, and on a Linux AppImage "Add to the applications menu (AppImage)"), Behavior (Press Enter to generate), Studio Tours (show the tours again), and Reset All Preferences..., which puts every preference back and keeps your library and projects |
-| Interface | Theme (26 themes, nine of them light; accent and Accent intensity; Match system appearance with a Light theme and a Dark theme), Language and Size (English is the only language for now; Interface size 75, 90, 100, 110, 125 or 150 %, or Custom from 50 to 200 %), Motion (Reduce motion), and on Linux the Window group with "Use the desktop's titlebar" |
+| Interface | Theme (the family's 26 themes, then 13 more looks; 13 of the 39 are light; accent and Accent intensity; Match system appearance with a Light theme and a Dark theme), Language and Size (English is the only language for now; Interface size 75, 90, 100, 110, 125 or 150 %, or Custom from 50 to 200 %), Motion (Reduce motion), and on Linux the Window group with "Use the desktop's titlebar" |
 | Workspace | keeps the page you last used in each studio |
 | Generation | images per run, asking before a run that costs a dollar or more, what to do when a model does not offer a size or length, how the model picker lists models |
 | Connections | the fal and World Labs keys, with Save or Replace, Test and Remove, and a line under each key that says where it is kept |
@@ -15,7 +15,7 @@ Open Preferences with Mod+Comma or the gear in the title bar. Settings are kept 
 | Performance | Graphics and previews: Prefer WebGPU when available, and Preview quality. Both are saved, but nothing in the studios reads them yet |
 | Keyboard | cheatsheet hold time, presets, your shortcuts, import and export, see [[Manual-Keyboard-Shortcuts]] |
 | Alerts and Sounds | short tones for events, off until you turn them on |
-| Agents | Outside agents (the switch, the token), Clients (each agent's level), Allowed (spending and standing permissions), Recent calls and Connect a client, see [[Agents-and-MCP]] |
+| Agents | Agent dock (Show agent dock tour again; the tour shows by itself once), Outside agents (the switch, the token), Clients (each agent's level), Allowed (spending and standing permissions), Recent calls and Connect a client, see [[Agents-and-MCP]] |
 | Providers | Assistant (Turn on the Assistant) and Language model (the provider, its address, model and key), see [[Manual-Providers-and-Keys]] and [[Manual-Agents-and-Assistant]] |
 | Updates | the version, and updating when the build has an update feed |
 

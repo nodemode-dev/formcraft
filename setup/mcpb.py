@@ -55,7 +55,14 @@ def add_entry(archive, name, path):
 def server_files(binary, system):
     exe = ENGINE + (".exe" if system == "win32" else "")
     if os.path.isfile(binary):
-        return [("server/" + exe, binary)]
+        rows = [("server/" + exe, binary)]
+        beside = os.path.join(os.path.dirname(binary), ENGINE + "-files")
+        for base, folders, files in os.walk(beside if system == "win32" else ""):
+            folders.sort()
+            for name in sorted(files):
+                full = os.path.join(base, name)
+                rows.append(("server/" + ENGINE + "-files/" + os.path.relpath(full, beside).replace(os.sep, "/"), full))
+        return rows
     rows = []
     for base, folders, files in os.walk(binary):
         folders.sort()

@@ -40,3 +40,17 @@ def write_characters(body: dict = Body(...)):
     if not isinstance(body.get("mhrCorrectives"), bool):
         raise ApiError(400, "invalid_setting", "mhrCorrectives must be true or false.")
     return bodies.set_correctives(body["mhrCorrectives"])
+
+
+@router.get("/settings/dock")
+def read_dock():
+    raw = settings.section("dock")
+    return {"tourSeen": raw.get("tourSeen") is True if isinstance(raw, dict) else False}
+
+
+@router.put("/settings/dock", dependencies=[Depends(window_key.require)])
+def write_dock(body: dict = Body(...)):
+    if not isinstance(body.get("tourSeen"), bool):
+        raise ApiError(400, "invalid_setting", "tourSeen must be true or false.")
+    settings.set_section("dock", {"tourSeen": body["tourSeen"]})
+    return read_dock()

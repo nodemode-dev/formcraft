@@ -12,7 +12,7 @@ from app.services import naming
 
 FILE_VERSION = 1
 KEYS = ("downloadDir", "namingScheme", "autoDownload", "askLocation", "strategy", "agentsAllowed")
-SECTIONS = ("providers", "assistant", "window", "characters")
+SECTIONS = ("providers", "assistant", "window", "characters", "dock")
 STRATEGIES = ("upgrade", "downgrade", "strict")
 DEFAULT_STRATEGY = "upgrade"
 _lock = threading.RLock()

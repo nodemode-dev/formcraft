@@ -22,6 +22,7 @@ mod traffic_lights;
 mod ui_scale;
 mod updater;
 mod window_state;
+mod window_store;
 
 const FALLBACK_SIZE: (f64, f64) = (1323.0, 860.0);
 const MIN_SIZE: (f64, f64) = (980.0, 640.0);
@@ -108,6 +109,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16) {
     let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
         .title("FormCraft")
         .decorations(bar != "own")
+        .initialization_script(window_store::script(handle, &format!("http://127.0.0.1:{port}")))
         .initialization_script(&titlebar::script(bar))
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
@@ -148,8 +150,8 @@ fn boot(handle: tauri::AppHandle) {
 
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
-    if argv.get(1).is_some_and(|word| word == "mcp") {
-        std::process::exit(packaged::run_mcp(&argv[2..]));
+    if let Some(rest) = packaged::mcp_words(&argv[1.min(argv.len())..]) {
+        std::process::exit(packaged::run_mcp(rest));
     }
     #[cfg(target_os = "linux")]
     system_wayland::use_system_wayland();
@@ -188,7 +190,8 @@ fn main() {
             desktop_entry_status,
             desktop_entry_set,
             ui_scale::ui_scale_get,
-            ui_scale::ui_scale_set
+            ui_scale::ui_scale_set,
+            window_store::window_store_set
         ])
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

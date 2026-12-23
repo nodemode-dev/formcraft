@@ -208,14 +208,13 @@ describe('theme setters', () => {
 });
 
 describe('themeSwatchesHtml', () => {
-  it('renders one button per offered theme, the saved one too when it left the menu, and marks only the active one', () => {
+  it('renders one button per offered theme and marks only the active one', () => {
     const host = document.createElement('div');
     host.innerHTML = themeSwatchesHtml('ocean', '#ff0000');
     const buttons = host.querySelectorAll<HTMLElement>('button');
-    expect(MENU_THEMES).toHaveLength(26);
+    expect(MENU_THEMES).toHaveLength(39);
     expect(MENU_THEMES.every((id) => THEMES[id])).toBe(true);
-    expect(MENU_THEMES).not.toContain('ocean');
-    expect(buttons).toHaveLength(MENU_THEMES.length + 1);
+    expect(buttons).toHaveLength(MENU_THEMES.length);
     const active = host.querySelectorAll('.is-active');
     expect(active).toHaveLength(1);
     expect((active[0] as HTMLElement).dataset.themeId).toBe('ocean');

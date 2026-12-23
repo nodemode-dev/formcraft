@@ -3,7 +3,7 @@
     "formcraft": {
       "type": "stdio",
       "command": "${CLAUDE_PROJECT_DIR:-.}/formcraft",
-      "args": ["mcp"]
+      "args": ["run", "mcp"]
     }
   }
 }

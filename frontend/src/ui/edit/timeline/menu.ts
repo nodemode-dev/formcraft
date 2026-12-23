@@ -141,6 +141,14 @@ export function openList(list: readonly (ListItem | '-')[], x: number, y: number
       e.preventDefault();
       e.stopImmediatePropagation();
       done();
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(e.key)) {
+      const rows = Array.from(body.querySelectorAll<HTMLButtonElement>('.cv-menu-item:not(:disabled)'));
+      const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+      if (!rows.length || (e.key === 'Enter' && at < 0)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === 'Enter') rows[at].click();
+      else rows[e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : e.key === 'ArrowDown' ? (at + 1) % rows.length : (at < 0 ? rows.length - 1 : (at - 1 + rows.length) % rows.length)].focus();
     }
   };
   const done = (): void => {

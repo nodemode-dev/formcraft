@@ -23,6 +23,7 @@ if not exist frontend\node_modules\.bin\tauri.cmd goto notauri
 for /f "tokens=2" %%t in ('rustc -vV ^| findstr /b "host:"') do set "HOSTTRIPLE=%%t"
 if not defined HOSTTRIPLE goto norust
 if not exist src-tauri\binaries mkdir src-tauri\binaries
+if not exist src-tauri\binaries\formcraft-engine-files ( mkdir src-tauri\binaries\formcraft-engine-files & type nul > src-tauri\binaries\formcraft-engine-files\placeholder )
 if exist "src-tauri\binaries\formcraft-engine-%HOSTTRIPLE%.exe" goto havesidecar
 type nul > "src-tauri\binaries\formcraft-engine-%HOSTTRIPLE%.exe"
 echo [formcraft] created an empty placeholder src-tauri\binaries\formcraft-engine-%HOSTTRIPLE%.exe so the dev shell compiles, desktop build freezes the real engine

@@ -52,7 +52,7 @@ Three lists must stay equal: `tauri.conf.json` `fcrft` association, the registry
 
 The release zips `formcraft-skills-vX.Y.Z.zip` from `.claude/skills` (skill folders at the top, `__pycache__`, `node_modules`, `.git`, `.DS_Store`, `Thumbs.db`, `.pyc` excluded, sorted entries dated 1980-01-01, a symlink leaving the folder stops the release). A loose file such as `check_skills.py` beside the skill folders is not a skill. Skill gates: name 64 characters or fewer and equal to the folder, description 1024 or fewer with no XML tag, no emoji, no U+2014, no archives, under 30 MB, at most 200 files, at most 67 media, exactly one `SKILL.md` per skill, sub-skills named `SUB-SKILL.md`, frontmatter keys limited to `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`.
 
-The `.mcpb` (`setup/mcpb.py`, `setup/mcpb/manifest.json`) wraps `setup/mcp_stdio.py`; it is a release attachment only. Client configs at the repo root launch `./formcraft mcp`.
+The `.mcpb` (`setup/mcpb.py`, `setup/mcpb/manifest.json`) wraps `setup/mcp_stdio.py`; it is a release attachment only. On Windows it takes the folder `formcraft-engine-files` in with the program. Client configs at the repo root launch `./formcraft run mcp`.
 
 ## Signing
 

@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formcraft-engine-files": "formcraft-engine-files"
+    }
+  }
+}

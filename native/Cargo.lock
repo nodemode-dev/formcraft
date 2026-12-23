@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "fcb-core"
-version = "0.19.1"
+version = "0.20.0"
 dependencies = [
  "form3d-export",
  "frg-attach",
@@ -25,7 +25,7 @@ dependencies = [
 
 [[package]]
 name = "fcb-py"
-version = "0.19.1"
+version = "0.20.0"
 dependencies = [
  "fcb-core",
  "pyo3",

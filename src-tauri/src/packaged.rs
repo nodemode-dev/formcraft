@@ -57,6 +57,14 @@ fn exit_code(status: std::process::ExitStatus) -> i32 {
     1
 }
 
+pub fn mcp_words(args: &[String]) -> Option<&[String]> {
+    match args {
+        [first, second, rest @ ..] if first == "run" && second == "mcp" => Some(rest),
+        [first, rest @ ..] if first == "mcp" || first == "--mcp" => Some(rest),
+        _ => None,
+    }
+}
+
 pub fn run_mcp(args: &[String]) -> i32 {
     let mut command = if let Some(program) = engine_program() {
         let mut command = Command::new(program);

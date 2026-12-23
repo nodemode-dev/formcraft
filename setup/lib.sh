@@ -94,6 +94,10 @@ fc_dev_sidecar() {
   fi
   triple="$(fc_target_triple)" || fc_die "rustc not found, run ./formcraft install-desktop"
   bin="$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-${triple}$(fc_exe)"
+  if [ -n "$(fc_exe)" ] && [ ! -d "$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-files" ]; then
+    mkdir -p "$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-files"
+    : > "$FORMCRAFT_ROOT/src-tauri/binaries/${FORMCRAFT_ENGINE_NAME}-files/placeholder"
+  fi
   if [ ! -e "$bin" ]; then
     mkdir -p "$FORMCRAFT_ROOT/src-tauri/binaries"
     : > "$bin"
