@@ -56,7 +56,7 @@ const EXT_KIND: Record<string, string> = {
   mp4: 'video', mov: 'video', webm: 'video', mkv: 'video', m4v: 'video',
   mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', flac: 'audio', aac: 'audio', opus: 'audio',
 };
-const STOP = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'] as const;
+const STOP = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'wheel', 'touchstart'] as const;
 const KEYS = ['keydown', 'keyup', 'keypress'] as const;
 const DRAG = ['dragenter', 'dragover', 'dragleave', 'drop'] as const;
 

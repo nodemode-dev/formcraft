@@ -97,6 +97,7 @@ frontend/
     │   ├── api-media-meta.ts  media role and meta types, PATCH /media/{id}, GET /media?role=, model import with the hidden flag; roleOf, metaOf, sourceIdOf, clipsOf, isFbx (v0.4.0, S6)
     │   └── api-projects.ts    typed client for /api/projects: listProjects, createProject, getProject, saveProject (PUT), patchProject, deleteProject, exportProject, importProjectFile, importProjectPath; ProjectKind, ProjectDoc, MediaRef, ProjectSummary, Project; v0.4.0: scene kind, putProjectCover(id, image, fileName)
     ├── ui/
+    │   ├── browser-menu.ts    keepsBrowserMenu, hideBrowserMenu: the browser's right-click menu only where text is typed (v0.20.1, the family module copied whole)
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
     │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings); v0.3.0 adds star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort (library), gridFloor, skeleton, flipView (viewers), maskBrush, maskEraser, maskInvert, maskCompare (Remove a region), sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser (Storyboard); v0.4.0 adds meshTools (Mesh tools tile), scMove, scRotate, scScale, scSnap, scWand, scCamera, scLens, scRatio (Scene chrome), outShutter, outRecord (output), spCamera, spLookThrough, spBulb, spFigure, spPaw, spWaves, spShapes (presets), tlCrosshair, tlKey, tlKeyAdd, tlBlend (timeline), poseFigure, motionClip (posing and animations), genCamera (Generate)
     │   ├── themes.ts          28 theme profiles, accent, intensity, persistence
@@ -7463,3 +7464,13 @@ overflow-y: auto; overscroll-behavior: contain;
 - **Dock tour.** The flag is set when the tour starts and is kept by the engine (`/settings/dock`), so closing the dock half way, another port or an update cannot bring it back. The dock's layout key holds a copy, because the dock module reads that. The studio tours keep their own flags.
 - refers-to: src/ui/home.ts :: navSide; src/styles/prefs.css (900 px); src/ui/edit/timeline/menu.ts :: openList; src/ui/prefs-agents.ts :: snippet
 - **Smaller.** The side panel's edge takes the arrow keys, Home, End and Enter, and a double-click resets it. Under 900 px the Preferences tabs are icons. The timeline's right-click menu takes the arrow keys. The client snippets say `run mcp`.
+
+## 2026-12-23 · v0.20.1 right-click no longer opens the browser's menu {#browser-menu-v0201}
+- refers-to: src/ui/browser-menu.ts (new, the family module copied whole) :: keepsBrowserMenu, hideBrowserMenu; src/main.ts; public/splash.html
+- **Why.** The window is a web page, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). One listener on `document`, in the bubble phase, cancels it, so formcraft's own menus run first and work as before.
+- **Where it stays.** Only where text is typed. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are named and left out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste.
+- **Android** is skipped: a long press selects text there and no browser menu exists.
+- refers-to: src/ui/prompt/prompt-box.ts :: STOP; src/ui/scene/shot/bar.ts
+- **Two bars that kept the event.** The prompt box and the Scene prompt bar stopped `contextmenu` with the other pointer events, so it never reached `document`. They let it pass now. Nothing above them listens for it: the canvas and scene listeners sit on the canvas elements beside them, and the feed's acts on cards only.
+- refers-to: src/ui/scene/view/grab.ts :: menu
+- **Moving an object** still takes the event on `window` in the capture phase, before this listener, so a right-click cancels the move.
