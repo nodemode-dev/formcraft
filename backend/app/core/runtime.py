@@ -7,6 +7,8 @@ import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from app.core import config
+
 LOG_NAME = "formcraft-engine.log"
 LOCK_NAME = "engine.lock"
 PORT_NAME = "engine.port"
@@ -166,7 +168,7 @@ def claim(data: Path) -> Path:
         held = int(info.get("pid", 0))
     except (OSError, ValueError, AttributeError, TypeError):
         info, held = {}, 0
-    if held and held != os.getpid() and alive(held) and _is_engine(held, info):
+    if held and held != os.getpid() and not config.is_android() and alive(held) and _is_engine(held, info):
         if not (info.get("token") and _orphaned(info) and _retire(held)):
             raise AlreadyRunning(f"formcraft is already running on {data} (engine process {held}).")
     parent = parent_pid()
