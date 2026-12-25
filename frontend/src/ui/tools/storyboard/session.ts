@@ -1,6 +1,7 @@
 import { Emitter } from '../../../engine/emitter';
 import { ApiError } from '../../../io/api';
 import { createProject, exportProject, getProject, listProjects, patchProject, saveProject, type ProjectSummary } from '../../../io/api-projects';
+import { confirmAction } from '../../dialogs';
 import { t } from '../../i18n';
 import { toast } from '../../toasts';
 import { coverOf, parseDoc, toDoc } from './model';
@@ -75,8 +76,13 @@ export class Session {
     this.emitter.emit('change');
   }
 
+  private async canLeave(): Promise<boolean> {
+    if (await this.settle()) return true;
+    return confirmAction('Leave without saving?', t('The last changes to this storyboard could not be saved. Going on drops them.'), 'Leave without saving', true);
+  }
+
   async load(id: string): Promise<void> {
-    await this.settle();
+    if (!(await this.canLeave())) return;
     const project = await getProject<unknown>(id);
     if (project.kind !== KIND) throw new ApiError(400, 'wrong_kind', t('That project is not a storyboard.'));
     const parsed = parseDoc(project.doc);
@@ -95,7 +101,7 @@ export class Session {
   }
 
   async startNew(): Promise<void> {
-    await this.settle();
+    if (!(await this.canLeave())) return;
     this.id = null;
     this.name = DEFAULT_NAME;
     this.cover = null;
@@ -109,10 +115,11 @@ export class Session {
     this.set('new');
   }
 
-  async settle(): Promise<void> {
+  async settle(): Promise<boolean> {
     if (this.guard) await this.guard();
     window.clearTimeout(this.timer);
     if (this.current === 'dirty' || this.current === 'error' || this.busy) await this.save();
+    return this.current !== 'error';
   }
 
   async exportTo(path: string | null): Promise<string> {

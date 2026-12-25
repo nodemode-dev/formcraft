@@ -134,8 +134,13 @@ export class BoardSession {
     }
   }
 
+  private async canLeave(): Promise<boolean> {
+    if ((await this.flush()) || !this.store.dirty) return true;
+    return confirmAction('Leave without saving?', t('The last changes to this board could not be saved. Going on drops them.'), 'Leave without saving', true);
+  }
+
   private async install(id: string, mark: boolean): Promise<boolean> {
-    if (this.id !== null && this.id !== id) await this.flush();
+    if (this.id !== null && this.id !== id && !(await this.canLeave())) return false;
     let project;
     try {
       project = await getProject<unknown>(id);
@@ -181,7 +186,7 @@ export class BoardSession {
 
   private async makeBoard(initial: boolean): Promise<boolean> {
     try {
-      if (!initial) await this.flush();
+      if (!initial && !(await this.canLeave())) return false;
       const doc = serializeBoard(blankBoard(rememberedView(), rememberedDensity())) as unknown as ProjectDoc;
       const project = await createProject({ kind: 'board', name: t(DEFAULT_NAME), doc });
       projectStore.upsert(summaryOf(project));
@@ -308,6 +313,7 @@ export class BoardSession {
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
+        if (this.id === id) this.store.markSaved(this.store.rev);
         projectStore.remove(id);
         return false;
       }
