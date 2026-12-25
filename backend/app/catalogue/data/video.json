@@ -1842,9 +1842,10 @@
           {"when": {"resolution": "1080p"}, "usd": 0.2}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length, which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length (https://fal.ai/models/alibaba/wan-3.0/reference-to-video/llms.txt) and the estimate counts it. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/alibaba/wan-3.0/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 150,
       "note": "fal also accepts a smart duration (null) and web page or document inputs for the reference route; neither is offered. Reference audio is only sent together with reference images or videos."
@@ -1947,9 +1948,10 @@
           {"when": {"resolution": "1080p"}, "usd": 0.28}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length, which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length (https://fal.ai/models/alibaba/wan-3.0-prime/reference-to-video/llms.txt) and the estimate counts it. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/alibaba/wan-3.0-prime/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 90,
       "note": "fal also accepts a smart duration (null) and web page or document inputs for the reference route; neither is offered. Reference audio is only sent together with reference images or videos."
