@@ -365,7 +365,7 @@ export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<Me
     undefined,
     opts,
   );
-export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise<{ items: Media[] }> => {
+export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise<{ items: Media[]; created?: string[] }> => {
   const form = new FormData();
   for (const f of files) form.append('file', f, f.name);
   return request('POST', `/media/import${hidden ? '?hidden=true' : ''}`, form);

@@ -74,9 +74,10 @@ export function browserSave(href: string, name: string): void {
   link.remove();
 }
 
-export async function importForSave(blob: Blob, name: string): Promise<Media | null> {
+export async function importForSave(blob: Blob, name: string): Promise<{ media: Media; created: boolean } | null> {
   const made = await importMediaFiles([new File([blob], name, { type: blob.type })], true);
-  return made.items[0] ?? null;
+  const media = made.items[0];
+  return media ? { media, created: made.created?.includes(media.id) === true } : null;
 }
 
 export const failure = (err: unknown): string => (err instanceof ApiError ? err.message : err instanceof Error && err.message ? err.message : t('The file could not be saved.'));

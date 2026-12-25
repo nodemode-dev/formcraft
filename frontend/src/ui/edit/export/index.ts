@@ -489,9 +489,9 @@ class ExportPanel extends Dialog implements ExportApi {
     if (!media && done.blob && (wantLibrary || (wantDisk && inDesktop()))) {
       try {
         const file = new File([done.blob], plan.name, { type: done.blob.type });
-        const { items } = await importMediaFiles([file]);
+        const { items, created } = await importMediaFiles([file]);
         media = items[0] ?? null;
-        temporary = !wantLibrary;
+        temporary = !wantLibrary && !!media && created?.includes(media.id) === true;
       } catch (err) {
         const text = err instanceof ApiError && err.message ? err.message : t('The file could not be added to the library.');
         if (wantLibrary) rows.push({ mark: 'bad', text });
