@@ -22,7 +22,7 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 | `plan.py` | `POST /plan` |
 | `costs.py` | `POST /costs/estimate` (provider, model, kind, options, media counts, promptChars) |
 | `generate.py` | `POST /generate` (model, page, prompt, options, media, strategy, subscriberId, clientRequestId) |
-| `jobs.py` | `GET /jobs`, `POST /jobs`, `POST /jobs/dismiss-finished`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `POST /jobs/{id}/dismiss` |
+| `jobs.py` | `GET /jobs`, `POST /jobs`, `POST /jobs/dismiss-finished`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `POST /jobs/{id}/resume`, `POST /jobs/{id}/dismiss` |
 | `events.py` | `GET /events` (SSE, 15 s heartbeat) |
 | `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/used`, `POST /media/name-preview`, `POST /media/{id}/download` |
 | `edit.py` | `GET /edit/capability`, encode sessions `POST /edit/encode`, `PUT .../frames`, `PUT .../audio`, `POST .../finish`, `POST .../cancel`, `DELETE`; `GET /media/{id}/probe`; `GET /sounds`, `GET /sounds/{id}/file`, `POST /sounds/{id}/import` |

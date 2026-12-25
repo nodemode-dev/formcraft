@@ -353,7 +353,8 @@ export const createJob = async (job: NewJob): Promise<Job> => {
 };
 export const getJob = (id: string): Promise<Job> => request('GET', `/jobs/${encodeURIComponent(id)}`);
 export const cancelJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/cancel`);
-export const dismissJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/dismiss`);
+export const resumeJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/resume`);
+export const dismissJob =(id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/dismiss`);
 export const dismissFinishedJobs = (): Promise<{ dismissed: number }> => request('POST', '/jobs/dismiss-finished');
 
 export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<MediaPage> =>

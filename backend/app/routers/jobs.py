@@ -57,6 +57,11 @@ async def cancel_job(job_id: str):
     return _found(await jobs.manager.cancel(job_id))
 
 
+@router.post("/jobs/{job_id}/resume", dependencies=[Depends(window_key.require)])
+async def resume_job(job_id: str):
+    return _found(jobs.resume(job_id))
+
+
 @router.post("/jobs/{job_id}/dismiss")
 def dismiss_job(job_id: str):
     return _found(jobs.dismiss(job_id))

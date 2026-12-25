@@ -15,6 +15,7 @@ import {
   expectedSec,
   failureLabel,
   failureMessage,
+  canFetch,
   FAILED_SHOWN_MS,
   jobCost,
   jobLabel,
@@ -37,7 +38,7 @@ import {
 import { feedPrefs, lastViewed, onFeedPrefs, rememberViewed, setFeedAutoplay, setFeedView } from './prefs';
 import { addListToBoard, affordable, openResultMenu,primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
 
-export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'more' | 'add-key';
+export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'fetch' | 'more' | 'add-key';
 export interface FeedItem { job?: Job; media?: Media }
 export interface FeedOptions {
   page: string;
@@ -532,6 +533,7 @@ export class Feed {
       message: '',
       canRetry: false,
       retrying: false,
+      canFetch: false,
       canRecreate: false,
       media: m,
       primary: [],
@@ -568,6 +570,7 @@ export class Feed {
       v.when = ago(stamp(job.finishedAt ?? job.updatedAt), now);
       v.canRetry = Object.keys(requestOf(job)).length > 0;
       v.retrying = this.retrying.has(job.id);
+      v.canFetch = canFetch(job);
       v.canRecreate = Object.keys(requestOf(job)).length > 0;
       v.canAddKey = needsKey(job);
       return v;
@@ -1055,6 +1058,8 @@ export class Feed {
       if (job) void this.cancel(job);
     } else if (action === 'dismiss') {
       if (job) void this.dismiss(job);
+    } else if (action === 'fetch') {
+      if (job) void this.fetchAgain(job);
     } else if (action === 'retry') {
       if (job) void this.retry(job);
     } else if (media) {
@@ -1109,6 +1114,20 @@ export class Feed {
       await jobs.dismiss(job.id);
     } catch (err) {
       toast(err instanceof Error ? err.message : t('The engine could not do that.'), 'error', { key: `feed-dismiss:${job.id}` });
+    }
+  }
+
+  private async fetchAgain(job: Job): Promise<void> {
+    if (this.retrying.has(job.id)) return;
+    this.retrying.add(job.id);
+    this.repaintJob(job.id);
+    try {
+      await jobs.resume(job.id);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : t('The engine could not do that.'), 'error', { key: `feed-retry:${job.id}` });
+    } finally {
+      this.retrying.delete(job.id);
+      this.repaintJob(job.id);
     }
   }
 

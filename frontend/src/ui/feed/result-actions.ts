@@ -5,7 +5,7 @@ import { jobs } from '../../engine/jobs';
 import { models } from '../../engine/models';
 import { isCreatePage, promptStore, type CreatePageId } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
-import { ApiError, generate, getJob, mediaFileUrl, planRequest,type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, generate, getJob, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
 import { applyTags } from '../../io/api-library';
 import { dropMediaOnBoard } from '../board';
 import { canvasApi, editInCanvas } from '../canvas/base/bridge';
@@ -19,6 +19,7 @@ import { inDesktop } from '../prefs';
 import { saveMedia } from '../save-media';
 import { openInScene } from '../scene/bridge';
 import { toast } from '../toasts';
+import { canFetch } from './model';
 
 export type ResultAction =
   | 'recreate' | 'variations' | 'edit-image' | 'make-video' | 'remove-background' | 'upscale' | 'make-object' | 'make-world'
@@ -123,6 +124,10 @@ export async function retryJob(job: Job): Promise<Job[]> {
   if (!request || !request.model || retrying.has(job.id)) return [];
   retrying.add(job.id);
   try {
+    if (canFetch(job)) {
+      await jobs.resume(job.id);
+      return [];
+    }
     if (!(await affordable(request))) return [];
     const made = (await generate({ ...request, clientRequestId: newId() })).jobs;
     await jobs.dismiss(job.id).catch(() => undefined);
