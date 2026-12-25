@@ -14,7 +14,7 @@ Paid runs start once and show the right price, a result that did not download ca
 ### Changed
 
 - Prices were read again on fal's pages on 25 December 2026 and corrected. Hunyuan 3D 3.1 Pro, 3.1 Rapid and 3.0, Vidu Q4 and Mirelo SFX 2.0 cost more than formcraft showed. Ideogram V4.5 in high quality and Seedance 2.0 at 720p cost less, and Seedance 2.0 shows a price at 1080p and 4K too.
-- The price of a video edit counts the whole clip, not one second. Runs with reference videos on Seedance 2.5, 2.0, 2.0 Mini, 2.0 Fast and Kling 4.0 count the length of those videos too. When a length is not known, an agent always asks.
+- The price of a video edit counts the whole clip, not one second. Runs with reference videos on Seedance 2.5, 2.0, 2.0 Mini and 2.0 Fast, Kling 4.0, Wan 3.0 and Wan 3.0 Prime count the length of those videos too. When a length is not known, an agent always asks.
 - Retry, Variations and Upscale ask before a costly run, as Generate does.
 - Only the formcraft window can start runs and save or remove provider keys. Agents still work through the MCP server when you allow them.
 - The agents' tool for clip speed takes 0.25 to 4, the same range as the window.
