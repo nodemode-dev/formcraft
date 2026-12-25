@@ -1,7 +1,7 @@
 import { mixAudioSlices, type MixSlice } from '../../../engine/edit/audio/mix';
 import { TICKS_PER_SECOND, type EditDoc, type EditScene } from '../../../engine/edit/types';
 import { createMediaResolver } from '../preview/media';
-import type { AudioFeed } from './run';
+import { unreadable, type AudioFeed } from './run';
 import type { AudioSlice } from './types';
 import { AUDIO_RATE } from './window-sink';
 
@@ -28,7 +28,8 @@ export function createAudioFeed(doc: EditDoc, scene: EditScene, seconds: number)
     if (!buffer) throw new Error('The sound could not be read.');
     return buffer;
   };
-  const gen = mixAudioSlices(doc, scene, decode, { from: 0, to: Math.round(seconds * TICKS_PER_SECOND), sampleRate: AUDIO_RATE, channels: 2 });
+  const lost: string[] = [];
+  const gen = mixAudioSlices(doc, scene, decode, { from: 0, to: Math.round(seconds * TICKS_PER_SECOND), sampleRate: AUDIO_RATE, channels: 2, skipped: (el) => lost.push(el.name) });
   const held: Held[] = [];
   let reach = 0;
   let over = false;
@@ -36,6 +37,7 @@ export function createAudioFeed(doc: EditDoc, scene: EditScene, seconds: number)
 
   const pull = async (): Promise<void> => {
     const next = await gen.next();
+    if (lost.length) throw unreadable(lost);
     if (next.done) {
       over = true;
       return;

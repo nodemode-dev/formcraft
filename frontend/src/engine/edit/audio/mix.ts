@@ -13,6 +13,7 @@ export interface MixOptions {
   to: Tick;
   sampleRate?: number;
   channels?: number;
+  skipped?: (el: EditElement) => void;
 }
 
 export interface MixSlice {
@@ -118,7 +119,7 @@ interface Prepared {
   stretched: Float32Array[] | null;
 }
 
-async function prepare(decode: DecodeFn, cache: Map<string, Promise<AudioBuffer>>, heard: Heard[]): Promise<Prepared[]> {
+async function prepare(decode: DecodeFn, cache: Map<string, Promise<AudioBuffer>>, heard: Heard[], skipped?: (el: EditElement) => void): Promise<Prepared[]> {
   const out: Prepared[] = [];
   for (const { el: raw, track } of heard) {
     if (raw.kind !== 'audio' && raw.kind !== 'video') continue;
@@ -133,6 +134,7 @@ async function prepare(decode: DecodeFn, cache: Map<string, Promise<AudioBuffer>
     try {
       buffer = await p;
     } catch {
+      skipped?.(raw);
       continue;
     }
     const stretched = needsShaping(el) ? shapeClip(buffer, el) : null;
@@ -192,7 +194,7 @@ export async function* mixAudioSlices(doc: EditDoc, scene: EditScene, decode: De
     return s.from < opts.to && s.to > opts.from;
   });
   const cache = new Map<string, Promise<AudioBuffer>>();
-  const items = els.length ? await prepare(decode, cache, els) : [];
+  const items = els.length ? await prepare(decode, cache, els, opts.skipped) : [];
   const limiter = new Limiter(sr);
   for (let off = 0; off < total; off += step) {
     const n = Math.min(step, total - off);

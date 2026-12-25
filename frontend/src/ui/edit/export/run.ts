@@ -38,7 +38,9 @@ const check = (signal: AbortSignal): void => {
   if (signal.aborted) throw new Cancelled();
 };
 
-const yieldToUi = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, 0));
+export const unreadable = (names: string[]): Error => new Error(t('These clips could not be read, so nothing was exported: {names}').replace('{names}', () => Array.from(new Set(names)).join(', ')));
+
+const yieldToUi =(): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, 0));
 
 async function loadFonts(scene: EditScene): Promise<void> {
   if (!document.fonts) return;
@@ -78,6 +80,17 @@ export async function runExport(args: RunArgs): Promise<RunResult> {
     progress({ percent: 0, note: t('Preparing') });
     await loadFonts(scene);
     check(signal);
+    const lost: string[] = [];
+    for (const track of scene.tracks) {
+      if (track.hidden) continue;
+      for (const el of track.elements) {
+        if (el.hidden || (el.kind !== 'video' && el.kind !== 'image')) continue;
+        const got = el.kind === 'video' ? await media.frameAsync(el.media.$media, sourceTickOf(el, el.start)) : await media.imageAsync(el.media.$media);
+        check(signal);
+        if (!got) lost.push(el.name);
+      }
+    }
+    if (lost.length) throw unreadable(lost);
     if (feed) {
       await feed.prepare(signal);
       check(signal);
@@ -89,15 +102,23 @@ export async function runExport(args: RunArgs): Promise<RunResult> {
       check(signal);
       const at = frameStart(i, plan.fps);
       const waits: Array<Promise<unknown>> = [];
+      const names: string[] = [];
       for (const track of scene.tracks) {
         if (track.hidden) continue;
         for (const el of track.elements) {
           if (el.hidden || !shownAt(track, el, at)) continue;
           if (el.kind === 'video') waits.push(media.frameAsync(el.media.$media, sourceTickOf(el, at)));
           else if (el.kind === 'image') waits.push(media.imageAsync(el.media.$media));
+          else continue;
+          names.push(el.name);
         }
       }
-      if (waits.length) await Promise.all(waits);
+      if (waits.length) {
+        const got = await Promise.all(waits);
+        check(signal);
+        const lost = names.filter((_, k) => !got[k]);
+        if (lost.length) throw unreadable(lost);
+      }
       check(signal);
       xs.begin();
       renderFrame(doc, scene, at, xs.surface, media);
