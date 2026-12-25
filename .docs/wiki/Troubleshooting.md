@@ -50,7 +50,7 @@ Start with the engine log: formcraft-engine.log in the logs folder of the data f
 | A tool answers `window_required` | it needs the open app. Open formcraft and keep its window running |
 | `generate` refuses with a cost message | pass `acceptCostUsd` at or above the estimate from `plan_generation` |
 | A tool waits and then says the call was not approved | the request card was denied or not answered for about two minutes. A client set to deny is refused at once with `client_denied` |
-| Agent requests keep coming | set the agent's level in Preferences, Agents: Always allow in this project or Always allow everywhere. Spending and the risky calls (deleting, importing, overwriting) always ask. Turn on "Allow spending without asking" for `generate` up to an amount |
+| Agent requests keep coming | set the agent's level in Preferences, Agents: Always allow in this project or Always allow everywhere. Spending and the risky calls (deleting, importing files into the library, overwriting) always ask. Turn on "Allow spending without asking" for `generate` up to an amount |
 | "Always allow in this project" is greyed out | there is no project yet. Save or open a project first |
 | The client was rejected after rotating the token | restart the client so `formcraft mcp` reads the new token file |
 

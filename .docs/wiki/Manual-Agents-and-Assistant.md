@@ -1,6 +1,6 @@
 # Agents and the Assistant
 
-formcraft can be worked by AI agents in three ways: the Assistant inside formcraft, agent programs started in formcraft's own dock, and outside agents (Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode, Claude Desktop) that connect over MCP. All three are optional, and nothing spends money without asking you.
+formcraft can be worked by AI agents in three ways: the Assistant inside formcraft, agent programs started in formcraft's own dock, and outside agents (Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode, Claude Desktop) that connect over MCP. All three are optional. A paid generation asks you first, unless you have allowed spending up to an amount you set.
 
 ## The agent dock
 
@@ -34,7 +34,7 @@ Outside agents reach formcraft through its MCP server. This is off until you all
 1. Open Preferences, Agents, and turn on "Let outside agents use formcraft".
 2. Connect your agent. Connect a client in the same section shows the setup for each program, and the command line `formcraft agents install` writes them all (details for developers in [[Agents-and-MCP]]).
 3. When an agent asks to change something, a request card appears in the window. Choose Allow (Enter), Deny (Esc), Always allow in this project, Stop asking for this session, or Allow all when several wait.
-4. Generating media costs money, so `generate` always asks with the estimated cost unless you turned on "Allow spending without asking" with a limit in Preferences, Agents, Allowed. Deleting, importing and overwriting always ask too.
+4. Generating media costs money, so `generate` always asks with the estimated cost unless you turned on "Allow spending without asking" with a limit in Preferences, Agents, Allowed. Deleting, importing files into the library and overwriting always ask too. Opening a `.fcrft` project file (`projects_import`) follows the agent's level below.
 
 Preferences, Agents, Clients sets a level for each agent (Ask every time, Ask once per session, Always allow in this project, Always allow everywhere, or Deny). Allowed lists every standing permission with a Revoke button, and Recent calls lists the last 200 calls with a Stop button.
 
