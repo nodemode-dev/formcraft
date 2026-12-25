@@ -1,6 +1,8 @@
 import { Emitter } from '../../../engine/emitter';
 import { ApiError } from '../../../io/api';
 import { createProject, exportProject, getProject, listProjects, patchProject, saveProject, type ProjectSummary } from '../../../io/api-projects';
+import { bridge } from '../../android';
+import { androidProject } from '../../android-save';
 import { t } from '../../i18n';
 import { toast } from '../../toasts';
 import { coverOf, parseDoc, toDoc } from './model';
@@ -119,6 +121,7 @@ export class Session {
     await this.settle();
     if (this.id === null) await this.save(true);
     if (this.id === null) throw new ApiError(0, 'not_saved', t('The storyboard could not be saved first.'));
+    if (bridge()) return androidProject(this.id, this.name || DEFAULT_NAME);
     const res = await exportProject(this.id, path, path !== null);
     return res.path;
   }

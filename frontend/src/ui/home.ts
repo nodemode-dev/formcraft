@@ -6,6 +6,7 @@ import { studios } from '../engine/studios';
 import { APP_NAME, VERSION } from '../version';
 import { ApiError } from '../io/api';
 import { createProject, deleteProject, getProject, type ProjectSummary } from '../io/api-projects';
+import { bridge } from './android';
 import { anyDialogOpen, confirmAction } from './dialogs';
 import { mountWelcome } from './first-run';
 import { ContextMenu } from './library/context-menu';
@@ -341,7 +342,7 @@ export function mountHome(m: ShellMounts): HomeApi {
     e.preventDefault();
     projectMenu.open(e.clientX, e.clientY, [
       { id: 'open', label: t('Open'), icon: 'folderOpen', run: () => void showProject(p) },
-      { id: 'reveal', label: p.filePath ? t(revealLabel()) : t('Save the project to a file first.'), disabled: !p.filePath, run: () => void revealFile(p.filePath) },
+      ...(bridge() ? [] : [{ id: 'reveal', label: p.filePath ? t(revealLabel()) : t('Save the project to a file first.'), disabled: !p.filePath, run: () => void revealFile(p.filePath) }]),
       { id: 'duplicate', label: t('Duplicate'), icon: 'copy', run: () => void duplicate(p) },
       '-',
       { id: 'delete', label: t('Delete'), icon: 'trash', danger: true, run: () => void remove(p) },

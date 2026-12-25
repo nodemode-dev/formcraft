@@ -5,6 +5,8 @@ interface AndroidBridge {
   termuxProbe(token: string): void;
   termuxAllow(token: string): void;
   termuxStart(token: string, id: string): void;
+  save(token: string, path: string, name: string, mime: string): void;
+  saveFolder(token: string, path: string): void;
 }
 
 const platform = (): FormPlatform | null => {

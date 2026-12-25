@@ -1,6 +1,8 @@
 import { Emitter } from '../../engine/emitter';
 import { ApiError, getSettings } from '../../io/api';
 import { exportProject } from '../../io/api-projects';
+import { bridge } from '../android';
+import { androidProject } from '../android-save';
 import { isMac } from '../dom';
 import { t } from '../i18n';
 import { inDesktop, invokeHost } from '../prefs';
@@ -12,18 +14,21 @@ export type SaveState = 'saved' | 'edited' | 'saving';
 
 const FOLDER_KEY = 'formcraft.files.lastFolder';
 const WRITTEN_KEY = 'formcraft.files.written';
+const NAMES_KEY = 'formcraft.files.names';
 const EXTENSION = /\.fcrft$/i;
 
 const writing = new Set<string>();
 const emitter = new Emitter<{ change: [] }>();
-const written: Record<string, string> = (() => {
+const kept = (key: string): Record<string, string> => {
   try {
-    const v = JSON.parse(localStorage.getItem(WRITTEN_KEY) ?? '{}') as unknown;
+    const v = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
     return v && typeof v === 'object' ? (v as Record<string, string>) : {};
   } catch {
     return {};
   }
-})();
+};
+const written = kept(WRITTEN_KEY);
+const names = kept(NAMES_KEY);
 
 const fileSafe = (name: string): string => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || 'project';
 const folderOf = (path: string): string => path.replace(/[\\/][^\\/]*$/, '') || path;
@@ -57,14 +62,15 @@ export function onSaveState(fn: () => void): () => void {
 }
 
 export function filePathOf(id: string | null): string | null {
-  return id ? projectStore.get(id)?.filePath ?? null : null;
+  if (!id) return null;
+  return (bridge() ? names[id] : projectStore.get(id)?.filePath) ?? null;
 }
 
 export function saveStateOf(id: string | null, dirty: boolean): SaveState {
   if (id && writing.has(id)) return 'saving';
   if (!id || dirty) return 'edited';
   const p = projectStore.get(id);
-  if (!p?.filePath) return 'edited';
+  if (!p || !filePathOf(id)) return 'edited';
   return written[id] === p.updatedAt ? 'saved' : 'edited';
 }
 
@@ -115,6 +121,19 @@ export async function writeProjectFile(id: string, name: string, mode: DiskMode)
   writing.add(id);
   emitter.emit('change');
   try {
+    if (bridge()) {
+      const version = projectStore.get(id)?.updatedAt;
+      const file = await androidProject(id, mode === 'copy' ? `${name} ${t('copy')}` : name);
+      if (!file) return null;
+      if (keep && version) {
+        written[id] = version;
+        names[id] = file;
+        remember(WRITTEN_KEY, JSON.stringify(written));
+        remember(NAMES_KEY, JSON.stringify(names));
+      }
+      toast(t('Saved "{name}".').replace('{name}', () => file), 'success', { key: `project-file:${id}` });
+      return file;
+    }
     const done = await exportProject(id, path, path !== null, keep);
     if (inDesktop()) remember(FOLDER_KEY, folderOf(done.path));
     const summary = projectStore.get(id);

@@ -12,6 +12,7 @@ import {
   type ProjectDoc,
   type ProjectSummary,
 } from '../../../io/api-projects';
+import { bridge } from '../../android';
 import { confirmAction, promptName } from '../../dialogs';
 import { t, tn } from '../../i18n';
 import { writeProjectFile } from '../../projects/disk';
@@ -234,7 +235,7 @@ export class SceneFiles {
       if (contentSignature(store.doc) === signature) store.markSaved();
       projectStore.upsert(project);
       this.changed();
-      toast(t('Saved "{name}".').replace('{name}', () => this.name), 'success', { key: 'scene-saved' });
+      if (!bridge()) toast(t('Saved "{name}".').replace('{name}', () => this.name), 'success', { key: 'scene-saved' });
       void this.refreshCover(project.id);
       return true;
     });

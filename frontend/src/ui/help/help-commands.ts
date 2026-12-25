@@ -1,6 +1,7 @@
 import { commands, type Command } from '../../engine/commands';
 import { studios } from '../../engine/studios';
 import { capabilities } from '../../io/api';
+import { bridge } from '../android';
 import { Dialog } from '../dialogs';
 import { el, escapeHtml } from '../dom';
 import { t } from '../i18n';
@@ -55,7 +56,7 @@ export function registerHelpCommands(): void {
     { id: 'tour-studio', label: 'Tour This Studio', group: 'Help', description: 'Show the open studio one control at a time. Press Esc to leave.', enabled: () => hasTour(tourIdFor(studios.active)), run: () => void startTour() },
     { id: 'whats-new', label: () => t("What's New in {version}...").replace('{version}', WHATS_NEW_VERSION), group: 'Help', run: showWhatsNew },
     { id: 'report-problem', label: 'Report a Problem...', group: 'Help', description: 'Opens the formcraft issues page in your browser.', run: () => openPage(ISSUES_URL) },
-    { id: 'show-logs', label: 'Show Logs Folder', group: 'Help', description: 'Shows the engine log in the file manager.', run: () => void showLogs() },
+    ...(bridge() ? [] : [{ id: 'show-logs', label: 'Show Logs Folder', group: 'Help', description: 'Shows the engine log in the file manager.', run: () => void showLogs() }]),
     ...DEMO_IDS.map((id, i): Command => ({
       id,
       label: () => demos[i]?.title ?? t('No demo is installed.'),

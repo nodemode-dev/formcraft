@@ -252,7 +252,7 @@ function fail(status: number, payload: unknown, fallback: string): ApiError {
 
 export async function request<T>(method: string, path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> {
   const init: RequestInit = { method, signal: opts.signal, headers: { Accept: 'application/json' } };
-  if (body instanceof FormData) {
+  if (body instanceof FormData || body instanceof Blob) {
     init.body = body;
   } else if (body !== undefined) {
     init.body = JSON.stringify(body);

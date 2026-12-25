@@ -5,6 +5,9 @@ import { exclusive, sceneAction } from '../engine/scene/actions';
 import { canvasAction, canvasExclusive } from '../engine/canvas/actions';
 import { PRESETS, SURFACES, shortcuts, type PresetId, type ShortcutAction, type Surface } from '../engine/shortcuts';
 import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, setValue } from './dom';
+import { bridge } from './android';
+import { androidBlob } from './android-save';
+import { failure } from './output-files';
 import { icon } from './icons';
 import { onLanguage, relabel, t } from './i18n';
 import { holdSuspend, keycapsHtml, liveActions, liveLabel, surfaceNote, surfaceTitle } from './keyview';
@@ -669,6 +672,13 @@ export class KeybindsPanel {
 
   private exportFile(): void {
     const blob = new Blob([shortcuts.exportJson()], { type: 'application/json' });
+    if (bridge()) {
+      void androidBlob(blob, 'formcraft-shortcuts.json').then(
+        (name) => this.say(name ? t('Shortcuts exported.') : ''),
+        (err: unknown) => this.say(failure(err)),
+      );
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
