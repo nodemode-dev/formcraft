@@ -183,6 +183,7 @@ export class Feed {
   private readonly paged = new Set<string>();
   private readonly settling = new Set<string>();
   private readonly cancelling = new Set<string>();
+  private readonly retrying = new Set<string>();
   private readonly labels = new Map<string, string>();
   private readonly asking = new Set<string>();
   private readonly askQueue: string[] = [];
@@ -530,6 +531,7 @@ export class Feed {
       reason: '',
       message: '',
       canRetry: false,
+      retrying: false,
       canRecreate: false,
       media: m,
       primary: [],
@@ -565,6 +567,7 @@ export class Feed {
       v.message = failureMessage(job);
       v.when = ago(stamp(job.finishedAt ?? job.updatedAt), now);
       v.canRetry = Object.keys(requestOf(job)).length > 0;
+      v.retrying = this.retrying.has(job.id);
       v.canRecreate = Object.keys(requestOf(job)).length > 0;
       v.canAddKey = needsKey(job);
       return v;
@@ -1111,18 +1114,21 @@ export class Feed {
 
   private async retry(job: Job): Promise<void> {
     const request = requestOf(job) as unknown as GenerateRequest;
-    if (!request.model) return;
+    if (!request.model || this.retrying.has(job.id)) return;
+    this.retrying.add(job.id);
+    this.repaintJob(job.id);
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    let made: Job[];
     try {
-      made = (await generate({ ...request, clientRequestId: id })).jobs;
+      const made = (await generate({ ...request, clientRequestId: id })).jobs;
+      this.scrollToTop();
+      await this.appeared(made.map((j) => j.id));
+      await this.dismiss(job);
     } catch (err) {
       toast(err instanceof Error ? err.message : t('The request could not be sent.'), 'error', { key: `feed-retry:${job.id}` });
-      return;
+    } finally {
+      this.retrying.delete(job.id);
+      this.repaintJob(job.id);
     }
-    this.scrollToTop();
-    await this.appeared(made.map((j) => j.id));
-    void this.dismiss(job);
   }
 
   private appeared(ids: string[]): Promise<void> {

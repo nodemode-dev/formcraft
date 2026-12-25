@@ -33,6 +33,7 @@ export interface CardView {
   reason: string;
   message: string;
   canRetry: boolean;
+  retrying: boolean;
   canRecreate: boolean;
   media: Media | null;
   primary: ResultAction[];
@@ -236,6 +237,7 @@ export class Card {
     setAttr(this.acts.cancel[0], 'aria-disabled', v.cancelling ? 'true' : null);
     setText(q(this.acts.cancel[0], 'span:last-child'), t(v.cancelling ? 'Cancelling' : 'Cancel'));
     setHidden(this.acts.retry[0], !(v.state === 'failed' && v.canRetry));
+    setAttr(this.acts.retry[0], 'aria-disabled', v.retrying ? 'true' : null);
     setHidden(this.acts.dismiss[0], v.state !== 'failed');
     this.paintRef(v.ref, v.state !== 'media');
     if (media) {
