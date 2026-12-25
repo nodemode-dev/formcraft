@@ -45,6 +45,7 @@ PREVIEW_MAX_BYTES = 256 << 10
 PREVIEW_EDGE = 1024
 PREVIEW_MIN_EDGE = 32
 ID_PATTERN = re.compile(r"[0-9a-f]{32}")
+QUOTED_ID = re.compile(r'"([0-9a-f]{32})"')
 MEMBER_PATTERN = re.compile(r"media/([0-9a-f]{32})\.([a-z0-9]{1,8})")
 DRIVE_PATTERN = re.compile(r"[A-Za-z]:")
 SOURCES = ("import", "generated")
@@ -156,9 +157,11 @@ def list_projects(kind: str | None) -> list[dict]:
 
 
 def using(ids: list[str]) -> list[str]:
+    wanted = set(filter(_is_id, ids))
     names: dict[str, None] = {}
-    for media_id in filter(_is_id, ids):
-        for row in db.many("SELECT name FROM projects WHERE instr(doc, ?) ORDER BY name", (media_id,)):
+    for row in db.many("SELECT id, name FROM projects ORDER BY name") if wanted else []:
+        held = db.one("SELECT doc FROM projects WHERE id = ?", (row["id"],))
+        if held is not None and not wanted.isdisjoint(QUOTED_ID.findall(held["doc"])):
             names[row["name"]] = None
     return list(names)
 
