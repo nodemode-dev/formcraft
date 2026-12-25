@@ -794,13 +794,12 @@
           "field": "model_type",
           "type": "enum",
           "values": [
-            "standard",
-            "lowpoly",
-            "smart-topology",
-            "smart-topology-t2"
+            "standard"
           ],
           "labels": {
-            "standard": "Standard",
+            "standard": "Standard"
+          },
+          "retired": {
             "lowpoly": "Low poly",
             "smart-topology": "Smart Topology T2.5",
             "smart-topology-t2": "Smart Topology T2"
@@ -914,7 +913,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 150,
-      "note": "Leave Face count unset to use the endpoint default (30,000; smart-topology types have their own defaults). The multi-view route takes the source image plus up to 3 more views (1 to 4 images in all) and has no mesh type or 4K option. Rigging, animation, texture-guide and remesh fields are not offered. Time is a rough estimate."
+      "note": "Leave Face count unset to use the endpoint default (30,000). fal takes only the standard mesh type here (read 2026-12-25); Smart Topology has endpoints of its own. The multi-view route takes the source image plus up to 3 more views (1 to 4 images in all) and has no 4K option. Rigging, animation, texture-guide and remesh fields are not offered. Time is a rough estimate."
     },
     {
       "id": "rodin-2-5",
@@ -1787,13 +1786,12 @@
           "field": "model_type",
           "type": "enum",
           "values": [
-            "standard",
-            "lowpoly",
-            "smart-topology",
-            "smart-topology-t2"
+            "standard"
           ],
           "labels": {
-            "standard": "Standard",
+            "standard": "Standard"
+          },
+          "retired": {
             "lowpoly": "Low poly",
             "smart-topology": "Smart Topology T2.5",
             "smart-topology-t2": "Smart Topology T2"
@@ -1871,7 +1869,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 120,
-      "note": "The text endpoint has no texture switch of its own: Mode preview returns untextured geometry. Leave Face count unset for the endpoint default (30,000). Text price source: https://fal.ai/models/fal-ai/meshy/v6/text-to-3d/llms.txt. Time is a rough estimate."
+      "note": "The text endpoint has no texture switch of its own: Mode preview returns untextured geometry. Leave Face count unset for the endpoint default (30,000). fal takes only the standard mesh type here (read 2026-12-25). Text price source: https://fal.ai/models/fal-ai/meshy/v6/text-to-3d/llms.txt. Time is a rough estimate."
     },
     {
       "id": "hunyuan-3d-3-1-part",

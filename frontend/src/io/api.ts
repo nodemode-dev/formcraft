@@ -189,6 +189,7 @@ export interface WindowModel {
   inputs: ModelInputs;
   routes: Array<{ when: Record<string, unknown>; prompt?: boolean }>;
   options: ModelOption[];
+  retired?: Record<string, Record<string, string>>;
   outputs?: { kind: string };
   price: ModelPrice;
   expectedSec: number;

@@ -109,6 +109,10 @@ def _enum(opt: dict, raw, ctx: Ctx):
         return default
     label = words.option_label(opt)
     shown = words.show(key, raw)
+    gone = (opt.get("retired") or {}).get(str(raw).strip().lower())
+    if gone:
+        ctx.error(key, "no_longer_offered", f"{words.cap(label)} {gone} is no longer offered by this model. Set up the request again to use what it offers now.")
+        return MISSING
     if ctx.strict:
         taken = f" It takes {words.join_or([words.show(key, v) for v in opt['values']])}." if len(opt["values"]) <= 8 else ""
         ctx.error(key, "unsupported_value", f"This model does not support {label} {shown}.{taken}")

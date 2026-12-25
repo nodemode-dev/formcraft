@@ -230,6 +230,8 @@ def _options(options, f: Findings) -> list:
             f.bad(where + ".requires", "must map option keys to lists of values")
         if "labels" in o and not isinstance(o["labels"], dict):
             f.bad(where + ".labels", "must be an object")
+        if "retired" in o and not (kind == "enum" and isinstance(o["retired"], dict) and all(text(v) for v in o["retired"].values())):
+            f.bad(where + ".retired", "must map values an enum no longer takes to their names")
     for o in options:
         if isinstance(o, dict) and isinstance(o.get("requires"), dict):
             for other in o["requires"]:
