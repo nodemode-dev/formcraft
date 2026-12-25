@@ -327,57 +327,6 @@
       "note": "Same size rule as GPT Image 2.5 Flare: the planner computes image_size as {width, height} from the ratio and the resolution tier, or sends auto and ignores the tier. The mask is white where the edit happens. Quality stops at high (no xhigh or max)."
     },
     {
-      "id": "gpt-image-1-5",
-      "label": "GPT Image 1.5",
-      "family": "GPT Image",
-      "maker": "OpenAI",
-      "blurb": "Earlier OpenAI image model with three fixed shapes and an input-fidelity switch.",
-      "kind": "image",
-      "pages": ["image"],
-      "provider": "fal",
-      "tier": "older",
-      "released": "2025-12",
-      "docs": "https://fal.ai/models/fal-ai/gpt-image-1.5",
-      "prompt": { "field": "prompt", "required": true, "maxChars": 32000 },
-      "inputs": { "referenceImages": { "min": 0 }, "mask": { "min": 0, "max": 1 } },
-      "routes": [
-        { "endpoint": "fal-ai/gpt-image-1.5/edit", "when": { "referenceImages": true }, "media": { "referenceImages": { "field": "image_urls", "list": true }, "mask": { "field": "mask_image_url", "list": false } } },
-        { "endpoint": "fal-ai/gpt-image-1.5", "when": {}, "media": {} }
-      ],
-      "options": [
-        { "key": "aspectRatio", "field": "image_size", "type": "enum", "values": ["1:1", "3:2", "2:3"], "wire": { "1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536" } },
-        { "key": "quality", "field": "quality", "type": "enum", "values": ["low", "medium", "high"], "default": "high" },
-        { "key": "count", "field": "num_images", "type": "int", "min": 1, "max": 4, "default": 1 },
-        { "key": "background", "field": "background", "type": "enum", "values": ["auto", "transparent", "opaque"], "default": "auto" },
-        { "key": "outputFormat", "field": "output_format", "type": "enum", "values": ["png", "jpeg", "webp"], "default": "png" },
-        { "key": "inputFidelity", "custom": true, "label": "Input fidelity", "field": "input_fidelity", "type": "enum", "values": ["low", "high"], "default": "high", "routes": ["fal-ai/gpt-image-1.5/edit"], "advanced": true }
-      ],
-      "fixed": {},
-      "outputs": { "kind": "image", "paths": ["images[].url"] },
-      "price": {
-        "unit": "image", "usd": 0.133,
-        "by": [
-          { "when": { "quality": "high", "aspectRatio": "3:2" }, "usd": 0.199 },
-          { "when": { "quality": "high", "aspectRatio": "2:3" }, "usd": 0.200 },
-          { "when": { "quality": "medium", "aspectRatio": "3:2" }, "usd": 0.050 },
-          { "when": { "quality": "medium", "aspectRatio": "2:3" }, "usd": 0.051 },
-          { "when": { "quality": "medium" }, "usd": 0.034 },
-          { "when": { "quality": "low", "aspectRatio": ["3:2", "2:3"] }, "usd": 0.013 },
-          { "when": { "quality": "low" }, "usd": 0.009 }
-        ],
-        "add": [
-          { "when": { "inputs": { "referenceImages": true }, "inputFidelity": "high" }, "usd": 0.0244, "per": "request" },
-          { "when": { "inputs": { "referenceImages": true }, "inputFidelity": "low" }, "usd": 0.0011, "per": "request" }
-        ],
-        "multiply": ["count"],
-        "note": "Priced for the square when no shape is chosen. Each 1024x1024 reference adds about 0.0244 at high input fidelity or 0.0011 at low. Text tokens are billed on top.",
-        "source": "https://fal.ai/models/fal-ai/gpt-image-1.5/llms.txt",
-        "checked": "2026-11-01"
-      },
-      "expectedSec": 30,
-      "note": "No aspect default: the text endpoint defaults to 1024x1024 and the edit endpoint to auto (match the input). Auto is only valid on the edit endpoint, so it is not offered. No reference limit is published. The provider page only says the mask marks the part to edit, not which colour does, so the mask input carries no edit colour."
-    },
-    {
       "id": "seedream-5-pro",
       "label": "Seedream 5.0 Pro",
       "family": "Seedream",

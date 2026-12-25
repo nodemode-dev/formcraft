@@ -22,7 +22,8 @@ Read the `app/catalogue/*` and `app/planner/*` sections of `backend/HASHOUT_LOG.
 5. A model for a new provider needs a provider client first (engine-builder) and a licence decision (licence-keeper).
 6. Run the validator through the engine self-check; problems reject, notes inform.
 7. The starter pack lives in `app/pack/manifest.json` and `sets`; every asset needs a recorded licence.
-8. Log in `backend/HASHOUT_LOG.md`; update the model count where the docs state it (122 models, 6 data files at v0.9.1).
+8. Log in `backend/HASHOUT_LOG.md`; update the model count where the docs state it (118 models, 6 data files).
+9. When a provider drops a model, remove its entry. When it drops one value of a choice, take the value out of `values` and name it in the option's `retired` map, so a stored request that asks for it is refused by name.
 
 ## Gate
 

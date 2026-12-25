@@ -63,7 +63,7 @@ def plan(request, strategy: str | None = None) -> PlanResult:
         ctx.error("strategy", "invalid_strategy", "The mismatch strategy must be upgrade, downgrade or strict.")
     model = catalogue.model(request.get("model"))
     if model is None:
-        ctx.error("model", "unknown_model", "That model is not in the catalogue.")
+        ctx.error("model", "unknown_model", "That model is not in the catalogue; it may no longer be offered. Pick another model.")
         return _failed(request.get("model"), ctx)
 
     page = request.get("page")
