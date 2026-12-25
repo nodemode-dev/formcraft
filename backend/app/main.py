@@ -12,7 +12,7 @@ from app import catalogue, providers
 from app.routers import agents as agents_router, mcp as mcp_router, characters as characters_router, costs, edit as edit_router, events as events_router, folders, generate, jobs as jobs_router, keys, media as media_router, models as models_router, pack as pack_router, plan, projects, prompts, scene, settings as settings_router, system, tags
 from app.services import agents, bodies, builtin_runners, characters, edit_encode, encode_sessions, encoders, events, ffmpeg_fetch, generation, jobs, media, secrets
 from app.routers import terminal as terminal_router
-from app.services import claude_code, terminal as terminals
+from app.services import claude_code, outbox, terminal as terminals
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -33,6 +33,8 @@ async def lifespan(_: FastAPI):
     events.bus.bind(loop)
     terminals.bind(loop)
     claude_code.sweep()
+    if config.is_android():
+        await loop.run_in_executor(None, outbox.sweep)
     events.close_on_signals()
     builtin_runners.register_all()
     generation.register_all()
@@ -92,6 +94,8 @@ app.include_router(providers_router.router, prefix="/api")
 if config.is_android():
     from app.routers import window_store as window_store_router
     app.include_router(window_store_router.router, prefix="/api")
+from app.routers import android as android_router  # noqa: E402
+app.include_router(android_router.router, prefix="/api")
 app.add_middleware(claude_code.TabBearer)
 
 _dist = config.dist_dir()
