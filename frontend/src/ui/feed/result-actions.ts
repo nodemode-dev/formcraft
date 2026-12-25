@@ -111,13 +111,37 @@ export async function recreateFrom(m: Media | undefined, job?: Job): Promise<voi
   toast(t('This item has no saved prompt to recreate it from.'), 'error', { key: 'result-no-prompt' });
 }
 
-export async function affordable(request: GenerateRequest): Promise<boolean> {
+async function affordable(request: GenerateRequest): Promise<boolean> {
   const plan = await planRequest(request);
   if (plan.errors.length) throw new Error(plan.errors[0].message);
   return confirmSpend(plan.cost.usd, plan.cost.basis);
 }
 
-const retrying = new Set<string>();
+export const retrying = new Set<string>();
+const unanswered = new Map<string, string>();
+
+export async function runAgain(job: Job): Promise<Job[] | null> {
+  const asked = job.payload.request as GenerateRequest;
+  const remote = (job.payload.remote ?? {}) as { index?: number; of?: number };
+  const options: Record<string, unknown> = { ...asked.options };
+  if ((remote.of ?? 1) > 1) {
+    options.count = 1;
+    if (typeof options.seed === 'number') options.seed += remote.index ?? 0;
+  }
+  const request: GenerateRequest = { ...asked, options };
+  if (!(await affordable(request))) return null;
+  // the same id until the engine answers: a second one would start and bill the run again
+  const id = unanswered.get(job.id) ?? newId();
+  unanswered.set(job.id, id);
+  try {
+    const made = (await generate({ ...request, clientRequestId: id })).jobs;
+    unanswered.delete(job.id);
+    return made;
+  } catch (err) {
+    if (err instanceof ApiError && err.status > 0 && err.status < 500) unanswered.delete(job.id);
+    throw err;
+  }
+}
 
 export async function retryJob(job: Job): Promise<Job[]> {
   const request = job.payload.request as GenerateRequest | undefined;
@@ -128,8 +152,8 @@ export async function retryJob(job: Job): Promise<Job[]> {
       await jobs.resume(job.id);
       return [];
     }
-    if (!(await affordable(request))) return [];
-    const made = (await generate({ ...request, clientRequestId: newId() })).jobs;
+    const made = await runAgain(job);
+    if (!made) return [];
     await jobs.dismiss(job.id).catch(() => undefined);
     return made;
   } catch (err) {

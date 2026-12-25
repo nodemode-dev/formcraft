@@ -1,7 +1,7 @@
 import '../../styles/feed.css';
 import { Emitter } from '../../engine/emitter';
 import { isActive, jobs } from '../../engine/jobs';
-import { ApiError, generate, getJob, getMedia, listJobs, listMedia, mediaThumbUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, getJob, getMedia, listJobs, listMedia, mediaThumbUrl, type Job, type Media, type MediaKind } from '../../io/api';
 import { onConnection, onLibrary, type LibraryEvent } from '../../io/events';
 import { confirmAndDelete } from '../delete-media';
 import { delayedIndicator, el, q, setAttr, setClass, setHidden, setStyleVar, setText } from '../dom';
@@ -36,7 +36,7 @@ import {
   type CardState,
 } from './model';
 import { feedPrefs, lastViewed, onFeedPrefs, rememberViewed, setFeedAutoplay, setFeedView } from './prefs';
-import { addListToBoard, affordable, openResultMenu,primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
+import { addListToBoard, openResultMenu, primaryActions, recreateFrom, retrying, runAgain, runResultAction, tagMedia, type ResultAction } from './result-actions';
 
 export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'fetch' | 'more' | 'add-key';
 export interface FeedItem { job?: Job; media?: Media }
@@ -184,7 +184,7 @@ export class Feed {
   private readonly paged = new Set<string>();
   private readonly settling = new Set<string>();
   private readonly cancelling = new Set<string>();
-  private readonly retrying = new Set<string>();
+  private readonly retrying = retrying;
   private readonly labels = new Map<string, string>();
   private readonly asking = new Set<string>();
   private readonly askQueue: string[] = [];
@@ -1132,14 +1132,12 @@ export class Feed {
   }
 
   private async retry(job: Job): Promise<void> {
-    const request = requestOf(job) as unknown as GenerateRequest;
-    if (!request.model || this.retrying.has(job.id)) return;
+    if (!requestOf(job).model || this.retrying.has(job.id)) return;
     this.retrying.add(job.id);
     this.repaintJob(job.id);
-    const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     try {
-      if (!(await affordable(request))) return;
-      const made = (await generate({ ...request, clientRequestId: id })).jobs;
+      const made = await runAgain(job);
+      if (!made) return;
       this.scrollToTop();
       await this.appeared(made.map((j) => j.id));
       await this.dismiss(job);
