@@ -275,7 +275,16 @@ export async function request<T>(method: string, path: string, body?: unknown, o
     }
   }
   if (!res.ok) throw fail(res.status, payload, `The engine answered with status ${res.status}.`);
+  if (method !== 'GET' && !QUIET_PATHS.test(path)) for (const fn of changed) fn();
   return payload as T;
+}
+
+const QUIET_PATHS = /^\/(events|plan|costs|agents|settings|media\/name-preview)\b/;
+const changed = new Set<() => void>();
+
+export function onChanged(fn: () => void): () => void {
+  changed.add(fn);
+  return () => { changed.delete(fn); };
 }
 
 function query(params: Record<string, string | number | boolean | undefined>): string {

@@ -1,4 +1,4 @@
-import { onJob } from '../../../io/events';
+import { onJob, onRegained } from '../../../io/events';
 import type { Job } from '../../../io/api';
 import { fetchPack, startInstall } from './api';
 import type { PackInfo, PackItem } from './types';
@@ -82,6 +82,7 @@ class PackStore {
     if (this.started) return;
     this.started = true;
     onJob((job) => this.onJob(job));
+    onRegained(() => void this.refresh());
     void this.refresh();
   }
 

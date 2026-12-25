@@ -1,6 +1,6 @@
 import { getMedia, type Media } from '../../io/api';
 import { listTags, patchMedia, setMediaTags, tidyMedia, type TagCount } from '../../io/api-library';
-import { onLibrary } from '../../io/events';
+import { onLibrary, onRegained } from '../../io/events';
 import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setStyleVar, setText, setTitle } from '../dom';
 import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
@@ -52,6 +52,9 @@ function pull(m: Media): void {
 
 onLibrary((ev) => {
   if (ev.op === 'changed' && shown && ev.id === shown.id && Date.now() - lastWrite > ECHO_MS) pull(shown);
+});
+onRegained(() => {
+  if (shown && Date.now() - lastWrite > ECHO_MS) pull(shown);
 });
 
 export class FavouriteToggle {
