@@ -301,7 +301,7 @@ export function registerEditTools(): void {
       name: 'edit_set_speed',
       title: 'Change clip speed',
       description: 'Set the playback speed of a video or audio clip (1 is normal). The clip gets shorter or longer to match.',
-      inputSchema: obj({ id: str('The clip id.'), speed: num('Speed factor, 0.1 to 10.', { minimum: 0.1, maximum: 10 }), keepPitch: bool('Keep the pitch of the sound.') }, ['id', 'speed']),
+      inputSchema: obj({ id: str('The clip id.'), speed: num('Speed factor, 0.25 to 4.', { minimum: 0.25, maximum: 4 }), keepPitch: bool('Keep the pitch of the sound.') }, ['id', 'speed']),
       annotations: CHANGES,
       studio: 'edit',
       run: async (args) => {
