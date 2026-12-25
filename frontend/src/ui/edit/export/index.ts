@@ -483,7 +483,7 @@ class ExportPanel extends Dialog implements ExportApi {
   private async deliver(plan: ExportPlan, done: Finished, signal: AbortSignal): Promise<Row[]> {
     const rows: Row[] = [];
     let media: Media | null = done.media;
-    let temporary = false;
+    let temporary = !!media && !this.settings.library;
     const wantLibrary = this.settings.library;
     const wantDisk = this.settings.disk;
     if (!media && done.blob && (wantLibrary || (wantDisk && inDesktop()))) {
@@ -500,9 +500,12 @@ class ExportPanel extends Dialog implements ExportApi {
     }
     if (signal.aborted) throw new Cancelled();
     if (wantLibrary && media && !temporary) rows.push({ mark: 'ok', text: t('Added to the library as {name}').replace('{name}', media.name) });
-    if (wantDisk) rows.push(await this.toDisk(plan, media, done.blob));
-    if (media && temporary) await deleteMedia(media.id).catch(() => undefined);
-    this.resultMedia = media && !temporary ? media : null;
+    const saved = wantDisk ? await this.toDisk(plan, media, done.blob) : null;
+    if (saved) rows.push(saved);
+    const drop = temporary && saved?.mark === 'ok' && inDesktop();
+    if (media && drop) await deleteMedia(media.id).catch(() => undefined);
+    else if (media && temporary) rows.push({ mark: 'ok', text: t('Added to the library as {name}').replace('{name}', media.name) });
+    this.resultMedia = media && !drop ? media : null;
     return rows;
   }
 
