@@ -219,10 +219,22 @@ def _lookup(name: str) -> tuple[str | None, str | None]:
             value = _file_all().get(name)
             return value, "file" if value else None
         if name in _held:
-            return _held[name], "system"
-        legacy = _file_all().get(name)
+            return _held[name], "system" if name in _index() else "file"
+        newer = _file_all().get(name)
+        if newer:
+            _held[name] = newer
+            try:
+                kr.set_password(SERVICE, name, newer)
+                if kr.get_password(SERVICE, name) == newer:
+                    _index_set(name, newer)
+                    _file_clear(name)
+                    return newer, "system"
+            except Exception:
+                pass
+            _index_drop(name)
+            return newer, "file"
         indexed = name in _index()
-        if not indexed and not legacy and name in _asked:
+        if not indexed and name in _asked:
             return None, None
         answered = True
         try:
@@ -235,20 +247,9 @@ def _lookup(name: str) -> tuple[str | None, str | None]:
             return value, "system"
         if indexed and answered:
             _index_drop(name)
-        if not legacy:
-            if answered:
-                _asked.add(name)
-            return None, None
-        try:
-            kr.set_password(SERVICE, name, legacy)
-            if kr.get_password(SERVICE, name) == legacy:
-                _held[name] = legacy
-                _index_set(name, legacy)
-                _file_clear(name)
-                return legacy, "system"
-        except Exception:
-            pass
-        return legacy, "file"
+        if answered:
+            _asked.add(name)
+        return None, None
 
 
 def get(name: str) -> str | None:
