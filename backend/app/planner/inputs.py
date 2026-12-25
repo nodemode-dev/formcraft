@@ -101,6 +101,13 @@ def _row_ok(name: str, spec: dict, row: dict, ctx: Ctx) -> bool:
     return True
 
 
+def source_seconds(ids: dict[str, list[str]]) -> float | None:
+    from app.services import media as library
+
+    row = library.get(ids["sourceVideo"][0]) if ids.get("sourceVideo") else None
+    return (row or {}).get("durationSec")
+
+
 def read(model: dict, raw: dict, ctx: Ctx) -> tuple[dict[str, list[str]], set[str]]:
     from app.services import media as library
 

@@ -23,6 +23,8 @@ class Quote:
     amount: Decimal
     floor: bool
     open_ended: bool = False
+    source_sec: Decimal | None = None
+    factor: Decimal = Decimal(1)
 
 
 def dec(value) -> Decimal:
@@ -82,7 +84,12 @@ def _megapixels(price: dict, opts: dict) -> Decimal | None:
     return None
 
 
-def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None) -> Quote:
+def _length_factor(price: dict, seconds: Decimal) -> Decimal:
+    over = [t for t in price.get("lengthTiers") or [] if seconds > dec(t["overSec"])]
+    return dec(max(over, key=lambda t: t["overSec"])["factor"]) if over else Decimal(1)
+
+
+def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None, source_sec: float | None = None) -> Quote:
     unit_usd = None
     matched = False
     for rule in price.get("by") or []:
@@ -108,6 +115,19 @@ def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None
     open_ended = unit in ("second", "minute") and "durationSec" not in multiply
     if unit == "minute" and not open_ended:
         qty = qty / 60
+    known = dec(source_sec) if source_sec and source_sec > 0 else None
+    factor = Decimal(1)
+    if unit == "video" and price.get("lengthTiers"):
+        open_ended = known is None
+    if known is not None and (open_ended or (unit == "video" and price.get("lengthTiers"))):
+        factor = _length_factor(price, known)
+        if unit == "second":
+            qty *= known * factor
+        elif unit == "minute":
+            qty *= known * factor / 60
+        open_ended = False
+    else:
+        known = None
     if unit == "megapixel":
         mp = _megapixels(price, opts)
         if mp is None:
@@ -122,11 +142,13 @@ def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None
         if matches(rule.get("when", {}), opts, counts):
             adds += dec(rule["usd"]) * (qty if rule.get("per") == "unit" else 1)
     amount = dec(unit_usd) * qty + adds
+    if unit == "video":
+        amount *= factor
     floor = False
     if price.get("minimum") is not None and amount < dec(price["minimum"]):
         amount = dec(price["minimum"])
         floor = True
-    return Quote(dec(unit_usd), qty, adds, amount, floor, open_ended)
+    return Quote(dec(unit_usd), qty, adds, amount, floor, open_ended, known, factor)
 
 
 def describe(unit: str, q: Quote, jobs: int, chars: int | None) -> str:
@@ -149,23 +171,28 @@ def describe(unit: str, q: Quote, jobs: int, chars: int | None) -> str:
         text += f", plus {money(q.adds * jobs)} extra"
     if q.open_ended:
         text += " (the length is not known yet)"
+    if q.factor != 1:
+        text += f" (a {plain(q.source_sec)} s source is billed at {plain(q.factor)} times)"
     if q.floor:
         text += " (minimum charge)"
     return text
 
 
-def cost(model: dict, opts: dict, counts: dict, jobs: int, per_job: int, chars: int | None) -> dict:
+def cost(model: dict, opts: dict, counts: dict, jobs: int, per_job: int, chars: int | None, source_sec: float | None = None) -> dict:
     price = model.get("price") or {}
     try:
-        q = quote(price, opts, counts, per_job, chars)
+        q = quote(price, opts, counts, per_job, chars, source_sec)
     except Unpriced as err:
         return {"usd": None, "exact": False, "basis": str(err), "perJob": None}
-    return {
+    out = {
         "usd": float(ceil_cent(q.amount * jobs)),
         "exact": False,
         "basis": describe(price.get("unit"), q, jobs, chars),
         "perJob": float(ceil_cent(q.amount)),
     }
+    if q.open_ended:
+        out["openEnded"] = True
+    return out
 
 
 def unknown(reason: str = NO_PRICE) -> dict:

@@ -114,7 +114,7 @@ def plan(request, strategy: str | None = None) -> PlanResult:
             ctx.error("prompt", "required", "Write a prompt or add a file to start from." if model["inputs"] else "Write a prompt for this model.")
 
     counts = {name: len(items) for name, items in ids.items() if items}
-    cost = pricing.cost(model, final, counts, jobs, per_job, len(text))
+    cost = pricing.cost(model, final, counts, jobs, per_job, len(text), inputs_mod.source_seconds(ids))
     calls: list[dict] = []
     if not ctx.errors and route is not None:
         seed_given = not options_mod.blank(raw_options.get("seed"))

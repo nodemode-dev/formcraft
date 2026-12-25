@@ -3566,7 +3566,7 @@
         "usd": null,
         "by": [{"when": {"resolution": "720p"}, "usd": 0.094}, {"when": {"resolution": "1080p"}, "usd": 0.141}],
         "lengthTiers": [{"overSec": 0, "factor": 2}],
-        "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate quotes one second at the published rate; multiply by the clip length and by two. expectedSec is a typical figure, fal publishes none.",
+        "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate counts the clip's length and the factor of two; with an unknown length it quotes one second. expectedSec is a typical figure, fal publishes none.",
         "source": "https://fal.ai/models/kling/v4/video-to-video/edit/llms.txt",
         "checked": "2026-11-01"
       },
