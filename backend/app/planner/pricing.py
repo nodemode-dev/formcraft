@@ -25,6 +25,7 @@ class Quote:
     open_ended: bool = False
     source_sec: Decimal | None = None
     factor: Decimal = Decimal(1)
+    with_input: bool = False
 
 
 def dec(value) -> Decimal:
@@ -89,7 +90,7 @@ def _length_factor(price: dict, seconds: Decimal) -> Decimal:
     return dec(max(over, key=lambda t: t["overSec"])["factor"]) if over else Decimal(1)
 
 
-def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None, source_sec: float | None = None) -> Quote:
+def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None, source_sec: float | None = None, input_sec: float | None = None) -> Quote:
     unit_usd = None
     matched = False
     for rule in price.get("by") or []:
@@ -104,6 +105,9 @@ def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None
     unit = price.get("unit")
     multiply = price.get("multiply") or []
     qty = Decimal(1)
+    billed = price.get("inputSeconds") or {}
+    with_input = bool(counts.get(billed.get("input")))
+    unmeasured = with_input and not (input_sec and input_sec > 0)
     for key in multiply:
         if key == "count":
             qty *= per_job
@@ -111,6 +115,8 @@ def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None
         value = opts.get(key)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise Unpriced(f"The price depends on the {words.option_label(key)}, which is not set.")
+        if key == "durationSec" and with_input:
+            value = max(dec(value) + dec(input_sec or 0), dec(value) * dec(billed.get("minTimes", 1)))
         qty *= dec(value)
     open_ended = unit in ("second", "minute") and "durationSec" not in multiply
     if unit == "minute" and not open_ended:
@@ -148,7 +154,7 @@ def quote(price: dict, opts: dict, counts: dict, per_job: int, chars: int | None
     if price.get("minimum") is not None and amount < dec(price["minimum"]):
         amount = dec(price["minimum"])
         floor = True
-    return Quote(dec(unit_usd), qty, adds, amount, floor, open_ended, known, factor)
+    return Quote(dec(unit_usd), qty, adds, amount, floor, open_ended or unmeasured, known, factor, with_input)
 
 
 def describe(unit: str, q: Quote, jobs: int, chars: int | None) -> str:
@@ -169,7 +175,9 @@ def describe(unit: str, q: Quote, jobs: int, chars: int | None) -> str:
         text = f"{total:,} character{'' if total == 1 else 's'} at {rate} per 1,000"
     if q.adds > 0:
         text += f", plus {money(q.adds * jobs)} extra"
-    if q.open_ended:
+    if q.with_input:
+        text += " (the length of the reference videos is not known yet)" if q.open_ended else " (reference videos included)"
+    elif q.open_ended:
         text += " (the length is not known yet)"
     if q.factor != 1:
         text += f" (a {plain(q.source_sec)} s source is billed at {plain(q.factor)} times)"
@@ -178,10 +186,10 @@ def describe(unit: str, q: Quote, jobs: int, chars: int | None) -> str:
     return text
 
 
-def cost(model: dict, opts: dict, counts: dict, jobs: int, per_job: int, chars: int | None, source_sec: float | None = None) -> dict:
+def cost(model: dict, opts: dict, counts: dict, jobs: int, per_job: int, chars: int | None, source_sec: float | None = None, input_sec: float | None = None) -> dict:
     price = model.get("price") or {}
     try:
-        q = quote(price, opts, counts, per_job, chars, source_sec)
+        q = quote(price, opts, counts, per_job, chars, source_sec, input_sec)
     except Unpriced as err:
         return {"usd": None, "exact": False, "basis": str(err), "perJob": None}
     out = {

@@ -108,6 +108,14 @@ def source_seconds(ids: dict[str, list[str]]) -> float | None:
     return (row or {}).get("durationSec")
 
 
+def billed_input_seconds(model: dict, ids: dict[str, list[str]]) -> float | None:
+    from app.services import media as library
+
+    name = ((model.get("price") or {}).get("inputSeconds") or {}).get("input")
+    lengths = [(library.get(ident) or {}).get("durationSec") for ident in ids.get(name, ())]
+    return sum(lengths) if lengths and all(lengths) else None
+
+
 def read(model: dict, raw: dict, ctx: Ctx) -> tuple[dict[str, list[str]], set[str]]:
     from app.services import media as library
 

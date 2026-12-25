@@ -167,6 +167,7 @@ export interface ModelPrice {
   multiply?: string[];
   minimum?: number;
   lengthTiers?: { overSec: number; factor: number }[];
+  inputSeconds?: { input: InputName; minTimes?: number };
   megapixels?: Record<string, number>;
   note?: string;
   source?: string;
