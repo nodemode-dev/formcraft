@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import jobs, library, maskvideo, mediatypes, media, thumbs, worlds
+from app.services import jobs, library, maskvideo, mediatypes, media, projects, thumbs, worlds
 
 router = APIRouter()
 
@@ -35,6 +35,10 @@ class NamePreviewBody(BaseModel):
     mediaId: str | None = Field(default=None, max_length=100)
     ext: str = Field(default="png", max_length=12)
     project: str | None = Field(default=None, max_length=200)
+
+
+class UsedBody(BaseModel):
+    ids: list[str] = Field(max_length=10000)
 
 
 class MediaPatch(BaseModel):
@@ -273,6 +277,11 @@ def read_thumb(media_id: str, w: int = Query(thumbs.DEFAULT_WIDTH)):
     if isinstance(result, bytes):
         return Response(result, media_type="image/webp", headers=headers)
     return FileResponse(result, media_type="image/webp", headers=headers)
+
+
+@router.post("/media/used")
+def used_media(body: UsedBody):
+    return {"projects": projects.using(body.ids)}
 
 
 @router.delete("/media/{media_id}")

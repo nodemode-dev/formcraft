@@ -24,7 +24,7 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 | `generate.py` | `POST /generate` (model, page, prompt, options, media, strategy, subscriberId, clientRequestId) |
 | `jobs.py` | `GET /jobs`, `POST /jobs`, `POST /jobs/dismiss-finished`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `POST /jobs/{id}/dismiss` |
 | `events.py` | `GET /events` (SSE, 15 s heartbeat) |
-| `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/name-preview`, `POST /media/{id}/download` |
+| `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/used`, `POST /media/name-preview`, `POST /media/{id}/download` |
 | `edit.py` | `GET /edit/capability`, encode sessions `POST /edit/encode`, `PUT .../frames`, `PUT .../audio`, `POST .../finish`, `POST .../cancel`, `DELETE`; `GET /media/{id}/probe`; `GET /sounds`, `GET /sounds/{id}/file`, `POST /sounds/{id}/import` |
 | `scene.py` | scene recording encode sessions: `POST /scene/encode`, `PUT .../frames`, `POST .../finish`, `DELETE` |
 | `folders.py` | `GET`, `POST /folders`, `GET`, `PATCH`, `DELETE /folders/{id}`, `POST /folders/{id}/items` |

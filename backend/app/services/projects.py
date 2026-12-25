@@ -155,6 +155,14 @@ def list_projects(kind: str | None) -> list[dict]:
     return [to_project(row, with_doc=False) for row in rows]
 
 
+def using(ids: list[str]) -> list[str]:
+    names: dict[str, None] = {}
+    for media_id in filter(_is_id, ids):
+        for row in db.many("SELECT name FROM projects WHERE instr(doc, ?) ORDER BY name", (media_id,)):
+            names[row["name"]] = None
+    return list(names)
+
+
 def create(kind: str, name: str, doc: dict) -> dict:
     check_kind(kind)
     title = clean_title(name)

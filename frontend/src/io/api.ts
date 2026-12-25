@@ -371,6 +371,7 @@ export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise
 export const importMediaPaths = (paths: string[]): Promise<{ items: Media[] }> => request('POST', '/media/import', { paths });
 export const getMedia = (id: string): Promise<Media> => request('GET', `/media/${encodeURIComponent(id)}`);
 export const deleteMedia = (id: string): Promise<{ deleted: boolean }> => request('DELETE', `/media/${encodeURIComponent(id)}`);
+export const projectsUsing = (ids: string[]): Promise<{ projects: string[] }> => request('POST', '/media/used', { ids });
 export const downloadMedia = (id: string, opts: DownloadOptions = {}): Promise<{ path: string }> =>
   request('POST', `/media/${encodeURIComponent(id)}/download`, { dir: opts.dir ?? null, path: opts.path ?? null, overwrite: opts.overwrite === true, project: opts.project ?? null, name: opts.name ?? null });
 export const downloadBatch = (ids: string[], dir: string | null = null, project: string | null = null): Promise<BatchDownload> => request('POST', '/media/download-batch', { ids, dir, project });

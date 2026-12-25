@@ -642,6 +642,8 @@ def purge_trash() -> int:
     cutoff = db.iso_after(-TRASH_DAYS * 86400)
     count = 0
     for row in db.many("SELECT id, rel_path FROM media WHERE deleted_at IS NOT NULL AND deleted_at < ?", (cutoff,)):
+        if db.one("SELECT 1 FROM projects WHERE instr(doc, ?) LIMIT 1", (row["id"],)) is not None:
+            continue
         try:
             (library_dir() / row["rel_path"]).unlink(missing_ok=True)
         except OSError:
