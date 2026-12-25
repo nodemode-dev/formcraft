@@ -812,11 +812,16 @@ def _name_context(row) -> dict:
         if job:
             model = job["model"]
             try:
-                request = (json.loads(job["payload"] or "{}").get("request") or {})
+                payload = json.loads(job["payload"] or "{}")
             except ValueError:
-                request = {}
+                payload = {}
+            request = payload.get("request") or {}
             params = request.get("params") if isinstance(request.get("params"), dict) else {}
-            seed = request.get("seed", params.get("seed"))
+            options = request.get("options") if isinstance(request.get("options"), dict) else {}
+            seed = options.get("seed", request.get("seed", params.get("seed")))
+            index = (payload.get("remote") or {}).get("index")
+            if "seed" in options and isinstance(seed, int) and isinstance(index, int):
+                seed += index
     return {"model": model, "name": Path(row["name"]).stem, "prompt": row["prompt"], "kind": row["kind"], "seed": seed}
 
 
