@@ -270,6 +270,11 @@ def _plain_slots(doc) -> list[tuple[object, object]]:
     shots = doc.get("shots")
     if isinstance(shots, list):
         slots.extend((shots, at) for at, value in enumerate(shots) if _is_id(value))
+    results = doc.get("results")
+    for bundle in results if isinstance(results, list) else []:
+        made = bundle.get("media") if isinstance(bundle, dict) else None
+        if isinstance(made, list):
+            slots.extend((made, at) for at, value in enumerate(made) if _is_id(value))
     return slots
 
 
