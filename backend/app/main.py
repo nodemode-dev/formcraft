@@ -89,6 +89,9 @@ from app.routers import bodies as bodies_router  # noqa: E402
 app.include_router(bodies_router.router, prefix="/api")
 from app.routers import providers as providers_router  # noqa: E402
 app.include_router(providers_router.router, prefix="/api")
+if config.is_android():
+    from app.routers import window_store as window_store_router
+    app.include_router(window_store_router.router, prefix="/api")
 app.add_middleware(claude_code.TabBearer)
 
 _dist = config.dist_dir()

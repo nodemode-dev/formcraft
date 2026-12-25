@@ -1,7 +1,6 @@
 import importlib
 import logging
 import os
-import socket
 import threading
 import time
 from pathlib import Path
@@ -10,19 +9,12 @@ START_LIMIT = 90.0
 _HELD: dict = {}
 
 
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
-def _environment(home: str, native: str, port: int) -> Path:
+def _environment(home: str, native: str) -> Path:
     data = Path(home) / "FormCraft"
     data.mkdir(parents=True, exist_ok=True)
     resources = Path(importlib.import_module("formcraft_res").__file__).resolve().parent
     os.environ["HOME"] = home
     os.environ["FORMCRAFT_DATA_DIR"] = str(data)
-    os.environ["FORMCRAFT_PORT"] = str(port)
     os.environ["FORMCRAFT_PLATFORM"] = "android"
     os.environ["FORMCRAFT_FFMPEG_AUTO"] = "0"
     os.environ["FORMPORTAL_ROOT"] = str(data / "portal")
@@ -62,8 +54,11 @@ def start(home: str, native: str = "", secrets_key: str = "") -> str:
     if alive():
         return _HELD["address"]
     _HELD.clear()
-    port = _free_port()
-    data = _environment(home, native, port)
+    data = _environment(home, native)
+    from app.core import runtime
+
+    port = runtime.steady_port(data)
+    os.environ["FORMCRAFT_PORT"] = str(port)
     if secrets_key:
         from app.services import secrets
 
@@ -97,8 +92,16 @@ def start(home: str, native: str = "", secrets_key: str = "") -> str:
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
-    _HELD.update(server=server, thread=thread, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
+    _HELD.update(server=server, thread=thread, data=data, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
     return _HELD["address"]
+
+
+def window_script() -> str:
+    if not _HELD.get("address"):
+        return ""
+    from app.services import window_store
+
+    return window_store.script(_HELD["data"], _HELD["address"].split("\n", 1)[0])
 
 
 def alive() -> bool:
