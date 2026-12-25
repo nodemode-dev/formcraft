@@ -89,6 +89,7 @@ def start(home: str, native: str = "", secrets_key: str = "") -> str:
             thread.join(timeout=5)
             raise RuntimeError(f"the engine stopped before it served: {_reason(failure, port)}")
         if time.monotonic() > deadline:
+            server.should_exit = True
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
