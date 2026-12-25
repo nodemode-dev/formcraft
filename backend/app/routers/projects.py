@@ -46,14 +46,19 @@ def list_autosaves():
     return projects.autosave_list()
 
 
+@router.post("/autosave/hold")
+def hold_autosaves():
+    return projects.autosave_hold()
+
+
 @router.put("/autosave/{kind}")
 def put_autosave(kind: str, body: AutosaveBody):
     return projects.autosave_put(kind, body.name, body.projectId, body.doc)
 
 
-@router.delete("/autosave/{kind}")
-def drop_autosave(kind: str):
-    return projects.autosave_drop(kind)
+@router.delete("/autosave/{name}")
+def drop_autosave(name: str):
+    return projects.autosave_drop(name)
 
 
 @router.get("/projects")

@@ -477,24 +477,50 @@ def autosave_put(kind: str, name: str, project_id: str | None, doc) -> dict:
     return entry
 
 
+HELD_PATTERN = re.compile(rf"({'|'.join(AUTOSAVE_KINDS)})-held-([1-9][0-9]{{0,8}})")
+
+
+def _held_files(kind: str) -> list[tuple[int, Path]]:
+    found = []
+    for path in config.subdir("autosave").glob(f"{kind}-held-*.json"):
+        name = HELD_PATTERN.fullmatch(path.stem)
+        if name is not None:
+            found.append((int(name.group(2)), path))
+    return sorted(found, reverse=True)
+
+
 def autosave_list() -> dict:
     found = []
     for kind in AUTOSAVE_KINDS:
-        path = config.subdir("autosave") / f"{kind}.json"
-        try:
-            held = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            path.unlink(missing_ok=True)
-            continue
-        if isinstance(held, dict) and isinstance(held.get("entry"), dict) and isinstance(held.get("doc"), dict):
-            found.append({**held["entry"], "kind": kind, "doc": held["doc"]})
+        for path in (_autosave_file(kind), *(path for _, path in _held_files(kind))):
+            try:
+                held = json.loads(path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError):
+                path.unlink(missing_ok=True)
+                continue
+            if isinstance(held, dict) and isinstance(held.get("entry"), dict) and isinstance(held.get("doc"), dict):
+                found.append({**held["entry"], "id": path.stem, "kind": kind, "doc": held["doc"]})
     return {"autosaves": found}
 
 
-def autosave_drop(kind: str) -> dict:
-    _autosave_file(kind).unlink(missing_ok=True)
+def autosave_hold() -> dict:
+    for kind in AUTOSAVE_KINDS:
+        live = _autosave_file(kind)
+        if not live.is_file():
+            continue
+        last = next((number for number, _ in _held_files(kind)), 0)
+        try:
+            os.replace(live, live.with_name(f"{kind}-held-{last + 1}.json"))
+        except OSError as exc:
+            log.warning("the %s autosave could not be set aside (%s)", kind, exc)
+    return autosave_list()
+
+
+def autosave_drop(name: str) -> dict:
+    path = config.subdir("autosave") / f"{name}.json" if HELD_PATTERN.fullmatch(name) else _autosave_file(name)
+    path.unlink(missing_ok=True)
     return {"deleted": True}
 
 

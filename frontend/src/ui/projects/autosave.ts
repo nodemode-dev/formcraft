@@ -12,7 +12,7 @@ import { projectStore } from './store';
 type Kind = 'scene' | 'canvas';
 type Answer = 'restore' | 'discard' | 'later';
 
-interface Held { kind: Kind; name: string; projectId: string | null; savedAt: string; doc: ProjectDoc }
+interface Held { id: string; kind: Kind; name: string; projectId: string | null; savedAt: string; doc: ProjectDoc }
 interface Source { dirty(): boolean; read(): Promise<{ name: string; id: string | null; doc: unknown }> }
 
 const DELAY_MS = 4000;
@@ -148,7 +148,7 @@ async function recover(list: readonly Held[]): Promise<void> {
         continue;
       }
     }
-    if (!timers.has(held.kind) && !kept.has(held.kind)) await request('DELETE', path(held.kind)).catch(() => undefined);
+    if (held.id !== held.kind || (!timers.has(held.kind) && !kept.has(held.kind))) await request('DELETE', `/autosave/${held.id}`).catch(() => undefined);
   }
 }
 
@@ -170,7 +170,7 @@ export function startAutosave(): void {
   if (started) return;
   started = true;
   whenReady(() => {
-    void request<{ autosaves: Held[] }>('GET', '/autosave')
+    void request<{ autosaves: Held[] }>('POST', '/autosave/hold')
       .catch(() => ({ autosaves: [] as Held[] }))
       .then((res) => {
         const list = res.autosaves.filter((h) => h.kind === 'scene' || h.kind === 'canvas');
