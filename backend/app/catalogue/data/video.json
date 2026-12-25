@@ -509,16 +509,15 @@
         "unit": "second",
         "usd": null,
         "by": [
-          {"when": {"resolution": "720p", "inputs": {"referenceVideos": true}}, "usd": 0.222},
-          {"when": {"resolution": "720p", "inputs": {"startFrame": true}}, "usd": 0.3034},
-          {"when": {"resolution": "1080p", "inputs": {"startFrame": true}}, "usd": 0.682},
-          {"when": {"resolution": "720p"}, "usd": 0.37},
-          {"when": {"resolution": "480p"}, "usd": 0.1731}
+          {"when": {"resolution": "480p"}, "usd": 0.1406},
+          {"when": {"resolution": "720p"}, "usd": 0.3024},
+          {"when": {"resolution": "1080p"}, "usd": 0.7484},
+          {"when": {"resolution": "4k"}, "usd": 1.5552}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output, roughly. fal's text and reference pages and its image page state different rates for the same model, so each route follows its own page. 1080p and 4K are not priced per second on the text and reference pages. Reference videos multiply the price by 0.6 and are billed on top. expectedSec is a typical figure, not published by fal.",
+        "note": "Per second of output, roughly; fal's text, image and reference pages state the same rates. With reference videos fal bills 0.614 of the rate for the input plus the output length; this estimate keeps the full rate for the output alone. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/bytedance/seedance-2.0/us/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 150,
       "note": "Served from fal's US-hosted endpoints. A reference video needs at least one reference image or video; audio alone is rejected. Reference videos must total 2 to 15 s."
@@ -2587,16 +2586,16 @@
         "unit": "second",
         "usd": null,
         "by": [
-          {"when": {"resolution": "540p"}, "usd": 0.0315},
-          {"when": {"resolution": "720p"}, "usd": 0.0665},
-          {"when": {"resolution": "1080p"}, "usd": 0.084},
-          {"when": {"resolution": "2k"}, "usd": 0.133},
-          {"when": {"resolution": "4k"}, "usd": 0.273}
+          {"when": {"resolution": "540p"}, "usd": 0.045},
+          {"when": {"resolution": "720p"}, "usd": 0.095},
+          {"when": {"resolution": "1080p"}, "usd": 0.12},
+          {"when": {"resolution": "2k"}, "usd": 0.19},
+          {"when": {"resolution": "4k"}, "usd": 0.39}
         ],
         "multiply": ["durationSec", "count"],
         "note": "Per second of output by resolution; audio does not change the price. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/fal-ai/vidu/q4/reference-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 120,
       "note": "This model has no text-only endpoint: every request needs a start frame or reference images. The prompt is optional on the start-frame route and required on the reference route; reference images are cited in the prompt as [@reference_image_1] and so on."

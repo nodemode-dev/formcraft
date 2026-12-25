@@ -1050,11 +1050,11 @@
       "outputs": { "kind": "image", "paths": ["images[].url"] },
       "price": {
         "unit": "image", "usd": 0.06,
-        "by": [ { "when": { "quality": "low" }, "usd": 0.03 }, { "when": { "quality": "high" }, "usd": 0.22 } ],
+        "by": [ { "when": { "quality": "low" }, "usd": 0.03 }, { "when": { "quality": "high", "inputs": { "referenceImages": true } }, "usd": 0.22 }, { "when": { "quality": "high" }, "usd": 0.10 } ],
         "multiply": ["count"],
-        "note": "Priced by quality tier; image size does not change the price. The edit endpoint also offers a very low tier at 0.008 that is not exposed here.",
+        "note": "Priced by quality tier; image size does not change the price. High costs 0.10 from text and 0.22 on the edit endpoint (https://fal.ai/models/ideogram/v4.5/edit/llms.txt), which also offers a very low tier at 0.008 that is not exposed here.",
         "source": "https://fal.ai/models/ideogram/v4.5/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 15,
       "note": "Editing takes one source image (sent as image_url); the mask is BLACK where the edit happens and white where pixels are kept, the opposite of most models. No ratio default: the text endpoint defaults to square_hd and the edit endpoint keeps the source geometry. Always sends output as the endpoint's default format."
