@@ -1,3 +1,6 @@
+import { t } from '../ui/i18n';
+import { windowKey } from './window-key';
+
 export type Provider = 'fal' | 'worldlabs';
 export type KeyStore = 'system' | 'file';
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
@@ -242,11 +245,13 @@ export class ApiError extends Error {
 export interface RequestOptions { signal?: AbortSignal }
 
 const BASE = '/api';
+const KEY_ELSEWHERE = "Another window holds the formcraft engine's key, so this one cannot start runs or change keys. Use that window, or restart formcraft.";
 
 function fail(status: number, payload: unknown, fallback: string): ApiError {
   const err = (payload as { error?: { code?: unknown; message?: unknown } } | null)?.error;
   const code = typeof err?.code === 'string' ? err.code : status === 0 ? 'engine_unreachable' : 'request_failed';
   const message = typeof err?.message === 'string' ? err.message : fallback;
+  if (code === 'window_key_required' && !windowKey()) return new ApiError(status, code, t(KEY_ELSEWHERE));
   return new ApiError(status, code, message);
 }
 

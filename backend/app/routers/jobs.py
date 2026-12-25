@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from app.core import window_key
 from app.core.errors import ApiError
 from app.services import jobs
 
@@ -28,7 +29,7 @@ def list_jobs(includeDismissed: bool = False):
     return {"jobs": jobs.list_jobs(include_dismissed=includeDismissed)}
 
 
-@router.post("/jobs")
+@router.post("/jobs", dependencies=[Depends(window_key.require)])
 async def create_job(body: JobCreate):
     return jobs.create(
         kind=body.kind,

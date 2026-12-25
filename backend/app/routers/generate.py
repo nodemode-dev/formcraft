@@ -1,9 +1,10 @@
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app import planner, providers
+from app.core import window_key
 from app.core.errors import ApiError
 from app.services import generation, settings
 
@@ -21,7 +22,7 @@ class GenerateBody(BaseModel):
     clientRequestId: str | None = Field(default=None, min_length=1, max_length=100)
 
 
-@router.post("/generate")
+@router.post("/generate", dependencies=[Depends(window_key.require)])
 async def generate(body: GenerateBody):
     request = body.model_dump()
     request["media"] = {key: value for key, value in request["media"].items() if value}
