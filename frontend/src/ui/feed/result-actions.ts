@@ -5,11 +5,12 @@ import { jobs } from '../../engine/jobs';
 import { models } from '../../engine/models';
 import { isCreatePage, promptStore, type CreatePageId } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
-import { ApiError, generate, getJob, mediaFileUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, generate, getJob, mediaFileUrl, planRequest,type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
 import { applyTags } from '../../io/api-library';
 import { dropMediaOnBoard } from '../board';
 import { canvasApi, editInCanvas } from '../canvas/base/bridge';
 import { addCentred } from '../canvas/base/place';
+import { confirmSpend } from '../create/cost-confirm';
 import { confirmAndDelete } from '../delete-media';
 import { t, tn } from '../i18n';
 import { ContextMenu, type MenuRow } from '../library/context-menu';
@@ -109,16 +110,28 @@ export async function recreateFrom(m: Media | undefined, job?: Job): Promise<voi
   toast(t('This item has no saved prompt to recreate it from.'), 'error', { key: 'result-no-prompt' });
 }
 
+export async function affordable(request: GenerateRequest): Promise<boolean> {
+  const plan = await planRequest(request);
+  if (plan.errors.length) throw new Error(plan.errors[0].message);
+  return confirmSpend(plan.cost.usd, plan.cost.basis);
+}
+
+const retrying = new Set<string>();
+
 export async function retryJob(job: Job): Promise<Job[]> {
   const request = job.payload.request as GenerateRequest | undefined;
-  if (!request || !request.model) return [];
+  if (!request || !request.model || retrying.has(job.id)) return [];
+  retrying.add(job.id);
   try {
+    if (!(await affordable(request))) return [];
     const made = (await generate({ ...request, clientRequestId: newId() })).jobs;
-    void jobs.dismiss(job.id).catch(() => undefined);
+    await jobs.dismiss(job.id).catch(() => undefined);
     return made;
   } catch (err) {
     toast(reason(err, 'The request could not be sent.'), 'error', { key: `result-retry:${job.id}` });
     return [];
+  } finally {
+    retrying.delete(job.id);
   }
 }
 
@@ -131,6 +144,7 @@ async function variations(m: Media): Promise<void> {
   const options = { ...(request.options ?? {}) };
   delete options.seed;
   try {
+    if (!(await affordable({ ...(request as GenerateRequest), options }))) return;
     await generate({ ...(request as GenerateRequest), options, clientRequestId: newId() });
     if (isCreatePage(request.page)) studios.activate(request.page);
     toast(t('Making variations.'), 'success', { key: 'result-variations' });
@@ -143,7 +157,9 @@ async function upscale(m: Media): Promise<void> {
   const id = models.defaultFor(UPSCALE) ?? models.list(UPSCALE)[0]?.id;
   if (!id) return;
   try {
-    await generate({ model: id, page: UPSCALE, prompt: '', media: { sourceImage: m.id }, subscriberId: 'tool:upscale', clientRequestId: newId() });
+    const request = { model: id, page: UPSCALE, prompt: '', media: { sourceImage: m.id }, subscriberId: 'tool:upscale' };
+    if (!(await affordable(request))) return;
+    await generate({ ...request, clientRequestId: newId() });
     toast(t('Upscaling. The larger picture lands in your library.'), 'success', { key: 'result-upscale' });
   } catch (err) {
     toast(reason(err, 'The request could not be sent.'), 'error', { key: 'result-upscale' });

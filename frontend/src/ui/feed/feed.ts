@@ -35,7 +35,7 @@ import {
   type CardState,
 } from './model';
 import { feedPrefs, lastViewed, onFeedPrefs, rememberViewed, setFeedAutoplay, setFeedView } from './prefs';
-import { addListToBoard, openResultMenu, primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
+import { addListToBoard, affordable, openResultMenu,primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
 
 export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'more' | 'add-key';
 export interface FeedItem { job?: Job; media?: Media }
@@ -1119,6 +1119,7 @@ export class Feed {
     this.repaintJob(job.id);
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     try {
+      if (!(await affordable(request))) return;
       const made = (await generate({ ...request, clientRequestId: id })).jobs;
       this.scrollToTop();
       await this.appeared(made.map((j) => j.id));
