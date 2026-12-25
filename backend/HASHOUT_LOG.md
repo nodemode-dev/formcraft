@@ -2452,3 +2452,35 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 ## 2026-12-21 · v0.20.0 the dock tour's flag {#dock-tour-v0200}
 - refers-to: app/routers/settings.py :: read_dock, write_dock; app/services/settings.py :: SECTIONS
 - **Dock section.** `GET` and `PUT /settings/dock` hold `tourSeen` in a section of its own in `settings.json`, like `window`. It is not one of `KEYS`, so `/settings` answers as before. Writing needs the window key.
+
+## 2026-12-25 · v0.21.1 paid runs: one start, one price, one place that may start them {#paid-runs-v0211}
+
+- refers-to: app/routers/generate.py; app/routers/jobs.py; app/routers/keys.py; app/core/window_key.py
+- **Window key.** `POST /generate`, `POST /jobs`, `POST /jobs/{id}/resume` and `PUT` and `DELETE /keys/{provider}` depend on `window_key.require`, like the settings routes. The MCP tool `generate` calls the Python function, so it does not pass the dependency; it has its own approval. `POST /keys/{provider}/check` and `POST /media/{id}/world/complete` stay as they were: neither starts a paid run nor changes a key.
+- refers-to: app/services/jobs.py :: resume, RESUMABLE; app/services/generation.py :: Pass.wait
+- **Resume.** A failed or timed out `gen.*` job goes back to `queued` only when `payload.remote` holds both `requestId` and `handles`, the two things `Pass.submission` needs. With either missing, `Pass.go` would send, and bill, a new request. `remote.refused` is set when the provider itself reports the run as failed, so nothing is offered that cannot work. The update names the source states, so two presses give one resume and one 409.
+- refers-to: app/providers/worldlabs.py :: submit, ADOPT_AGAIN_SEC
+- **World Labs and 5xx.** `generation._unsent` reads a 5xx as "not taken", which fal documents and World Labs does not. After a 5xx the start is looked for twice by its tag and then reported as `network`, which is never sent again.
+- refers-to: app/planner/pricing.py :: quote; app/planner/inputs.py :: source_seconds, billed_input_seconds; app/catalogue/validate.py
+- **Lengths in the price.** Two rules, both in the data. A price per second without `durationSec` in `multiply` is billed by the source clip: its length and the `lengthTiers` factor are multiplied in. `inputSeconds: {input, minTimes}` is for models that also bill the reference videos: their seconds are added to the output, at least `minTimes` times the output (Kling 4.0 bills at least twice). When a length is unknown the answer carries `openEnded`, and `approval_cost` answers None for it, so an agent is always asked.
+- `POST /costs/estimate` has counts and no files, so for these models it says that the length is not known.
+- **Rates.** `checked` is the day a price page was read. Seedance 2.0 with reference videos is 0.614 of the plain rate, 2.0 Mini, 2.0 Fast and 2.5 are about 0.6; the reduced rows are derived from that where fal prints no figure per second.
+- refers-to: app/planner/options.py :: _enum; app/catalogue/__init__.py :: _window_model
+- **`retired`.** Meshy 7.1 and 6 take only the standard mesh type. The three values left `values` and are named in `retired`, so a stored request that asks for one is refused by name. Snapping it to `standard`, as other values are snapped, would start a paid run of something else. An option with one value left is not sent to the window.
+- Four models were removed whole: GPT Image 1.5, Hunyuan 3D 3.1 Part, Hunyuan 3D 3.1 Smart Topology and TripoSplat. fal answers "not found" for their endpoints.
+
+## 2026-12-25 · v0.21.1 files, projects, keys and agents {#reliability-v0211}
+
+- refers-to: app/routers/media.py :: _import_all, import_media
+- **`created`.** `POST /media/import` names the items that were not in the library before. The id of an import is the hash of its bytes, so importing a file that is already there answers the older item. A caller that imports only to save to disk may delete what is in `created` and nothing else. An item taken back from the trash counts as created, and deleting it puts it where it was.
+- refers-to: app/services/projects.py :: using, _plain_slots; app/services/media.py :: purge_trash
+- **Files in use.** `using` reads each project once and compares the quoted ids in it with the ids asked for. A search per id took 21 seconds for 500 files in 40 projects. The trash keeps a file on disk while a saved project names it.
+- `_plain_slots` also walks `results[].media` of a canvas, so export packs those pictures and import renames their ids through the same slots. The format did not change.
+- refers-to: app/services/projects.py :: autosave_hold, HELD_PATTERN
+- **Recovery copies.** There is one live file per kind. `POST /autosave/hold`, called once when the window starts and before it watches anything, renames a copy left by the last run to `scene-held-1.json` and so on. Only Restore or Discard deletes a held one.
+- refers-to: app/services/secrets.py :: _lookup
+- **The file wins.** The sealed file holds a key only when the system store never took it or refused a newer one, because every successful write clears it. So a key in the file is the newest and is used, and it is offered to the store once per start.
+- refers-to: app/services/agents.py :: Bridge.bye, Bridge.next_item
+- **Unanswered requests.** `bye` puts requests back into the queue that were shown and not answered. A poll that began before the goodbye does not take them, or the closing window would swallow them again. The window ignores an id it already shows.
+- refers-to: app/services/media.py :: _name_context
+- **`{seed}`.** Read from `request.options.seed` plus `remote.index`, because the planner sends seed plus place for a run of several requests.

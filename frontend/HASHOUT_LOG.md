@@ -7474,3 +7474,32 @@ overflow-y: auto; overscroll-behavior: contain;
 - **Two bars that kept the event.** The prompt box and the Scene prompt bar stopped `contextmenu` with the other pointer events, so it never reached `document`. They let it pass now. Nothing above them listens for it: the canvas and scene listeners sit on the canvas elements beside them, and the feed's acts on cards only.
 - refers-to: src/ui/scene/view/grab.ts :: menu
 - **Moving an object** still takes the event on `window` in the capture phase, before this listener, so a right-click cancels the move.
+
+## 2026-12-25 · v0.21.1 paid runs in the feed and the Jobs list {#paid-runs-ui-v0211}
+- refers-to: src/ui/feed/result-actions.ts :: affordable, retrying, runAgain, retryJob; src/ui/feed/feed.ts :: retry, fetchAgain
+- **One question.** `affordable` plans the request, shows the first error, and asks through `confirmSpend`. Retry, Variations and Upscale go through it, as Generate and the tools already did.
+- **One start.** `retrying` is one set for the feed and the Jobs list. The feed holds the failed card until it is dismissed, because it stays on screen until the new one appears. `unanswered` keeps the request id until the engine answers, so pressing Retry after a lost answer gets the same jobs back; a refusal (4xx) drops the id, since nothing was started.
+- **One of several.** A model without a batch field makes one job per result, and each job stores the whole request. `runAgain` sends `count: 1` and the seed of that place, or one failed picture out of four would start four.
+- refers-to: src/ui/feed/model.ts :: canFetch
+- **Fetch again** follows the same conditions as `jobs.resume` in the engine. The card offers it beside Run again. The Jobs list has room for one action and offers only Fetch again, which costs nothing.
+- refers-to: src/ui/tools/background-change/prompt-box.ts; src/ui/tools/remove-region.ts
+- `scaleCost` is gone. The engine counts the length of the clip, so the chip, the question and the agents' limit show one figure.
+- refers-to: src/io/api.ts :: fail, KEY_ELSEWHERE
+- A window that could not claim the window key says that another window holds it. The key goes out with every engine request through `io/window-key.ts`, so no caller changed.
+
+## 2026-12-25 · v0.21.1 exports, saved files and unsaved work {#reliability-ui-v0211}
+- refers-to: src/ui/edit/export/index.ts :: deliver; src/ui/output-files.ts :: importForSave; src/ui/save-media.ts :: saveBlob
+- **Through the library and out again.** The engine writes to a chosen folder, and it writes library items, so a file made in the window is imported, saved and removed. It is removed only when the import says that it created the item (`created`): a file with the same bytes answers the item that was already there, and that one is the person's. An export the engine encoded is always a new item, because its id carries the session.
+- A disk-only export is removed after the disk copy succeeded. When it did not, the video stays in the library and the panel says so.
+- refers-to: src/ui/edit/export/run.ts :: unreadable; src/ui/edit/export/audio.ts; src/engine/edit/audio/mix.ts :: MixOptions.skipped
+- **Clips that cannot be read.** Every visible clip is asked for its first frame before rendering starts, so a long export does not fail at the end, and each frame is checked again. The preview still leaves an unreadable clip out without a word.
+- refers-to: src/engine/edit/ops-clip.ts :: extractAudioOp, recoverState, recoverAudioOp
+- Volume, mute and volume keys changed on the extracted clip go back to the video, so a changed volume no longer counts as edited. A dissolve is not copied: it depends on the neighbour on the same track.
+- refers-to: src/ui/board/shell/boards.ts :: canLeave; src/ui/tools/storyboard/session.ts :: canLeave
+- **Leaving after a failed save** asks. A board that was deleted elsewhere is marked saved on the 404, so it can still be left.
+- refers-to: src/ui/projects/autosave.ts :: startAutosave, recover
+- `hold` runs before `watch`, so nothing can be written over a copy of the last run. Closing the question keeps it for the next start.
+- refers-to: src/ui/canvas/results/tracker.ts :: reconcile
+- A pending result whose job is not in the window's list is looked up in the engine. Only a 404 means Interrupted; a dismissed job is still known there.
+- refers-to: src/ui/scene/generate/model-pick.ts; src/ui/create/page.ts
+- A remembered model or choice that is no longer offered is named in a message, with what is chosen instead.

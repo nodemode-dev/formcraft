@@ -2,6 +2,45 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.21.1 · 2026-12-25
+
+Paid runs start once and show the right price, a result that did not download can be fetched again, and exports, projects and saved keys keep what you gave them.
+
+### Added
+
+- A run that finished at the provider but could not be downloaded has a Fetch again button. It gets the finished result and does not pay for a new one. Run again beside it starts a new run.
+- Before you delete library files, formcraft names the saved projects that use them. Such a file stays on disk while a saved project needs it.
+
+### Changed
+
+- Prices were read again on fal's pages on 25 December 2026 and corrected. Hunyuan 3D 3.1 Pro, 3.1 Rapid and 3.0, Vidu Q4 and Mirelo SFX 2.0 cost more than formcraft showed. Ideogram V4.5 in high quality and Seedance 2.0 at 720p cost less, and Seedance 2.0 shows a price at 1080p and 4K too.
+- The price of a video edit counts the whole clip, not one second. Runs with reference videos on Seedance 2.5, 2.0, 2.0 Mini, 2.0 Fast and Kling 4.0 count the length of those videos too. When a length is not known, an agent always asks.
+- Retry, Variations and Upscale ask before a costly run, as Generate does.
+- Only the formcraft window can start runs and save or remove provider keys. Agents still work through the MCP server when you allow them.
+- The agents' tool for clip speed takes 0.25 to 4, the same range as the window.
+
+### Removed
+
+- GPT Image 1.5, Hunyuan 3D 3.1 Part, Hunyuan 3D 3.1 Smart Topology and TripoSplat are off the menu, because fal no longer runs them and every run failed. 118 models remain. Mesh tools still splits and remeshes with the two Tripo models.
+- Meshy 7.1 and Meshy 6 no longer offer Low poly and Smart Topology as mesh types, because fal accepts only the standard type there. Repeating an old request that used one says so and does not start a run.
+
+### Fixed
+
+- A double-click on Retry started two paid runs. It starts one, also when the card and the Jobs list are used at once.
+- Retry on one failed result of several started all of them again. It starts the one that failed.
+- When World Labs answered a start with a server error, the start could be sent again. It is sent once.
+- A video export left out a clip that could not be read and said that it had finished. It now stops and names the clip.
+- Saving an edit to disk only, a frame, a canvas or a board could remove a file from the library when the same file was already there. It only removes what it added itself.
+- An edit exported to disk only no longer stays in the library.
+- Extracted audio keeps playing backwards and keeps its fades. Recover audio brings the volume keyframes back.
+- A `.fcrft` file carries the generated results of a canvas, so they show on another computer.
+- Closing the question about unsaved changes after a crash keeps the recovered work until you restore or discard it.
+- Switching to another board or storyboard after a failed save asks before it drops the changes.
+- A replaced provider key is used even when the system's key store refuses to save it. The old key stayed in use before.
+- A finished canvas run no longer shows as Interrupted after the Jobs list was cleared.
+- The `{seed}` part of a file name is filled in.
+- An agent's request comes back after the window reloads.
+
 ## 0.20.1 · 2026-12-23
 
 A small fix release.

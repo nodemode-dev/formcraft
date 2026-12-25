@@ -23,6 +23,8 @@ Start with the engine log: formcraft-engine.log in the logs folder of the data f
 | formcraft says the keys file cannot be opened | the encrypted keys file (v0.14.0 and later) could not be decrypted, usually because its separate key is missing or changed. The message names both files: restore the key file it names, or remove the keys file it names and save your keys again in Preferences, Connections |
 | The Assistant says to choose a model or has no address | set the provider, its model and key in Preferences, Providers, and turn on the Assistant there. See [[Manual-Agents-and-Assistant]] |
 | A run fails with a balance or content message | the provider refused; the Jobs list in the status bar explains it in plain words |
+| A run was made, but formcraft could not download it | press Fetch again on the card or in the Jobs list. It asks for the finished result and does not pay for a new one. Run again on the card starts, and bills, a new run |
+| A model or a choice you used before is gone | the provider stopped offering it, so runs with it always failed. Recreate restores the rest of the request |
 | Generate waits for a choice | the model does not offer the size or length you asked for and Preferences, Generation is set to Stop and tell me |
 | A job stays queued after a restart | jobs recover after a restart without being sent twice; check the status bar's Jobs list, then the log |
 
