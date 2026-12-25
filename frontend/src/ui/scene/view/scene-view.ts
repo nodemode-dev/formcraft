@@ -30,7 +30,7 @@ import { Outline } from './outline';
 import { OutputSession, type OutputFrame, type OutputHost, type PassKind } from './output';
 import { Picker, type Hit } from './pick';
 import type { ViewPort } from './port';
-import { CameraRig, docWorld, type Beside } from './rig';
+import { CameraRig, ZOOM_STEP, docWorld, type Beside } from './rig';
 import { Stats } from './stats';
 import { readTheme, watchTheme, type SceneTheme } from './theme';
 
@@ -559,7 +559,18 @@ export class SceneView {
       if (active instanceof HTMLElement && active !== document.body) active.blur();
       this.canvas.focus({ preventScroll: true });
     }
-    if (!this.canMouse() || this.gizmo.dragging || this.press) return;
+    if (!this.canMouse() || this.gizmo.dragging) return;
+    if (e.pointerType === 'touch') {
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fingers.size > 1) {
+        this.press = null;
+        this.marquee.hidden = true;
+        this.squeeze = this.span();
+        this.rig.setPivot(this.pivotAt(this.squeeze.x, this.squeeze.y));
+        return;
+      }
+    }
+    if (this.press) return;
     if (this.gizmo.hovering && e.button === 0 && !e.altKey && !this.spaceHeld) return;
     if (e.button > 2) return;
     let kind: PressKind;
@@ -574,6 +585,40 @@ export class SceneView {
     this.press = { id: e.pointerId, button: e.button, kind, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, travel: 0 };
     capture(this.canvas, e.pointerId, true);
   };
+
+  private readonly fingers = new Map<number, { x: number; y: number }>();
+  private squeeze: { x: number; y: number; far: number } | null = null;
+
+  private span(): { x: number; y: number; far: number } {
+    const [a, b] = Array.from(this.fingers.values());
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, far: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
+  private twoFingers(e: PointerEvent): boolean {
+    const at = this.fingers.get(e.pointerId);
+    if (at) {
+      at.x = e.clientX;
+      at.y = e.clientY;
+    }
+    const from = this.squeeze;
+    if (!from || this.fingers.size < 2) return from !== null;
+    const to = this.span();
+    this.squeeze = to;
+    if (to.x !== from.x || to.y !== from.y) this.rig.panPixels(to.x - from.x, to.y - from.y);
+    if (to.far !== from.far) {
+      const [nx, ny] = this.ndc(to.x, to.y);
+      this.rig.zoomAt(Math.log(from.far / to.far) / Math.log(ZOOM_STEP), nx, ny, null);
+    }
+    this.requestRender();
+    return true;
+  }
+
+  private lift(e: PointerEvent): boolean {
+    this.fingers.delete(e.pointerId);
+    if (!this.squeeze) return false;
+    if (this.fingers.size < 2) this.squeeze = null;
+    return true;
+  }
 
   private pivotAt(clientX: number, clientY: number): THREE.Vector3 {
     this.rig.project();
@@ -640,6 +685,7 @@ export class SceneView {
   };
 
   private readonly onMove = (e: PointerEvent): void => {
+    if (this.twoFingers(e)) return;
     const press = this.press;
     if (!press || press.id !== e.pointerId) {
       this.canvas.classList.toggle('is-over-gizmo', this.gizmo.hovering);
@@ -666,6 +712,10 @@ export class SceneView {
   };
 
   private readonly onUp = (e: PointerEvent): void => {
+    if (this.lift(e)) {
+      this.canvas.classList.remove('is-drag');
+      return;
+    }
     const press = this.press;
     if (!press || press.id !== e.pointerId) return;
     this.press = null;
@@ -731,6 +781,7 @@ export class SceneView {
   }
 
   private readonly onCancel = (e: PointerEvent): void => {
+    this.lift(e);
     if (this.press && this.press.id === e.pointerId) this.press = null;
     this.marquee.hidden = true;
     this.canvas.classList.remove('is-drag');

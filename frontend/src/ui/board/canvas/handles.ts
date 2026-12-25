@@ -1,3 +1,4 @@
+import { pickNear } from '../../finger';
 import type { Pt, Rect } from './geom';
 import { RAD } from './geom';
 
@@ -52,11 +53,6 @@ export function boxOfRect(r: Rect): TransformBox {
 }
 
 export function pickHandle(box: TransformBox, world: Pt, zoom: number): HandleId | null {
-  const order: HandleId[] = ['rot', ...RESIZE_HANDLES];
-  const reach = HANDLE_HIT_PX / 2 / zoom;
-  for (const h of order) {
-    const p = handleAt(box, h, zoom);
-    if (Math.abs(p.x - world.x) <= reach && Math.abs(p.y - world.y) <= reach) return h;
-  }
-  return null;
+  const far = (p: Pt): number => Math.max(Math.abs(p.x - world.x), Math.abs(p.y - world.y)) * zoom;
+  return pickNear<HandleId>(['rot', ...RESIZE_HANDLES], (h) => far(handleAt(box, h, zoom)), HANDLE_HIT_PX / 2, far({ x: box.cx, y: box.cy }));
 }

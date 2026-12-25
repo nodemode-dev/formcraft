@@ -1,5 +1,6 @@
 import { el, q, setHidden, setText } from '../../dom';
 import { t } from '../../i18n';
+import { onWindowResize } from '../../typing';
 import { epIcon } from './icons';
 
 const ROW = 40;
@@ -178,6 +179,22 @@ function build(): Picker {
     anchor = null;
   }
 
+  function place(a: HTMLElement): void {
+    const r = a.getBoundingClientRect();
+    const w = 260;
+    root.style.width = `${w}px`;
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    const h = Math.min(360, window.innerHeight - 16);
+    const top = r.bottom + h + 8 > window.innerHeight ? Math.max(8, Math.min(r.top, window.innerHeight - 4) - h - 4) : r.bottom + 4;
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
+    root.style.height = `${h}px`;
+  }
+
+  onWindowResize(() => undefined, () => {
+    if (!root.hidden && anchor) place(anchor);
+  });
+
   function open(a: HTMLElement, cur: string, fn: (family: string) => void): void {
     if (!root.hidden && anchor === a) {
       close();
@@ -189,15 +206,7 @@ function build(): Picker {
     current = cur;
     input.value = '';
     setHidden(root, false);
-    const r = a.getBoundingClientRect();
-    const w = 260;
-    root.style.width = `${w}px`;
-    const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
-    const h = Math.min(360, window.innerHeight - 16);
-    const top = r.bottom + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4;
-    root.style.left = `${left}px`;
-    root.style.top = `${top}px`;
-    root.style.height = `${h}px`;
+    place(a);
     list.scrollTop = Math.max(0, families.indexOf(cur) * ROW - ROW * 2);
     refresh();
     start();

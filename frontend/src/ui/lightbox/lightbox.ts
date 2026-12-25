@@ -4,6 +4,7 @@ import { getJob, mediaFileUrl, mediaThumbUrl, type Job, type Media } from '../..
 import { onLibrary } from '../../io/events';
 import { delayedIndicator, el, escapeHtml, patchList, q, setAttr, setClass, setHidden, setHtml, setText } from '../dom';
 import { onLanguage, relabel, t } from '../i18n';
+import { onAndroid } from '../android';
 import { icon } from '../icons';
 import { AudioPlayer, clockText, trackPlayback } from '../media/audio-player';
 import { LEAVES, openResultMenu, primaryActions, RESULT_ACTIONS, runResultAction, type ResultAction } from '../feed/result-actions';
@@ -676,6 +677,7 @@ class Lightbox {
       this.info = saved.info ?? window.innerWidth >= 1000;
       this.peek = false;
       this.max = saved.max;
+      this.roomy = null;
       this.rect = this.fitRect(saved.rect ?? this.defaultRect());
       this.restore = this.max ? { ...this.rect } : null;
       if (this.max) this.rect = this.maxRect();
@@ -765,11 +767,14 @@ class Lightbox {
   }
 
   private readonly onResize = (): void => {
-    this.rect = this.max ? this.maxRect() : this.fitRect(this.rect);
+    if (onAndroid()) this.roomy ??= { ...this.rect };
+    this.rect = this.max ? this.maxRect() : this.fitRect(this.roomy ?? this.rect);
     this.paintFrame();
   };
+  private roomy: Rect | null = null;
 
   private toggleMax(): void {
+    this.roomy = null;
     if (this.max) {
       this.max = false;
       this.rect = this.fitRect(this.restore ?? this.defaultRect());
@@ -796,6 +801,7 @@ class Lightbox {
   private gesture(e: PointerEvent, edge: string | null, target: HTMLElement): void {
     if (e.button !== 0 || this.max) return;
     e.preventDefault();
+    this.roomy = null;
     const start = { ...this.rect };
     const sx = e.clientX;
     const sy = e.clientY;

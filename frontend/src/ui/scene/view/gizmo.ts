@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { GizmoMode, GizmoSpace, SnapSteps, Transform } from '../../../engine/scene/types';
+import { formFactor } from '../../android';
+import { around, byFinger } from '../../finger';
 import { t } from '../../i18n';
 
 export interface Gestures {
@@ -23,6 +25,24 @@ export const GRID_CELL = 0.5;
 
 const MODES: Record<GizmoMode, 'translate' | 'rotate' | 'scale'> = { move: 'translate', rotate: 'rotate', scale: 'scale' };
 const LABELS: Record<GizmoMode, string> = { move: 'Move', rotate: 'Rotate', scale: 'Scale' };
+
+export function fitFinger(controls: TransformControls, canvas: HTMLElement): void {
+  const hover = controls.pointerHover.bind(controls);
+  controls.pointerHover = (pointer) => {
+    if (pointer === null || !byFinger()) {
+      hover(pointer);
+      return;
+    }
+    const box = canvas.getBoundingClientRect();
+    const kx = 2 / Math.max(1, box.width);
+    const ky = 2 / Math.max(1, box.height);
+    const at = pointer as unknown as { x: number; y: number; button: number };
+    around(at.x / kx, at.y / ky, (x, y) => {
+      hover({ x: x * kx, y: y * ky, button: at.button } as unknown as typeof pointer);
+      return controls.axis !== null;
+    });
+  };
+}
 
 export function readTransform(node: THREE.Object3D): Transform {
   return {
@@ -49,7 +69,8 @@ export class Gizmo {
 
   constructor(camera: THREE.Camera, canvas: HTMLElement, scene: THREE.Scene, private readonly deps: GizmoDeps) {
     this.controls = new TransformControls(camera, canvas);
-    this.controls.size = GIZMO_SIZE;
+    this.controls.size = formFactor() === 'desktop' ? GIZMO_SIZE : GIZMO_SIZE * 1.8;
+    fitFinger(this.controls, canvas);
     this.helper = this.controls.getHelper();
     this.helper.name = 'gizmo';
     scene.add(this.helper);

@@ -2,6 +2,7 @@ import { Emitter } from '../../../engine/emitter';
 import type { Point } from '../../../engine/canvas/geometry';
 import type { CanvasStore } from '../../../engine/canvas/store';
 import type { CanvasRect } from '../../../engine/canvas/types';
+import { pickNear } from '../../finger';
 import type { CanvasStage } from '../stage/stage';
 import type { Drag } from './drag';
 
@@ -112,10 +113,9 @@ export class CropController {
   hit(p: Point): CropHandle | null {
     const r = this.rect;
     if (!r) return null;
-    for (const h of Object.keys(DIRS) as Array<Exclude<CropHandle, 'move'>>) {
-      const q = this.handlePoint(h, r);
-      if (Math.hypot(q.x - p.x, q.y - p.y) * this.stage.zoom <= HIT_PX) return h;
-    }
+    const far = (q: Point): number => Math.hypot(q.x - p.x, q.y - p.y) * this.stage.zoom;
+    const near = pickNear(Object.keys(DIRS) as Array<Exclude<CropHandle, 'move'>>, (h) => far(this.handlePoint(h, r)), HIT_PX, far({ x: r.x + r.width / 2, y: r.y + r.height / 2 }));
+    if (near) return near;
     return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height ? 'move' : null;
   }
 
