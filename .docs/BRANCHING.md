@@ -33,7 +33,7 @@ The owner holds the signing keys; nothing is signed from this repository.
 3. The owner runs `formai-build`, which creates or moves `compile_vX.Y.Z` to main's head. By hand, the same is:
 
 ```shell
-git push origin main:refs/heads/compile_v0.20.1
+git push origin main:refs/heads/compile_v0.21.0
 ```
 
 4. formcompiler's watch sees the new branch, checks the ref, the commit on main, the version file and that `ci.yml` succeeded, builds each platform and the experimental Android extra, signs and notarises with the owner's secrets, and drafts the release `vX.Y.Z` on this repository with the files and their checksum list.

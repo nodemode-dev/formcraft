@@ -54,14 +54,14 @@ No job here builds the APK; that is done only by formcompiler's extra, or by han
 ./formcraft install-desktop
 ./formcraft desktop build
 python3 setup/package_desktop.py linux-tar    # a tarball of the deb's files, Linux only
-setup/build_android 0.20.1                     # the APK, see the Android page
+setup/build_android 0.21.0                     # the APK, see the Android page
 ```
 
 `desktop build` builds the window, freezes the engine with PyInstaller (it runs `--selfcheck` on the result), copies it beside the shell and runs `tauri build`. `LICENSE`, `NOTICE`, `LICENSES.md`, `THIRD-PARTY-NOTICES.txt`, the LGPL 2.1 text and `setup/form-app.json` ship inside the bundle, and so do `assets/starter/` and `assets/demos/`, through `bundle.resources` in `src-tauri/tauri.conf.json`.
 
 ## Notes and the MCP bundle
 
-- `python3 setup/release_notes.py v0.20.1` prints the `CHANGELOG.md` section for a version, without its heading.
+- `python3 setup/release_notes.py v0.21.0` prints the `CHANGELOG.md` section for a version, without its heading.
 - `python3 setup/mcpb.py` packs one `.mcpb` per platform and architecture, the Claude Desktop bundle, from the built engine (`--binary`, `--platform`, `--arch`, `--out`) with `setup/mcpb/manifest.json`. It is not part of the release.
 - `setup/form-app.json` is the agent block (`formcraft mcp`) that formcompiler's generated `form-app.json` can supersede.
 
