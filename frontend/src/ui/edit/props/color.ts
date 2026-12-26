@@ -1,6 +1,7 @@
 import { hslToRgb, parseColor, rgbToHsl, toHex, type Rgba } from '../../../engine/edit/color';
 import { el, q, setHidden } from '../../dom';
 import { t } from '../../i18n';
+import { onWindowResize } from '../../typing';
 import { epIcon } from './icons';
 
 export interface PickerHandlers {
@@ -255,6 +256,20 @@ function build(): NonNullable<typeof api> {
     anchor = null;
   }
 
+  function seat(a: HTMLElement): void {
+    const r = a.getBoundingClientRect();
+    const w = root.offsetWidth;
+    const ht = root.offsetHeight;
+    const left = clamp(r.left, 8, window.innerWidth - w - 8);
+    const top = r.bottom + ht + 8 > window.innerHeight ? Math.max(8, Math.min(r.top, window.innerHeight - 4) - ht - 4) : r.bottom + 4;
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
+  }
+
+  onWindowResize(() => undefined, () => {
+    if (!root.hidden && anchor) seat(anchor);
+  });
+
   function open(a: HTMLElement, color: string, h: PickerHandlers): void {
     if (!root.hidden && anchor === a) {
       close();
@@ -267,13 +282,7 @@ function build(): NonNullable<typeof api> {
     state = fromRgba(c as Rgba, state.h);
     setHidden(root, false);
     paint();
-    const r = a.getBoundingClientRect();
-    const w = root.offsetWidth;
-    const ht = root.offsetHeight;
-    const left = clamp(r.left, 8, window.innerWidth - w - 8);
-    const top = r.bottom + ht + 8 > window.innerHeight ? Math.max(8, r.top - ht - 4) : r.bottom + 4;
-    root.style.left = `${left}px`;
-    root.style.top = `${top}px`;
+    seat(a);
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey, true);
   }

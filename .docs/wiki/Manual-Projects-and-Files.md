@@ -58,6 +58,6 @@ Imports and results go into one content-addressed library under the data folder,
 ## On Android
 
 - Open a `.fcrft` from a file manager (View) or by sharing it to FormCraft (Send). FormCraft copies it into its own storage, in the folder FormCraft/Opened, and opens the copy. Only `.fcrft` files open this way.
-- The family's way to save on Android is Android's own save sheet, ACTION_CREATE_DOCUMENT, where you pick the place. FormCraft v0.14.1 does not have it yet: the Android shell has no save sheet, so Save works as it does in a browser and writes the project into FormCraft's own data folder, in `projects`. Files there are inside the app's private storage and are not visible to other apps. This is a known gap, see [[Android]].
+- Save, Save As and Save a Copy open Android's own save sheet, where you pick the name and the place (since v0.21.0). The project is also kept inside FormCraft, in storage that other apps cannot see. Save asks for the place each time. See [[Manual-Android]].
 
 The code behind projects and files is described for developers in [[Engine]] and [[Desktop-Shell]].

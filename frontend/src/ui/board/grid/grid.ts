@@ -2,6 +2,7 @@ import type { Item } from '../../../engine/board/doc';
 import { HEADER_H, layoutBoard, nearestCard, PAD, type CardBox, type Layout, type LaneInput } from '../../../engine/board/layout';
 import { filtering } from '../../../engine/board/search';
 import { el, q, setAttr, setClass, setHidden, setText } from '../../dom';
+import { pace } from '../../finger';
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import type { BoardContext } from '../context';
@@ -535,14 +536,16 @@ export class GridView {
     if (!d.on) {
       d.on = true;
       setHidden(this.marquee, false);
+      const frames = pace();
       const tick = (): void => {
         if (!this.drag || !this.drag.on) return;
+        const gone = frames();
         const rr = this.scroller.getBoundingClientRect();
         let dy = 0;
         if (this.drag.y < rr.top + EDGE) dy = -SCROLL_STEP;
         else if (this.drag.y > rr.bottom - EDGE) dy = SCROLL_STEP;
         if (dy) {
-          this.scroller.scrollTop += dy;
+          this.scroller.scrollTop += dy * gone;
           this.marqueeTo(this.drag.x, this.drag.y);
         }
         this.drag.raf = requestAnimationFrame(tick);

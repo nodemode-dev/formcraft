@@ -23,7 +23,9 @@ All routes sit under `/api` (router files in `backend/app/routers/`, mounted in 
 | `costs.py` | `POST /costs/estimate` (provider, model, kind, options, media counts, promptChars) |
 | `generate.py` | `POST /generate` (model, page, prompt, options, media, strategy, subscriberId, clientRequestId) |
 | `jobs.py` | `GET /jobs`, `POST /jobs`, `POST /jobs/dismiss-finished`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `POST /jobs/{id}/dismiss` |
-| `events.py` | `GET /events` (SSE, 15 s heartbeat) |
+| `events.py` | `GET /events` (SSE, a `ping` event each 15 s; `stream` names it), `POST /events/ping` (`stream`, `n`: the answer comes over that stream as `pong`) |
+| `android.py` | Android only, window key: `POST /android/outbox?name=` (raw body), `/android/outbox/media`, `/android/outbox/project`, `/android/outbox/drop` |
+| `window_store.py` | Android only, window key: `PUT /window/store` (the kept copy of the window's settings) |
 | `media.py` | `GET /media`, `POST /media/import`, `POST /media/download-batch`, `GET`, `PATCH`, `DELETE /media/{id}`, `PUT /media/{id}/tags`, `PUT`, `DELETE /media/{id}/cover`, `GET /media/{id}/file`, `GET /media/{id}/frame`, `GET /media/{id}/thumb`, `POST /media/{id}/world/complete`, `POST /media/mask-video`, `POST /media/name-preview`, `POST /media/{id}/download` |
 | `edit.py` | `GET /edit/capability`, encode sessions `POST /edit/encode`, `PUT .../frames`, `PUT .../audio`, `POST .../finish`, `POST .../cancel`, `DELETE`; `GET /media/{id}/probe`; `GET /sounds`, `GET /sounds/{id}/file`, `POST /sounds/{id}/import` |
 | `scene.py` | scene recording encode sessions: `POST /scene/encode`, `PUT .../frames`, `POST .../finish`, `DELETE` |

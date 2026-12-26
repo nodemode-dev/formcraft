@@ -1,5 +1,6 @@
 import { el } from '../../dom';
 import { placeFloating } from '../../position';
+import { onWindowResize } from '../../typing';
 
 export interface PopoverOptions {
   className?: string;
@@ -34,7 +35,7 @@ export class Popover {
       this.close();
       a?.focus();
     });
-    window.addEventListener('resize', () => this.close());
+    onWindowResize(() => this.close(), () => this.place());
   }
 
   get isOpen(): boolean {

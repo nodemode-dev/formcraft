@@ -774,7 +774,8 @@ def _guard_exact(final: Path) -> None:
         raise ApiError(400, "invalid_download_path", "That save location is a folder, not a file.")
     root = config.data_dir().resolve()
     inside = final.parent.resolve() / final.name
-    if root in inside.parents and (root / "downloads").resolve() not in inside.parents:
+    open_to = ("downloads", "Outbox") if config.is_android() else ("downloads",)
+    if root in inside.parents and not any((root / name).resolve() in inside.parents for name in open_to):
         raise ApiError(400, "invalid_download_path", "formcraft keeps its own files in that folder. Choose another place to save.")
 
 

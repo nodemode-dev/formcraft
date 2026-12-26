@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Starts the Android engine twice, the way the app does, and fails when it does not start or answer.
+
+  python3.13 setup/android_start_check [FOLDER]
+
+FOLDER holds formcraft_android.py and app, backend by default. The Python that runs this needs the packages of
+backend/requirements_android.txt and no others. The first engine is killed without a goodbye, as Android does it,
+and the lock it leaves then names a process that is alive, which is what the second start finds.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LIMIT = 180
+KEY = "start-check-0000"
+ROUTES = ("/api/health", "/api/capabilities", "/api/settings", "/api/keys", "/api/jobs", "/api/media", "/api/models", "/api/projects",
+          "/api/pack", "/api/starter", "/api/bodies", "/api/render/binaries", "/api/edit/capability", "/api/terminal", "/api/agents/state",
+          "/api/agent/status", "/api/providers")
+
+
+def ask(origin: str, key: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, bytes]:
+    request = urllib.request.Request(origin + path, method=method, data=None if body is None else json.dumps(body).encode(),
+                                     headers={"x-formcraft-window-key": key, "content-type": "application/json"})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=30) as reply:
+            return reply.status, reply.read()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()
+
+
+def engine(folder: str, home: str) -> None:
+    import platform
+    import sysconfig
+
+    sysconfig.get_config_vars()
+    platform.uname()
+    sys.platform = "android"
+    for absent in ("secretstorage", "jeepney"):
+        sys.modules[absent] = None
+
+    def refused(*_args, **_named):
+        raise PermissionError(13, "Permission denied")
+
+    os.link = refused
+    sys.path.insert(0, folder)
+    import formcraft_android
+
+    said = formcraft_android.start(home, "", "6b" * 32)
+    print("SERVING " + json.dumps(said.split("\n")), flush=True)
+    signal.pause()
+
+
+def once(name: str, folder: Path, home: Path, extra: Path, kept: bool) -> list[str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("FORMCRAFT_", "XDG_"))}
+    env.update(PYTHONPATH=str(extra), PYTHONDONTWRITEBYTECODE="1", PYTHON_KEYRING_BACKEND="keyring.backends.fail.Keyring", TMPDIR=str(extra))
+    said = extra / f"{name}.log"
+    with open(said, "wb") as log:
+        child = subprocess.Popen([sys.executable, __file__, "--engine", str(folder), str(home)], stdout=subprocess.PIPE, stderr=log,
+                                 stdin=subprocess.DEVNULL, env=env, cwd=home)
+        stop = threading.Timer(LIMIT, child.kill)
+        stop.start()
+        try:
+            out = b""
+            for line in child.stdout:
+                if line.startswith(b"SERVING "):
+                    out = line[8:]
+                    break
+            if not out:
+                tail = said.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-25:]
+                return [f"{name}: the engine did not start", *tail]
+            origin, key = json.loads(out)
+            wrong = []
+            paths = ROUTES + (("/",) if (folder / "formcraft_res" / "frontend_dist" / "index.html").is_file() else ())
+            for path in paths:
+                status, body = ask(origin, key, path)
+                if status != 200:
+                    wrong.append(f"{name}: GET {path} answered {status}: {body[:300].decode('utf-8', 'replace')}")
+            if kept:
+                found = json.loads(ask(origin, key, "/api/keys")[1])
+                if KEY[-4:] not in json.dumps(found):
+                    wrong.append(f"{name}: the key saved in the first start is gone")
+            else:
+                status, body = ask(origin, key, "/api/keys/fal", "PUT", {"key": KEY})
+                if status != 200:
+                    wrong.append(f"{name}: saving a key answered {status}: {body[:300].decode('utf-8', 'replace')}")
+            return wrong
+        finally:
+            stop.cancel()
+            child.kill()
+            child.wait()
+            child.stdout.close()
+
+
+def main() -> int:
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "backend").resolve()
+    with tempfile.TemporaryDirectory(prefix="formcraft-start-") as scratch:
+        home, extra = Path(scratch) / "files", Path(scratch) / "extra"
+        home.mkdir()
+        extra.mkdir()
+        if not (folder / "formcraft_res").is_dir():
+            (extra / "formcraft_res").mkdir()
+            (extra / "formcraft_res" / "__init__.py").touch()
+        wrong = once("first start", folder, home, extra, False)
+        lock = home / "FormCraft" / "engine.lock"
+        if not wrong and not lock.is_file():
+            wrong.append("first start: no engine.lock was left, so the second start would prove nothing")
+        if not wrong:
+            lock.write_text(json.dumps({**json.loads(lock.read_text()), "pid": os.getpid()}))
+            wrong = once("second start, after a kill", folder, home, extra, True)
+    if wrong:
+        print("\n".join(["The Android engine does not start as it should.", *wrong]), file=sys.stderr)
+        return 1
+    print(f"The Android engine starts, also after a kill, and answers {len(ROUTES)} routes.")
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--engine"]:
+        engine(sys.argv[2], sys.argv[3])
+    else:
+        sys.exit(main())

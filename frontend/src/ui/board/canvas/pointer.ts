@@ -84,7 +84,50 @@ export class PointerInput {
     return { sx, sy, p: { x: (sx - this.v.vp.x) / this.v.vp.zoom, y: (sy - this.v.vp.y) / this.v.vp.zoom } };
   }
 
+  private readonly fingers = new Map<number, { x: number; y: number }>();
+  private squeeze: { x: number; y: number; far: number } | null = null;
+
+  private span(): { x: number; y: number; far: number } {
+    const [a, b] = Array.from(this.fingers.values());
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, far: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
+  private twoFingers(e: PointerEvent): boolean {
+    const at = this.fingers.get(e.pointerId);
+    if (at) {
+      at.x = e.clientX;
+      at.y = e.clientY;
+    }
+    const from = this.squeeze;
+    if (!from || this.fingers.size < 2) return from !== null;
+    const to = this.span();
+    this.squeeze = to;
+    const r = this.el.getBoundingClientRect();
+    this.v.panBy(to.x - from.x, to.y - from.y);
+    this.v.zoomAt(to.x - r.left, to.y - r.top, to.far / from.far);
+    return true;
+  }
+
+  private lift(e: PointerEvent): boolean {
+    this.fingers.delete(e.pointerId);
+    if (!this.squeeze) return false;
+    if (this.fingers.size < 2) {
+      this.squeeze = null;
+      this.v.flushViewport();
+    }
+    return true;
+  }
+
   private down(e: PointerEvent): void {
+    if (e.pointerType === 'touch') {
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fingers.size > 1) {
+        const g = this.gesture;
+        if (g) this.finish(g, e, false);
+        this.squeeze = this.span();
+        return;
+      }
+    }
     if (this.gesture) return;
     const v = this.v;
     v.editor.finish(true);
@@ -190,6 +233,7 @@ export class PointerInput {
   }
 
   private move(e: PointerEvent): void {
+    if (this.twoFingers(e)) return;
     const v = this.v;
     const g = this.gesture;
     if (!g) {
@@ -333,12 +377,16 @@ export class PointerInput {
   }
 
   private up(e: PointerEvent, ok: boolean): void {
+    if (this.lift(e)) return;
     const g = this.gesture;
-    if (!g || g.id !== e.pointerId) return;
+    if (g && g.id === e.pointerId) this.finish(g, e, ok);
+  }
+
+  private finish(g: Gesture, e: PointerEvent, ok: boolean): void {
     this.gesture = null;
     const v = this.v;
     try {
-      this.el.releasePointerCapture(e.pointerId);
+      this.el.releasePointerCapture(g.id);
     } catch {
       this.cursor('');
     }

@@ -97,6 +97,22 @@ jobs:
       - name: Third-party notices cover what ships
         run: python setup/notices.py --check
 
+  android-start:
+    name: the engine starts on Android's packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements_android.txt
+      - name: Install the Android requirements
+        run: python -m pip install -r backend/requirements_android.txt
+      - name: Start the engine twice, the second time after a kill
+        run: python setup/android_start_check
+
   characters:
     name: character engine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

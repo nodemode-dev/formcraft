@@ -76,6 +76,10 @@
             </intent-filter>
         </activity>
 
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <provider
             android:name=".EngineProvider"
             android:authorities="${applicationId}.engine"

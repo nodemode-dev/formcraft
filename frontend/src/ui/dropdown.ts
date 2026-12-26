@@ -1,5 +1,6 @@
 import { el, escapeHtml, q, setClass, setHidden, setText } from './dom';
 import { t } from './i18n';
+import { onWindowResize } from './typing';
 import '../styles/dropdown.css';
 
 const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
@@ -74,17 +75,21 @@ function enhanceSelect(select: HTMLSelectElement): void {
     picked = want ? 0 : Math.max(0, items().findIndex((n) => n.classList.contains('is-chosen')));
     mark();
   };
+  const place = (): void => {
+    if (pop.hidden) return;
+    const r = btn.getBoundingClientRect();
+    pop.style.minWidth = `${Math.round(r.width)}px`;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = `${Math.round(Math.max(PAD, Math.min(r.left, window.innerWidth - w - PAD)))}px`;
+    pop.style.top = `${Math.round(r.bottom + PAD + h <= window.innerHeight - PAD ? r.bottom + PAD : Math.max(PAD, Math.min(r.top, window.innerHeight) - PAD - h))}px`;
+  };
   const open = (): void => {
     search.value = '';
     setHidden(search, select.options.length < SEARCH_FROM);
     fill();
     pop.style.visibility = 'hidden';
     setHidden(pop, false);
-    const r = btn.getBoundingClientRect();
-    pop.style.minWidth = `${Math.round(r.width)}px`;
-    const w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.left = `${Math.round(Math.max(PAD, Math.min(r.left, window.innerWidth - w - PAD)))}px`;
-    pop.style.top = `${Math.round(r.bottom + PAD + h <= window.innerHeight - PAD ? r.bottom + PAD : Math.max(PAD, r.top - PAD - h))}px`;
+    place();
     pop.style.visibility = '';
     btn.setAttribute('aria-expanded', 'true');
     const at = items()[picked];
@@ -109,7 +114,7 @@ function enhanceSelect(select: HTMLSelectElement): void {
   });
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target as Node) && !btn.contains(e.target as Node)) close(); }, true);
   window.addEventListener('blur', () => close());
-  window.addEventListener('resize', () => close());
+  onWindowResize(() => close(), place);
   label();
 }
 

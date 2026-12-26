@@ -4,6 +4,7 @@ import { getMedia, mediaThumbUrl, type Media, type MediaKind, type MediaSort } f
 import { tidyMedia, type Folder } from '../../io/api-library';
 import { onCollection, onConnection, onLibrary } from '../../io/events';
 import { el, isMac, patchList, pendingClass, q, setAttr, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, swapMedia, type Disposer } from '../dom';
+import { formFactor } from '../android';
 import { onLanguage, relabel, t, tn } from '../i18n';
 import { icon } from '../icons';
 import { inDesktop } from '../prefs';
@@ -219,7 +220,7 @@ class LibraryStudio {
     this.grid.setColumns(this.columns);
     this.grid.setContain(this.contain);
     this.grid.setGrouped(this.sort === 'new' || this.sort === 'old');
-    setClass(this.root, 'is-side-off', readPref(KEY_SIDE) === '0');
+    setClass(this.root, 'is-side-off', (readPref(KEY_SIDE) ?? (formFactor() === 'phone' ? '0' : '1')) === '0');
     this.paintFit();
     this.wire();
     host.replaceChildren(this.root);

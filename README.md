@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.20.1" src="https://img.shields.io/badge/version-v0.20.1-eef0f4?style=flat-square">
+  <img alt="version v0.21.0" src="https://img.shields.io/badge/version-v0.21.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.20.1" src="https://img.shields.io/badge/status-Live%20--%20v0.20.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -129,6 +129,7 @@ All FormCraft builds are compiled and released from [FormCompiler](https://githu
 FormCraft for Android (Android 14 and newer, arm64) is the same window and the same engine: the engine runs inside the app and the window is shown full screen. On a wide window with a mouse it has the desktop layout; on tablets it is touch-sized; on phones it is compact. The full menu row is at the top on every device and scrolls sideways when it does not fit.
 
 - **Projects:** open a `.fcrft` from a file manager or share it to FormCraft.
+- **Saving:** every save, export and download opens Android's own save sheet, and several files at once its folder sheet.
 - **Agents:** the dock has the Assistant (your provider from Preferences, Providers), Ollama by its address (a server on another computer or in Termux), and Claude Code, Codex, OpenCode and Grok Build when they are installed in Termux. Termux needs two steps once, which the dock shows: allow FormCraft to run commands in Termux, and set `allow-external-apps=true` in `~/.termux/termux.properties`.
 - **Not on Android:** terminal tabs, the desktop agent programs, the starter library and the demo projects (to keep the app small), and video export and audio previews that need FFmpeg when the build does not carry it.
 

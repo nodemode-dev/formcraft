@@ -13,7 +13,7 @@ log = logging.getLogger("formcraft.events")
 
 HEARTBEAT_SEC = 15
 QUEUE_SIZE = 256
-HEARTBEAT_FRAME = ": heartbeat\n\n"
+HEARTBEAT_FRAME = "event: ping\ndata: {}\n\n"
 
 
 def frame(event: str, data: dict) -> str:
@@ -21,7 +21,8 @@ def frame(event: str, data: dict) -> str:
 
 
 class Subscriber:
-    def __init__(self) -> None:
+    def __init__(self, name: str = "") -> None:
+        self.name = name
         self.queue: asyncio.Queue[str | None] = asyncio.Queue(maxsize=QUEUE_SIZE)
         self.dropped = False
 
@@ -71,8 +72,19 @@ class EventBus:
         self._end(subscriber)
         log.warning("an event stream fell %s events behind and was closed; its client reconnects and reloads", QUEUE_SIZE)
 
-    def subscribe(self) -> Subscriber:
-        subscriber = Subscriber()
+    def pong(self, name: str, n: int) -> bool:
+        for subscriber in list(self._subscribers):
+            if name and subscriber.name == name:
+                try:
+                    subscriber.queue.put_nowait(frame("pong", {"n": n}))
+                except asyncio.QueueFull:
+                    self._drop(subscriber)
+                    return False
+                return True
+        return False
+
+    def subscribe(self, name: str = "") -> Subscriber:
+        subscriber = Subscriber(name)
         if self._closed:
             subscriber.queue.put_nowait(None)
         else:
@@ -85,8 +97,8 @@ class EventBus:
     def count(self) -> int:
         return len(self._subscribers)
 
-    async def stream(self) -> AsyncIterator[str]:
-        subscriber = self.subscribe()
+    async def stream(self, name: str = "") -> AsyncIterator[str]:
+        subscriber = self.subscribe(name)
         loop = asyncio.get_running_loop()
         try:
             yield frame("hello", {"version": config.VERSION})

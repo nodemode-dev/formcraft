@@ -1,6 +1,7 @@
 import { bodySliders, bodyStatus, installBodyPack, removeBodyPack, type BodyBase, type BodySliders, type BodyStatus } from '../../../io/api-bodies';
 import type { Job } from '../../../io/api';
-import { onJob } from '../../../io/events';
+import { jobs } from '../../../engine/jobs';
+import { onJob, onRegained } from '../../../io/events';
 
 export interface PackProgress {
   ratio: number;
@@ -52,6 +53,7 @@ class FigureStore {
     if (this.started) return;
     this.started = true;
     onJob((job) => this.onJob(job));
+    onRegained(() => void this.refresh());
     void this.refresh();
   }
 
@@ -123,7 +125,7 @@ class FigureStore {
     this.fitting = true;
     const early: Job[] = [];
     let settle: (job: Job) => void = (job) => void early.push(job);
-    const off = onJob((job) => job.kind === FIT && settle(job));
+    const off = jobs.on('change', (job) => job.kind === FIT && settle(job));
     try {
       const { jobId } = await start();
       const done = await new Promise<Job>((resolve) => {

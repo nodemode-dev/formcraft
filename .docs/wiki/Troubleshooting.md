@@ -69,9 +69,10 @@ See [[Agents-and-MCP]] for the full setup.
 | --- | --- |
 | `setup/build_android` stops while fetching the Chaquopy runtime | before v0.14.1 the build took it from Maven Central only, and many builds at once got 429 Too Many Requests. Since v0.14.1 `setup/android_wheels.py` falls back to Google's mirror and checks the pinned SHA-256 either way. A hash mismatch stops the build on purpose |
 | `setup/build_android` stops at the FFmpeg step | the FFmpeg record named release 7.1.5-2, which has no Android build. v0.14.1 names 7.1.5-3. `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without FFmpeg, and the engine then says video is not available |
+| The app stops with "the engine stopped before it served: 3" | versions before v0.21.0 took the lock left by an engine that Android had closed for a running one. Update to v0.21.0; the library, projects and keys stay. From v0.21.0 a failed start says its reason and has Try again |
 | The app does not start and says the keys could not be opened | the engine's keys file is sealed with a key wrapped by the Android Keystore. If the Keystore entry is gone (for example after a restore to another device), the start fails with a plain message instead of making a new key over the old one. Clearing the app's data starts fresh, without the keys |
 | The Termux agents tab shows two setup steps | allow FormCraft to run commands in Termux when Android asks, and put `allow-external-apps=true` in the Termux properties file (in the .termux folder of Termux's home), then restart Termux |
-| A saved project is not in Downloads or Files | FormCraft v0.14.1 has no Android save sheet (ACTION_CREATE_DOCUMENT) yet, so projects stay in the app's own storage. See [[Manual-Android]] |
+| A saved project is not in Downloads or Files | before v0.21.0 there was no Android save sheet, and saves stayed in the app's own storage. Since v0.21.0 Save opens Android's sheet; open the project again and save it to place a copy. See [[Manual-Android]] |
 | A `.fcrft` shared from another app does not open | only `content:` addresses are accepted and the file is copied with a 4 GB limit; a `file:` link or a larger file is refused |
 
 If none of this helps, open an issue with the version (`./formcraft version`), the operating system and the last lines of the engine log. Never paste a key.

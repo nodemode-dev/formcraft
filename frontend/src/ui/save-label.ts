@@ -1,5 +1,6 @@
 import { commands } from '../engine/commands';
 import { studios } from '../engine/studios';
+import { bridge } from './android';
 import { el, setAttr, setClass, setText, setTitle } from './dom';
 import { onLanguage, t } from './i18n';
 import { filePathOf, onSaveState, revealFile, saveStateOf, type SaveState } from './projects/disk';
@@ -16,7 +17,8 @@ export class SaveLabel {
   constructor() {
     this.el = el<HTMLButtonElement>('<button class="cv-tb-save" type="button"></button>');
     this.el.addEventListener('click', () => {
-      if (this.path) void revealFile(this.path);
+      if (bridge()) void commands.run('save');
+      else if (this.path) void revealFile(this.path);
       else void commands.run('revealProject');
     });
     onSaveState(() => this.refresh());

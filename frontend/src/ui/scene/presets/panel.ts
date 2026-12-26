@@ -1,6 +1,6 @@
 import { baseMeshPicture } from '../../../io/api-bodies';
 import { listMediaByRole } from '../../../io/api-media-meta';
-import { onLibrary } from '../../../io/events';
+import { onLibrary, onRegained } from '../../../io/events';
 import { el, escapeHtml, q, setAttr, setClass, setDisabled, setHidden, setText, setTitle } from '../../dom';
 import { handTarget, holdInHand, type HandSide } from '../hand';
 import { onLanguage, relabel, t } from '../../i18n';
@@ -200,11 +200,13 @@ export class PresetsPanel {
       if (keys.includes('skybox')) this.paintSky();
     });
     this.ctx.store.on('reset', () => this.paintSky());
-    onLibrary(() => {
+    const soon = (): void => {
       if (!this.isOpen) return;
       window.clearTimeout(this.refresh);
       this.refresh = window.setTimeout(() => void this.syncUploads(), SYNC_MS);
-    });
+    };
+    onLibrary(soon);
+    onRegained(soon);
   }
 
   private attach(card: PresetCard, at: number | null = null): void {

@@ -1,3 +1,5 @@
+import { pace } from '../../finger';
+
 export interface ReorderSlot { id: string; x: number; w: number }
 
 export interface ReorderOptions {
@@ -24,6 +26,7 @@ interface Drag {
   to: number;
   clientX: number;
   raf: number;
+  frames: () => number;
 }
 
 const THRESHOLD = 5;
@@ -69,7 +72,7 @@ export class Reorder {
     const index = this.o.slots().findIndex((s) => s.id === id);
     if (index < 0) return;
     const slot = this.o.slots()[index];
-    this.drag = { pointer: ev.pointerId, id, item, index, sx: ev.clientX, sy: ev.clientY, grab: this.contentX(ev.clientX) - slot.x, on: false, to: index, clientX: ev.clientX, raf: 0 };
+    this.drag = { pointer: ev.pointerId, id, item, index, sx: ev.clientX, sy: ev.clientY, grab: this.contentX(ev.clientX) - slot.x, on: false, to: index, clientX: ev.clientX, raf: 0, frames: pace() };
     this.o.onPress?.(id);
   };
 
@@ -136,6 +139,7 @@ export class Reorder {
   private loop(): void {
     const d = this.drag;
     if (!d || !d.on) return;
+    const gone = d.frames();
     const s = this.o.scroller;
     const r = s.getBoundingClientRect();
     let dx = 0;
@@ -143,7 +147,7 @@ export class Reorder {
     else if (d.clientX > r.right - EDGE) dx = SPEED * Math.min(1, (d.clientX - (r.right - EDGE)) / EDGE);
     if (dx) {
       const before = s.scrollLeft;
-      s.scrollLeft = before + dx;
+      s.scrollLeft = before + dx * gone;
       if (s.scrollLeft !== before) this.place();
     }
     d.raf = requestAnimationFrame(() => this.loop());

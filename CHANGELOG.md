@@ -2,6 +2,34 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.21.0 · 2026-12-25
+
+FormCraft starts on Android again, and files you make there can leave the app. Checked with the engine on Android's packages and the window in Chrome at tablet and phone size with a stand-in for the Android app, not on a device.
+
+### Fixed
+
+- Android: the app could stop at every start with "the engine stopped before it served: 3" after Android had closed it once. It now starts, and your library, projects and keys are kept.
+- Android: saves, exports and downloads stayed inside the app or did nothing, while the notice said Saved. They now go where you choose, and the notice comes after the file is there.
+- Android: the theme, panel sizes, layout and the finished welcome were lost at each start.
+- Android: new files and finished jobs could stop showing after the app had been in the background. The window finds the dead link and reads again what it missed.
+- Android: menus, lists and search fields closed when the on-screen keyboard opened. They stay open, and the field you type in stays above the keyboard.
+- Android: a tablet with a pen screen got the desktop layout.
+- Android: 3D files and other less common types were grey in the file chooser.
+- Edit: a touch drag that the system interrupted no longer moves the clip at the next touch.
+
+### Added
+
+- Android: every save, export and download opens Android's own save sheet. Several files at once, or all media of a board, open the folder sheet.
+- Android: when a start fails, the page says why and has a Try again button.
+- Two fingers move and zoom the scene and the board on a touch screen.
+
+### Changed
+
+- A finger takes the nearest handle from further away on the canvas, the board, the crop frame, masks, bones and the 3D gizmo. A mouse works as before.
+- Tablet and phone: larger controls. On a phone the Scene studio shows one side panel at a time, and the panes of Edit swipe sideways.
+- Android: finished results are no longer copied to an output folder by themselves, because no other app could open that folder. They are in the library.
+- Android: Google's own usage statistics in the web view that shows the window are off.
+
 ## 0.20.1 · 2026-12-23
 
 A small fix release.

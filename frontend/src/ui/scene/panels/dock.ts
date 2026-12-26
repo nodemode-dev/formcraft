@@ -4,6 +4,7 @@ import { el, setAttr, setClass, setHidden, setStyleVar } from '../../dom';
 import { t } from '../../i18n';
 import { icon } from '../../icons';
 import { rootZoom } from '../../viewers/stage';
+import { formFactor } from '../../android';
 import type { SceneContext } from '../context';
 
 type Side = 'left' | 'right';
@@ -26,7 +27,9 @@ const FOLD_TEXT: Record<Side, readonly [string, string]> = {
   left: ['Hide the outliner', 'Show the outliner'],
   right: ['Hide the inspector', 'Show the inspector'],
 };
-const DEFAULTS: SceneLayout = { left: LIMITS.left.base, right: LIMITS.right.base, leftOff: false, rightOff: false, shotSmall: false };
+const PHONE = formFactor() === 'phone';
+const TIGHT = PHONE || (formFactor() === 'tablet' && window.innerWidth < 900);
+const DEFAULTS: SceneLayout = { left: LIMITS.left.base, right: LIMITS.right.base, leftOff: PHONE, rightOff: TIGHT, shotSmall: PHONE };
 
 const clampSide = (side: Side, v: number): number => Math.round(Math.min(LIMITS[side].max, Math.max(LIMITS[side].min, v)));
 
@@ -133,6 +136,9 @@ export function mountDock(ctx: SceneContext): void {
       editor.setOutlinerOpen(!editor.outlinerOpen);
       patchLayout({ leftOff: !editor.outlinerOpen });
     } else patchLayout({ rightOff: !state.rightOff });
+    if (!PHONE || collapsed(side)) return;
+    if (side === 'left') patchLayout({ rightOff: true });
+    else if (editor.outlinerOpen) editor.setOutlinerOpen(false);
   };
 
   const resize = (side: Side, width: number): void => {
@@ -200,7 +206,7 @@ export function mountDock(ctx: SceneContext): void {
       label: () => t('Reset layout'),
       group: 'View',
       run: () => {
-        if (!editor.outlinerOpen && editor.mode === 'build') editor.setOutlinerOpen(true);
+        if (editor.outlinerOpen === DEFAULTS.leftOff && editor.mode === 'build') editor.setOutlinerOpen(!DEFAULTS.leftOff);
         patchLayout({ ...DEFAULTS });
       },
     });

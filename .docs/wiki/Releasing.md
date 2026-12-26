@@ -41,10 +41,11 @@ A pre-release suffix such as `0.15.0-beta.1` is accepted; formcompiler treats `-
 | --- | --- | --- |
 | `check` | ubuntu, macOS, Windows | `npm ci`, `npm run typecheck` and `npm run build` in `frontend/`, the engine's requirements, `backend/formcraft_engine.py --selfcheck`, `setup/versions.py`, and `.claude/skills/check_skills.py` |
 | `tests` | ubuntu | `npm test` (vitest) in `frontend/`, `python -m pytest` in `backend/`, and `setup/notices.py --check` (the third-party notices cover what ships) |
+| `android-start` | ubuntu, Python 3.13 | only `backend/requirements_android.txt`, then `setup/android_start_check` starts the engine twice, the second time after a kill |
 | `characters` | ubuntu, macOS, Windows | `setup/form3d.py` fetches the pinned form3d and checks it, `cargo clippy` in `native/`, then the Python module is built and imported |
 | `install` | ubuntu | `./formcraft install`, then the engine self-check from the virtual environment it made in `backend/` |
 
-There is no Android job in this repository; the APK is built only by formcompiler's extra, or by hand.
+No job here builds the APK; that is done only by formcompiler's extra, or by hand.
 
 ## Build locally
 
@@ -53,14 +54,14 @@ There is no Android job in this repository; the APK is built only by formcompile
 ./formcraft install-desktop
 ./formcraft desktop build
 python3 setup/package_desktop.py linux-tar    # a tarball of the deb's files, Linux only
-setup/build_android 0.20.1                     # the APK, see the Android page
+setup/build_android 0.21.0                     # the APK, see the Android page
 ```
 
 `desktop build` builds the window, freezes the engine with PyInstaller (it runs `--selfcheck` on the result), copies it beside the shell and runs `tauri build`. `LICENSE`, `NOTICE`, `LICENSES.md`, `THIRD-PARTY-NOTICES.txt`, the LGPL 2.1 text and `setup/form-app.json` ship inside the bundle, and so do `assets/starter/` and `assets/demos/`, through `bundle.resources` in `src-tauri/tauri.conf.json`.
 
 ## Notes and the MCP bundle
 
-- `python3 setup/release_notes.py v0.20.1` prints the `CHANGELOG.md` section for a version, without its heading.
+- `python3 setup/release_notes.py v0.21.0` prints the `CHANGELOG.md` section for a version, without its heading.
 - `python3 setup/mcpb.py` packs one `.mcpb` per platform and architecture, the Claude Desktop bundle, from the built engine (`--binary`, `--platform`, `--arch`, `--out`) with `setup/mcpb/manifest.json`. It is not part of the release.
 - `setup/form-app.json` is the agent block (`formcraft mcp`) that formcompiler's generated `form-app.json` can supersede.
 

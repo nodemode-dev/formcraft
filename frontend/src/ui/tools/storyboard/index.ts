@@ -3,6 +3,7 @@ import { commands, type Command } from '../../../engine/commands';
 import { shortcuts } from '../../../engine/shortcuts';
 import { studios } from '../../../engine/studios';
 import { ApiError, getSettings, type Media } from '../../../io/api';
+import { bridge } from '../../android';
 import { promptName } from '../../dialogs';
 import { el, setClass } from '../../dom';
 import { onLanguage, t } from '../../i18n';
@@ -236,7 +237,8 @@ class Storyboard {
         if (!path) return;
       }
       const written = await this.session.exportTo(path);
-      toast(t('Exported to {path}').replace('{path}', written), 'success', { key: 'sb-export' });
+      if (!written) return;
+      toast(bridge() ? t('Saved "{name}".').replace('{name}', () => written) : t('Exported to {path}').replace('{path}', written), 'success', { key: 'sb-export' });
     } catch (err) {
       toast(reason(err, t('The storyboard could not be exported.')), 'error', { key: 'sb-export' });
     } finally {
