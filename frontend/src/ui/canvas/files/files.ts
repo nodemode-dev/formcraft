@@ -13,6 +13,7 @@ import {
   type ProjectDoc,
   type ProjectSummary,
 } from '../../../io/api-projects';
+import { bridge } from '../../android';
 import { confirmAction, promptName } from '../../dialogs';
 import { t } from '../../i18n';
 import { writeProjectFile } from '../../projects/disk';
@@ -215,7 +216,7 @@ export class CanvasFiles {
       if (contentSignature(store.doc) === signature) store.markSaved();
       projectStore.upsert(project);
       this.changed();
-      this.ctx.toast(t('Saved "{name}".').replace('{name}', () => this.name), 'success', { key: 'canvas-saved' });
+      if (!bridge()) this.ctx.toast(t('Saved "{name}".').replace('{name}', () => this.name), 'success', { key: 'canvas-saved' });
       void this.refreshCover(project.id);
       return true;
     });

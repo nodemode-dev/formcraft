@@ -1,5 +1,6 @@
 import { mediaThumbUrl, type Media, type MediaKind } from '../../io/api';
 import { el, isMac, patchList, q, setAttr, setClass, setHidden, setHtml, setText } from '../dom';
+import { pace } from '../finger';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { coverKey, ensureCover, onCover } from '../viewers/cover';
@@ -39,7 +40,7 @@ interface Tile {
 }
 
 interface Job { tile: Tile; token: number; id: string; url: string }
-interface Marquee { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; raf: number; k: number }
+interface Marquee { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; raf: number; frames: () => number; k: number }
 interface Pending { id: number; x: number; y: number; media: Media; slot: number; moved: boolean }
 
 const OVERSCAN_MIN = 240;
@@ -998,6 +999,7 @@ export class VirtualGrid {
       additive,
       base: additive ? new Map(this.selected) : new Map(),
       raf: 0,
+      frames: pace(),
       k,
     };
   }
@@ -1065,13 +1067,14 @@ export class VirtualGrid {
   private tick(): void {
     const d = this.marquee;
     if (!d?.on) return;
+    const gone = d.frames();
     const sr = this.el.getBoundingClientRect();
     let dy = 0;
     if (d.cy < sr.top + EDGE_PX) dy = -Math.min(SCROLL_MAX, 2 + ((sr.top + EDGE_PX - d.cy) / EDGE_PX) * SCROLL_MAX);
     else if (d.cy > sr.bottom - EDGE_PX) dy = Math.min(SCROLL_MAX, 2 + ((d.cy - (sr.bottom - EDGE_PX)) / EDGE_PX) * SCROLL_MAX);
     if (dy) {
       const was = this.el.scrollTop;
-      this.el.scrollTop = was + dy;
+      this.el.scrollTop = was + dy * gone;
       if (this.el.scrollTop !== was) {
         this.render();
         this.paintMarquee();

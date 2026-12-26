@@ -6,6 +6,7 @@ import { el as html, q, setText } from '../../dom';
 import { t } from '../../i18n';
 import { MENU_MORE, barFloor, menuCap, showMore } from '../../menu';
 import { placeFloating, pointTarget } from '../../position';
+import { onWindowResize } from '../../typing';
 import { selectedElements, splitTargets, type Actions } from './actions';
 import type { Core } from './core';
 import { isMedia } from './model';
@@ -129,8 +130,11 @@ export function openList(list: readonly (ListItem | '-')[], x: number, y: number
   node.addEventListener('contextmenu', (e) => e.preventDefault());
   node.addEventListener('pointerdown', (e) => e.preventDefault());
   (document.getElementById('overlay-root') ?? document.body).appendChild(node);
-  placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start', cap: menuCap(barFloor()) });
-  showMore(node, body, true);
+  const place = (): void => {
+    placeFloating(node, pointTarget(x, y), { side: 'bottom', align: 'start', cap: menuCap(barFloor()) });
+    showMore(node, body, true);
+  };
+  place();
   panel = node;
   const off = (e: Event): void => {
     if (e.target instanceof Node && node.contains(e.target)) return;
@@ -155,12 +159,12 @@ export function openList(list: readonly (ListItem | '-')[], x: number, y: number
     document.removeEventListener('pointerdown', off, true);
     window.removeEventListener('keydown', key, true);
     window.removeEventListener('blur', done);
-    window.removeEventListener('resize', done);
+    offResize();
     if (panel === node) closeMenu();
     else node.remove();
   };
   document.addEventListener('pointerdown', off, true);
   window.addEventListener('keydown', key, true);
   window.addEventListener('blur', done);
-  window.addEventListener('resize', done);
+  const offResize = onWindowResize(done, place);
 }

@@ -1,6 +1,7 @@
 import '../../../styles/board-canvas.css';
 import { el, q } from '../../dom';
 import { t } from '../../i18n';
+import { panToField } from '../../typing';
 import { registerCanvasDrop } from '../bridge';
 import type { BoardContext } from '../context';
 import { pastedImages, placeFiles, placeMedia } from './add';
@@ -37,7 +38,7 @@ export function mountBoardCanvasWith(port: CanvasPort, store: BoardContext['stor
   const input = new PointerInput(view, canvas, live);
   const bar = mountToolbar(root, view, () => view.fit());
 
-  const offs: Array<() => void> = [];
+  const offs: Array<() => void> = [panToField(view.editor.element, root, (dy) => view.panBy(0, dy))];
   offs.push(port.on('nodes', () => view.nodesChanged()));
   offs.push(port.on('history', () => bar.refresh()));
   offs.push(port.on('selection', () => {

@@ -1,3 +1,4 @@
+import { onAndroid } from '../android';
 import { el, setAttr, setHidden } from '../dom';
 import { relabel, t } from '../i18n';
 import { safeArea } from '../position';
@@ -120,13 +121,17 @@ export class PickPop {
     const need = Math.min(own.height, 260 * z);
     const up = this.cfg.prefer === 'down' ? !(below >= need || below >= above) : above >= need || above >= below;
     const left = Math.min(Math.max(this.cfg.align === 'end' ? anchor.right - own.width : anchor.left, MARGIN * z), Math.max(MARGIN * z, vw - own.width - MARGIN * z));
-    const room = Math.max(120 * z, up ? above : below);
-    const sig = `${Math.round(left)}|${up ? 'u' : 'd'}|${Math.round(up ? anchor.top : anchor.bottom)}|${Math.round(room)}`;
+    const pin = onAndroid() && (Math.max(above, below) < 180 * z || anchor.bottom < area.top || anchor.top > area.bottom);
+    const room = pin ? vh - 2 * MARGIN * z : Math.max(120 * z, up ? above : below);
+    const sig = `${Math.round(left)}|${pin ? 'p' : up ? 'u' : 'd'}|${Math.round(up ? anchor.top : anchor.bottom)}|${Math.round(room)}|${vh}`;
     if (sig === this.placed) return;
     this.placed = sig;
     const s = this.el.style;
     s.left = `${left / z}px`;
-    if (up) {
+    if (pin) {
+      s.bottom = 'auto';
+      s.top = `${MARGIN}px`;
+    } else if (up) {
       s.top = 'auto';
       s.bottom = `${(vh - anchor.top + GAP * z) / z}px`;
     } else {

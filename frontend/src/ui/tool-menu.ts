@@ -4,6 +4,7 @@ import { studios, type Studio } from '../engine/studios';
 import { el, escapeHtml, setAttr, setHidden, setText } from './dom';
 import { onLanguage, relabel, t } from './i18n';
 import { icon } from './icons';
+import { onWindowResize } from './typing';
 
 export const DESCRIBE: Record<string, string> = {
   create: 'Generate images, video, audio, 3D and worlds from a prompt.',
@@ -84,7 +85,7 @@ class ToolMenu {
     document.addEventListener('pointerdown', (e) => {
       if (this.isOpen && !this.panel.contains(e.target as Node) && !this.anchor.contains(e.target as Node)) this.close(false);
     }, true);
-    window.addEventListener('resize', () => this.close(false));
+    onWindowResize(() => this.close(false), () => undefined);
     shortcuts.on('change', () => this.paintKeys());
     onLanguage(() => relabel(this.panel));
     this.paintKeys();

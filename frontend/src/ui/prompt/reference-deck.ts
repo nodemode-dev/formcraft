@@ -1,6 +1,7 @@
 import '../../styles/deck.css';
 import { ApiError, getMedia, mediaFileUrl, mediaThumbUrl, type InputLimit, type InputName, type Media, type ModelInputs } from '../../io/api';
 import { onLibrary } from '../../io/events';
+import { onAndroid } from '../android';
 import { el, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle, swapMedia } from '../dom';
 import { onLanguage, relabel, t, tn } from '../i18n';
 import { icon } from '../icons';
@@ -300,8 +301,10 @@ class AddMenu {
   };
   private readonly onAway = (e: Event): void => {
     if (e.target instanceof Node && this.root.contains(e.target)) return;
-    this.close(false);
+    if (this.anchor && onAndroid() && window.innerWidth === this.wide) this.place(this.anchor);
+    else this.close(false);
   };
+  private wide = 0;
 
   constructor() {
     this.root = el(
@@ -335,6 +338,7 @@ class AddMenu {
     this.close(false);
     this.anchor = anchor;
     this.hooks = hooks;
+    this.wide = window.innerWidth;
     relabel(this.root);
     this.root.hidden = false;
     setAttr(anchor, 'aria-expanded', 'true');

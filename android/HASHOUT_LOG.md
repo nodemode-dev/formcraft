@@ -2,6 +2,24 @@
 
 Rationale for the Android shell, newest first. Times are US Eastern.
 
+## 0.21.0 · 2026-12-25
+
+- **The start (issue 25).** "the engine stopped before it served: 3" was the engine refusing a lock left by an engine that Android had killed. The reason and the fix are in `backend/HASHOUT_LOG.md`. The shell's part: only a successful start is kept, so Try again and a new window really start the engine again. An engine that ended by itself is forgotten, and its held address is cleared through `stop` first, because `start` answers a held address.
+- `Engine.stop()` ran Python on the main thread, up to 10 seconds of a frozen app. It runs on the engine thread now. A turn number keeps an old start, stop or watcher from overwriting a newer one.
+- The failure page shows the reason as text that can be selected and copied. `webview_old` has no Try again, because trying again cannot help there.
+- **Save sheets.** `save(token, path, name, mime)` is ACTION_CREATE_DOCUMENT, `saveFolder(token, path)` is ACTION_OPEN_DOCUMENT_TREE. Both take files from `FormCraft/Outbox/` only, by canonical path, so a page cannot ask for the keys file. The page is answered after the copy, with the name Android gave, because Android may change the name. A cancel answers an empty text and says nothing; a failed copy answers the same and the shell shows `save_failed`. A folder answers JSON with fewer `files` than `of` when something could not be copied, and the page must say so.
+- `copyOut` opens with `"wt"`: plain `"w"` leaves the old end behind when a shorter file goes over a longer one.
+- The outbox copy is removed by the page after the answer (`/android/outbox/drop`), and the engine empties the folder at each start. A large video takes its room twice until then.
+- **Return to the front.** `form-resume` goes to the window in `onResume`. The WebView pauses in `onStop`, not in `onPause`, so split screen and Android's own sheets keep the window drawing.
+- **Kept settings.** `window_script()` is asked for at each new WebView and added before `loadUrl`; added later, the page would paint the default theme first.
+- `pointer()` leaves out a device that is also a touch screen or a stylus. A tablet with a pen screen reports a mouse source and got the desktop layout.
+- The file chooser dropped bare endings from a list such as `image/*,.glb`, so those files were grey. Endings are looked up as types, and one that Android does not know opens the list to all files.
+- A download that nobody handles shows `download_unhandled` and logs the address without its query, 80 characters at most.
+- `MetricsOptOut` in the manifest: Android's WebView can send Google usage statistics about the app it runs in. The owner's rule is that nothing about a person's use leaves the device.
+- `setup/android_start_check` starts the engine as the app does, with `sys.platform` "android", hard links refused and only `requirements_android.txt` installed, kills it, points the lock it left at a live process and starts again. `setup/build_android` runs it on the staged engine, CI on every pull request.
+- Not run on a device: Kotlin compiled, the window driven in Chrome with a stand-in shell, the engine on Linux with the Android packages. Open there: the real sheets, cloud drives as targets, a pen screen, FFmpeg from `jniLibs`, the Keystore key.
+- Open: when the engine dies while the window is open, the page stays until it is opened again. `Files.bringIn` turns letters outside A to Z into `_` in the name of an opened project.
+
 ## 0.14.1 · 2026-12-16
 
 - `setup/android_wheels.py` takes the Chaquopy runtime zip from Maven Central and, when that fails, from Google's mirror of Maven Central, and checks it against a pinned SHA-256 for 3.13.16-0 either way. In the first formai-build run 37 Android builds asked Maven Central for the same zip at once and several got 429 Too Many Requests (once 404); the mirror serves the identical file, so the hash keeps the second source honest.

@@ -3,7 +3,9 @@ import { downloadBatch, getMedia, mediaFileUrl, type Media } from '../../../io/a
 import { applies, runResultAction, type ResultAction } from '../../feed/result-actions';
 import { t, tn } from '../../i18n';
 import { browserSave, folderOf, pickOutputFolder, revealAction } from '../../output-files';
+import { bridge } from '../../android';
 import { inDesktop } from '../../prefs';
+import { saveManyOnAndroid } from '../../save-media';
 import { toast } from '../../toasts';
 import { paletteOf } from '../inspector/palette';
 import { storeZip, type ZipEntry } from './zip';
@@ -76,6 +78,10 @@ export async function exportAllMedia(store: BoardStore, boardName: string): Prom
   const ids = allMedia(store);
   if (!ids.length) {
     toast(t('This board has no pictures or clips to export.'), 'info', { key: KEY });
+    return;
+  }
+  if (bridge()) {
+    await saveManyOnAndroid(ids, boardName || 'board', KEY);
     return;
   }
   if (inDesktop()) {

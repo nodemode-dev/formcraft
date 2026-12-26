@@ -1,6 +1,7 @@
 import { Emitter } from '../../engine/emitter';
 import { anyDialogOpen, confirmAction } from '../dialogs';
 import { delayedIndicator, el, q, setAttr, setClass, setHidden, setStyleVar, setText, type Disposer } from '../dom';
+import { coarse } from '../finger';
 import { icon } from '../icons';
 import { language, onLanguage, relabel, t, tn } from '../i18n';
 import { loadPrefs, onPrefs } from '../prefs';
@@ -555,9 +556,8 @@ export class PromptBox {
   }
 
   private onEnter(e: KeyboardEvent): boolean {
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const chord = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
-    if (!chord && (!this.enterToGenerate || coarse || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return false;
+    if (!chord && (!this.enterToGenerate || coarse() || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return false;
     if (chord) {
       this.press();
       return true;

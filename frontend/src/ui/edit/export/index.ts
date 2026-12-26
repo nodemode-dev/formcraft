@@ -3,6 +3,8 @@ import { frameCount, frameStart, formatTimecode } from '../../../engine/edit/tim
 import type { EditStore } from '../../../engine/edit/store';
 import { ApiError, deleteMedia, downloadMedia, getSettings, importMediaFiles, mediaFileUrl, type Media } from '../../../io/api';
 import type { EditFormat, EditQuality } from '../../../io/api-edit';
+import { bridge } from '../../android';
+import { androidBlob, androidMedia } from '../../android-save';
 import { Dialog } from '../../dialogs';
 import { el, escapeHtml, q, setAttr, setDisabled, setHidden, setHtml, setText, setTitle } from '../../dom';
 import { t } from '../../i18n';
@@ -508,6 +510,10 @@ class ExportPanel extends Dialog implements ExportApi {
 
   private async toDisk(plan: ExportPlan, media: Media | null, blob: Blob | null): Promise<Row> {
     try {
+      if (bridge() && (blob || media)) {
+        const name = blob ? await androidBlob(blob, plan.name) : await androidMedia((media as Media).id, { name: plan.name });
+        return name ? { mark: 'ok', text: t('Saved "{name}".').replace('{name}', () => name) } : { mark: 'skip', text: t('Not saved to disk: no location was chosen.') };
+      }
       if (!inDesktop()) {
         const url = blob ? URL.createObjectURL(blob) : media ? mediaFileUrl(media.id) : '';
         if (!url) return { mark: 'bad', text: t('The file could not be saved to disk.') };

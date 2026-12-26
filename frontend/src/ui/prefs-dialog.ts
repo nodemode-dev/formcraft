@@ -4,6 +4,7 @@ import { showDockTourAgain } from '../dock-tour';
 import { promptStore } from '../engine/prompt-store';
 import { shortcuts } from '../engine/shortcuts';
 import { ApiError, getSettings, putSettings, type Strategy } from '../io/api';
+import { bridge } from './android';
 import { checkRow, colorRow, numberRow, selectRow, sliderRow } from './controls';
 import { Dialog, confirmAction } from './dialogs';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from './dom';
@@ -319,11 +320,11 @@ class PreferencesDialog extends Dialog {
       grp('Provider keys', this.connections.keys));
 
     this.add('Files and Output',
-      grp('Output folder', this.filesOutput.output),
+      ...(bridge() ? [] : [grp('Output folder', this.filesOutput.output)]),
       grp('File names', this.filesOutput.template));
 
     this.add('Library and Files',
-      grp('Engine data folder', this.library.data),
+      ...(bridge() ? [] : [grp('Engine data folder', this.library.data)]),
       grp('Character packs', buildBodyPacks(),
         nt('The bodies that characters in the Scene studio are made from. formcraft downloads a pack only when you press Install, checks it against the SHA-256 recorded in formcraft and keeps it in the data folder.')),
       grp('Characters', correctivesRow(),

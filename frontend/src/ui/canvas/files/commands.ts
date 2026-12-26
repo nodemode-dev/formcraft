@@ -1,12 +1,13 @@
 import { commands, type Command } from '../../../engine/commands';
 import { shortcuts } from '../../../engine/shortcuts';
+import { bridge } from '../../android';
 import { confirmAction } from '../../dialogs';
 import { t } from '../../i18n';
 import { addFromLibrary, pickAndAdd } from '../base/place';
 import type { CanvasContext } from '../context';
 import type { CanvasFiles } from './files';
 
-export const FILE_ROWS: readonly string[] = ['canvas.new', 'canvas.open', '-', 'canvas.save', 'saveAs', 'canvas.saveCopy', 'canvas.revert', '-', 'canvas.export', 'revealProject', '-', 'canvas.addFromLibrary', 'canvas.addFromStarter', 'canvas.resetCanvas'];
+export const FILE_ROWS: readonly string[] = ['canvas.new', 'canvas.open', '-', 'canvas.save', 'saveAs', 'canvas.saveCopy', 'canvas.revert', '-', 'canvas.export', ...(bridge() ? [] : ['revealProject']), '-', 'canvas.addFromLibrary', 'canvas.addFromStarter', 'canvas.resetCanvas'];
 
 export async function resetCanvasAsk(ctx: CanvasContext): Promise<boolean> {
   if (!ctx.store.base) return false;

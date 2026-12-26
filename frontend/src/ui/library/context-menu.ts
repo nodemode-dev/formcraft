@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { icon } from '../icons';
 import { MENU_MORE, barFloor, menuCap, showMore } from '../menu';
 import { placeFloating, pointTarget } from '../position';
+import { onWindowResize } from '../typing';
 import { zoomOf } from './grid-shared';
 import '../../styles/menu.css';
 
@@ -27,6 +28,7 @@ export class ContextMenu {
   private rows: Array<{ entry: MenuEntry; node: HTMLButtonElement }> = [];
   private key = '';
   private back: HTMLElement | null = null;
+  private at = { x: 0, y: 0 };
 
   constructor() {
     this.panel = el(`<div class="cv-menu fc-ls-ctx" role="menu" tabindex="-1" hidden><div class="cv-menu-list" role="none"></div>${MENU_MORE}</div>`);
@@ -44,7 +46,7 @@ export class ContextMenu {
       true,
     );
     window.addEventListener('blur', () => this.close(false));
-    window.addEventListener('resize', () => this.close(false));
+    onWindowResize(() => this.close(false), () => this.place());
   }
 
   get isOpen(): boolean {
@@ -57,10 +59,16 @@ export class ContextMenu {
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.list.scrollTop = 0;
-    placeFloating(this.panel, pointTarget(x, y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf(), cap: menuCap(barFloor()) });
-    showMore(this.panel, this.list, true);
+    this.at = { x, y };
+    this.place();
     this.panel.style.visibility = '';
     this.panel.focus({ preventScroll: true });
+  }
+
+  private place(): void {
+    if (this.panel.hidden) return;
+    placeFloating(this.panel, pointTarget(this.at.x, this.at.y), { side: 'bottom', align: 'start', pad: PAD, scale: zoomOf(), cap: menuCap(barFloor()) });
+    showMore(this.panel, this.list, true);
   }
 
   close(restore = true): void {

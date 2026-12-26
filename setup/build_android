@@ -72,6 +72,11 @@ mkdir -p "$RES/frontend_dist"
 : > "$RES/__init__.py"
 tar -C frontend/dist --exclude='*.map' -cf - . | tar -C "$RES/frontend_dist" -xf -
 cp LICENSE NOTICE LICENSES.md "$RES/"
+rm -rf "$STAGE/check"
+python3.13 -m venv "$STAGE/check"
+"$STAGE/check/bin/python" -m pip install -q -r backend/requirements_android.txt
+"$STAGE/check/bin/python" setup/android_start_check "$STAGE/python" || fail "the engine does not start as it would on Android; the lines above say why"
+rm -rf "$STAGE/check"
 
 say "4 of 6: FFmpeg for aarch64-linux-android (formai-binaries $FFMPEG_RELEASE)"
 FFMPEG_TMP="$(mktemp -d)"

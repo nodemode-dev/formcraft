@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">FormCraft</string>
     <string name="engine_failed">FormCraft could not start its engine: %1$s</string>
+    <string name="try_again">Try again</string>
+    <string name="save_failed">FormCraft could not save %1$s where you chose.</string>
+    <string name="download_unhandled">FormCraft could not save this file from here. Please report it.</string>
     <string name="webview_old">FormCraft needs a newer Android System WebView. Update it from the Play Store, then open FormCraft again.</string>
     <string name="open_failed">FormCraft could not open that file. Only FormCraft projects (.fcrft) open here.</string>
 </resources>

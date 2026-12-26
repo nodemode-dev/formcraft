@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+from app.core import config
 from app.core.errors import ApiError
 from app.services import body_packs, events, garments, jobs, media, pack, settings, worlds
 
@@ -111,7 +112,7 @@ class DownloadRunner(jobs.Runner):
 
 
 async def auto_download(ctx: jobs.JobContext, runner: jobs.Runner) -> None:
-    if not runner.auto_download or not ctx.results or not settings.auto_download():
+    if config.is_android() or not runner.auto_download or not ctx.results or not settings.auto_download():
         return
     try:
         await asyncio.to_thread(_save_generated, ctx)

@@ -1,5 +1,6 @@
 import type { EditStore } from '../../../engine/edit/store';
 import type { EditElement, Tick } from '../../../engine/edit/types';
+import { pace } from '../../finger';
 import { placeFloating } from '../../position';
 import type { EditContext } from '../context';
 import type { Geo, Row } from './model';
@@ -45,6 +46,7 @@ export function trackPointer(core: Core, e: PointerEvent, h: TrackHandlers, auto
   let last: PointerEvent = e;
   let raf = 0;
   const edge = 28;
+  let frames = pace();
   const tick = (): void => {
     raf = 0;
     const r = core.scroll.getBoundingClientRect();
@@ -53,7 +55,7 @@ export function trackPointer(core: Core, e: PointerEvent, h: TrackHandlers, auto
     else if (last.clientX > r.right - edge) dx = Math.ceil((last.clientX - (r.right - edge)) / 3);
     if (dx) {
       const before = core.scroll.scrollLeft;
-      core.scroll.scrollLeft = before + dx;
+      core.scroll.scrollLeft = before + dx * frames();
       if (core.scroll.scrollLeft !== before) h.move(last);
       raf = requestAnimationFrame(tick);
     }
@@ -62,7 +64,10 @@ export function trackPointer(core: Core, e: PointerEvent, h: TrackHandlers, auto
     if (ev.pointerId !== id) return;
     last = ev;
     h.move(ev);
-    if (autoscroll && !raf) raf = requestAnimationFrame(tick);
+    if (autoscroll && !raf) {
+      frames = pace();
+      raf = requestAnimationFrame(tick);
+    }
   };
   const off = (): void => {
     if (raf) cancelAnimationFrame(raf);

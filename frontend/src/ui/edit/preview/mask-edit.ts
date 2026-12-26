@@ -1,5 +1,6 @@
 import { applyMat, maskMatrix, pointInMask, shapePoints, type Mat, type Pt } from '../../../engine/edit/masks';
 import type { Mask } from '../../../engine/edit/types';
+import { byFinger, pickNear, reach } from '../../finger';
 import { HANDLES, CURSORS, distToSegment, inverse, unitScale, withMask, type Geo } from './geometry';
 import type { Colors, OverlayApi, Screen, Seg } from './overlay-api';
 
@@ -104,8 +105,9 @@ export class MaskEditor {
     const tg = this.target();
     if (!tg) return false;
     if (tg.mask.kind === 'pen') return this.penDown(tg, sp, p, e);
-    for (const h of this.handles()) {
-      if (Math.hypot(h.sp.x - sp.x, h.sp.y - sp.y) > HIT) continue;
+    const far = (a: Screen): number => Math.hypot(a.x - sp.x, a.y - sp.y);
+    const h = pickNear(this.handles(), (x) => far(x.sp), HIT, far(this.S(this.mm(tg.geo, tg.mask), 0, 0)));
+    if (h) {
       if (h.id === 'rot') this.rotate(tg, p, sp);
       else if (h.dir) this.resize(tg, h.dir, sp);
       return true;
@@ -201,7 +203,7 @@ export class MaskEditor {
       return { x: l.x / bw + 0.5, y: l.y / bh + 0.5 };
     };
     let near = -1;
-    let best = HIT;
+    let best = reach(HIT);
     scr.forEach((q, i) => {
       const d = Math.hypot(q.x - sp.x, q.y - sp.y);
       if (d <= best) {
@@ -250,7 +252,7 @@ export class MaskEditor {
       const a = scr[i];
       const b = scr[(i + 1) % pts.length];
       const hit = distToSegment(sp, a, b);
-      if (hit.d <= SEG_HIT) {
+      if (hit.d <= (byFinger() ? SEG_HIT * 2 : SEG_HIT)) {
         const at = i + 1;
         const fresh = { x: pts[i].x + (pts[(i + 1) % pts.length].x - pts[i].x) * hit.k, y: pts[i].y + (pts[(i + 1) % pts.length].y - pts[i].y) * hit.k };
         const list = pts.slice();

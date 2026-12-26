@@ -1,7 +1,6 @@
 import importlib
 import logging
 import os
-import socket
 import threading
 import time
 from pathlib import Path
@@ -10,19 +9,12 @@ START_LIMIT = 90.0
 _HELD: dict = {}
 
 
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
-def _environment(home: str, native: str, port: int) -> Path:
+def _environment(home: str, native: str) -> Path:
     data = Path(home) / "FormCraft"
     data.mkdir(parents=True, exist_ok=True)
     resources = Path(importlib.import_module("formcraft_res").__file__).resolve().parent
     os.environ["HOME"] = home
     os.environ["FORMCRAFT_DATA_DIR"] = str(data)
-    os.environ["FORMCRAFT_PORT"] = str(port)
     os.environ["FORMCRAFT_PLATFORM"] = "android"
     os.environ["FORMCRAFT_FFMPEG_AUTO"] = "0"
     os.environ["FORMPORTAL_ROOT"] = str(data / "portal")
@@ -37,11 +29,36 @@ def _environment(home: str, native: str, port: int) -> Path:
     return data
 
 
+def _noting(app, failure: list[BaseException]):
+    async def noted(scope, receive, send):
+        try:
+            await app(scope, receive, send)
+        except BaseException as err:
+            if scope["type"] == "lifespan":
+                failure.append(err)
+            raise
+
+    return noted
+
+
+def _reason(failure: list[BaseException], port: int) -> str:
+    if not failure:
+        return "no reason given"
+    err = failure[0]
+    if isinstance(err, SystemExit):
+        return f"exit code {err.code}, most likely because port {port} could not be opened"
+    return f"{type(err).__name__}: {err}"
+
+
 def start(home: str, native: str = "", secrets_key: str = "") -> str:
-    if _HELD.get("address"):
+    if alive():
         return _HELD["address"]
-    port = _free_port()
-    data = _environment(home, native, port)
+    _HELD.clear()
+    data = _environment(home, native)
+    from app.core import runtime
+
+    port = runtime.steady_port(data)
+    os.environ["FORMCRAFT_PORT"] = str(port)
     if secrets_key:
         from app.services import secrets
 
@@ -53,9 +70,9 @@ def start(home: str, native: str = "", secrets_key: str = "") -> str:
     from app.core import window_key
     from app.main import app
 
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
-                                           lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
+    server = uvicorn.Server(uvicorn.Config(_noting(app, failure), host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
+                                           lifespan="on", log_level="info", access_log=False))
 
     def serve() -> None:
         try:
@@ -69,13 +86,23 @@ def start(home: str, native: str = "", secrets_key: str = "") -> str:
     deadline = time.monotonic() + START_LIMIT
     while not server.started:
         if failure or not thread.is_alive():
-            raise RuntimeError(f"the engine stopped before it served: {failure[0] if failure else 'no reason given'}")
+            thread.join(timeout=5)
+            raise RuntimeError(f"the engine stopped before it served: {_reason(failure, port)}")
         if time.monotonic() > deadline:
+            server.should_exit = True
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
-    _HELD.update(server=server, thread=thread, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
+    _HELD.update(server=server, thread=thread, data=data, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
     return _HELD["address"]
+
+
+def window_script() -> str:
+    if not _HELD.get("address"):
+        return ""
+    from app.services import window_store
+
+    return window_store.script(_HELD["data"], _HELD["address"].split("\n", 1)[0])
 
 
 def alive() -> bool:

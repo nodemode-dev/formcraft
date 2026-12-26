@@ -2,6 +2,7 @@ import { Dock } from './dock/dock';
 import { bindDockTour, readDockTour, setDockTourSeen } from './dock-tour';
 import { AGENTS_ID, formcraftDock, reserveDock, showAssistant, type OwnKind } from './dock-adapter';
 import { onAndroid, startAndroid } from './ui/android';
+import { startTyping } from './ui/typing';
 import { startDesktopEntry } from './ui/desktop-entry';
 import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { commands, type Command } from './engine/commands';
@@ -522,6 +523,7 @@ export function startApp(): void {
   onWarning((w) => toast(w.message, 'warning', { key: `engine-warning:${w.message}` }));
 
   startAndroid(openPaths);
+  startTyping();
   void guardClose();
   void Promise.all([fontsReady(), listenOpenPaths()])
     .then(revealApp)

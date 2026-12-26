@@ -2,7 +2,7 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.20.1
+Current build version: v0.21.0
 Last updated: 2026-11-02 · v0.8.0 engine MCP (dual-era protocol, 44 tools, consent, token, bridge, engine.port, the stdio launcher and mcp mode), the export preview, and the D1 fixes (bridge disconnects and bye, approval keys, withdrawals, root checks before asking, frozen launcher). Before that, B3 v0.7.0 engine (kind edit, /api/edit capability and export sessions with a POST cancel alias, GET /api/media/{id}/probe, /api/sounds with an original synthesised set) and its F2 fix. Before that, A1 v0.6.0 catalogue (Meshy rigging and character models, pages rig and character); W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
@@ -56,7 +56,9 @@ backend/
     │   ├── settings.py            /api/settings
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
-    │   ├── events.py              /api/events (SSE)
+    │   ├── events.py              /api/events (SSE), POST /api/events/ping answered over the named stream (0.21.0)
+    │   ├── android.py             /api/android/outbox and its media, project and drop routes, Android only (0.21.0)
+    │   ├── window_store.py        PUT /api/window/store, Android only (0.21.0)
     │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH; 0.5.0: POST mask-video, GET frame; 0.6.0: POST {id}/world/complete)
     │   ├── pack.py                /api/pack: GET state, DELETE, POST install, GET file by manifest path or item id (0.6.0)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
@@ -70,6 +72,8 @@ backend/
     │   ├── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file); 0.4.0: PUT cover, kind scene
     │   └── scene.py               /api/scene/encode: open a session, put frames, finish, cancel (0.4.0)
     └── services/
+        ├── outbox.py              the Outbox of files that Android's own sheets place, swept at each start (0.21.0)
+        ├── window_store.py        the kept copy of the window's settings and the script that puts it back (0.21.0)
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
@@ -2452,3 +2456,17 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 ## 2026-12-21 · v0.20.0 the dock tour's flag {#dock-tour-v0200}
 - refers-to: app/routers/settings.py :: read_dock, write_dock; app/services/settings.py :: SECTIONS
 - **Dock section.** `GET` and `PUT /settings/dock` hold `tourSeen` in a section of its own in `settings.json`, like `window`. It is not one of `KEYS`, so `/settings` answers as before. Writing needs the window key.
+
+## 2026-12-25 · v0.21.0 Android: the start, kept settings, the Outbox and the live link {#android-v0210}
+- refers-to: app/core/runtime.py :: claim; formcraft_android.py :: start, _noting, _reason (issue 25)
+- **The lock.** `identity` and `_is_engine` knew only `sys.platform` "linux", and on Android it is "android". The token was empty, and `os.kill` on another app's process answers permission denied, which counts as alive, so any process with the old number passed for FormCraft. Android ends apps without a goodbye, so a lock is nearly always left. Only one process can own the app's private folder there, so a lock from another process is always taken over. Every other system keeps the check.
+- **The reason.** uvicorn says only 3 when the lifespan fails. `_noting` wraps the app and keeps the exception. `start` hands out the held address only while the engine is alive, and an engine that passes 90 seconds is told to stop, so a second try cannot run beside it.
+- refers-to: app/core/runtime.py :: free_port, steady_port; app/services/window_store.py; app/routers/window_store.py; formcraft_android.py :: window_script
+- **Kept settings.** localStorage belongs to an address, and each start had a new port. The last port is used again when it is free (`window-port.txt`; `engine.port` is deleted at each claim and could not serve). When it is taken, the kept copy (`window-store.json`, 0600, 8 MB at most) is put back by a script before the page loads. Names that look like a secret and values that hold the window key, the agent token or a terminal token are left out on writing and on reading.
+- The route takes a plain dict: half an emoji in one entry made pydantic refuse the whole save. IndexedDB is not in the copy; only pack thumbnails live there and they are made again.
+- refers-to: app/services/outbox.py; app/routers/android.py; app/services/media.py; app/services/builtin_runners.py
+- **The Outbox.** One fresh subfolder per save, so two files of one name never meet. Names are cut at 180 bytes, not characters, because Android's limit is in bytes. It is swept at each start, not after a time, because a person may leave the sheet open for hours. `Download` may write there; the other private folders stay refused.
+- Automatic saving of finished results does nothing on Android: it made second copies in a folder nobody can open.
+- refers-to: app/services/events.py :: pong; app/routers/events.py
+- **The heartbeat is an event.** It was a comment, which EventSource never shows to the page. `POST /events/ping` answers over the named stream, so an answer proves that very stream is alive. It has no window key because it changes nothing; LocalGuard still covers it.
+- **Open.** `scene_export`, `projects_export` and `library_save_copy` still write into the app's private folder on Android, where another app cannot read the file. Checked with the Android packages on Linux, not on a device.

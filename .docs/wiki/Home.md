@@ -2,7 +2,7 @@
 
 formcraft is the form family's scene and generation studio. It generates images, video, audio, 3D objects and explorable worlds from your own provider keys, stages them in a 2D canvas, a moodboard and a 3D scene, and cuts the results in a built-in multi-track video editor. Everything lives in a local library on your own computer. There is no account and there are no credits.
 
-**Current version:** v0.20.1 · **Stack:** Tauri 2 shell (Rust), vanilla TypeScript with Vite and Three.js, a Python FastAPI engine with a Rust character engine on form3d, a Kotlin and Chaquopy Android shell · **Platforms:** macOS, Windows, Linux, Android (in testing) · built by two people and their coding agents.
+**Current version:** v0.21.0 · **Stack:** Tauri 2 shell (Rust), vanilla TypeScript with Vite and Three.js, a Python FastAPI engine with a Rust character engine on form3d, a Kotlin and Chaquopy Android shell · **Platforms:** macOS, Windows, Linux, Android (in testing) · built by two people and their coding agents.
 
 The source of truth for this wiki is `.docs/wiki/` in the code repository. Edit it there, in the same change as the code it describes. Do not edit pages in the GitHub web interface: the next publish overwrites them.
 

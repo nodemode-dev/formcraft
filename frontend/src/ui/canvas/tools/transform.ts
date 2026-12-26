@@ -1,5 +1,6 @@
 import { unionBounds, type Point } from '../../../engine/canvas/geometry';
 import type { CanvasNode } from '../../../engine/canvas/types';
+import { pickNear } from '../../finger';
 import type { Override } from '../stage/render';
 
 export interface Frame {
@@ -112,11 +113,8 @@ export function hitHandle(f: Frame, p: Point, zoom: number): HandleId | null {
   const all = visibleHandles(f, zoom);
   const corner = (h: HandleId): boolean => h === 'tl' || h === 'tr' || h === 'br' || h === 'bl';
   const order = [...all.filter((h) => h === 'rot'), ...all.filter(corner), ...all.filter((h) => h !== 'rot' && !corner(h))];
-  for (const h of order) {
-    const hp = handlePoint(f, h, zoom);
-    if (Math.hypot(hp.x - p.x, hp.y - p.y) * zoom <= HANDLE_HIT + (h === 'rot' ? 2 : 0)) return h;
-  }
-  return null;
+  const far = (q: Point): number => Math.hypot(q.x - p.x, q.y - p.y) * zoom;
+  return pickNear(order, (h) => far(handlePoint(f, h, zoom)) - (h === 'rot' ? 2 : 0), HANDLE_HIT, far({ x: f.cx, y: f.cy }));
 }
 
 export function insideFrame(f: Frame, p: Point): boolean {

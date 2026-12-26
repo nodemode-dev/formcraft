@@ -3,6 +3,7 @@ import { ASPECTS, type AspectId } from '../../../engine/scene/types';
 import type { Media, WindowModel } from '../../../io/api';
 import { optionLabel } from '../../../engine/labels';
 import { el, patchList, q, setAttr, setClass, setHidden, setText, setTitle } from '../../dom';
+import { coarse } from '../../finger';
 import { onLanguage, relabel, t } from '../../i18n';
 import { confirmAndDelete } from '../../delete-media';
 import { icon } from '../../icons';
@@ -111,9 +112,8 @@ export class ShotBar {
     });
     this.prompt.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
-      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
-      if ((plain && this.enterToGenerate && !coarse) || e.ctrlKey || e.metaKey) {
+      if ((plain && this.enterToGenerate && !coarse()) || e.ctrlKey || e.metaKey) {
         e.preventDefault();
         void this.run();
       }
