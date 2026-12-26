@@ -97,6 +97,9 @@ frontend/
     │   ├── api-media-meta.ts  media role and meta types, PATCH /media/{id}, GET /media?role=, model import with the hidden flag; roleOf, metaOf, sourceIdOf, clipsOf, isFbx (v0.4.0, S6)
     │   └── api-projects.ts    typed client for /api/projects: listProjects, createProject, getProject, saveProject (PUT), patchProject, deleteProject, exportProject, importProjectFile, importProjectPath; ProjectKind, ProjectDoc, MediaRef, ProjectSummary, Project; v0.4.0: scene kind, putProjectCover(id, image, fileName)
     ├── ui/
+    │   ├── android-save.ts    the one module that calls the Android shell's save and saveFolder (v0.21.0)
+    │   ├── typing.ts          the field being typed in, while the on-screen keyboard changes the height (v0.21.0)
+    │   ├── finger.ts          reach of a finger and of a mouse, coarse(), pace() for motion by time (v0.21.0)
     │   ├── browser-menu.ts    keepsBrowserMenu, hideBrowserMenu: the browser's right-click menu only where text is typed (v0.20.1, the family module copied whole)
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
     │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings); v0.3.0 adds star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort (library), gridFloor, skeleton, flipView (viewers), maskBrush, maskEraser, maskInvert, maskCompare (Remove a region), sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser (Storyboard); v0.4.0 adds meshTools (Mesh tools tile), scMove, scRotate, scScale, scSnap, scWand, scCamera, scLens, scRatio (Scene chrome), outShutter, outRecord (output), spCamera, spLookThrough, spBulb, spFigure, spPaw, spWaves, spShapes (presets), tlCrosshair, tlKey, tlKeyAdd, tlBlend (timeline), poseFigure, motionClip (posing and animations), genCamera (Generate)
@@ -7474,3 +7477,23 @@ overflow-y: auto; overscroll-behavior: contain;
 - **Two bars that kept the event.** The prompt box and the Scene prompt bar stopped `contextmenu` with the other pointer events, so it never reached `document`. They let it pass now. Nothing above them listens for it: the canvas and scene listeners sit on the canvas elements beside them, and the feed's acts on cards only.
 - refers-to: src/ui/scene/view/grab.ts :: menu
 - **Moving an object** still takes the event on `window` in the capture phase, before this listener, so a right-click cancels the move.
+
+## 2026-12-25 · v0.21.0 Android: saving, the live link, the keyboard and the finger {#android-v0210}
+- refers-to: src/ui/android-save.ts; src/ui/save-media.ts; src/ui/projects/disk.ts; src/ui/board/shell/send.ts; src/ui/edit/export/index.ts; src/ui/tools/storyboard; src/ui/keybinds-panel.ts
+- **Every export ends in a sheet.** A WebView ignores a browser download link, and the engine's own folder is private, so "Saved to /data/..." named a file nobody could open. The window waits for the shell's answer and uses the name in it, because Android may change the name. A cancel says nothing. One sheet at a time, and only when the page is visible.
+- A project keeps the file name the person chose, never a path (`formcraft.files.names`). Save asks for a place each time, because the bridge keeps no address. The "Saved" notice of the in-app save is dropped on Android: it stayed on screen after a cancelled sheet.
+- Folder commands and folder settings are not shown on Android. The branches stand before the desktop ones, which are unchanged.
+- refers-to: src/io/events.ts :: checkEvents, onReturn, onRegained; src/io/api.ts :: onChanged; src/automation/bridge.ts
+- **A dead stream gives no error.** The window asks for an answer on return, after 17 s of quiet, and 0.4 s after its own change when no event came. It waits 3 s when the POST was answered and 8 s when that got no answer either. When the page itself was asleep, it asks again and does not replace. A replacement passes through `retrying` and `open`, so lists that already read again on that do so. A new list needs `onRegained`.
+- Off Android the same check runs; on a healthy link it replaced nothing in 35 s.
+- refers-to: src/ui/typing.ts :: typingIn, onWindowResize, panToField, startTyping
+- **The keyboard is a height change.** Menus that closed on any resize closed with the search field in them. They close on a change of width and are placed again on a change of height. Off Android they close as before.
+- refers-to: src/ui/finger.ts :: coarse, pace; board/canvas/handles.ts; canvas/tools/transform.ts, crop.ts; edit/preview; scene/pose/mode.ts; scene/view/gizmo.ts
+- **The last pointer decides, not the device.** `(pointer: coarse)` is false on a tablet with a pen screen. A finger takes the nearest handle within 22 px, or the object when that is nearer to the middle of a small one, else a small object could not be moved. A mouse keeps its reach and order.
+- `pace()` counts in frames of 1/60 s, so scrolling at an edge is as fast on a 120 Hz screen as on one of 60 Hz.
+- refers-to: src/ui/edit/timeline/gestures.ts
+- A `pointercancel` left the clip drag armed, so the next touch moved the clip.
+- refers-to: src/ui/scene/panels/dock.ts; src/ui/library/library-studio.ts; src/styles/android.css
+- On a phone the scene starts with its panels folded and opens one at a time, and the library's sidebar starts closed. A kept choice wins. `touch-action: none` is on the selected clip only, so the timeline still scrolls under a finger.
+- **Checked together** in Chrome with a stand-in shell on the Android engine, at 1280x800 and 412x915: a kept theme after a kill on another port, a change after a silent link and `form-resume` (3.1 s), a library file through the save sheet and cancelled, two search fields at a height of 400. No device was used.
+- **Open.** A file deleted elsewhere while the link was dead stays in the lightbox and the reference deck until they are opened again. Requests in `io/api.ts` have no time limit. In Edit the track buttons (22 px) and keyframe marks (14 px) are small for a finger. A dialog dragged low can lie partly under the keyboard. With "Add to the library" off, a cancelled sheet loses the rendered video, as on the desktop.

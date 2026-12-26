@@ -37,6 +37,7 @@ On Windows use `formcraft.bat` with the same words.
 | --- | --- |
 | `check` (ubuntu, macOS, Windows) | `npm ci`, `npm run typecheck`, `npm run build`, the engine's requirements, `backend/formcraft_engine.py --selfcheck`, `setup/versions.py`, `.claude/skills/check_skills.py` |
 | `tests` (ubuntu) | `npm test` in `frontend/`, `python -m pytest` in `backend/`, `setup/notices.py --check` |
+| `android-start` (ubuntu) | `setup/android_start_check` with only the Android packages on Python 3.13 |
 | `install` (ubuntu) | `./formcraft install` and the engine self-check from the installed environment |
 
 `.github/workflows/wiki.yml` publishes `.docs/wiki/` to the GitHub wiki after a push to main that changes it.

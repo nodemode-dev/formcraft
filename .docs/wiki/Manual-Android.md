@@ -21,8 +21,9 @@ The full menu row is at the top on every device and scrolls sideways when it doe
 | The studios: Create, Canvas, Scene, Board, Edit, the Tools and the Library | the starter library and the demo projects (the Android app does not carry them) |
 | Generating with your fal and World Labs keys | the Terminal tabs and the desktop agent programs (Claude Code, Codex, Cursor, Antigravity as programs on the device) |
 | Video and audio work, with the FFmpeg the app carries (since v0.14.1) | the MCP launcher for outside agents |
-| The Assistant, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux | a save sheet to pick where a file goes (see below) |
+| The Assistant, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux | an output folder that finished results are copied to by themselves |
 | Opening a `.fcrft` from a file manager or by sharing it to FormCraft | |
+| Saving, exporting and downloading to a place you choose (since v0.21.0) | |
 
 ## Opening projects
 
@@ -30,7 +31,21 @@ Tap a `.fcrft` in a file manager and choose FormCraft, or share it to FormCraft 
 
 ## Saving
 
-On Android, the Form apps save through Android's own save sheet, ACTION_CREATE_DOCUMENT, where you choose the place (the device, an SD card or a cloud drive). formcraft v0.14.1 does not have that sheet yet. Save, exports and downloads stay inside formcraft's own storage on the device: they are in the library and the projects list, but other apps and the Files app cannot see them. Keep this in mind before you uninstall the app or clear its data, which removes them.
+Save, every export and every download open Android's own save sheet, where you choose the name and the place. When you download several files, or all media of a board, Android asks for a folder instead and formcraft puts them in a new folder there. The notice afterwards says the name that was used. If you close the sheet, nothing is saved outside the app.
+
+Your library and your projects are also kept inside formcraft, where other apps and the Files app cannot see them. Uninstalling the app or clearing its data removes them, so save what you want to keep. Save asks for a place each time.
+
+Your theme, panel sizes and layout come back when you start the app again.
+
+## If the app does not start
+
+The start page says why and has a Try again button. The text can be selected and copied, please add it to your report. Versions before v0.21.0 could stop with "the engine stopped before it served: 3" after Android had closed the app; update to get past it, your data stays.
+
+## Touch and the keyboard
+
+- Two fingers move and zoom the scene and the board.
+- The field you type in stays above the on-screen keyboard.
+- On a phone the Scene studio starts with its side panels folded and shows one at a time, and in Edit you swipe sideways between the panes.
 
 ## Agents through Termux
 

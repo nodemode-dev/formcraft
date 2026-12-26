@@ -56,7 +56,9 @@ backend/
     │   ├── settings.py            /api/settings
     │   ├── keys.py                /api/keys, POST /api/keys/{provider}/check
     │   ├── jobs.py                /api/jobs
-    │   ├── events.py              /api/events (SSE)
+    │   ├── events.py              /api/events (SSE), POST /api/events/ping answered over the named stream (0.21.0)
+    │   ├── android.py             /api/android/outbox and its media, project and drop routes, Android only (0.21.0)
+    │   ├── window_store.py        PUT /api/window/store, Android only (0.21.0)
     │   ├── media.py               /api/media (source and jobId filters; 0.3.0: folder, tag, tagged, favorite, hidden and sort filters, PATCH, tags and cover routes; 0.4.0: role filter, role and meta in PATCH; 0.5.0: POST mask-video, GET frame; 0.6.0: POST {id}/world/complete)
     │   ├── pack.py                /api/pack: GET state, DELETE, POST install, GET file by manifest path or item id (0.6.0)
     │   ├── costs.py               /api/costs/estimate (body gains media counts and promptChars)
@@ -70,6 +72,8 @@ backend/
     │   ├── projects.py            /api/projects: list, create, read, replace, patch, delete, export, import (JSON path or multipart file); 0.4.0: PUT cover, kind scene
     │   └── scene.py               /api/scene/encode: open a session, put frames, finish, cancel (0.4.0)
     └── services/
+        ├── outbox.py              the Outbox of files that Android's own sheets place, swept at each start (0.21.0)
+        ├── window_store.py        the kept copy of the window's settings and the script that puts it back (0.21.0)
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
@@ -2452,3 +2456,17 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 ## 2026-12-21 · v0.20.0 the dock tour's flag {#dock-tour-v0200}
 - refers-to: app/routers/settings.py :: read_dock, write_dock; app/services/settings.py :: SECTIONS
 - **Dock section.** `GET` and `PUT /settings/dock` hold `tourSeen` in a section of its own in `settings.json`, like `window`. It is not one of `KEYS`, so `/settings` answers as before. Writing needs the window key.
+
+## 2026-12-25 · v0.21.0 Android: the start, kept settings, the Outbox and the live link {#android-v0210}
+- refers-to: app/core/runtime.py :: claim; formcraft_android.py :: start, _noting, _reason (issue 25)
+- **The lock.** `identity` and `_is_engine` knew only `sys.platform` "linux", and on Android it is "android". The token was empty, and `os.kill` on another app's process answers permission denied, which counts as alive, so any process with the old number passed for FormCraft. Android ends apps without a goodbye, so a lock is nearly always left. Only one process can own the app's private folder there, so a lock from another process is always taken over. Every other system keeps the check.
+- **The reason.** uvicorn says only 3 when the lifespan fails. `_noting` wraps the app and keeps the exception. `start` hands out the held address only while the engine is alive, and an engine that passes 90 seconds is told to stop, so a second try cannot run beside it.
+- refers-to: app/core/runtime.py :: free_port, steady_port; app/services/window_store.py; app/routers/window_store.py; formcraft_android.py :: window_script
+- **Kept settings.** localStorage belongs to an address, and each start had a new port. The last port is used again when it is free (`window-port.txt`; `engine.port` is deleted at each claim and could not serve). When it is taken, the kept copy (`window-store.json`, 0600, 8 MB at most) is put back by a script before the page loads. Names that look like a secret and values that hold the window key, the agent token or a terminal token are left out on writing and on reading.
+- The route takes a plain dict: half an emoji in one entry made pydantic refuse the whole save. IndexedDB is not in the copy; only pack thumbnails live there and they are made again.
+- refers-to: app/services/outbox.py; app/routers/android.py; app/services/media.py; app/services/builtin_runners.py
+- **The Outbox.** One fresh subfolder per save, so two files of one name never meet. Names are cut at 180 bytes, not characters, because Android's limit is in bytes. It is swept at each start, not after a time, because a person may leave the sheet open for hours. `Download` may write there; the other private folders stay refused.
+- Automatic saving of finished results does nothing on Android: it made second copies in a folder nobody can open.
+- refers-to: app/services/events.py :: pong; app/routers/events.py
+- **The heartbeat is an event.** It was a comment, which EventSource never shows to the page. `POST /events/ping` answers over the named stream, so an answer proves that very stream is alive. It has no window key because it changes nothing; LocalGuard still covers it.
+- **Open.** `scene_export`, `projects_export` and `library_save_copy` still write into the app's private folder on Android, where another app cannot read the file. Checked with the Android packages on Linux, not on a device.
