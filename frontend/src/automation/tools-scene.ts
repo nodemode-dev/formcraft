@@ -217,7 +217,7 @@ export function registerSceneTools(): void {
             if (o.kind !== 'camera') throw new ToolError('invalid_arguments', 'focalMm applies to cameras only.');
             patch.camera = { focal: args.focalMm };
           }
-          const material = await materialArgs(args);
+          const material = await materialArgs(args, o.material);
           if (material) {
             if (o.kind !== 'shape' && o.kind !== 'model') throw new ToolError('invalid_arguments', 'Material fields apply to shapes and models only.');
             patch.material = material;

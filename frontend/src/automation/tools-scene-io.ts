@@ -97,7 +97,7 @@ const SCHEMA = {
       locked: 'boolean; a locked object only takes name, visible and locked changes',
       asset: '{ $media: libraryId } for image, video, model and splat, or { kit: kitId } for a model of the kit (scene_kit_list); null otherwise',
       shape: `for kind shape: ${SHAPE_KEYS.join(', ')}`,
-      material: 'for shape and model: { metalness 0..1, roughness 0..1, and optional colorMap, normalMap, roughnessMap { $media: library id }, repeat [x, y] 0.01..100, emissive hex with emissiveStrength 0..20, opacity 0..1 }; tool fields: colorMapId, normalMapId, roughnessMapId (null clears), materialMediaId (a starter material sets all three), tiling, emissive, emissiveStrength, opacity',
+      material: 'for shape and model: { metalness 0..1, roughness 0..1, and optional colorMap, normalMap, roughnessMap, metalnessMap { $media: library id }, repeat [x, y] 0.01..100, emissive hex with emissiveStrength 0..20, opacity 0..1 }; tool fields: colorMapId, normalMapId, roughnessMapId (null clears), materialMediaId (a starter material sets all three), tiling, emissive, emissiveStrength, opacity',
       light: 'for kind light: { intensity 0..1000, distance 0..10000 metres }',
       camera: `for kind camera: { focal ${MIN_FOCAL_MM}..${MAX_FOCAL_MM} mm }; a camera is always top level, at most ${MAX_CAMERAS} per scene, the first one cannot be deleted`,
       role: `for kind model: ${MODEL_ROLES.join(', ')}`,

@@ -1,7 +1,7 @@
 export interface MediaRef { $media: string }
 
-export type MapRole = 'colorMap' | 'normalMap' | 'roughnessMap';
-export const MAP_ROLES: readonly MapRole[] = ['colorMap', 'normalMap', 'roughnessMap'];
+export type MapRole = 'colorMap' | 'normalMap' | 'roughnessMap' | 'metalnessMap';
+export const MAP_ROLES: readonly MapRole[] = ['colorMap', 'normalMap', 'roughnessMap', 'metalnessMap'];
 
 export interface ObjectMaterial {
   metalness: number;
@@ -9,6 +9,7 @@ export interface ObjectMaterial {
   colorMap?: MediaRef;
   normalMap?: MediaRef;
   roughnessMap?: MediaRef;
+  metalnessMap?: MediaRef;
   repeat?: [number, number];
   emissive?: string;
   emissiveStrength?: number;

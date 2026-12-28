@@ -12,7 +12,7 @@ import { trimmed } from '../panels/numeric';
 import { patchSceneEnvMap, setSceneEnvMap } from './env-map';
 import { applyMaterial, applyMaterialMedia, mapsOfMedia } from './use';
 
-const ROLE_LABEL: Record<MapRole, string> = { colorMap: 'Colour', normalMap: 'Normal', roughnessMap: 'Roughness' };
+const ROLE_LABEL: Record<MapRole, string> = { colorMap: 'Colour', normalMap: 'Normal', roughnessMap: 'Roughness', metalnessMap: 'Metalness' };
 const PRESETS = 8;
 
 let menu: ContextMenu | null = null;
