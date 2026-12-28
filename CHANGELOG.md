@@ -2,6 +2,19 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.22.0 · 2026-12-28
+
+Patina materials for the Scene studio: brick, boards, cloth, stone, rust and more, at their real size. Checked in Chrome on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.
+
+### Added
+
+- Patina, beside More materials in the Material section. Patina, by Kim2091 under the Apache License 2.0, draws seamless materials from short recipes. FormCraft downloads it when you press its button, about 170 MB once for every Form app on the computer.
+- Put a material on the selected shape or model, or only add it to the library. On a shape it repeats so that it has its real size. A scene keeps the pictures and opens without Patina.
+- Change a recipe, check it, draw it and keep it among your own; or start one from a photo or an old texture.
+- Patina shapes, in the Add menu: four detailed models, new or worn.
+- Shapes and models take a metalness map, beside colour, normal and roughness.
+- Agents: `patina_info`, `patina_preview`, `patina_add` and `patina_shape`, and `metalnessMapId` in the scene tools. An agent can write a recipe; only you can download Patina.
+
 ## 0.21.1 · 2026-12-25
 
 Paid runs start once and show the right price, a result that did not download can be fetched again, and exports, projects and saved keys keep what you gave them.
