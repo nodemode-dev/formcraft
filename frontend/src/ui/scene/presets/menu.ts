@@ -39,6 +39,7 @@ function rowsOf(h: MenuHandlers): Array<Row | null> {
     null,
     { id: 'library', glyph: 'library', label: 'From library', run: h.library },
     { id: 'starter', glyph: 'spShapes', label: 'From starter library...', run: () => void import('../../library/starter/starter-picker').then((m) => m.starterInto('scene')) },
+    { id: 'patina', glyph: 'cube', label: 'Patina shapes...', run: () => void import('../patina').then((m) => m.openPatina('shapes')) },
     { id: 'model', glyph: 'cube', label: 'Upload a 3D model', run: () => h.upload('model') },
     { id: 'image', glyph: 'image', label: 'Upload an image', run: () => h.upload('image') },
     { id: 'world', glyph: 'globe', label: 'Upload a world', run: () => h.upload('splat') },

@@ -89,6 +89,8 @@ from app.routers import demos as demos_router  # noqa: E402
 app.include_router(demos_router.router, prefix="/api")
 from app.routers import bodies as bodies_router  # noqa: E402
 app.include_router(bodies_router.router, prefix="/api")
+from app.routers import patina as patina_router  # noqa: E402
+app.include_router(patina_router.router)
 from app.routers import providers as providers_router  # noqa: E402
 app.include_router(providers_router.router, prefix="/api")
 if config.is_android():

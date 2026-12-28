@@ -1,5 +1,6 @@
 .fc-mt { padding-top: var(--space-2); border-top: 1px solid var(--line-1); }
 .fc-mt-more { padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--fs-11); cursor: pointer; }
+.fc-mt-links { display: flex; gap: var(--space-3); }
 .fc-mt-more:hover:not(:disabled) { color: var(--text-primary); text-decoration: underline; }
 .fc-mt-more:disabled { opacity: 0.5; cursor: default; }
 .fc-mt-presets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-1); min-height: var(--ctl-md); }

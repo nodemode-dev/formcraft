@@ -744,6 +744,51 @@ async def body_pack_install(a, ctx):
     return await _t(rts.bodies.install_pack, a["id"])
 
 
+def _patina(fn, *args):
+    module = svc.form_patina
+    why = svc.patina.unavailable()
+    if why:
+        raise ToolError("not_on_android", why)
+    try:
+        return fn(*args)
+    except module.PatinaError as err:
+        hint = next((d["hint"] for d in err.diagnostics if d["severity"] == "error" and d.get("hint")), "")
+        raise ToolError("recipe_failed", f"{err} {hint}".strip()) from None
+
+
+_RECIPE = {
+    "id": _s("Recipe id from patina_info, such as patina/red_brick_wall or yours/my-wall, or the draft/... a preview of your text answered.", maxLength=120),
+    "text": _s("A recipe you wrote or changed, in place of the text of id.", maxLength=400_000),
+}
+
+
+@tool("patina_info", "Read Patina's recipes and guide", "Read what Patina knows, the material maker by Kim2091 that the person can download from the window. topic status: whether it is on this computer; recipes: every material, its id and what it is; recipe: one recipe's text (name is its id); guide: how to write a recipe, on one page (name layers, materials or checks for the longer pages); nodes: every tool a recipe can use; node: one of them in full; shapes: the models it can build; kinds: the starting materials the person can measure a picture with.", {"topic": _s("What to read.", enum=["status", "recipes", "recipe", "guide", "nodes", "node", "shapes", "kinds"]), "name": _s("The recipe id, the guide page or the node.", maxLength=120)}, ("topic",))
+async def patina_info(a, ctx):
+    return out(await _t(_patina, svc.form_patina.told, a["topic"], a.get("name")), {"topic": a["topic"]})
+
+
+@tool("patina_preview", "Preview a Patina material", "Draw a Patina material and answer the picture: a lit ball and the surface in low light, or with sheet true every map. Give id or text, a recipe you wrote or changed. A mistake in the text comes back with its line and a hint. Nothing is added to the library. Look at the picture before you use a material.", {**_RECIPE, "sheet": _b("Every map beside the lit pictures.")})
+async def patina_preview(a, ctx):
+    made = await _t(_patina, svc.form_patina.preview, a.get("id"), a.get("text"), bool(a.get("sheet")))
+    png, width, height = await _t(_png_capped, Path(made["path"]).read_bytes())
+    info = {"id": made["id"], "warnings": made["warnings"], "seconds": made["seconds"], "width": width, "height": height}
+    return out(json.dumps(_plain(info)), info, [{"mime": "image/png", "base64": base64.b64encode(png).decode()}])
+
+
+@tool("patina_add", "Add a Patina material to the library", "Make a Patina material's maps and add them to the library as one material: colour, normal, roughness and, where there is metal, metalness. Give the answered mediaId as materialMediaId to scene_add or scene_update to put it on a shape or a model; sizeM is how wide one tile is in metres, so set tiling to the object's length divided by it. The first use of a material takes a few seconds on a graphics card and up to a few minutes without one.", {**_RECIPE, "name": _s("With text or a draft: also keep it under this name among the person's own recipes.", maxLength=80), "size": _i("Width and height of the maps in pixels (default 1024).", enum=[512, 1024, 2048, 4096])}, hint="A")
+async def patina_add(a, ctx):
+    made = await _t(_patina, svc.form_patina.make, a.get("id"), a.get("text"), a.get("name"), a.get("size", 1024))
+    row = await _t(svc.patina.add_material, made)
+    return {"mediaId": row["id"], "name": made["title"], "recipe": made["recipe"], "sizeM": made["size_m"], "maps": row["meta"]["credit"]["maps"]}
+
+
+@tool("patina_shape", "Add a Patina model to the library", "Build one of Patina's own models (patina_info with topic shapes lists them), new or worn, and add it to the library as a 3D model in metres. Put it in the scene with scene_add. The first build takes from one to several minutes.", {"shape": _s("Shape id.", maxLength=60), "wear": _n("0 is new, 1 a wreck (default 0).", minimum=0, maximum=1)}, ("shape",), hint="A")
+async def patina_shape(a, ctx):
+    made = await _t(_patina, svc.form_patina.build_shape, a["shape"], float(a.get("wear", 0)))
+    row = await _t(svc.patina.add_shape, made)
+    return {"mediaId": row["id"], "name": made["title"], "triangles": made["triangles"], "sizeM": made["size_m"]}
+
+
 @tool("garments_list", "Garments", "The garments a character made here can wear, which bases each one fits, and whether FormFabric is open for fitting more. Put them on with wear in scene_character_create or scene_character_shape.")
 async def garments_list(a, ctx):
     return await _t(rts.bodies.read_garments)

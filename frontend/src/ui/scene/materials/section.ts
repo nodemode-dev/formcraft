@@ -60,7 +60,7 @@ export function materialSection(host: SectionHost): Section {
   ).join('');
   const root = el(
     '<div class="fc-sp-stack fc-mt">' +
-      `<div class="fc-sp-line"><span class="fc-sp-gl" data-en="Material">${t('Material')}</span><button type="button" class="fc-mt-more" data-k="more" data-en="More materials">${t('More materials')}</button></div>` +
+      `<div class="fc-sp-line"><span class="fc-sp-gl" data-en="Material">${t('Material')}</span><span class="fc-mt-links"><button type="button" class="fc-mt-more" data-k="patina" data-en="Patina">${t('Patina')}</button><button type="button" class="fc-mt-more" data-k="more" data-en="More materials">${t('More materials')}</button></span></div>` +
       `<div class="fc-mt-presets" role="group" aria-label="${t('Quick materials')}"></div>` +
       `<div class="fc-mt-maps">${slots}</div>` +
       `<div class="fc-sp-pair"><div class="fc-sp-field"><span class="fc-sp-flabel" data-en="Tiling X">${t('Tiling X')}</span><span data-slot="rx"></span></div><div class="fc-sp-field"><span class="fc-sp-flabel" data-en="Tiling Y">${t('Tiling Y')}</span><span data-slot="ry"></span></div></div>` +
@@ -120,6 +120,11 @@ export function materialSection(host: SectionHost): Section {
   q(root, '[data-k="more"]').addEventListener('click', () => {
     host.run.close();
     void fromStarter(['texture'], t('Choose a material')).then((m) => m && applyMaterialMedia(host.ctx, m));
+  });
+
+  q(root, '[data-k="patina"]').addEventListener('click', () => {
+    host.run.close();
+    void import('../patina').then((m) => m.openPatina('materials'));
   });
 
   let presetsAsked = false;
@@ -183,6 +188,7 @@ export function materialSection(host: SectionHost): Section {
       if (!host.run.open) setValue(emissive, m.emissive ?? '#000000');
       setDisabled(emissive, off);
       setDisabled(q<HTMLButtonElement>(root, '[data-k="more"]'), off);
+      setDisabled(q<HTMLButtonElement>(root, '[data-k="patina"]'), off);
       for (const b of Array.from(presetBox.querySelectorAll('button'))) setDisabled(b as HTMLButtonElement, off);
     },
   };
