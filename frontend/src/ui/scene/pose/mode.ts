@@ -4,7 +4,8 @@ import { Emitter } from '../../../engine/emitter';
 import { anyDialogOpen } from '../../dialogs';
 import type { SceneContext } from '../context';
 import { EDITOR_LAYER } from '../contract';
-import { SNAP_STEP } from '../view/gizmo';
+import { reach } from '../../finger';
+import { SNAP_STEP, fitFinger } from '../view/gizmo';
 import { readTheme } from '../view/theme';
 import { BoneLines, mainPairs } from './lines';
 import { boneLabel, mainBones } from './main-bones';
@@ -120,6 +121,7 @@ export class PoseMode {
 
     const controls = new TransformControls(view.camera, view.canvas);
     controls.disconnect();
+    fitFinger(controls, view.canvas);
     controls.size = GIZMO_SIZE;
     controls.setMode('rotate');
     controls.setSpace('local');
@@ -240,7 +242,7 @@ export class PoseMode {
     const cam = view.camera;
     cam.updateMatrixWorld();
     let best: Marker | null = null;
-    let near = HIT_PX;
+    let near = reach(HIT_PX);
     for (const m of s.markers) {
       this.tmp.copy(m.mesh.position).project(cam);
       if (this.tmp.z < -1 || this.tmp.z > 1) continue;

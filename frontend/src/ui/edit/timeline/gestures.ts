@@ -470,18 +470,22 @@ export function attachGestures(core: Core, ruler: HTMLElement): void {
       const onMove = (ev: PointerEvent): void => {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) >= DRAG_PX) {
           moved = true;
-          window.removeEventListener('pointermove', onMove, true);
-          window.removeEventListener('pointerup', onUp, true);
+          drop();
           move(e, id);
         }
       };
-      const onUp = (): void => {
+      const drop = (): void => {
         window.removeEventListener('pointermove', onMove, true);
         window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', drop, true);
+      };
+      const onUp = (): void => {
+        drop();
         if (!moved && !additive(e) && was && store.selection.clips.length > 1) store.select([id], 'replace');
       };
       window.addEventListener('pointermove', onMove, true);
       window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', drop, true);
       return;
     }
     if (rowAtY(core.rows, core.point(e).y) || target === core.scroll || target === core.canvas || target.classList.contains('fc-etl-lane') || target.classList.contains('fc-etl-krow') || target.classList.contains('fc-etl-krows')) {

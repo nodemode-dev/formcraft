@@ -1,6 +1,8 @@
 import { el, escapeHtml, patchList, setAttr, setClass } from '../dom';
 import { icon } from '../icons';
 import { t } from '../i18n';
+import { onAndroid } from '../android';
+import { onWindowResize } from '../typing';
 import '../../styles/prompt.css';
 
 export type MentionKind = 'image' | 'video' | 'audio' | 'character';
@@ -354,9 +356,14 @@ class ChipMenu {
       },
       true,
     );
-    window.addEventListener('resize', () => this.close(false));
+    const again = (): void => {
+      if (this.isOpen && this.chip) place(this.el, this.chip.getBoundingClientRect());
+    };
+    onWindowResize(() => this.close(false), again);
     window.addEventListener('scroll', (e) => {
-      if (this.isOpen && !this.el.contains(e.target as Node)) this.close(false);
+      if (!this.isOpen || this.el.contains(e.target as Node)) return;
+      if (onAndroid()) again();
+      else this.close(false);
     }, true);
   }
 

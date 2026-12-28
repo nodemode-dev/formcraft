@@ -1,6 +1,7 @@
 import type { SceneStore } from '../../../engine/scene/store';
 import { isAncestor } from '../../../engine/scene/tree';
 import { setHidden } from '../../dom';
+import { pace } from '../../finger';
 
 export interface Shown {
   id: string;
@@ -171,9 +172,11 @@ export class RowDrag {
 
   private loop(): void {
     cancelAnimationFrame(this.frame);
+    const frames = pace();
     const step = (): void => {
       const p = this.press;
       if (!p || !p.started) return;
+      const gone = frames();
       const box = this.deps.scroller.getBoundingClientRect();
       const top = p.clientY - box.top;
       const bottom = box.bottom - p.clientY;
@@ -182,7 +185,7 @@ export class RowDrag {
       else if (bottom < EDGE_PX) by = Math.ceil(((EDGE_PX - bottom) / EDGE_PX) * SCROLL_PX);
       if (by !== 0) {
         const before = this.deps.scroller.scrollTop;
-        this.deps.scroller.scrollTop = before + by;
+        this.deps.scroller.scrollTop = before + by * gone;
         if (this.deps.scroller.scrollTop !== before) this.plan();
       }
       this.frame = requestAnimationFrame(step);

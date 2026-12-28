@@ -2,14 +2,18 @@ import json
 import logging
 import os
 import signal
+import socket
 import sys
 import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from app.core import config
+
 LOG_NAME = "formcraft-engine.log"
 LOCK_NAME = "engine.lock"
 PORT_NAME = "engine.port"
+KEPT_PORT_NAME = "window-port.txt"
 LOG_BYTES = 1_048_576
 LOG_KEEP = 3
 STARTED = time.time()
@@ -166,7 +170,7 @@ def claim(data: Path) -> Path:
         held = int(info.get("pid", 0))
     except (OSError, ValueError, AttributeError, TypeError):
         info, held = {}, 0
-    if held and held != os.getpid() and alive(held) and _is_engine(held, info):
+    if held and held != os.getpid() and not config.is_android() and alive(held) and _is_engine(held, info):
         if not (info.get("token") and _orphaned(info) and _retire(held)):
             raise AlreadyRunning(f"formcraft is already running on {data} (engine process {held}).")
     parent = parent_pid()
@@ -184,6 +188,30 @@ def release(data: Path) -> None:
             lock.unlink()
     except (OSError, ValueError, AttributeError):
         pass
+
+
+def free_port(port: int = 0) -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if port and sys.platform != "win32":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
+        return probe.getsockname()[1]
+
+
+def steady_port(data: Path) -> int:
+    kept = data / KEPT_PORT_NAME
+    try:
+        port = int(kept.read_text(encoding="utf-8"))
+        if 1024 <= port <= 65535:
+            return free_port(port)
+    except (OSError, ValueError):
+        pass
+    port = free_port()
+    try:
+        kept.write_text(str(port), encoding="utf-8")
+    except OSError:
+        pass
+    return port
 
 
 def listening_port(server) -> int:

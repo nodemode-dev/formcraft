@@ -1,6 +1,6 @@
 import '../../styles/media-panel.css';
 import { ApiError, getMedia, listMedia, mediaThumbUrl, type Media, type MediaKind } from '../../io/api';
-import { onLibrary } from '../../io/events';
+import { onLibrary, onRegained } from '../../io/events';
 import { DROP_MIME } from '../canvas/base/place';
 import { confirmAndDelete } from '../delete-media';
 import { el, patchList, q, setAttr, setClass, setDisabled, setHidden, setText } from '../dom';
@@ -430,7 +430,10 @@ export function createMediaPanel(opts: MediaPanelOptions): MediaPanel {
   return {
     el: root,
     activate(): void {
-      if (!offLibrary) offLibrary = onLibrary((ev) => void onChange(ev.op, ev.id));
+      if (!offLibrary) {
+        const offs = [onLibrary((ev) => void onChange(ev.op, ev.id)), onRegained(() => void load())];
+        offLibrary = () => { for (const off of offs) off(); };
+      }
       if (loadState === 'idle' || loadState === 'failed') void load();
     },
     selected: () => shown.filter((m) => selected.has(m.id)),

@@ -4,6 +4,7 @@ import { onConnection, onLibrary, type LibraryEvent } from '../../io/events';
 import { confirmAndDelete } from '../delete-media';
 import { Dialog } from '../dialogs';
 import { el, isMac, patchList, pendingClass, q, setAttr, setChecked, setClass, setHidden, setStyleVar, setText, setTitle, swapMedia } from '../dom';
+import { pace } from '../finger';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
@@ -23,7 +24,7 @@ interface TabDef { id: TabId; label: string; kinds: MediaKind[] | null }
 interface Entry { m: Media; ts: number }
 interface Group { key: string; label: string; rows: Entry[]; count: number }
 interface Cell { id: string; l: number; t: number; r: number; b: number }
-interface Drag { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; cells: Cell[]; raf: number; k: number }
+interface Drag { id: number; sx: number; sy: number; cx: number; cy: number; x0: number; y0: number; on: boolean; additive: boolean; base: Map<string, Media>; cells: Cell[]; raf: number; frames: () => number; k: number }
 
 const TABS: TabDef[] = [
   { id: 'all', label: 'All', kinds: null },
@@ -1143,6 +1144,7 @@ class LibraryModal extends Dialog {
       base: additive ? new Map(this.selected) : new Map(),
       cells: [],
       raf: 0,
+      frames: pace(),
       k,
     };
   }
@@ -1182,13 +1184,14 @@ class LibraryModal extends Dialog {
   private tick(): void {
     const d = this.drag;
     if (!d?.on) return;
+    const gone = d.frames();
     const sr = this.scroll.getBoundingClientRect();
     let dy = 0;
     if (d.cy < sr.top + EDGE_PX) dy = -Math.min(SCROLL_MAX, 2 + ((sr.top + EDGE_PX - d.cy) / EDGE_PX) * SCROLL_MAX);
     else if (d.cy > sr.bottom - EDGE_PX) dy = Math.min(SCROLL_MAX, 2 + ((d.cy - (sr.bottom - EDGE_PX)) / EDGE_PX) * SCROLL_MAX);
     if (dy) {
       const was = this.scroll.scrollTop;
-      this.scroll.scrollTop = was + dy;
+      this.scroll.scrollTop = was + dy * gone;
       if (this.scroll.scrollTop !== was) this.paintDrag();
     }
     d.raf = requestAnimationFrame(() => this.tick());

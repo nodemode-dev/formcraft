@@ -5,6 +5,7 @@ import { el, isMac, q, setAttr, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import { t } from './i18n';
 import { placeFloating, pointTarget, safeArea } from './position';
+import { onWindowResize } from './typing';
 import '../styles/menu.css';
 
 export interface SubMenu {
@@ -67,6 +68,7 @@ export class PopupMenu {
   private openSub: PopupMenu | null = null;
   private subTop = 0;
   private floor: number | null = null;
+  private again: (() => void) | null = null;
 
   constructor(private readonly parent: PopupMenu | null = null, standalone = false) {
     this.panel = el<HTMLElement>(`<div class="cv-menu" role="menu" tabindex="-1" hidden><div class="cv-menu-list" role="none"></div>${MENU_MORE}</div>`);
@@ -90,7 +92,7 @@ export class PopupMenu {
         },
         true,
       );
-      window.addEventListener('resize', () => this.close());
+      onWindowResize(() => this.close(), () => this.isOpen && this.again?.());
     }
   }
 
@@ -199,6 +201,10 @@ export class PopupMenu {
   }
 
   openAt(x: number, y: number): void {
+    this.again = () => {
+      this.closeSub();
+      this.openAt(x, y);
+    };
     this.floor = barFloor();
     this.refresh();
     this.panel.style.visibility = 'hidden';
@@ -324,7 +330,10 @@ export class MenuBar {
       this.altLone = false;
       setClass(document.documentElement, 'is-menu-mnemonics', false);
     });
-    window.addEventListener('resize', () => this.close());
+    onWindowResize(() => this.close(), () => {
+      const b = this.bars[this.openIndex];
+      if (b) b.menu.panel.style.maxHeight = `${menuCap(b.menu.panel.offsetTop)}px`;
+    });
     document.addEventListener('keydown', (e) => this.key(e), true);
     document.addEventListener('keyup', (e) => this.altUp(e), true);
   }

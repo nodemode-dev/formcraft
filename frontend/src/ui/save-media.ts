@@ -1,6 +1,8 @@
 import { commands } from '../engine/commands';
 import { jobs } from '../engine/jobs';
 import { ApiError, deleteMedia, downloadBatch, downloadMedia, getMedia, getSettings, mediaFileUrl, previewFileName, type FailedFile, type Media, type SavedFile, type Settings } from '../io/api';
+import { bridge } from './android';
+import { androidBlob, androidFolder, androidMedia } from './android-save';
 import { t, tn } from './i18n';
 import { jobToastKey } from './job-toasts';
 import { browserSave, currentProject, folderOf, importForSave, pickOutputFolder, pickSavePath, revealAction } from './output-files';
@@ -121,6 +123,39 @@ function startBrowserDownload(id: string): void {
   toast(t('Your browser is downloading the file.'), 'info', { key: SAVE_KEY });
 }
 
+async function throughAndroid(key: string, note: string, run: () => Promise<string>): Promise<string | null> {
+  const off = toast(note, 'info', { key, ms: 0 });
+  try {
+    const name = await run();
+    if (name) toast(t('Saved "{name}".').replace('{name}', () => name), 'success', { key });
+    else off();
+    return name || null;
+  } catch (err) {
+    toast(reason(err), 'error', { key, ms: SUMMARY_MS });
+    return null;
+  }
+}
+
+export async function saveManyOnAndroid(ids: string[], folder: string, key: string, project: string | null = null): Promise<void> {
+  const off = toast(tn(ids.length, 'Saving {n} file...', 'Saving {n} files...'), 'info', { key, ms: 0 });
+  try {
+    const got = await androidFolder(ids, folder, project);
+    if (!got) {
+      off();
+      return;
+    }
+    if (got.files > 0 && got.files === got.of) {
+      toast(tn(got.files, 'Saved {n} file to {folder}', 'Saved {n} files to {folder}').replace('{folder}', () => got.name), 'success', { key });
+      return;
+    }
+    const head = got.files ? t('Saved {saved} of {total} files.').replace('{saved}', String(got.files)).replace('{total}', String(got.of)) : t('No files were saved.');
+    const lines = await failureLines(got.failed);
+    toast([head, ...lines].join('\n'), got.files ? 'warning' : 'error', { key, ms: SUMMARY_MS });
+  } catch (err) {
+    toast(reason(err), 'error', { key, ms: SUMMARY_MS });
+  }
+}
+
 async function saveOne(id: string, settings: Settings | null): Promise<void> {
   const ask = settings?.askLocation === true;
   if (ask && !inDesktop()) {
@@ -157,6 +192,14 @@ async function nameOf(id: string): Promise<string> {
   }
 }
 
+async function failureLines(failed: FailedFile[]): Promise<string[]> {
+  const listed = failed.slice(0, LISTED_FAILURES);
+  const names = await Promise.all(listed.map((f) => nameOf(f.id)));
+  const lines = listed.map((f, i) => `${names[i]}: ${f.message}`);
+  if (failed.length > listed.length) lines.push(tn(failed.length - listed.length, '{n} more file could not be saved.', '{n} more files could not be saved.'));
+  return lines;
+}
+
 async function summarize(saved: SavedFile[], failed: FailedFile[]): Promise<void> {
   if (!failed.length) {
     const folder = saved.length ? folderOf(saved[0].path) : '';
@@ -164,10 +207,7 @@ async function summarize(saved: SavedFile[], failed: FailedFile[]): Promise<void
     toast(text, 'success', { key: SAVE_KEY, actions: revealAction(folder) });
     return;
   }
-  const listed = failed.slice(0, LISTED_FAILURES);
-  const names = await Promise.all(listed.map((f) => nameOf(f.id)));
-  const lines = listed.map((f, i) => `${names[i]}: ${f.message}`);
-  if (failed.length > listed.length) lines.push(tn(failed.length - listed.length, '{n} more file could not be saved.', '{n} more files could not be saved.'));
+  const lines = await failureLines(failed);
   const total = saved.length + failed.length;
   const head = saved.length ? t('Saved {saved} of {total} files.').replace('{saved}', String(saved.length)).replace('{total}', String(total)) : t('No files were saved.');
   toast([head, ...lines].join('\n'), saved.length ? 'warning' : 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
@@ -215,6 +255,12 @@ export async function saveMedia(ids: string[]): Promise<void> {
   if (!unique.length || saving) return;
   saving = true;
   try {
+    if (bridge()) {
+      const project = currentProject();
+      if (unique.length === 1) await throughAndroid(SAVE_KEY, t('Saving...'), () => androidMedia(unique[0], { project }));
+      else await saveManyOnAndroid(unique, project ?? 'FormCraft', SAVE_KEY, project);
+      return;
+    }
     let settings: Settings | null = null;
     try {
       settings = await getSettings();
@@ -229,6 +275,7 @@ export async function saveMedia(ids: string[]): Promise<void> {
 }
 
 export async function saveBlob(blob: Blob, name: string, title: string): Promise<string | null> {
+  if (bridge()) return throughAndroid(SAVE_KEY, t('Saving...'), () => androidBlob(blob, name));
   if (!inDesktop()) {
     const url = URL.createObjectURL(blob);
     browserSave(url, name);

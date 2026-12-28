@@ -3,6 +3,7 @@ import './library-window.css';
 import { studios } from '../../engine/studios';
 import { listMedia, mediaThumbUrl, type Media, type MediaKind, type MediaQuery } from '../../io/api';
 import { el, q, setClass, setHidden, setText } from '../dom';
+import { onAndroid } from '../android';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { commands } from '../../engine/commands';
@@ -131,6 +132,7 @@ class LibraryWindow {
   private busy = false;
   private timer = 0;
   private geo: Geo | null = null;
+  private roomy: Geo | null = null;
   private geoKey = '';
   private readonly starter = new Map<string, StarterItem>();
   private readonly grid: VirtualGrid;
@@ -249,7 +251,11 @@ class LibraryWindow {
       this.gesture(e, '');
     });
     for (const h of this.root.querySelectorAll<HTMLElement>('.fc-lw-edge')) h.addEventListener('pointerdown', (e) => e.button === 0 && this.gesture(e, h.dataset.edge ?? ''));
-    window.addEventListener('resize', () => this.open && this.geo && this.place(this.geo));
+    window.addEventListener('resize', () => {
+      if (!this.open || !this.geo) return;
+      if (onAndroid()) this.roomy ??= this.geo;
+      this.place(this.roomy ?? this.geo);
+    });
     studios.on('active', () => {
       if (this.open && this.key() !== this.geoKey) this.place(this.load());
     });
@@ -265,6 +271,7 @@ class LibraryWindow {
   }
 
   private load(): Geo {
+    this.roomy = null;
     this.geoKey = this.key();
     try {
       const g = JSON.parse(readPref(this.geoKey) ?? '') as Geo;
@@ -293,6 +300,7 @@ class LibraryWindow {
   private gesture(e: PointerEvent, edge: string): void {
     e.preventDefault();
     const start = this.geo ?? this.load();
+    this.roomy = null;
     const x0 = e.clientX;
     const y0 = e.clientY;
     const target = e.currentTarget as HTMLElement;

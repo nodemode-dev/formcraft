@@ -1,6 +1,7 @@
 import '../styles/about.css';
 import { capabilities, getSettings } from '../io/api';
 import { APP_NAME, VERSION } from '../version';
+import { bridge } from './android';
 import { Dialog } from './dialogs';
 import { el, q, setClass, setText, setTitle } from './dom';
 import { t } from './i18n';
@@ -16,7 +17,7 @@ const ROWS: ReadonlyArray<{ id: Field; label: string; tall?: boolean }> = [
   { id: 'downloads', label: 'Download folder', tall: true },
 ];
 
-const OS_NAMES: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' };
+const OS_NAMES: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux', android: 'Android' };
 
 let dialog: Dialog | null = null;
 const values = new Map<Field, HTMLElement>();
@@ -52,6 +53,7 @@ function build(): Dialog {
   };
   const grid = el('<dl class="fc-about-grid"></dl>');
   for (const row of ROWS) {
+    if (row.tall && bridge()) continue;
     const node = el(`<div class="fc-about-row${row.tall ? ' is-tall' : ''}"><dt></dt><dd class="fc-about-val"></dd></div>`);
     const label = q(node, 'dt');
     label.dataset.en = row.label;

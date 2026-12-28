@@ -1,10 +1,12 @@
 import { getMedia, type Media } from '../../io/api';
 import { listTags, patchMedia, setMediaTags, tidyMedia, type TagCount } from '../../io/api-library';
-import { onLibrary } from '../../io/events';
+import { onLibrary, onRegained } from '../../io/events';
 import { el, patchList, q, setAttr, setClass, setHidden, setHtml, setStyleVar, setText, setTitle } from '../dom';
+import { onAndroid } from '../android';
 import { onLanguage, relabel, t } from '../i18n';
 import { icon } from '../icons';
 import { toast } from '../toasts';
+import { typingIn } from '../typing';
 import '../../styles/characters.css';
 
 const SAVE_MS = 450;
@@ -52,6 +54,9 @@ function pull(m: Media): void {
 
 onLibrary((ev) => {
   if (ev.op === 'changed' && shown && ev.id === shown.id && Date.now() - lastWrite > ECHO_MS) pull(shown);
+});
+onRegained(() => {
+  if (shown && Date.now() - lastWrite > ECHO_MS) pull(shown);
 });
 
 export class FavouriteToggle {
@@ -209,11 +214,16 @@ export class TagsEditor {
       },
       true,
     );
-    window.addEventListener('resize', () => this.closeSug());
+    const away = (): void => {
+      if (!this.open) return;
+      if (onAndroid() && typingIn(this.box)) requestAnimationFrame(() => this.open && this.place());
+      else this.closeSug();
+    };
+    window.addEventListener('resize', away);
     window.addEventListener(
       'scroll',
       (e) => {
-        if (this.open && !this.sug.contains(e.target as Node)) this.closeSug();
+        if (!this.sug.contains(e.target as Node)) away();
       },
       true,
     );

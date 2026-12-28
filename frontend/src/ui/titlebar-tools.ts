@@ -8,6 +8,7 @@ import { JobsPopover } from './jobs-popover';
 import { registerMissing } from './menus';
 import { TEXT_EDITS } from './native-menu';
 import { isLightTheme, onThemeChange, readChoice, setTheme } from './themes';
+import { onWindowResize } from './typing';
 import '../styles/titlebar.css';
 
 const MAX_RESULTS = 8;
@@ -110,7 +111,7 @@ export class TitleTools {
       true,
     );
     window.addEventListener('blur', () => this.close(false));
-    window.addEventListener('resize', () => this.close(false));
+    onWindowResize(() => this.close(false), () => undefined);
 
     registerMissing([
       { id: SEARCH_ID, label: 'Search Commands', group: 'Help', keys: ['Mod+KeyK'], run: () => this.open() },

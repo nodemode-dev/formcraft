@@ -15,6 +15,9 @@ Keep the family's contracts true in formcraft: one engine and one window on desk
 - `Termux.kt` and `EngineProvider.kt` are the family's shared files. Change only their package line; a fix goes to the shared copy first.
 - `setup/build_android [VERSION]` stages only `backend/app`, `backend/formcraft_android.py` and `frontend/dist`. FFmpeg is `jniLibs/arm64-v8a/libffmpeg.so`, `libffprobe.so` and its libraries, checked against `backend/app/services/ffmpeg_record.py`; nothing is downloaded at run time. Without an `aarch64-linux-android` record the build stops unless `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1`.
 - In the engine, `config.is_android()` gates what cannot run: terminal tabs (`terminal.unavailable()`), FFmpeg downloads (`binaries.fetch`), the starter library and demos (not staged). Say "not on Android" in the app's own words.
+- Saving: the engine writes into `FormCraft/Outbox` (`services/outbox.py`), `frontend/src/ui/android-save.ts` calls the bridge's `save` or `saveFolder`, and the notice waits for the answer: the final name, or empty after a cancel. Never show a private path on Android.
+- `setup/android_start_check` starts the engine twice with only `requirements_android.txt`; run it after a change to `formcraft_android.py`, `runtime.py`, the requirements or the lifespan. `sys.platform` is "android" there, not "linux".
+- A menu or list with a field closes through `onWindowResize` in `typing.ts`, never on a plain resize: the keyboard changes the height. Handle reach goes through `finger.ts`.
 - In the window, `frontend/src/ui/android.ts` (`onAndroid`, `formFactor`, `bridge`, `ask`) and `frontend/src/styles/android.css` (`:root[data-form]`). The boot script in `index.html` sets `data-form` before the first paint. The full menu row shows on every form factor and scrolls sideways.
 
 ## Providers and the Assistant

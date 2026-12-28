@@ -5,6 +5,7 @@ import type { EditStore } from '../../../engine/edit/store';
 import { cssFont, textPixelSize } from '../../../engine/edit/render/text';
 import type { TextElement, Tick } from '../../../engine/edit/types';
 import { el, q, setHidden } from '../../dom';
+import { pickNear } from '../../finger';
 import {
   CURSORS,
   HANDLES,
@@ -339,8 +340,8 @@ export class Overlay implements OverlayApi {
   }
 
   private handleAt(g: Geo, sp: Screen): HandleId | 'rot' | null {
-    for (const h of this.handlePos(g)) if (Math.hypot(h.sp.x - sp.x, h.sp.y - sp.y) <= HIT) return h.id;
-    return null;
+    const far = (a: Screen): number => Math.hypot(a.x - sp.x, a.y - sp.y);
+    return pickNear(this.handlePos(g), (h) => far(h.sp), HIT, far(this.S(applyMat(g.place.m, { x: 0, y: 0 }))))?.id ?? null;
   }
 
   private point(e: PointerEvent): { sp: Screen; p: Pt } {

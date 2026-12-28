@@ -1,6 +1,7 @@
 import { commands, type Command } from '../../engine/commands';
 import { shortcuts } from '../../engine/shortcuts';
 import { studios } from '../../engine/studios';
+import { bridge } from '../android';
 import { anyDialogOpen } from '../dialogs';
 import { t } from '../i18n';
 import { setProjectNameSource } from '../output-files';
@@ -150,9 +151,9 @@ export function registerFileCommands(): void {
         else await saveTo('copy');
       },
     },
-    { id: 'revealProject', label: () => t(revealLabel()), group: 'File', enabled: inStudio, run: reveal },
+    ...(bridge() ? [] : [{ id: 'revealProject', label: () => t(revealLabel()), group: 'File', enabled: inStudio, run: reveal }]),
     { id: 'closeProject', label: 'Close', group: 'File', keys: ['Mod+KeyW'], enabled: () => inStudio() && studios.activeRoot !== 'board', run: close },
-    { id: 'openOutputFolder', label: 'Open Output Folder', group: 'File', run: openOutputFolder },
+    ...(bridge() ? [] : [{ id: 'openOutputFolder', label: 'Open Output Folder', group: 'File', run: openOutputFolder }]),
     ...RECENT_IDS.map((id, i): Command => ({
       id,
       label: () => recent(i)?.name ?? t('No recent projects'),

@@ -41,10 +41,11 @@ A pre-release suffix such as `0.15.0-beta.1` is accepted; formcompiler treats `-
 | --- | --- | --- |
 | `check` | ubuntu, macOS, Windows | `npm ci`, `npm run typecheck` and `npm run build` in `frontend/`, the engine's requirements, `backend/formcraft_engine.py --selfcheck`, `setup/versions.py`, and `.claude/skills/check_skills.py` |
 | `tests` | ubuntu | `npm test` (vitest) in `frontend/`, `python -m pytest` in `backend/`, and `setup/notices.py --check` (the third-party notices cover what ships) |
+| `android-start` | ubuntu, Python 3.13 | only `backend/requirements_android.txt`, then `setup/android_start_check` starts the engine twice, the second time after a kill |
 | `characters` | ubuntu, macOS, Windows | `setup/form3d.py` fetches the pinned form3d and checks it, `cargo clippy` in `native/`, then the Python module is built and imported |
 | `install` | ubuntu | `./formcraft install`, then the engine self-check from the virtual environment it made in `backend/` |
 
-There is no Android job in this repository; the APK is built only by formcompiler's extra, or by hand.
+No job here builds the APK; that is done only by formcompiler's extra, or by hand.
 
 ## Build locally
 

@@ -6,6 +6,7 @@ import type { CanvasStage } from '../stage/stage';
 import { fontsReady, measureText } from '../stage/render';
 import type { ToolState, TextStyle } from './state';
 import { t } from '../../i18n';
+import { panToField } from '../../typing';
 
 interface Session {
   id: string | null;
@@ -43,6 +44,7 @@ export class TextController {
     });
     box.addEventListener('blur', () => this.commit());
     stage.on('view', () => this.layout());
+    panToField(box, host, (dy) => stage.panBy(0, dy));
     tools.on('change', () => this.restyle());
     store.on('reset', () => this.cancel());
     store.on('base', () => this.cancel());
