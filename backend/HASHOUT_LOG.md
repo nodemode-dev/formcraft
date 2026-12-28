@@ -74,6 +74,8 @@ backend/
     └── services/
         ├── outbox.py              the Outbox of files that Android's own sheets place, swept at each start (0.21.0)
         ├── window_store.py        the kept copy of the window's settings and the script that puts it back (0.21.0)
+        ├── form_patina.py         the family's Patina: pinned download, runner, recipes, shapes; form_patina_routes.py its routes (0.22.0)
+        ├── patina.py              a Patina material or shape as library items (0.22.0)
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
@@ -2502,3 +2504,14 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Unanswered requests.** `bye` puts requests back into the queue that were shown and not answered. A poll that began before the goodbye does not take them, or the closing window would swallow them again. The window ignores an id it already shows.
 - refers-to: app/services/media.py :: _name_context
 - **`{seed}`.** Read from `request.options.seed` plus `remote.index`, because the planner sends seed plus place for a run of several requests.
+
+## 2026-12-28 · v0.22.0 Patina, a separate program for materials {#patina-v0220}
+- refers-to: app/services/form_patina.py :: install, render, preview, build_shape, told, RUNNER, OWNER, cancel; app/services/form_patina_routes.py :: make_router, _long, _gone
+- **Family files.** The same bytes in FormSurface, FormSculpt, FormShot and formcraft. Patina needs its own Python 3.13 with numpy, scipy and wgpu, about 330 MB, so it is fetched when the person asks and never bundled. Only pinned files are taken: uv by SHA-256, Patina's source at commit 57d4a62 by a digest over the files kept, the packages by the hashes in Patina's `uv.lock`. The last step draws a 64 pixel probe, so an install that cannot draw says so then. One copy for the family lives in the cache folder, the person's recipes apart from it.
+- **macOS.** Patina says it does not support macOS, because it asks wgpu for Vulkan only. The runner asks for Metal there. That has not been run on a Mac.
+- **Left out.** The Blender worker (GPL-3.0-or-later) and the game-engine `.asset` files are never written. `scan(...)` in a recipe is refused, since it reads scanned surfaces from any folder, and only Patina's own four shapes can be built, since a shape file is a Python program.
+- **Nobody waiting.** The child holds the reading end of a pipe and ends with the engine, `_spawn` looks once a second whether the interpreter is closing, and the route stops it when the window goes away. `request.is_disconnected()` never says yes behind an `@app.middleware("http")`, so `_gone` waits on `receive()`.
+- refers-to: app/services/patina.py :: add_material, add_shape; app/routers/patina.py; app/services/mcp_tools.py :: patina_info, patina_preview, patina_add, patina_shape
+- **Library items.** A material is one colour picture whose `meta.credit.maps` holds the ids of the others, the same shape a starter material has, so the scene, the materials list and `materialMediaId` take it as they are. A metalness map that is black throughout is left out: the slider at 0 says the same. Library imports are by content, so adding the same material twice gives the same items.
+- The window's own routes need no window key except install and remove, as the starter pack's do. Install is not offered to agents. The four tools are engine-direct: 56 with them, 116 in all.
+- Run on Linux with a software Vulkan driver: the install from nothing, a material on a box, a shape in the scene, the four tools with the owner's yes, the engine killed while drawing. Not run: Windows, macOS, a graphics card, the frozen engine.

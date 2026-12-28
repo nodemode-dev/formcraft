@@ -185,6 +185,13 @@ for the exact build an AppImage carries, by Ubuntu as the source package of the 
 version (https://packages.ubuntu.com). The versions are those of the build machine and are not
 recorded per release; LICENSES.md, sections 5 and 11, says so.
 
+Patina. formcraft does not contain Patina. When you press Download Patina, formcraft fetches
+Patina 1.1.0 by Kim2091 (https://github.com/Kim2091/patina-toolset, Apache-2.0), the uv program
+and the Python packages it needs from their own publishers, checks them against pinned SHA-256
+values and runs Patina as a separate program. Its Blender worker (GPL-3.0-or-later) is left out.
+Patina's own LICENSE, NOTICE and THIRD_PARTY_NOTICES.md are kept in the install. LICENSES.md
+(section 6) lists every item.
+
 ffmpeg. formcraft does not contain FFmpeg. When no ffmpeg is installed, formcraft downloads
 FFmpeg 7.1.5 (the LGPL build that the form family publishes at
 https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3), checks every

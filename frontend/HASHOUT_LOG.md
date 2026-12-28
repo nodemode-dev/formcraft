@@ -100,6 +100,7 @@ frontend/
     │   ├── android-save.ts    the one module that calls the Android shell's save and saveFolder (v0.21.0)
     │   ├── typing.ts          the field being typed in, while the on-screen keyboard changes the height (v0.21.0)
     │   ├── finger.ts          reach of a finger and of a mouse, coarse(), pace() for motion by time (v0.21.0)
+    │   ├── scene/patina/      what formcraft does with a Patina material or shape; the family's window is src/patina/ (v0.22.0)
     │   ├── browser-menu.ts    keepsBrowserMenu, hideBrowserMenu: the browser's right-click menu only where text is typed (v0.20.1, the family module copied whole)
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
     │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings); v0.3.0 adds star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort (library), gridFloor, skeleton, flipView (viewers), maskBrush, maskEraser, maskInvert, maskCompare (Remove a region), sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser (Storyboard); v0.4.0 adds meshTools (Mesh tools tile), scMove, scRotate, scScale, scSnap, scWand, scCamera, scLens, scRatio (Scene chrome), outShutter, outRecord (output), spCamera, spLookThrough, spBulb, spFigure, spPaw, spWaves, spShapes (presets), tlCrosshair, tlKey, tlKeyAdd, tlBlend (timeline), poseFigure, motionClip (posing and animations), genCamera (Generate)
@@ -7526,3 +7527,13 @@ overflow-y: auto; overscroll-behavior: contain;
 - A pending result whose job is not in the window's list is looked up in the engine. Only a 404 means Interrupted; a dismissed job is still known there.
 - refers-to: src/ui/scene/generate/model-pick.ts; src/ui/create/page.ts
 - A remembered model or choice that is no longer offered is named in a message, with what is chosen instead.
+
+## 2026-12-28 · v0.22.0 Patina materials, and metalness maps {#patina-v0220}
+- refers-to: src/patina/patina-window.ts :: PatinaWindow, PatinaHost, PatinaAction; src/patina/patina.css; src/patina/strings.json
+- **The family's window.** The same bytes in four apps. It knows no app: the host gives the overlay, a request function, `t`, number fields and the actions its buttons run. Rows, pictures and texts are patched in place, pictures are decoded before they are shown, and places that come and go keep their room. While it is open a key pressed outside it goes to it, because a button that is switched off loses the focus to the page.
+- refers-to: src/ui/scene/patina/index.ts :: openPatina, realTiling, onSelected, toLibrary, toScene; src/ui/scene/materials/section.ts; src/ui/scene/presets/{index,menu}.ts
+- **Real size.** A shape's own UVs go once around it, so the number of repeats is the way around divided by the tile's width, in whole numbers, so that it closes on itself. The table `AROUND` holds that length for each unit shape. A model has UVs of its own, so it gets 1 unless the person says otherwise.
+- The window is loaded when it is first opened, like the other scene parts.
+- refers-to: src/engine/scene/material.ts :: MapRole, MAP_ROLES; src/ui/scene/materials/{binder,use,section}.ts :: wholeMaterial; src/automation/tools-scene-material.ts :: metalnessMapId
+- **Metalness maps.** three multiplies a map by the slider, so a whole material that brings one sets metalness and roughness to 1, and taking such a material away for one without puts metalness back to 0; else rust would leave plastic shining. A scene saved before has no `metalnessMap` and reads as it did. A scene with one opens in an older formcraft without it.
+- Run: vitest, tsc, the build, and in Chrome at normal speed a material on a box and a shape in the scene. Not run: CPU and network throttling, the installed app. The window is in English like the rest of formcraft.

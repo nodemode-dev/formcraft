@@ -249,6 +249,17 @@ Not bundled in any installer. The engine downloads them at first run (see sectio
 | AMF headers | commit 6277e35 | MIT | Headers compiled into libavcodec and libavutil of the Windows download only | Notice travels in `THIRD-PARTY-NOTICES.txt` |
 | winpthreads (mingw-w64) | not recorded | Expat (MIT) with BSD-3-Clause and public-domain files, as written in `THIRD-PARTY-NOTICES.txt` | Linked statically into `avcodec-61.dll` of the Windows download | Notice travels in `THIRD-PARTY-NOTICES.txt` |
 
+Patina, added in v0.22.0, is downloaded only when the person presses Download Patina. `backend/app/services/form_patina.py` fetches the items below from their own publishers into the Form apps' shared cache folder and runs Patina as a separate program; Remove Patina deletes them. Licences were read from the installed packages. formcraft's own code for it copies nothing from Patina.
+
+| Item | Version | Licence | Where it comes from | Obligation |
+| --- | --- | --- | --- | --- |
+| Patina by Kim2091 (https://github.com/Kim2091/patina-toolset) | 1.1.0, commit 57d4a62 | Apache-2.0, with shape formulas by Inigo Quilez under MIT | Its source from GitHub, compared with a pinned SHA-256 over the files kept. Its Blender worker (GPL-3.0-or-later) and its game-engine asset files are left out and never written to disk | Its LICENSE, NOTICE and THIRD_PARTY_NOTICES.md are kept in the install |
+| uv by Astral | 0.11.32 | Apache-2.0 OR MIT | Its release file from GitHub, compared with the pinned SHA-256; sets up Patina's own Python | None: formcraft does not distribute it |
+| CPython (python-build-standalone) | 3.13 | PSF-2.0 | Fetched and checked by uv | Licence file installed with it |
+| numpy, scipy, pycparser | as in Patina's `uv.lock` | BSD-3-Clause (numpy's wheel also names 0BSD, MIT, Zlib and CC0-1.0 parts) | PyPI, checked by uv against the hashes in `uv.lock` | Licence files installed with them |
+| wgpu (with wgpu-native), rendercanvas | as in `uv.lock` | BSD-2-Clause; wgpu-native is MIT OR Apache-2.0 by its own repository | PyPI, as above | Licence files installed with them |
+| pillow, xatlas, pydantic, pydantic-core, annotated-types, typing-inspection, cffi, typing-extensions | as in `uv.lock` | MIT-CMU (pillow), MIT-0 (cffi), PSF-2.0 (typing-extensions), MIT (the others) | PyPI, as above | Licence files installed with them |
+
 ---
 
 ## 7. ffmpeg: the LGPL build downloaded at first run {#ffmpeg}

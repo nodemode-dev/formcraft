@@ -22,7 +22,7 @@ The full menu row is at the top on every device and scrolls sideways when it doe
 | Generating with your fal and World Labs keys | the Terminal tabs and the desktop agent programs (Claude Code, Codex, Cursor, Antigravity as programs on the device) |
 | Video and audio work, with the FFmpeg the app carries (since v0.14.1) | the MCP launcher for outside agents |
 | The Assistant, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux | an output folder that finished results are copied to by themselves |
-| Opening a `.fcrft` from a file manager or by sharing it to FormCraft | |
+| Opening a `.fcrft` from a file manager or by sharing it to FormCraft | making Patina materials and shapes; scenes that have them open as they are |
 | Saving, exporting and downloading to a place you choose (since v0.21.0) | |
 
 ## Opening projects
