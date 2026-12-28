@@ -14,7 +14,7 @@ Main is the release branch. Tags are `v*.*.*` with dots, live on main only, and 
 
 ## Commits
 
-Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, set per commit with `-c user.name=nodemode-ai -c user.email=mackin@nodemode.ai`. No `Co-Authored-By` or session trailer, and no "Generated with" line in a pull request. Message form: `type(scope): summary (x.y.z)`, then a body saying what changed, why, and what was run to check it.
+Every commit of nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, set per commit with `-c user.name=nodemode-ai -c user.email=mackin@nodemode.ai`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email instead, and nobody else's commits are re-authored, re-signed, squashed or rebased. No `Co-Authored-By` or session trailer, and no "Generated with" line in a pull request. Message form: `type(scope): summary (x.y.z)`, then a body saying what changed, why, and what was run to check it.
 
 ## Pull request flow
 
