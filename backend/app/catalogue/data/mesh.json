@@ -121,13 +121,21 @@
       },
       "price": {
         "unit": "mesh",
-        "usd": 0.375,
+        "usd": 0.5,
+        "by": [
+          {
+            "when": {
+              "textured": false
+            },
+            "usd": 0.3
+          }
+        ],
         "add": [
           {
             "when": {
               "pbr": true
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           },
           {
@@ -136,20 +144,20 @@
                 "views": true
               }
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           },
           {
             "when": {
               "faceCount": true
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           }
         ],
-        "note": "Base $0.375 per generation (text and image). PBR materials, a back view and a custom face count each add $0.15.",
+        "note": "$0.50 per textured generation and $0.30 for geometry only (text and image). PBR materials, a back view and a custom face count each add $0.20.",
         "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/image-to-3d/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 120,
       "note": "Leave Face count unset for the endpoint default of 500,000; a custom value adds the surcharge. The image route takes a front view (128 to 5000 px, up to 8 MB) and ignores the prompt. The endpoint also accepts left, right, top, bottom and two 45-degree views as separate fields; only the back view is mapped because the generic schema carries one extra-view list. Text price source: https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/text-to-3d/llms.txt. Time is a rough estimate."
@@ -245,19 +253,19 @@
       },
       "price": {
         "unit": "mesh",
-        "usd": 0.225,
+        "usd": 0.3,
         "add": [
           {
             "when": {
               "pbr": true
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           }
         ],
-        "note": "Base $0.225 per generation (text and image); PBR materials add $0.15.",
+        "note": "Base $0.30 per generation (text and image); PBR materials add $0.20.",
         "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 60,
       "note": "Textured results come back as an OBJ with an MTL and a texture image; geometry-only results come back as a GLB (the model_glb field holds the OBJ when textured). The prompt limit is 200 characters and the image route ignores the prompt. Text price source: https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/text-to-3d/llms.txt. Time is a rough estimate."
@@ -786,13 +794,12 @@
           "field": "model_type",
           "type": "enum",
           "values": [
-            "standard",
-            "lowpoly",
-            "smart-topology",
-            "smart-topology-t2"
+            "standard"
           ],
           "labels": {
-            "standard": "Standard",
+            "standard": "Standard"
+          },
+          "retired": {
             "lowpoly": "Low poly",
             "smart-topology": "Smart Topology T2.5",
             "smart-topology-t2": "Smart Topology T2"
@@ -906,7 +913,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 150,
-      "note": "Leave Face count unset to use the endpoint default (30,000; smart-topology types have their own defaults). The multi-view route takes the source image plus up to 3 more views (1 to 4 images in all) and has no mesh type or 4K option. Rigging, animation, texture-guide and remesh fields are not offered. Time is a rough estimate."
+      "note": "Leave Face count unset to use the endpoint default (30,000). fal takes only the standard mesh type here (read 2026-12-25); Smart Topology has endpoints of its own. The multi-view route takes the source image plus up to 3 more views (1 to 4 images in all) and has no 4K option. Rigging, animation, texture-guide and remesh fields are not offered. Time is a rough estimate."
     },
     {
       "id": "rodin-2-5",
@@ -1517,19 +1524,19 @@
       },
       "price": {
         "unit": "mesh",
-        "usd": 0.375,
+        "usd": 0.5,
         "by": [
           {
             "when": {
               "generateType": "Geometry"
             },
-            "usd": 0.225
+            "usd": 0.3
           },
           {
             "when": {
               "generateType": "LowPoly"
             },
-            "usd": 0.45
+            "usd": 0.6
           }
         ],
         "add": [
@@ -1537,7 +1544,7 @@
             "when": {
               "pbr": true
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           },
           {
@@ -1546,20 +1553,20 @@
                 "views": true
               }
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           },
           {
             "when": {
               "faceCount": true
             },
-            "usd": 0.15,
+            "usd": 0.2,
             "per": "request"
           }
         ],
-        "note": "$0.225 geometry only, $0.375 textured, $0.45 low poly. PBR materials, extra views and a custom face count each add $0.15.",
+        "note": "$0.30 geometry only, $0.50 textured, $0.60 low poly. PBR materials, extra views and a custom face count each add $0.20.",
         "source": "https://fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 120,
       "note": "Leave Face count unset for the endpoint default of 500,000. The endpoint also takes left and right views as separate fields; only the back view is mapped. Text price source: https://fal.ai/models/fal-ai/hunyuan3d-v3/text-to-3d/llms.txt. Time is a rough estimate."
@@ -1779,13 +1786,12 @@
           "field": "model_type",
           "type": "enum",
           "values": [
-            "standard",
-            "lowpoly",
-            "smart-topology",
-            "smart-topology-t2"
+            "standard"
           ],
           "labels": {
-            "standard": "Standard",
+            "standard": "Standard"
+          },
+          "retired": {
             "lowpoly": "Low poly",
             "smart-topology": "Smart Topology T2.5",
             "smart-topology-t2": "Smart Topology T2"
@@ -1863,180 +1869,7 @@
         "checked": "2026-11-01"
       },
       "expectedSec": 120,
-      "note": "The text endpoint has no texture switch of its own: Mode preview returns untextured geometry. Leave Face count unset for the endpoint default (30,000). Text price source: https://fal.ai/models/fal-ai/meshy/v6/text-to-3d/llms.txt. Time is a rough estimate."
-    },
-    {
-      "id": "hunyuan-3d-3-1-part",
-      "label": "Hunyuan 3D 3.1 Part",
-      "family": "Hunyuan 3D",
-      "maker": "Tencent",
-      "blurb": "Splits a mesh into separate parts for editing, texturing or rigging.",
-      "kind": "mesh",
-      "pages": [
-        "mesh-tools"
-      ],
-      "provider": "fal",
-      "tier": "current",
-      "released": "2026-01",
-      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/part",
-      "prompt": {
-        "field": null,
-        "required": false,
-        "maxChars": null
-      },
-      "inputs": {
-        "sourceMesh": {
-          "min": 1,
-          "max": 1,
-          "maxMB": 100,
-          "types": [
-            "application/vnd.autodesk.fbx"
-          ]
-        }
-      },
-      "routes": [
-        {
-          "endpoint": "fal-ai/hunyuan-3d/v3.1/part",
-          "when": {},
-          "media": {
-            "sourceMesh": {
-              "field": "input_file_url",
-              "list": false
-            }
-          }
-        }
-      ],
-      "options": [],
-      "outputs": {
-        "kind": "mesh",
-        "paths": [
-          "result_files[].url"
-        ]
-      },
-      "price": {
-        "unit": "request",
-        "usd": 0.45,
-        "note": "Flat $0.45 per generation.",
-        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/part/llms.txt",
-        "checked": "2026-11-01"
-      },
-      "expectedSec": 60,
-      "note": "FBX input only, up to 100 MB and 30,000 faces; the result is one FBX per part. Time is a rough estimate."
-    },
-    {
-      "id": "hunyuan-3d-3-1-smart-topology",
-      "label": "Hunyuan 3D 3.1 Smart Topology",
-      "family": "Hunyuan 3D",
-      "maker": "Tencent",
-      "blurb": "Rebuilds a mesh with cleaner topology at a chosen density, triangles or quads.",
-      "kind": "mesh",
-      "pages": [
-        "mesh-tools"
-      ],
-      "provider": "fal",
-      "tier": "current",
-      "released": "2026-01",
-      "docs": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/smart-topology",
-      "prompt": {
-        "field": null,
-        "required": false,
-        "maxChars": null
-      },
-      "inputs": {
-        "sourceMesh": {
-          "min": 1,
-          "max": 1,
-          "maxMB": 200,
-          "types": [
-            "model/gltf-binary",
-            "model/obj"
-          ]
-        }
-      },
-      "routes": [
-        {
-          "endpoint": "fal-ai/hunyuan-3d/v3.1/smart-topology",
-          "when": {},
-          "media": {
-            "sourceMesh": {
-              "field": "input_file_url",
-              "list": false
-            }
-          }
-        }
-      ],
-      "options": [
-        {
-          "key": "faceLevel",
-          "custom": true,
-          "label": "Polygon density",
-          "field": "face_level",
-          "type": "enum",
-          "values": [
-            "high",
-            "medium",
-            "low"
-          ],
-          "labels": {
-            "high": "High",
-            "medium": "Medium",
-            "low": "Low"
-          },
-          "default": "medium"
-        },
-        {
-          "key": "topology",
-          "field": "polygon_type",
-          "type": "enum",
-          "values": [
-            "triangle",
-            "quad"
-          ],
-          "labels": {
-            "triangle": "Triangles",
-            "quad": "Quads and triangles"
-          },
-          "default": "triangle",
-          "wire": {
-            "triangle": "triangle",
-            "quad": "quadrilateral"
-          }
-        },
-        {
-          "key": "inputFileType",
-          "custom": true,
-          "label": "Input file type",
-          "field": "input_file_type",
-          "type": "enum",
-          "values": [
-            "glb",
-            "obj"
-          ],
-          "default": "glb"
-        }
-      ],
-      "outputs": {
-        "kind": "mesh",
-        "paths": [
-          "model_glb.url"
-        ],
-        "extra": [
-          "model_urls.fbx.url",
-          "model_urls.obj.url",
-          "model_urls.usdz.url",
-          "model_urls.texture.url",
-          "model_urls.mtl.url"
-        ]
-      },
-      "price": {
-        "unit": "request",
-        "usd": 0.75,
-        "note": "Flat $0.75 per generation.",
-        "source": "https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/smart-topology/llms.txt",
-        "checked": "2026-11-01"
-      },
-      "expectedSec": 60,
-      "note": "GLB or OBJ input up to 200 MB; Input file type must match the uploaded file (obj for .obj). Time is a rough estimate."
+      "note": "The text endpoint has no texture switch of its own: Mode preview returns untextured geometry. Leave Face count unset for the endpoint default (30,000). fal takes only the standard mesh type here (read 2026-12-25). Text price source: https://fal.ai/models/fal-ai/meshy/v6/text-to-3d/llms.txt. Time is a rough estimate."
     },
     {
       "id": "tripo-segment",

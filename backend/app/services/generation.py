@@ -435,6 +435,8 @@ class Pass:
             down_since = 0.0
             self.keep(sub)
             if status.state == "failed":
+                self.remote["refused"] = True
+                self.save()
                 raise _error(_problem(status.error, self.pid) if status.error is not None else Problem("provider", ""), self.pid)
             if status.state == "done":
                 return

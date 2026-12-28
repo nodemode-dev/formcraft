@@ -1,6 +1,6 @@
 import { jobs } from '../../engine/jobs';
 import { acceptsInput, models } from '../../engine/models';
-import { mediaFileUrl, mediaThumbUrl, planRequest, request as apiRequest, type GenerateRequest, type Job, type Media, type WindowModel } from '../../io/api';
+import { mediaFileUrl, mediaThumbUrl, request as apiRequest, type GenerateRequest, type Job, type Media, type WindowModel } from '../../io/api';
 import { anyDialogOpen, confirmAction } from '../dialogs';
 import { el, q, setAttr, setClass, setDisabled, setHidden, setText } from '../dom';
 import { onLanguage, relabel, t } from '../i18n';
@@ -11,7 +11,6 @@ import { toast } from '../toasts';
 import { importBlob } from './hidden-import';
 import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, MaskPainter, type EditColour, type PaintTool, type PainterState } from './mask-painter';
 import { PlanLoop, RunBar, ToolShell, runGenerate, runHint, toolButton, trackJob, untrackJob, type StripItem } from './tool-shell';
-import { scaleCost } from './background-change/prompt-box';
 import { VideoCompare } from './video-compare';
 import '../../styles/tools-region.css';
 import '../../styles/tools-vfx.css';
@@ -512,7 +511,7 @@ class RemoveRegion {
     else if (this.shell.editing && this.vcompare.shown) gate = t('Pick the original in the history to paint another region.');
     let h = runHint(model, this.loop.plan, this.loop.error);
     if (!h.blocked && gate) h = { blocked: gate, hint: gate, hintKind: 'info' };
-    this.runBar.paint({ model, plan: scaleCost(this.loop.plan, model, isVideo(entry?.media) ? (entry?.media?.durationSec ?? null) : null), blocked: this.shell.editing ? h.blocked : null, hint: this.shell.editing ? h.hint : null, hintKind: h.hintKind, busy });
+    this.runBar.paint({ model, plan: this.loop.plan, blocked: this.shell.editing ? h.blocked : null, hint: this.shell.editing ? h.hint : null, hintKind: h.hintKind, busy });
     setHidden(this.cancelBtn, this.running === null);
     setDisabled(this.cancelBtn, this.running === null);
   }
@@ -544,8 +543,7 @@ class RemoveRegion {
       }
       const req = this.request(maskRef);
       if (!req) return;
-      const known = clip ? scaleCost(await planRequest(req).catch(() => null), model, entry.media.durationSec) : null;
-      const created = await runGenerate(model, req, known);
+      const created = await runGenerate(model, req, null);
       const job = created?.[0];
       if (!job) return;
       this.running = { job: job.id };

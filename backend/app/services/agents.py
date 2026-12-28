@@ -460,6 +460,7 @@ class Bridge:
         self.wake = asyncio.Event()
         self.calls: dict[str, asyncio.Future] = {}
         self.approvals: dict[str, tuple] = {}
+        self.asked: dict[str, dict] = {}
         self.until = 0.0
         self.last_start = 0.0
         self.closed = 0.0
@@ -475,6 +476,11 @@ class Bridge:
         now = time.monotonic()
         self.closed = now
         self.until = now + GRACE_SEC
+        queued = {i.get("id") for i in self.queue}
+        for item_id, item in self.asked.items():
+            entry = self.approvals.get(item_id)
+            if item_id not in queued and entry is not None and not entry[0].done():
+                self.queue.append(item)
 
     def requeue(self, item: dict) -> None:
         kind = item.get("kind")
@@ -494,7 +500,7 @@ class Bridge:
                 if gone is not None and await gone():
                     left = True
                     return None
-                if self.queue:
+                if self.queue and start >= self.closed:
                     return self.queue.popleft()
                 remaining = end - time.monotonic()
                 if remaining <= 0:
@@ -588,6 +594,7 @@ class Bridge:
         item = {"kind": "approval", "id": item_id, "tool": tool, "args": args, "client": client, "title": action_title(tool, args), "risk": risk_of(key), "keepable": _keepable(key), "level": level, "project": project}
         if cost is not None:
             item["costUsd"] = cost
+        self.asked[item_id] = item
         self._put(item)
         end = time.monotonic() + APPROVAL_SEC
         try:
@@ -607,6 +614,7 @@ class Bridge:
             raise
         finally:
             self.approvals.pop(item_id, None)
+            self.asked.pop(item_id, None)
         if not allowed:
             raise ToolError("approval_denied", f"The owner declined {tool}.")
 

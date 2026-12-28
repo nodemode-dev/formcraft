@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.21.0" src="https://img.shields.io/badge/version-v0.21.0-eef0f4?style=flat-square">
+  <img alt="version v0.21.1" src="https://img.shields.io/badge/version-v0.21.1-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.21.1" src="https://img.shields.io/badge/status-Live%20--%20v0.21.1-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h4>122 catalogued models</h4>32 image · 43 video · 12 audio · 17 mesh · 5 world · 13 utility · each field, limit and price read from the provider</td>
+    <td width="33%" valign="top"><h4>118 catalogued models</h4>31 image · 43 video · 12 audio · 15 mesh · 4 world · 13 utility · each field, limit and price read from the provider</td>
     <td width="33%" valign="top"><h4>Studios and tools</h4>Create · Canvas · Scene · Board · Edit · Angles · Remove background · Remove region · Frame extractor · Background change · Storyboard · Mesh tools</td>
     <td width="33%" valign="top"><h4>Formats</h4>Opens: PNG · JPEG · WEBP · GIF · MP4 · MOV · WEBM · MP3 · WAV · GLB · glTF · FBX · OBJ · STL · SPLAT · Native: <code>.fcrft</code>. GLB, glTF, FBX, OBJ and STL open and can be placed; OBJ and STL are converted to GLB in the window and show in neutral grey, because the library keeps no material file beside them. USDZ and DAE are stored in the library but cannot be previewed or placed yet. Exports: MP4 · WebM · PNG · <code>.fcrft</code> · GLB for characters and rigged models; no GIF or image sequence export yet.</td>
   </tr>

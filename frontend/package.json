@@ -1,7 +1,7 @@
 {
   "name": "formcraft-frontend",
   "private": true,
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "formcraft frontend · the studio window",
   "license": "Apache-2.0",
   "type": "module",
@@ -31,7 +31,7 @@
     "@types/three": "0.186.0",
     "happy-dom": "21.0.4",
     "typescript": "7.0.2",
-    "vite": "8.3.5",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   }
 }

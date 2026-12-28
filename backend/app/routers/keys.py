@@ -1,9 +1,10 @@
 import asyncio
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app import providers
+from app.core import window_key
 from app.core.errors import ApiError
 from app.services import secrets
 
@@ -25,7 +26,7 @@ def list_keys():
     return secrets.status()
 
 
-@router.put("/keys/{provider}")
+@router.put("/keys/{provider}", dependencies=[Depends(window_key.require)])
 def put_key(provider: str, body: KeyBody):
     name = _provider(provider)
     key = body.key.strip()
@@ -35,7 +36,7 @@ def put_key(provider: str, body: KeyBody):
     return secrets.status()
 
 
-@router.delete("/keys/{provider}")
+@router.delete("/keys/{provider}", dependencies=[Depends(window_key.require)])
 def delete_key(provider: str):
     secrets.delete(_provider(provider))
     return secrets.status()

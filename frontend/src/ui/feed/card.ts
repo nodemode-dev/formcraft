@@ -33,6 +33,8 @@ export interface CardView {
   reason: string;
   message: string;
   canRetry: boolean;
+  retrying: boolean;
+  canFetch: boolean;
   canRecreate: boolean;
   media: Media | null;
   primary: ResultAction[];
@@ -68,6 +70,7 @@ const SHELL =
   `<span class="fc-stage"></span><span class="fc-clock"></span><span class="fc-pct"></span><span class="fc-cost"></span>` +
   `<span class="fc-reason"></span><span class="fc-errmsg"></span>` +
   `<div class="fc-fail">` +
+  word('fetch', 'Fetch again', 'download') +
   word('retry', 'Retry', 'refresh') +
   word('recreate', 'Edit prompt', 'pencil') +
   word('add-key', 'Add key', 'key') +
@@ -236,6 +239,10 @@ export class Card {
     setAttr(this.acts.cancel[0], 'aria-disabled', v.cancelling ? 'true' : null);
     setText(q(this.acts.cancel[0], 'span:last-child'), t(v.cancelling ? 'Cancelling' : 'Cancel'));
     setHidden(this.acts.retry[0], !(v.state === 'failed' && v.canRetry));
+    setAttr(this.acts.retry[0], 'aria-disabled', v.retrying ? 'true' : null);
+    setText(q(this.acts.retry[0], 'span:last-child'), t(v.canFetch ? 'Run again' : 'Retry'));
+    setHidden(this.acts.fetch[0], !(v.state === 'failed' && v.canFetch));
+    setAttr(this.acts.fetch[0], 'aria-disabled', v.retrying ? 'true' : null);
     setHidden(this.acts.dismiss[0], v.state !== 'failed');
     this.paintRef(v.ref, v.state !== 'media');
     if (media) {

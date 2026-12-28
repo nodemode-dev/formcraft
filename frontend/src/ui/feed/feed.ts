@@ -1,7 +1,7 @@
 import '../../styles/feed.css';
 import { Emitter } from '../../engine/emitter';
 import { isActive, jobs } from '../../engine/jobs';
-import { ApiError, generate, getJob, getMedia, listJobs, listMedia, mediaThumbUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, getJob, getMedia, listJobs, listMedia, mediaThumbUrl, type Job, type Media, type MediaKind } from '../../io/api';
 import { onConnection, onLibrary, type LibraryEvent } from '../../io/events';
 import { confirmAndDelete } from '../delete-media';
 import { delayedIndicator, el, q, setAttr, setClass, setHidden, setStyleVar, setText } from '../dom';
@@ -15,6 +15,7 @@ import {
   expectedSec,
   failureLabel,
   failureMessage,
+  canFetch,
   FAILED_SHOWN_MS,
   jobCost,
   jobLabel,
@@ -35,9 +36,9 @@ import {
   type CardState,
 } from './model';
 import { feedPrefs, lastViewed, onFeedPrefs, rememberViewed, setFeedAutoplay, setFeedView } from './prefs';
-import { addListToBoard, openResultMenu, primaryActions, recreateFrom, runResultAction, tagMedia, type ResultAction } from './result-actions';
+import { addListToBoard, openResultMenu, primaryActions, recreateFrom, retrying, runAgain, runResultAction, tagMedia, type ResultAction } from './result-actions';
 
-export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'more' | 'add-key';
+export type FeedAction = ResultAction | 'open' | 'cancel' | 'dismiss' | 'retry' | 'fetch' | 'more' | 'add-key';
 export interface FeedItem { job?: Job; media?: Media }
 export interface FeedOptions {
   page: string;
@@ -183,6 +184,7 @@ export class Feed {
   private readonly paged = new Set<string>();
   private readonly settling = new Set<string>();
   private readonly cancelling = new Set<string>();
+  private readonly retrying = retrying;
   private readonly labels = new Map<string, string>();
   private readonly asking = new Set<string>();
   private readonly askQueue: string[] = [];
@@ -530,6 +532,8 @@ export class Feed {
       reason: '',
       message: '',
       canRetry: false,
+      retrying: false,
+      canFetch: false,
       canRecreate: false,
       media: m,
       primary: [],
@@ -565,6 +569,8 @@ export class Feed {
       v.message = failureMessage(job);
       v.when = ago(stamp(job.finishedAt ?? job.updatedAt), now);
       v.canRetry = Object.keys(requestOf(job)).length > 0;
+      v.retrying = this.retrying.has(job.id);
+      v.canFetch = canFetch(job);
       v.canRecreate = Object.keys(requestOf(job)).length > 0;
       v.canAddKey = needsKey(job);
       return v;
@@ -1052,6 +1058,8 @@ export class Feed {
       if (job) void this.cancel(job);
     } else if (action === 'dismiss') {
       if (job) void this.dismiss(job);
+    } else if (action === 'fetch') {
+      if (job) void this.fetchAgain(job);
     } else if (action === 'retry') {
       if (job) void this.retry(job);
     } else if (media) {
@@ -1109,20 +1117,36 @@ export class Feed {
     }
   }
 
-  private async retry(job: Job): Promise<void> {
-    const request = requestOf(job) as unknown as GenerateRequest;
-    if (!request.model) return;
-    const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    let made: Job[];
+  private async fetchAgain(job: Job): Promise<void> {
+    if (this.retrying.has(job.id)) return;
+    this.retrying.add(job.id);
+    this.repaintJob(job.id);
     try {
-      made = (await generate({ ...request, clientRequestId: id })).jobs;
+      await jobs.resume(job.id);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : t('The engine could not do that.'), 'error', { key: `feed-retry:${job.id}` });
+    } finally {
+      this.retrying.delete(job.id);
+      this.repaintJob(job.id);
+    }
+  }
+
+  private async retry(job: Job): Promise<void> {
+    if (!requestOf(job).model || this.retrying.has(job.id)) return;
+    this.retrying.add(job.id);
+    this.repaintJob(job.id);
+    try {
+      const made = await runAgain(job);
+      if (!made) return;
+      this.scrollToTop();
+      await this.appeared(made.map((j) => j.id));
+      await this.dismiss(job);
     } catch (err) {
       toast(err instanceof Error ? err.message : t('The request could not be sent.'), 'error', { key: `feed-retry:${job.id}` });
-      return;
+    } finally {
+      this.retrying.delete(job.id);
+      this.repaintJob(job.id);
     }
-    this.scrollToTop();
-    await this.appeared(made.map((j) => j.id));
-    void this.dismiss(job);
   }
 
   private appeared(ids: string[]): Promise<void> {

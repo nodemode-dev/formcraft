@@ -37,37 +37,6 @@ export function composePrompt(model: WindowModel, typed: string): string {
   return max ? text.slice(0, max) : text;
 }
 
-function ceilCent(usd: number): number {
-  return Math.ceil(Math.round(usd * 1e6) / 1e4) / 100;
-}
-
-function rateFor(model: WindowModel, options: Record<string, unknown>): number | null {
-  const hit = model.price.by?.find((r) => Object.entries(r.when).every(([k, v]) => String(options[k]) === String(v)));
-  return hit ? hit.usd : model.price.usd;
-}
-
-export function scaleCost(plan: Plan | null, model: WindowModel | null, seconds: number | null, options: Record<string, unknown> = {}): Plan | null {
-  if (!plan || !model || seconds === null || seconds <= 0 || plan.cost.usd === null) return plan;
-  const unit = model.price.unit;
-  if (unit !== 'second' && unit !== 'video') return plan;
-  const tier = (model.price.lengthTiers ?? []).filter((x) => seconds > x.overSec).sort((a, b) => b.overSec - a.overSec)[0];
-  const factor = tier ? tier.factor : 1;
-  const n = Math.round(seconds * 10) / 10;
-  let usd: number;
-  let basis: string;
-  if (unit === 'second') {
-    const rate = rateFor(model, options);
-    if (rate === null) return plan;
-    usd = ceilCent(rate * seconds * factor);
-    basis = `${plan.cost.basis}; scaled to a ${n} s clip${factor > 1 ? ', billed at ' + factor + ' times the length' : ''}`;
-  } else {
-    if (!tier) return plan;
-    usd = ceilCent(plan.cost.usd * factor);
-    basis = `${plan.cost.basis}; a source over ${tier.overSec} s costs ${factor} times as much (${n} s clip)`;
-  }
-  return { ...plan, cost: { ...plan.cost, usd, perJob: usd, exact: false, basis } };
-}
-
 export interface Submitted {
   entry: VfxEntry;
   job: Job;
@@ -310,7 +279,7 @@ export class PromptBox {
     const gate = this.gate();
     let h = runHint(model, this.loop.plan, this.loop.error);
     if (!h.blocked && gate) h = { blocked: gate, hint: gate, hintKind: 'info' };
-    this.runBar.paint({ model, plan: scaleCost(this.loop.plan, model, this.source.value?.durationSec ?? null, this.options.values()), blocked: h.blocked, hint: h.hint, hintKind: h.hintKind, busy: this.sending });
+    this.runBar.paint({ model, plan: this.loop.plan, blocked: h.blocked, hint: h.hint, hintKind: h.hintKind, busy: this.sending });
     setClass(this.el, 'is-ready', h.blocked === null && !this.sending);
   }
 
@@ -324,7 +293,7 @@ export class PromptBox {
     this.sending = true;
     this.paintRun();
     try {
-      const created = await runGenerate(model, req, scaleCost(this.loop.matching(req), model, src.durationSec, this.options.values()));
+      const created = await runGenerate(model, req, this.loop.matching(req));
       const job = created?.[0];
       if (!job) return;
       const res = req.options?.resolution;

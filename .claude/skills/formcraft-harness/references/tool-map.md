@@ -26,7 +26,7 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | Tool | Hints | Engine route or service | Note |
 | --- | --- | --- | --- |
 | `app_status` | R | `GET /api/health`, `GET /api/capabilities` | key presence only, never `last4` |
-| `models_list` | R | `GET /api/models?page=` | 122 models in 6 data files |
+| `models_list` | R | `GET /api/models?page=` | 118 models in 6 data files |
 | `plan_generation` | R | `POST /api/plan` | same body as generate |
 | `estimate_cost` | R | `POST /api/costs/estimate` | same body as generate |
 | `generate` | W $ N | `POST /api/generate` | needs `acceptCostUsd` at or above the estimate; idempotent by `clientRequestId` (replay 600 s); 400 `plan_invalid`, 409 `provider_not_configured`; asks in the window |

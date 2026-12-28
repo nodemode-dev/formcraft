@@ -1,4 +1,4 @@
-import { ApiError, deleteMedia } from '../io/api';
+import { ApiError, deleteMedia, projectsUsing } from '../io/api';
 import { confirmAction } from './dialogs';
 import { t, tn } from './i18n';
 import { toast } from './toasts';
@@ -15,11 +15,16 @@ export async function confirmAndDelete(ids: string[]): Promise<string[]> {
   running = true;
   try {
     const one = unique.length === 1;
+    const used = (await projectsUsing(unique).catch(() => null))?.projects ?? [];
+    const plain = t(one
+      ? 'It leaves your library now and its file is erased from the library folder after 30 days. Copies you saved elsewhere are not touched.'
+      : 'They leave your library now and their files are erased from the library folder after 30 days. Copies you saved elsewhere are not touched.');
+    const inUse = t(one
+      ? 'Saved projects use this file and will lose it: {names}. It leaves your library now; the library folder keeps it while a saved project refers to it.'
+      : 'Saved projects use some of these files and will lose them: {names}. They leave your library now; the library folder keeps those while a saved project refers to them.');
     const ok = await confirmAction(
       one ? 'Delete this file?' : tn(unique.length, 'Delete {n} file?', 'Delete {n} files?'),
-      t(one
-        ? 'It leaves your library now and its file is erased from the library folder after 30 days. Copies you saved elsewhere are not touched.'
-        : 'They leave your library now and their files are erased from the library folder after 30 days. Copies you saved elsewhere are not touched.'),
+      used.length ? inUse.replace('{names}', () => used.join(', ')) : plain,
       'Delete',
       true,
     );

@@ -20,6 +20,7 @@ TRANSITIONS = {
     "queued": frozenset({"running", "cancelled", "failed"}),
     "running": frozenset({"queued", "succeeded", "failed", "cancelled", "timed_out"}),
 }
+RESUMABLE = frozenset({"network", "unavailable", "timeout", "rate_limited", "auth", "provider", "internal"})
 DEFAULT_TIMEOUT_SEC = 1800
 MAX_TIMEOUT_SEC = 7 * 24 * 3600
 MAX_PAYLOAD_BYTES = 256 * 1024
@@ -201,6 +202,28 @@ def dismiss(job_id: str) -> dict | None:
         changed = c.execute("UPDATE jobs SET dismissed = 1, updated_at = ? WHERE id = ?", (db.now_iso(), job_id)).rowcount
         row = c.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone() if changed else None
     return _emit(to_job(row)) if row else None
+
+
+def resume(job_id: str) -> dict | None:
+    job = get(job_id)
+    if job is None:
+        return None
+    remote = job["payload"].get("remote") or {}
+    # without both of these the runner would send, and bill, a new request
+    sent = bool(remote.get("requestId")) and isinstance(remote.get("handles"), dict)
+    changed = 0
+    if job["kind"].startswith("gen.") and sent and not remote.get("refused") and (job["error"] or {}).get("category") in RESUMABLE:
+        with db.tx() as c:
+            changed = c.execute(
+                "UPDATE jobs SET status = 'queued', dismissed = 0, updated_at = ?, started_at = NULL, finished_at = NULL, timeout_at = NULL, "
+                "progress = NULL, retry_at = NULL, error_category = NULL, error_message = NULL WHERE id = ? AND status IN ('failed', 'timed_out')",
+                (db.now_iso(), job_id),
+            ).rowcount
+    if not changed:
+        raise ApiError(409, "not_resumable", "The result of this run cannot be fetched again.")
+    job = _emit(get(job_id))
+    manager.poke()
+    return job
 
 
 def dismiss_finished() -> int:

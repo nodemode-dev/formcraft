@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, StrictBool
 
 from app.core.errors import ApiError
-from app.services import jobs, library, maskvideo, mediatypes, media, thumbs, worlds
+from app.services import jobs, library, maskvideo, mediatypes, media, projects, thumbs, worlds
 
 router = APIRouter()
 
@@ -35,6 +35,10 @@ class NamePreviewBody(BaseModel):
     mediaId: str | None = Field(default=None, max_length=100)
     ext: str = Field(default="png", max_length=12)
     project: str | None = Field(default=None, max_length=200)
+
+
+class UsedBody(BaseModel):
+    ids: list[str] = Field(max_length=10000)
 
 
 class MediaPatch(BaseModel):
@@ -72,16 +76,18 @@ def _found(media_id: str):
     return row
 
 
-def _import_all(entries: list[tuple[str, Callable[[], tuple[dict, bool]]]]) -> list[dict]:
+def _import_all(entries: list[tuple[str, Callable[[], tuple[dict, bool]]]], created: list[str] | None = None) -> list[dict]:
     items: list[dict] = []
     errors: list[tuple[str, ApiError]] = []
     for name, load in entries:
         try:
-            item, _ = load()
+            item, new = load()
         except ApiError as err:
             errors.append((name, err))
         else:
             items.append(item)
+            if new and created is not None:
+                created.append(item["id"])
     if not items and errors:
         raise errors[0][1]
     for name, err in errors:
@@ -89,12 +95,12 @@ def _import_all(entries: list[tuple[str, Callable[[], tuple[dict, bool]]]]) -> l
     return items
 
 
-def _import_paths(paths: list[str], hidden: bool = False) -> list[dict]:
-    return _import_all([(path, lambda path=path: media.import_path(path, hidden=hidden)) for path in paths])
+def _import_paths(paths: list[str], hidden: bool = False, created: list[str] | None = None) -> list[dict]:
+    return _import_all([(path, lambda path=path: media.import_path(path, hidden=hidden)) for path in paths], created)
 
 
-def _import_uploads(files, hidden: bool = False) -> list[dict]:
-    return _import_all([(upload.filename or "upload", lambda upload=upload: media.import_upload(upload.file, upload.filename, hidden=hidden)) for upload in files])
+def _import_uploads(files, hidden: bool = False, created: list[str] | None = None) -> list[dict]:
+    return _import_all([(upload.filename or "upload", lambda upload=upload: media.import_upload(upload.file, upload.filename, hidden=hidden)) for upload in files], created)
 
 
 @router.get("/media")
@@ -137,6 +143,7 @@ def list_media(
 
 @router.post("/media/import")
 async def import_media(request: Request, hidden: bool = False):
+    created: list[str] = []
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("application/json"):
         try:
@@ -149,14 +156,14 @@ async def import_media(request: Request, hidden: bool = False):
         flag = body.get("hidden", False)
         if not isinstance(flag, bool):
             raise ApiError(400, "invalid_request", "hidden must be true or false.")
-        return {"items": await run_in_threadpool(_import_paths, paths, hidden or flag)}
+        return {"items": await run_in_threadpool(_import_paths, paths, hidden or flag, created), "created": created}
     if content_type.startswith("multipart/form-data"):
         form = await request.form()
         try:
             files = [part for part in form.getlist("file") if hasattr(part, "file") and hasattr(part, "filename")]
             if not files:
                 raise ApiError(400, "no_files", "Send at least one file in the file field.")
-            return {"items": await run_in_threadpool(_import_uploads, files, hidden)}
+            return {"items": await run_in_threadpool(_import_uploads, files, hidden, created), "created": created}
         finally:
             await form.close()
     raise ApiError(415, "unsupported_media_type", "Send multipart form data with a file field, or JSON with a paths list.")
@@ -273,6 +280,11 @@ def read_thumb(media_id: str, w: int = Query(thumbs.DEFAULT_WIDTH)):
     if isinstance(result, bytes):
         return Response(result, media_type="image/webp", headers=headers)
     return FileResponse(result, media_type="image/webp", headers=headers)
+
+
+@router.post("/media/used")
+def used_media(body: UsedBody):
+    return {"projects": projects.using(body.ids)}
 
 
 @router.delete("/media/{media_id}")

@@ -2,7 +2,7 @@
 
 Living log of comment content, explainers, rationale, TODOs and removed code for the engine side of the repo. Source files stay comment-free per the owner's hashout-log rule; what they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.21.0
+Current build version: v0.21.1
 Last updated: 2026-11-02 · v0.8.0 engine MCP (dual-era protocol, 44 tools, consent, token, bridge, engine.port, the stdio launcher and mcp mode), the export preview, and the D1 fixes (bridge disconnects and bye, approval keys, withdrawals, root checks before asking, frozen launcher). Before that, B3 v0.7.0 engine (kind edit, /api/edit capability and export sessions with a POST cancel alias, GET /api/media/{id}/probe, /api/sounds with an original synthesised set) and its F2 fix. Before that, A1 v0.6.0 catalogue (Meshy rigging and character models, pages rig and character); W1 v0.6.0 engine (a finished world keeps all its assets and `meta.world`, POST /api/media/{id}/world/complete, the starter pack routes and install job). Before that, 2026-11-01 · E1 v0.5.0 engine (canvas and board project kinds, POST /api/media/mask-video, GET /api/media/{id}/frame). Before that, F5 v0.4.0 fixes (ASCII FBX stored as a 3D model with a start-up correction of earlier items, the FBX original found from its GLB in both link directions, a visible import unhides an identical hidden item). Before that, S5 v0.4.0 engine for the Scene studio: scene projects (kind `scene`, cover upload, role and meta carried in `.fcrft`), media migration 4 (`role`, `meta`), the H.264 encoder probe and the engine encode sessions, library 3D items as mesh-tool inputs in the planner. Before that, F2 v0.3.0 fixes (the mask edit colour in the catalogue, hidden media import, a private copy of a character's image, the sog extension). Before that, v0.3.0 library and projects engine: folders, tags, favourite and hidden flags, covers for 3D objects and worlds, characters with an avatar job, prompt history read from the jobs, the .fcrft project store with its hardened reader (schema 3), the mesh-tools page key, and a window policy that lets the 3D viewers run. Before that (v0.2.0), generation: provider clients for fal and World Labs with a key check, the model catalogue and the planner (request to provider call and price), POST /api/generate with the gen.* job runners, and job lanes so long generation jobs cannot block imports and downloads. Before that (v0.1.0), E1 (Phase 3 gaps): `askLocation` setting, save-dialog downloads (`path`, `overwrite`), batch download (inline or as a `download` job), auto-download on job success, CSP on the served window. Before that, wave 2 (C6): ffmpeg found or fetched the family way, ffprobe fill-in of durations and sizes, video poster frames, `ffmpeg` in capabilities. Before that: engine core (Phase 1 skeleton, Phase 3 jobs, events, media, costs, keys)
 
 ---
@@ -2470,3 +2470,35 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - refers-to: app/services/events.py :: pong; app/routers/events.py
 - **The heartbeat is an event.** It was a comment, which EventSource never shows to the page. `POST /events/ping` answers over the named stream, so an answer proves that very stream is alive. It has no window key because it changes nothing; LocalGuard still covers it.
 - **Open.** `scene_export`, `projects_export` and `library_save_copy` still write into the app's private folder on Android, where another app cannot read the file. Checked with the Android packages on Linux, not on a device.
+
+## 2026-12-25 · v0.21.1 paid runs: one start, one price, one place that may start them {#paid-runs-v0211}
+
+- refers-to: app/routers/generate.py; app/routers/jobs.py; app/routers/keys.py; app/core/window_key.py
+- **Window key.** `POST /generate`, `POST /jobs`, `POST /jobs/{id}/resume` and `PUT` and `DELETE /keys/{provider}` depend on `window_key.require`, like the settings routes. The MCP tool `generate` calls the Python function, so it does not pass the dependency; it has its own approval. `POST /keys/{provider}/check` and `POST /media/{id}/world/complete` stay as they were: neither starts a paid run nor changes a key.
+- refers-to: app/services/jobs.py :: resume, RESUMABLE; app/services/generation.py :: Pass.wait
+- **Resume.** A failed or timed out `gen.*` job goes back to `queued` only when `payload.remote` holds both `requestId` and `handles`, the two things `Pass.submission` needs. With either missing, `Pass.go` would send, and bill, a new request. `remote.refused` is set when the provider itself reports the run as failed, so nothing is offered that cannot work. The update names the source states, so two presses give one resume and one 409.
+- refers-to: app/providers/worldlabs.py :: submit, ADOPT_AGAIN_SEC
+- **World Labs and 5xx.** `generation._unsent` reads a 5xx as "not taken", which fal documents and World Labs does not. After a 5xx the start is looked for twice by its tag and then reported as `network`, which is never sent again.
+- refers-to: app/planner/pricing.py :: quote; app/planner/inputs.py :: source_seconds, billed_input_seconds; app/catalogue/validate.py
+- **Lengths in the price.** Two rules, both in the data. A price per second without `durationSec` in `multiply` is billed by the source clip: its length and the `lengthTiers` factor are multiplied in. `inputSeconds: {input, minTimes}` is for models that also bill the reference videos: their seconds are added to the output, at least `minTimes` times the output (Kling 4.0 bills at least twice). When a length is unknown the answer carries `openEnded`, and `approval_cost` answers None for it, so an agent is always asked.
+- `POST /costs/estimate` has counts and no files, so for these models it says that the length is not known.
+- **Rates.** `checked` is the day a price page was read. Seedance 2.0 with reference videos is 0.614 of the plain rate, 2.0 Mini, 2.0 Fast and 2.5 are about 0.6; the reduced rows are derived from that where fal prints no figure per second.
+- refers-to: app/planner/options.py :: _enum; app/catalogue/__init__.py :: _window_model
+- **`retired`.** Meshy 7.1 and 6 take only the standard mesh type. The three values left `values` and are named in `retired`, so a stored request that asks for one is refused by name. Snapping it to `standard`, as other values are snapped, would start a paid run of something else. An option with one value left is not sent to the window.
+- Four models were removed whole: GPT Image 1.5, Hunyuan 3D 3.1 Part, Hunyuan 3D 3.1 Smart Topology and TripoSplat. fal answers "not found" for their endpoints.
+
+## 2026-12-25 · v0.21.1 files, projects, keys and agents {#reliability-v0211}
+
+- refers-to: app/routers/media.py :: _import_all, import_media
+- **`created`.** `POST /media/import` names the items that were not in the library before. The id of an import is the hash of its bytes, so importing a file that is already there answers the older item. A caller that imports only to save to disk may delete what is in `created` and nothing else. An item taken back from the trash counts as created, and deleting it puts it where it was.
+- refers-to: app/services/projects.py :: using, _plain_slots; app/services/media.py :: purge_trash
+- **Files in use.** `using` reads each project once and compares the quoted ids in it with the ids asked for. A search per id took 21 seconds for 500 files in 40 projects. The trash keeps a file on disk while a saved project names it.
+- `_plain_slots` also walks `results[].media` of a canvas, so export packs those pictures and import renames their ids through the same slots. The format did not change.
+- refers-to: app/services/projects.py :: autosave_hold, HELD_PATTERN
+- **Recovery copies.** There is one live file per kind. `POST /autosave/hold`, called once when the window starts and before it watches anything, renames a copy left by the last run to `scene-held-1.json` and so on. Only Restore or Discard deletes a held one.
+- refers-to: app/services/secrets.py :: _lookup
+- **The file wins.** The sealed file holds a key only when the system store never took it or refused a newer one, because every successful write clears it. So a key in the file is the newest and is used, and it is offered to the store once per start.
+- refers-to: app/services/agents.py :: Bridge.bye, Bridge.next_item
+- **Unanswered requests.** `bye` puts requests back into the queue that were shown and not answered. A poll that began before the goodbye does not take them, or the closing window would swallow them again. The window ignores an id it already shows.
+- refers-to: app/services/media.py :: _name_context
+- **`{seed}`.** Read from `request.options.seed` plus `remote.index`, because the planner sends seed plus place for a run of several requests.

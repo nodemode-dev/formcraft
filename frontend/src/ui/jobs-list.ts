@@ -4,7 +4,7 @@ import { isActive, jobs } from '../engine/jobs';
 import type { Job, JobStatus } from '../io/api';
 import { anyDialogOpen } from './dialogs';
 import { el, patchList, q, setAttr, setClass, setHidden, setStyleVar, setText, setTitle } from './dom';
-import { jobPrompt } from './feed/model';
+import { canFetch, jobPrompt } from './feed/model';
 import { onLanguage, relabel, t, tn } from './i18n';
 import { icon } from './icons';
 import { toast } from './toasts';
@@ -473,7 +473,7 @@ export class JobsList {
     const second = active ? '' : (status === 'failed' || status === 'timed_out') && canRetry(job) ? 'retry' : status === 'succeeded' && job.results.length ? 'open' : '';
     setHidden(p.act2, !second);
     if (second) {
-      const word = second === 'retry' ? t('Retry') : t('Open');
+      const word = second === 'retry' ? t(canFetch(job) ? 'Fetch again' : 'Retry') : t('Open');
       setText(p.act2, word);
       setAttr(p.act2, 'data-act', second);
       setAttr(p.act2, 'aria-label', `${word}: ${title}`);

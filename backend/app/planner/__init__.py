@@ -63,7 +63,7 @@ def plan(request, strategy: str | None = None) -> PlanResult:
         ctx.error("strategy", "invalid_strategy", "The mismatch strategy must be upgrade, downgrade or strict.")
     model = catalogue.model(request.get("model"))
     if model is None:
-        ctx.error("model", "unknown_model", "That model is not in the catalogue.")
+        ctx.error("model", "unknown_model", "That model is not in the catalogue; it may no longer be offered. Pick another model.")
         return _failed(request.get("model"), ctx)
 
     page = request.get("page")
@@ -114,7 +114,7 @@ def plan(request, strategy: str | None = None) -> PlanResult:
             ctx.error("prompt", "required", "Write a prompt or add a file to start from." if model["inputs"] else "Write a prompt for this model.")
 
     counts = {name: len(items) for name, items in ids.items() if items}
-    cost = pricing.cost(model, final, counts, jobs, per_job, len(text))
+    cost = pricing.cost(model, final, counts, jobs, per_job, len(text), inputs_mod.source_seconds(ids), inputs_mod.billed_input_seconds(model, ids))
     calls: list[dict] = []
     if not ctx.errors and route is not None:
         seed_given = not options_mod.blank(raw_options.get("seed"))

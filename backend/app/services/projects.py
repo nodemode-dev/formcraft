@@ -45,6 +45,7 @@ PREVIEW_MAX_BYTES = 256 << 10
 PREVIEW_EDGE = 1024
 PREVIEW_MIN_EDGE = 32
 ID_PATTERN = re.compile(r"[0-9a-f]{32}")
+QUOTED_ID = re.compile(r'"([0-9a-f]{32})"')
 MEMBER_PATTERN = re.compile(r"media/([0-9a-f]{32})\.([a-z0-9]{1,8})")
 DRIVE_PATTERN = re.compile(r"[A-Za-z]:")
 SOURCES = ("import", "generated")
@@ -153,6 +154,16 @@ def get_summary(project_id: str) -> dict:
 def list_projects(kind: str | None) -> list[dict]:
     rows = _query("1 = 1", (), doc=False) if kind is None else _query("p.kind = ?", (check_kind(kind),), doc=False)
     return [to_project(row, with_doc=False) for row in rows]
+
+
+def using(ids: list[str]) -> list[str]:
+    wanted = set(filter(_is_id, ids))
+    names: dict[str, None] = {}
+    for row in db.many("SELECT id, name FROM projects ORDER BY name") if wanted else []:
+        held = db.one("SELECT doc FROM projects WHERE id = ?", (row["id"],))
+        if held is not None and not wanted.isdisjoint(QUOTED_ID.findall(held["doc"])):
+            names[row["name"]] = None
+    return list(names)
 
 
 def create(kind: str, name: str, doc: dict) -> dict:
@@ -270,6 +281,11 @@ def _plain_slots(doc) -> list[tuple[object, object]]:
     shots = doc.get("shots")
     if isinstance(shots, list):
         slots.extend((shots, at) for at, value in enumerate(shots) if _is_id(value))
+    results = doc.get("results")
+    for bundle in results if isinstance(results, list) else []:
+        made = bundle.get("media") if isinstance(bundle, dict) else None
+        if isinstance(made, list):
+            slots.extend((made, at) for at, value in enumerate(made) if _is_id(value))
     return slots
 
 
@@ -464,24 +480,50 @@ def autosave_put(kind: str, name: str, project_id: str | None, doc) -> dict:
     return entry
 
 
+HELD_PATTERN = re.compile(rf"({'|'.join(AUTOSAVE_KINDS)})-held-([1-9][0-9]{{0,8}})")
+
+
+def _held_files(kind: str) -> list[tuple[int, Path]]:
+    found = []
+    for path in config.subdir("autosave").glob(f"{kind}-held-*.json"):
+        name = HELD_PATTERN.fullmatch(path.stem)
+        if name is not None:
+            found.append((int(name.group(2)), path))
+    return sorted(found, reverse=True)
+
+
 def autosave_list() -> dict:
     found = []
     for kind in AUTOSAVE_KINDS:
-        path = config.subdir("autosave") / f"{kind}.json"
-        try:
-            held = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            path.unlink(missing_ok=True)
-            continue
-        if isinstance(held, dict) and isinstance(held.get("entry"), dict) and isinstance(held.get("doc"), dict):
-            found.append({**held["entry"], "kind": kind, "doc": held["doc"]})
+        for path in (_autosave_file(kind), *(path for _, path in _held_files(kind))):
+            try:
+                held = json.loads(path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError):
+                path.unlink(missing_ok=True)
+                continue
+            if isinstance(held, dict) and isinstance(held.get("entry"), dict) and isinstance(held.get("doc"), dict):
+                found.append({**held["entry"], "id": path.stem, "kind": kind, "doc": held["doc"]})
     return {"autosaves": found}
 
 
-def autosave_drop(kind: str) -> dict:
-    _autosave_file(kind).unlink(missing_ok=True)
+def autosave_hold() -> dict:
+    for kind in AUTOSAVE_KINDS:
+        live = _autosave_file(kind)
+        if not live.is_file():
+            continue
+        last = next((number for number, _ in _held_files(kind)), 0)
+        try:
+            os.replace(live, live.with_name(f"{kind}-held-{last + 1}.json"))
+        except OSError as exc:
+            log.warning("the %s autosave could not be set aside (%s)", kind, exc)
+    return autosave_list()
+
+
+def autosave_drop(name: str) -> dict:
+    path = config.subdir("autosave") / f"{name}.json" if HELD_PATTERN.fullmatch(name) else _autosave_file(name)
+    path.unlink(missing_ok=True)
     return {"deleted": True}
 
 

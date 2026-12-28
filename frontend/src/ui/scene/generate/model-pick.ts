@@ -6,6 +6,7 @@ import { el, patchList, q, setAttr, setClass, setHidden, setText, setTitle } fro
 import { onLanguage, relabel, t, tn } from '../../i18n';
 import { icon } from '../../icons';
 import { PickPop } from '../../prompt/pick-pop';
+import { toast } from '../../toasts';
 import { chooseModel, frameModels } from './frame-models';
 
 const PROVIDER_NAME: Record<Provider, string> = { fal: 'fal', worldlabs: 'World Labs' };
@@ -98,6 +99,11 @@ export class ModelPick {
 
   refresh(): void {
     const m = this.current();
+    if (m && this.wanted && models.ready && !models.get(this.wanted)) {
+      toast(t('The model you used here last is no longer offered. {model} is chosen instead.').replace('{model}', () => m.label), 'info', { key: 'gen-pick-gone' });
+      this.wanted = m.id;
+      queueMicrotask(() => this.opts.onChange(m));
+    }
     let text: string;
     if (m) text = m.label;
     else if (models.failed) text = t('Models unavailable');

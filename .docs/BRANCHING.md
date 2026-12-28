@@ -14,7 +14,7 @@ Main is the release branch. Tags are `v*.*.*` with dots, live on main only, and 
 
 ## Commits
 
-Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, set per commit with `-c user.name=nodemode-ai -c user.email=mackin@nodemode.ai`. No `Co-Authored-By` or session trailer, and no "Generated with" line in a pull request. Message form: `type(scope): summary (x.y.z)`, then a body saying what changed, why, and what was run to check it.
+Every commit of nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, set per commit with `-c user.name=nodemode-ai -c user.email=mackin@nodemode.ai`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email instead, and nobody else's commits are re-authored, re-signed, squashed or rebased. No `Co-Authored-By` or session trailer, and no "Generated with" line in a pull request. Message form: `type(scope): summary (x.y.z)`, then a body saying what changed, why, and what was run to check it.
 
 ## Pull request flow
 
@@ -33,7 +33,7 @@ The owner holds the signing keys; nothing is signed from this repository.
 3. The owner runs `formai-build`, which creates or moves `compile_vX.Y.Z` to main's head. By hand, the same is:
 
 ```shell
-git push origin main:refs/heads/compile_v0.21.0
+git push origin main:refs/heads/compile_v0.21.1
 ```
 
 4. formcompiler's watch sees the new branch, checks the ref, the commit on main, the version file and that `ci.yml` succeeded, builds each platform and the experimental Android extra, signs and notarises with the owner's secrets, and drafts the release `vX.Y.Z` on this repository with the files and their checksum list.

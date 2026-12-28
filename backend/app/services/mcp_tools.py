@@ -125,7 +125,8 @@ def approval_cost(name: str, args: dict):
         return None
     try:
         request = _gen_request(args)
-        return (_pkg("app.planner").plan(request, args.get("strategy") or svc.settings.strategy()).public.get("cost") or {}).get("usd")
+        cost = _pkg("app.planner").plan(request, args.get("strategy") or svc.settings.strategy()).public.get("cost") or {}
+        return None if cost.get("openEnded") else cost.get("usd")
     except Exception:
         return None
 

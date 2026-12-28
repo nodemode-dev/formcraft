@@ -299,17 +299,17 @@ export async function saveBlob(blob: Blob, name: string, title: string): Promise
     }
     if (!picked) return null;
   }
-  let made: Media | null = null;
+  let made: Awaited<ReturnType<typeof importForSave>> = null;
   try {
     made = await importForSave(blob, name);
     if (!made) throw new Error(t('The file could not be saved.'));
-    const res = await downloadMedia(made.id, picked ? { path: picked, overwrite: true } : { name, project: currentProject() });
+    const res = await downloadMedia(made.media.id, picked ? { path: picked, overwrite: true } : { name, project: currentProject() });
     toast(t('Saved to {path}').replace('{path}', res.path), 'success', { key: SAVE_KEY, actions: revealAction(res.path) });
     return res.path;
   } catch (err) {
     toast(reason(err), 'error', { key: SAVE_KEY, ms: SUMMARY_MS });
     return null;
   } finally {
-    if (made) await deleteMedia(made.id).catch(() => undefined);
+    if (made?.created) await deleteMedia(made.media.id).catch(() => undefined);
   }
 }

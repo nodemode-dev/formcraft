@@ -138,6 +138,14 @@ export function failureLabel(job: Job): string {
   return t(FAILURES[job.error?.category ?? ''] ?? 'The provider could not make this.');
 }
 
+const FETCHABLE = new Set(['network', 'unavailable', 'timeout', 'rate_limited', 'auth', 'provider', 'internal']);
+
+export function canFetch(job: Job): boolean {
+  if ((job.status !== 'failed' && job.status !== 'timed_out') || !job.kind.startsWith('gen.')) return false;
+  const remote = rec(job.payload.remote);
+  return !!remote.requestId && !!remote.handles && !remote.refused && FETCHABLE.has(job.error?.category ?? '');
+}
+
 export function needsKey(job: Job): boolean {
   const c = job.error?.category ?? '';
   return c === 'auth' || c === 'provider_not_configured';

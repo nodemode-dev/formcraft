@@ -230,6 +230,8 @@ def _options(options, f: Findings) -> list:
             f.bad(where + ".requires", "must map option keys to lists of values")
         if "labels" in o and not isinstance(o["labels"], dict):
             f.bad(where + ".labels", "must be an object")
+        if "retired" in o and not (kind == "enum" and isinstance(o["retired"], dict) and all(text(v) for v in o["retired"].values())):
+            f.bad(where + ".retired", "must map values an enum no longer takes to their names")
     for o in options:
         if isinstance(o, dict) and isinstance(o.get("requires"), dict):
             for other in o["requires"]:
@@ -479,6 +481,12 @@ def _price(p, keys: set, inputs: dict, f: Findings) -> None:
             f.bad("price.lengthTiers", "must be a list of {overSec, factor} with a source length of 0 or more and a factor above zero")
         elif unit not in ("video", "second"):
             f.note("price.lengthTiers", "only applies to prices per video or per second")
+    billed = p.get("inputSeconds")
+    if billed is not None:
+        if not (isinstance(billed, dict) and billed.get("input") in inputs and num(billed.get("minTimes", 1)) and billed.get("minTimes", 1) >= 1):
+            f.bad("price.inputSeconds", "must be {input, minTimes} with an input of the model and a minimum of 1 or more times the output")
+        elif unit != "second" or "durationSec" not in (p.get("multiply") or []):
+            f.note("price.inputSeconds", "only applies to prices per second of output")
     for key in ("note", "source", "checked"):
         if key in p and not isinstance(p[key], str):
             f.bad(f"price.{key}", "must be text")

@@ -485,15 +485,15 @@ class ExportPanel extends Dialog implements ExportApi {
   private async deliver(plan: ExportPlan, done: Finished, signal: AbortSignal): Promise<Row[]> {
     const rows: Row[] = [];
     let media: Media | null = done.media;
-    let temporary = false;
+    let temporary = !!media && !this.settings.library;
     const wantLibrary = this.settings.library;
     const wantDisk = this.settings.disk;
     if (!media && done.blob && (wantLibrary || (wantDisk && inDesktop()))) {
       try {
         const file = new File([done.blob], plan.name, { type: done.blob.type });
-        const { items } = await importMediaFiles([file]);
+        const { items, created } = await importMediaFiles([file]);
         media = items[0] ?? null;
-        temporary = !wantLibrary;
+        temporary = !wantLibrary && !!media && created?.includes(media.id) === true;
       } catch (err) {
         const text = err instanceof ApiError && err.message ? err.message : t('The file could not be added to the library.');
         if (wantLibrary) rows.push({ mark: 'bad', text });
@@ -502,9 +502,12 @@ class ExportPanel extends Dialog implements ExportApi {
     }
     if (signal.aborted) throw new Cancelled();
     if (wantLibrary && media && !temporary) rows.push({ mark: 'ok', text: t('Added to the library as {name}').replace('{name}', media.name) });
-    if (wantDisk) rows.push(await this.toDisk(plan, media, done.blob));
-    if (media && temporary) await deleteMedia(media.id).catch(() => undefined);
-    this.resultMedia = media && !temporary ? media : null;
+    const saved = wantDisk ? await this.toDisk(plan, media, done.blob) : null;
+    if (saved) rows.push(saved);
+    const drop = temporary && saved?.mark === 'ok' && inDesktop();
+    if (media && drop) await deleteMedia(media.id).catch(() => undefined);
+    else if (media && temporary) rows.push({ mark: 'ok', text: t('Added to the library as {name}').replace('{name}', media.name) });
+    this.resultMedia = media && !drop ? media : null;
     return rows;
   }
 

@@ -369,6 +369,9 @@ export function extractAudioOp(doc: EditDoc, id: string): { doc: EditDoc; id: st
     speed: el.speed,
     keepPitch: el.keepPitch,
     volumeDb: el.volumeDb,
+    ...(el.reverse ? { reverse: true } : {}),
+    ...(el.fadeIn ? { fadeIn: el.fadeIn } : {}),
+    ...(el.fadeOut ? { fadeOut: el.fadeOut } : {}),
     width: 0,
     height: 0,
     muted: el.muted,
@@ -414,7 +417,7 @@ export function recoverState(doc: EditDoc, id: string): RecoverState {
     audio.trimStart === video.trimStart &&
     audio.trimEnd === video.trimEnd &&
     audio.speed === video.speed &&
-    audio.volumeDb === video.volumeDb &&
+    !audio.reverse === !video.reverse &&
     audio.effects.length === 0 &&
     Object.keys(audio.anim).every((k) => k === 'volumeDb');
   return same ? 'untouched' : 'touched';
@@ -427,7 +430,13 @@ export function recoverAudioOp(doc: EditDoc, id: string, force = false): EditDoc
   const p = pair(scene, id);
   if (!p) return doc;
   const audioId = p.audio?.id;
-  const restored = patchById(scene, p.video.id, (e) => ({ ...e, audioExtracted: false }) as EditElement);
+  const audio = p.audio;
+  const restored = patchById(scene, p.video.id, (e) => {
+    if (!audio) return { ...e, audioExtracted: false } as EditElement;
+    const curve = audio.anim.volumeDb;
+    const anim = curve ? { ...e.anim, volumeDb: curve } : e.anim;
+    return { ...e, audioExtracted: false, volumeDb: audio.volumeDb, muted: audio.muted, anim } as EditElement;
+  });
   const tracks = restored.tracks.map((t) => (audioId && t.elements.some((e) => e.id === audioId) ? { ...t, elements: t.elements.filter((e) => e.id !== audioId) } : t));
   return withScene(doc, { ...restored, tracks });
 }

@@ -317,6 +317,8 @@ export class CreatePage {
         if (keys.has('modelId') && !s.modelId) this.deferred.delete('modelId');
         this.configure(null);
       } else {
+        const gone = keys.has('options') ? Object.entries(s.options).map(([k, v]) => model?.retired?.[k]?.[String(v)]).find((name) => name) : undefined;
+        if (gone) toast(t('{choice} is no longer offered by this model. Your other choices were restored.').replace('{choice}', () => t(gone)), 'info', { key: 'create-choice-gone' });
         if (keys.has('modelId') || keys.has('options') || keys.has('mode') || !this.model) this.configure(model);
         if (keys.has('media')) this.deck.setValue(toDeck(model, s.media));
       }

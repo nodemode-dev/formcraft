@@ -642,6 +642,8 @@ def purge_trash() -> int:
     cutoff = db.iso_after(-TRASH_DAYS * 86400)
     count = 0
     for row in db.many("SELECT id, rel_path FROM media WHERE deleted_at IS NOT NULL AND deleted_at < ?", (cutoff,)):
+        if db.one("SELECT 1 FROM projects WHERE instr(doc, ?) LIMIT 1", (row["id"],)) is not None:
+            continue
         try:
             (library_dir() / row["rel_path"]).unlink(missing_ok=True)
         except OSError:
@@ -811,11 +813,16 @@ def _name_context(row) -> dict:
         if job:
             model = job["model"]
             try:
-                request = (json.loads(job["payload"] or "{}").get("request") or {})
+                payload = json.loads(job["payload"] or "{}")
             except ValueError:
-                request = {}
+                payload = {}
+            request = payload.get("request") or {}
             params = request.get("params") if isinstance(request.get("params"), dict) else {}
-            seed = request.get("seed", params.get("seed"))
+            options = request.get("options") if isinstance(request.get("options"), dict) else {}
+            seed = options.get("seed", request.get("seed", params.get("seed")))
+            index = (payload.get("remote") or {}).get("index")
+            if "seed" in options and isinstance(seed, int) and isinstance(index, int):
+                seed += index
     return {"model": model, "name": Path(row["name"]).stem, "prompt": row["prompt"], "kind": row["kind"], "seed": seed}
 
 

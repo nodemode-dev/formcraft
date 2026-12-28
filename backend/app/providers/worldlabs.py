@@ -21,6 +21,7 @@ PREFIX = "/marble/v1"
 ROUTE = "marble/v1/worlds:generate"
 ASSET_PREFIX = "worldlabs://media-asset/"
 CREDITS_PER_USD = 1250
+ADOPT_AGAIN_SEC = 5.0
 IDENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 HEADER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,63}$")
 FORBIDDEN_HEADERS = frozenset({"authorization", "wlt-api-key", "host", "content-length", "transfer-encoding", "cookie", "proxy-authorization"})
@@ -387,8 +388,18 @@ class WorldLabsProvider(Provider):
                 continue
             if reply.status >= 500:
                 adopted = await self.adopt(key, nonce, since)
+                if adopted is None:
+                    await asyncio.sleep(ADOPT_AGAIN_SEC)
+                    adopted = await self.adopt(key, nonce, since)
                 if adopted is not None:
                     return adopted
+                # a 5xx start may have been taken: never "unavailable" or "provider", those are sent again
+                raise ProviderError(
+                    "network",
+                    f"{self.name} answered the start with an error, so formcraft cannot tell whether {self.name} received it. "
+                    f"It was not sent again, to avoid being charged twice. Check your {self.name} worlds, then try again.",
+                    detail={"sent": True},
+                )
             raise self.fail(reply, "submit", key=key)
         answer = reply.json()
         operation = (answer.get("operation_id") or answer.get("id")) if isinstance(answer, dict) else None

@@ -12,7 +12,7 @@ log = logging.getLogger("formcraft.catalogue")
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 WINDOW_KEYS = ("id", "label", "family", "maker", "blurb", "kind", "pages", "provider", "tier", "released", "docs", "prompt", "inputs", "price", "expectedSec", "note")
-HIDDEN_OPTION_KEYS = ("field", "wire", "routes")
+HIDDEN_OPTION_KEYS = ("field", "wire", "routes", "retired")
 
 _lock = threading.RLock()
 _state: "_State | None" = None
@@ -39,7 +39,11 @@ def _order(path: Path) -> tuple[int, str]:
 def _window_model(m: dict) -> dict:
     out = {k: copy.deepcopy(m[k]) for k in WINDOW_KEYS if k in m}
     out["routes"] = [{"when": copy.deepcopy(r["when"]), **({"prompt": False} if r.get("prompt") is False else {})} for r in m["routes"]]
-    out["options"] = [{k: copy.deepcopy(v) for k, v in o.items() if k not in HIDDEN_OPTION_KEYS} for o in m["options"]]
+    retired = {o["key"]: {value: f"{o.get('label') or o['key']} {shown}" for value, shown in o["retired"].items()} for o in m["options"] if o.get("retired")}
+    if retired:
+        out["retired"] = retired
+    offered = [o for o in m["options"] if not (o.get("retired") and len(o["values"]) == 1)]
+    out["options"] = [{k: copy.deepcopy(v) for k, v in o.items() if k not in HIDDEN_OPTION_KEYS} for o in offered]
     out["outputs"] = {"kind": m["outputs"]["kind"]}
     return out
 

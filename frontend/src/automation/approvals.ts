@@ -254,7 +254,11 @@ export function withdrawApproval(id: string): void {
   dialog?.withdraw(id);
 }
 
+const taken = new Set<string>();
+
 export async function handleApproval(item: BridgeApproval): Promise<void> {
+  if (taken.has(item.id)) return;
+  taken.add(item.id);
   let decision: Decision;
   if ((item.risk ?? 'normal') === 'normal' && typeof item.costUsd !== 'number') {
     card ??= new RequestCard();

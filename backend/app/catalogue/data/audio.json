@@ -896,14 +896,14 @@
       },
       "price": {
         "unit": "second",
-        "usd": 0.01,
+        "usd": 0.015,
         "multiply": [
           "durationSec",
           "count"
         ],
-        "note": "Billed per second of audio, per sample. $0.010 per second through 2026-12-13 (33% off), then the standard $0.015 per second.",
+        "note": "Billed per second of audio, per sample, at $0.015 per second.",
         "source": "https://fal.ai/models/mirelo-ai/sfx2.0/text-to-audio/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 15,
       "note": "The endpoint's own default is 2 samples (billed per sample); the studio default is 1. The endpoint accepts 0.1 to 600 seconds; whole seconds are offered. Time is a rough estimate."

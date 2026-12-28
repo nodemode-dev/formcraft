@@ -9,7 +9,7 @@ How changes are made to formcraft: the conventions every change follows, the che
 | Surgical edits | an existing file is changed by hand, one region at a time. No patch, diff, `git apply`, `sed -i`, codemod or edit script |
 | No comments in code | source files stay nearly comment-free. Rationale, context and removed code go in the `HASHOUT_LOG.md` beside the code, in the same change: `frontend/HASHOUT_LOG.md`, `backend/HASHOUT_LOG.md`, `src-tauri/HASHOUT_LOG.md`, `android/HASHOUT_LOG.md`. Read the log before editing that side |
 | Versions with dots | `v*.*.*` everywhere, the same on every version site; `./formcraft version` checks them |
-| Commits | one author and committer, `nodemode-ai <mackin@nodemode.ai>`, with no co-author, session or "Generated with" line. Form: `type(scope): summary (x.y.z)`, then a body with what changed, why, and what was run |
+| Commits | nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No co-author, session or "Generated with" line. Form: `type(scope): summary (x.y.z)`, then a body with what changed, why, and what was run |
 | Pull requests | merged into main with a merge commit through the owner's `fpush` or `formpr`, never squashed |
 | Zero flash | build the interface once and patch it in place, theme before the first paint, reveal after the first real paint |
 | Tokens and icons | colours, spacing and every `z-index` come from the tokens; icons are inline `currentColor` SVG, no icon libraries, no emoji |

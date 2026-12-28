@@ -23,7 +23,7 @@ Every run shows a dollar estimate before it starts, labelled as an estimate. The
 
 ## The model catalogue
 
-The 122 models are data in `backend/app/catalogue/data` (`image.json`, `video.json`, `audio.json`, `mesh.json`, `utility.json`, `world.json`), checked by `backend/app/catalogue/validate.py`. Each field, limit and price was read from the provider's own schema and price page. Adding a model is a data change only.
+The 118 models are data in `backend/app/catalogue/data` (`image.json`, `video.json`, `audio.json`, `mesh.json`, `utility.json`, `world.json`), checked by `backend/app/catalogue/validate.py`. Each field, limit and price was read from the provider's own schema and price page. Adding a model is a data change only.
 
 ## Language model providers (for the Assistant)
 

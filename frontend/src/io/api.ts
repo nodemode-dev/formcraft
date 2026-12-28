@@ -1,3 +1,6 @@
+import { t } from '../ui/i18n';
+import { windowKey } from './window-key';
+
 export type Provider = 'fal' | 'worldlabs';
 export type KeyStore = 'system' | 'file';
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
@@ -164,6 +167,7 @@ export interface ModelPrice {
   multiply?: string[];
   minimum?: number;
   lengthTiers?: { overSec: number; factor: number }[];
+  inputSeconds?: { input: InputName; minTimes?: number };
   megapixels?: Record<string, number>;
   note?: string;
   source?: string;
@@ -186,6 +190,7 @@ export interface WindowModel {
   inputs: ModelInputs;
   routes: Array<{ when: Record<string, unknown>; prompt?: boolean }>;
   options: ModelOption[];
+  retired?: Record<string, Record<string, string>>;
   outputs?: { kind: string };
   price: ModelPrice;
   expectedSec: number;
@@ -242,11 +247,13 @@ export class ApiError extends Error {
 export interface RequestOptions { signal?: AbortSignal }
 
 const BASE = '/api';
+const KEY_ELSEWHERE = "Another window holds the formcraft engine's key, so this one cannot start runs or change keys. Use that window, or restart formcraft.";
 
 function fail(status: number, payload: unknown, fallback: string): ApiError {
   const err = (payload as { error?: { code?: unknown; message?: unknown } } | null)?.error;
   const code = typeof err?.code === 'string' ? err.code : status === 0 ? 'engine_unreachable' : 'request_failed';
   const message = typeof err?.message === 'string' ? err.message : fallback;
+  if (code === 'window_key_required' && !windowKey()) return new ApiError(status, code, t(KEY_ELSEWHERE));
   return new ApiError(status, code, message);
 }
 
@@ -357,7 +364,8 @@ export const createJob = async (job: NewJob): Promise<Job> => {
 };
 export const getJob = (id: string): Promise<Job> => request('GET', `/jobs/${encodeURIComponent(id)}`);
 export const cancelJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/cancel`);
-export const dismissJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/dismiss`);
+export const resumeJob = (id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/resume`);
+export const dismissJob =(id: string): Promise<Job> => request('POST', `/jobs/${encodeURIComponent(id)}/dismiss`);
 export const dismissFinishedJobs = (): Promise<{ dismissed: number }> => request('POST', '/jobs/dismiss-finished');
 
 export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<MediaPage> =>
@@ -367,7 +375,7 @@ export const listMedia = (q: MediaQuery = {}, opts?: RequestOptions): Promise<Me
     undefined,
     opts,
   );
-export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise<{ items: Media[] }> => {
+export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise<{ items: Media[]; created?: string[] }> => {
   const form = new FormData();
   for (const f of files) form.append('file', f, f.name);
   return request('POST', `/media/import${hidden ? '?hidden=true' : ''}`, form);
@@ -375,6 +383,7 @@ export const importMediaFiles = (files: Iterable<File>, hidden = false): Promise
 export const importMediaPaths = (paths: string[]): Promise<{ items: Media[] }> => request('POST', '/media/import', { paths });
 export const getMedia = (id: string): Promise<Media> => request('GET', `/media/${encodeURIComponent(id)}`);
 export const deleteMedia = (id: string): Promise<{ deleted: boolean }> => request('DELETE', `/media/${encodeURIComponent(id)}`);
+export const projectsUsing = (ids: string[]): Promise<{ projects: string[] }> => request('POST', '/media/used', { ids });
 export const downloadMedia = (id: string, opts: DownloadOptions = {}): Promise<{ path: string }> =>
   request('POST', `/media/${encodeURIComponent(id)}/download`, { dir: opts.dir ?? null, path: opts.path ?? null, overwrite: opts.overwrite === true, project: opts.project ?? null, name: opts.name ?? null });
 export const downloadBatch = (ids: string[], dir: string | null = null, project: string | null = null): Promise<BatchDownload> => request('POST', '/media/download-batch', { ids, dir, project });

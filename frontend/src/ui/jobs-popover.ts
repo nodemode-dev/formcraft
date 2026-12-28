@@ -5,7 +5,7 @@ import { isLocalJob, localJobs } from '../engine/local-jobs';
 import { shortcuts } from '../engine/shortcuts';
 import { mediaThumbUrl, type Job } from '../io/api';
 import { el, patchList, q, setAttr, setClass, setHidden, setText, setTitle } from './dom';
-import { jobCost, jobPrompt } from './feed/model';
+import { canFetch, jobCost, jobPrompt }from './feed/model';
 import { onLanguage, t, tn } from './i18n';
 import { icon } from './icons';
 import { registerMissing } from './menus';
@@ -379,9 +379,10 @@ export class JobsPopover {
       const on = want.includes(a);
       setHidden(btn, !on);
       if (!on) continue;
-      const word = a === 'cancel' && busy ? t('Cancelling') : t(ACT_WORD[a]);
+      const name = a === 'retry' && canFetch(job) ? 'Fetch again' : ACT_WORD[a];
+      const word = a === 'cancel' && busy ? t('Cancelling') : t(name);
       setText(btn, word);
-      setAttr(btn, 'aria-label', `${t(ACT_WORD[a])}: ${title}`);
+      setAttr(btn, 'aria-label', `${t(name)}: ${title}`);
       setAttr(btn, 'aria-disabled', busy ? 'true' : null);
     }
     setAttr(p.row, 'aria-label', `${title}, ${t(GROUPS.find((x) => x[0] === g)?.[1] ?? '')}${meta ? `, ${meta}` : ''}`);

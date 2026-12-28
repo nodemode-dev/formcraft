@@ -47,7 +47,7 @@ An agent's call arrives at `POST /mcp` (`backend/app/routers/mcp.py`). Engine to
 
 ## Ports and security
 
-In development the window runs on Vite at 5400 (preview 5401) and the engine on 127.0.0.1:8400. The desktop app lets the engine pick a free port. The engine binds to loopback only, and `backend/app/core/local_guard.py` refuses requests whose Host or Origin is not the window's. A window key (`backend/app/core/window_key.py`, `frontend/src/io/window-key.ts`) is a random key the engine makes at start and hands out once; routes that only the window may call (parts of the terminal, agents, providers and settings routes) need it in the `x-formcraft-window-key` header and answer "Only the formcraft window can do this." without it.
+In development the window runs on Vite at 5400 (preview 5401) and the engine on 127.0.0.1:8400. The desktop app lets the engine pick a free port. The engine binds to loopback only, and `backend/app/core/local_guard.py` refuses requests whose Host or Origin is not the window's. A window key (`backend/app/core/window_key.py`, `frontend/src/io/window-key.ts`) is a random key the engine makes at start and hands out once; routes that only the window may call (starting a generation or a job, saving or removing a fal or World Labs key, and parts of the terminal, agents, providers and settings routes) need it in the `x-formcraft-window-key` header and answer "Only the formcraft window can do this." without it.
 
 ## Related
 

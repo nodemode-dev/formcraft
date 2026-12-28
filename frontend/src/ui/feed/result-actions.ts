@@ -5,11 +5,12 @@ import { jobs } from '../../engine/jobs';
 import { models } from '../../engine/models';
 import { isCreatePage, promptStore, type CreatePageId } from '../../engine/prompt-store';
 import { studios } from '../../engine/studios';
-import { ApiError, generate, getJob, mediaFileUrl, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
+import { ApiError, generate, getJob, mediaFileUrl, planRequest, type GenerateRequest, type Job, type Media, type MediaKind } from '../../io/api';
 import { applyTags } from '../../io/api-library';
 import { dropMediaOnBoard } from '../board';
 import { canvasApi, editInCanvas } from '../canvas/base/bridge';
 import { addCentred } from '../canvas/base/place';
+import { confirmSpend } from '../create/cost-confirm';
 import { confirmAndDelete } from '../delete-media';
 import { t, tn } from '../i18n';
 import { ContextMenu, type MenuRow } from '../library/context-menu';
@@ -18,6 +19,7 @@ import { inDesktop } from '../prefs';
 import { saveMedia } from '../save-media';
 import { openInScene } from '../scene/bridge';
 import { toast } from '../toasts';
+import { canFetch } from './model';
 
 export type ResultAction =
   | 'recreate' | 'variations' | 'edit-image' | 'make-video' | 'remove-background' | 'upscale' | 'make-object' | 'make-world'
@@ -109,16 +111,56 @@ export async function recreateFrom(m: Media | undefined, job?: Job): Promise<voi
   toast(t('This item has no saved prompt to recreate it from.'), 'error', { key: 'result-no-prompt' });
 }
 
+async function affordable(request: GenerateRequest): Promise<boolean> {
+  const plan = await planRequest(request);
+  if (plan.errors.length) throw new Error(plan.errors[0].message);
+  return confirmSpend(plan.cost.usd, plan.cost.basis);
+}
+
+export const retrying = new Set<string>();
+const unanswered = new Map<string, string>();
+
+export async function runAgain(job: Job): Promise<Job[] | null> {
+  const asked = job.payload.request as GenerateRequest;
+  const remote = (job.payload.remote ?? {}) as { index?: number; of?: number };
+  const options: Record<string, unknown> = { ...asked.options };
+  if ((remote.of ?? 1) > 1) {
+    options.count = 1;
+    if (typeof options.seed === 'number') options.seed += remote.index ?? 0;
+  }
+  const request: GenerateRequest = { ...asked, options };
+  if (!(await affordable(request))) return null;
+  // the same id until the engine answers: a second one would start and bill the run again
+  const id = unanswered.get(job.id) ?? newId();
+  unanswered.set(job.id, id);
+  try {
+    const made = (await generate({ ...request, clientRequestId: id })).jobs;
+    unanswered.delete(job.id);
+    return made;
+  } catch (err) {
+    if (err instanceof ApiError && err.status > 0 && err.status < 500) unanswered.delete(job.id);
+    throw err;
+  }
+}
+
 export async function retryJob(job: Job): Promise<Job[]> {
   const request = job.payload.request as GenerateRequest | undefined;
-  if (!request || !request.model) return [];
+  if (!request || !request.model || retrying.has(job.id)) return [];
+  retrying.add(job.id);
   try {
-    const made = (await generate({ ...request, clientRequestId: newId() })).jobs;
-    void jobs.dismiss(job.id).catch(() => undefined);
+    if (canFetch(job)) {
+      await jobs.resume(job.id);
+      return [];
+    }
+    const made = await runAgain(job);
+    if (!made) return [];
+    await jobs.dismiss(job.id).catch(() => undefined);
     return made;
   } catch (err) {
     toast(reason(err, 'The request could not be sent.'), 'error', { key: `result-retry:${job.id}` });
     return [];
+  } finally {
+    retrying.delete(job.id);
   }
 }
 
@@ -131,6 +173,7 @@ async function variations(m: Media): Promise<void> {
   const options = { ...(request.options ?? {}) };
   delete options.seed;
   try {
+    if (!(await affordable({ ...(request as GenerateRequest), options }))) return;
     await generate({ ...(request as GenerateRequest), options, clientRequestId: newId() });
     if (isCreatePage(request.page)) studios.activate(request.page);
     toast(t('Making variations.'), 'success', { key: 'result-variations' });
@@ -143,7 +186,9 @@ async function upscale(m: Media): Promise<void> {
   const id = models.defaultFor(UPSCALE) ?? models.list(UPSCALE)[0]?.id;
   if (!id) return;
   try {
-    await generate({ model: id, page: UPSCALE, prompt: '', media: { sourceImage: m.id }, subscriberId: 'tool:upscale', clientRequestId: newId() });
+    const request = { model: id, page: UPSCALE, prompt: '', media: { sourceImage: m.id }, subscriberId: 'tool:upscale' };
+    if (!(await affordable(request))) return;
+    await generate({ ...request, clientRequestId: newId() });
     toast(t('Upscaling. The larger picture lands in your library.'), 'success', { key: 'result-upscale' });
   } catch (err) {
     toast(reason(err, 'The request could not be sent.'), 'error', { key: 'result-upscale' });

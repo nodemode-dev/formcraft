@@ -1,5 +1,5 @@
 import { isActive, jobs } from '../../../engine/jobs';
-import type { Job } from '../../../io/api';
+import { ApiError, getJob, type Job } from '../../../io/api';
 import { failureLabel, failureMessage } from '../../feed/model';
 import { t } from '../../i18n';
 import type { CanvasContext } from '../context';
@@ -28,13 +28,31 @@ export function bindResults(ctx: CanvasContext): void {
   jobs.on('change', (job) => {
     settleJob(ctx, job);
   });
-  jobs.on('sync', () => {
+  const reconcile = async (): Promise<void> => {
     sweep();
+    const asked = new Set<string>();
+    const alive = new Set<string>();
+    await Promise.all(
+      ctx.store.pending
+        .filter((b) => !jobs.get(b.jobId))
+        .map(async ({ jobId }) => {
+          asked.add(jobId);
+          try {
+            const job = await getJob(jobId);
+            if (isActive(job)) alive.add(jobId);
+            else settleJob(ctx, job);
+          } catch (err) {
+            if (!(err instanceof ApiError && err.status === 404)) alive.add(jobId);
+          }
+        }),
+    );
     ctx.store.reconcilePending((id) => {
       const job = jobs.get(id);
-      return !!job && isActive(job);
+      if (job) return isActive(job);
+      return alive.has(id) || !asked.has(id);
     });
-  });
+  };
+  jobs.on('sync', () => void reconcile());
   ctx.store.on('reset', () => {
     sweep();
     if (!jobs.syncing) void jobs.resync();

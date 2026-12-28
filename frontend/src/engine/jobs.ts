@@ -55,6 +55,12 @@ class JobStore {
     return job;
   }
 
+  async resume(id: string): Promise<Job> {
+    const job = await api.resumeJob(id);
+    this.apply(job);
+    return job;
+  }
+
   async cancel(id: string): Promise<Job> {
     const job = await api.cancelJob(id);
     this.apply(job);

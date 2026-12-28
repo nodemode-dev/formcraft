@@ -198,9 +198,10 @@
           {"when": {"resolution": "1080p"}, "usd": 1.164}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output. Reference videos multiply the price by 0.6 and their seconds are billed on top of the output seconds, which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output. With reference videos the rate is about 0.6 of that and covers their seconds as well as the output seconds; the estimate counts both. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/bytedance/seedance-2.5/us/reference-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 180,
       "note": "Served from fal's US-hosted Seedance 2.5 endpoints. Frames and reference media cannot be combined; when both are given the reference route wins. Reference clips must be 1.8 to 30.2 s each, at most 50 files in total. Draft previews (draft, draft/complete) are not modelled."
@@ -349,9 +350,10 @@
           {"when": {"resolution": "720p"}, "usd": 0.1547}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output, roughly. With reference videos the rate is 0.0042 dollars per 1,000 tokens instead of 0.007, so those two figures are derived (about 0.6 times) and the reference seconds are billed on top. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output, roughly. With reference videos the rate is 0.0042 dollars per 1,000 tokens instead of 0.007 (https://fal.ai/models/bytedance/seedance-2.0/mini/reference-to-video/llms.txt), so those two figures are derived (about 0.6 times); it covers the reference seconds as well as the output seconds and the estimate counts both. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/bytedance/seedance-2.0/mini/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 90,
       "note": "A reference video needs at least one reference image or video; audio alone is rejected. Reference videos must total 2 to 15 s."
@@ -509,16 +511,20 @@
         "unit": "second",
         "usd": null,
         "by": [
-          {"when": {"resolution": "720p", "inputs": {"referenceVideos": true}}, "usd": 0.222},
-          {"when": {"resolution": "720p", "inputs": {"startFrame": true}}, "usd": 0.3034},
-          {"when": {"resolution": "1080p", "inputs": {"startFrame": true}}, "usd": 0.682},
-          {"when": {"resolution": "720p"}, "usd": 0.37},
-          {"when": {"resolution": "480p"}, "usd": 0.1731}
+          {"when": {"resolution": "480p", "inputs": {"referenceVideos": true}}, "usd": 0.0864},
+          {"when": {"resolution": "720p", "inputs": {"referenceVideos": true}}, "usd": 0.1857},
+          {"when": {"resolution": "1080p", "inputs": {"referenceVideos": true}}, "usd": 0.4596},
+          {"when": {"resolution": "4k", "inputs": {"referenceVideos": true}}, "usd": 0.9549},
+          {"when": {"resolution": "480p"}, "usd": 0.1406},
+          {"when": {"resolution": "720p"}, "usd": 0.3024},
+          {"when": {"resolution": "1080p"}, "usd": 0.7484},
+          {"when": {"resolution": "4k"}, "usd": 1.5552}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output, roughly. fal's text and reference pages and its image page state different rates for the same model, so each route follows its own page. 1080p and 4K are not priced per second on the text and reference pages. Reference videos multiply the price by 0.6 and are billed on top. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output, roughly; fal's text, image and reference pages state the same rates. With reference videos the rate is 0.614 of that and covers their seconds as well as the output seconds; the estimate counts both. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/bytedance/seedance-2.0/us/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 150,
       "note": "Served from fal's US-hosted endpoints. A reference video needs at least one reference image or video; audio alone is rejected. Reference videos must total 2 to 15 s."
@@ -674,9 +680,10 @@
           {"when": {"resolution": "720p"}, "usd": 0.2419}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output. fal states the 720p rate only; 480p is billed per 1,000 tokens and has no per-second figure. Reference videos multiply the price by 0.6 and are billed on top. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output. fal states the 720p rate only; 480p is billed per 1,000 tokens and has no per-second figure. With reference videos the rate is 0.6 of that and covers their seconds as well as the output seconds; the estimate counts both. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/bytedance/seedance-2.0/fast/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 100,
       "note": "A reference video needs at least one reference image or video; audio alone is rejected. Reference videos must total 2 to 15 s."
@@ -899,9 +906,10 @@
           {"when": {"resolution": "1080p"}, "usd": 0.235}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output. With reference videos the cheaper rate applies to input plus output length (at least twice the output), which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos", "minTimes": 2},
+        "note": "Per second of output. With reference videos the cheaper rate applies to the input plus the output length, at least twice the output; the estimate counts both. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/kling/v4/reference-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 150,
       "note": "Reference videos must be 3 to 30 s each and 30 s combined. Kling 4.0 has no audio switch in its schema. Multi-shot prompts, elements and voices are not modelled."
@@ -1834,9 +1842,10 @@
           {"when": {"resolution": "1080p"}, "usd": 0.2}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length, which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length (https://fal.ai/models/alibaba/wan-3.0/reference-to-video/llms.txt) and the estimate counts it. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/alibaba/wan-3.0/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 150,
       "note": "fal also accepts a smart duration (null) and web page or document inputs for the reference route; neither is offered. Reference audio is only sent together with reference images or videos."
@@ -1939,9 +1948,10 @@
           {"when": {"resolution": "1080p"}, "usd": 0.28}
         ],
         "multiply": ["durationSec", "count"],
-        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length, which this estimate does not add. expectedSec is a typical figure, not published by fal.",
+        "inputSeconds": {"input": "referenceVideos"},
+        "note": "Per second of output by resolution; fal notes the prices may change. Reference videos are also billed for their own length (https://fal.ai/models/alibaba/wan-3.0-prime/reference-to-video/llms.txt) and the estimate counts it. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/alibaba/wan-3.0-prime/text-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 90,
       "note": "fal also accepts a smart duration (null) and web page or document inputs for the reference route; neither is offered. Reference audio is only sent together with reference images or videos."
@@ -2587,16 +2597,16 @@
         "unit": "second",
         "usd": null,
         "by": [
-          {"when": {"resolution": "540p"}, "usd": 0.0315},
-          {"when": {"resolution": "720p"}, "usd": 0.0665},
-          {"when": {"resolution": "1080p"}, "usd": 0.084},
-          {"when": {"resolution": "2k"}, "usd": 0.133},
-          {"when": {"resolution": "4k"}, "usd": 0.273}
+          {"when": {"resolution": "540p"}, "usd": 0.045},
+          {"when": {"resolution": "720p"}, "usd": 0.095},
+          {"when": {"resolution": "1080p"}, "usd": 0.12},
+          {"when": {"resolution": "2k"}, "usd": 0.19},
+          {"when": {"resolution": "4k"}, "usd": 0.39}
         ],
         "multiply": ["durationSec", "count"],
         "note": "Per second of output by resolution; audio does not change the price. expectedSec is a typical figure, not published by fal.",
         "source": "https://fal.ai/models/fal-ai/vidu/q4/reference-to-video/llms.txt",
-        "checked": "2026-11-01"
+        "checked": "2026-12-25"
       },
       "expectedSec": 120,
       "note": "This model has no text-only endpoint: every request needs a start frame or reference images. The prompt is optional on the start-frame route and required on the reference route; reference images are cited in the prompt as [@reference_image_1] and so on."
@@ -3566,7 +3576,7 @@
         "usd": null,
         "by": [{"when": {"resolution": "720p"}, "usd": 0.094}, {"when": {"resolution": "1080p"}, "usd": 0.141}],
         "lengthTiers": [{"overSec": 0, "factor": 2}],
-        "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate quotes one second at the published rate; multiply by the clip length and by two. expectedSec is a typical figure, fal publishes none.",
+        "note": "Billed on the input plus the output length, at least twice the output, so a clip edited at its own length costs twice the rate per second. The estimate counts the clip's length and the factor of two; with an unknown length it quotes one second. expectedSec is a typical figure, fal publishes none.",
         "source": "https://fal.ai/models/kling/v4/video-to-video/edit/llms.txt",
         "checked": "2026-11-01"
       },
