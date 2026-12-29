@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.24.0 · 2026-12-29
+
+FormMaterials: 3,000 material presets, each a surface of its own. Checked on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.
+
+### Added
+
+- 1,987 new presets, for 3,000 in all, on 25 shelves: star tiles and mosaics, minerals and gems, figured woods and parquet, brick bonds and roofs of the world, dunes, ice and planets, barks, leaves and flowers, fur, feathers and shells, weaves and lace, wallpaper and quilts, cables, rugs and basketry, machined and corroded metal, paint, food, glass, pottery, and stylised worlds.
+- Six new shelves: Minerals and gems, Planets and space, Animals and shells, Prints and wallpaper, Basketry and rope, and Glass and ceramics. Every shelf shows how many presets it has.
+
+### Changed
+
+- 256 of the first presets were another one in a different colour. Each has a build of its own now: another bond, weave, profile or finish.
+- Agents: `formmaterials_info` answers the shelves and their numbers, and the presets that have the words you give it.
+
 ## 0.23.0 · 2026-12-29
 
 FormMaterials in the Scene studio: 1,013 material presets, and a maker for your own. Checked in Chrome on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.

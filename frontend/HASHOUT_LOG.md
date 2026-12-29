@@ -7545,3 +7545,8 @@ overflow-y: auto; overscroll-behavior: contain;
 - The buttons, menus and texts say FormMaterials; the module folder keeps the name of the program it runs.
 - **Floors.** `src/ui/scene/patina/index.ts :: realTiling` counts repeats along x and z for a box or cylinder lower than it is wide and deep, because there the top is what people see. It counted the side: a round floor 8 m wide got 21 by 1.
 - Run: vitest, tsc, the build, and in Chrome a preset recoloured, saved, put on a floor and added to the library, and the four tools. Not run: CPU and network throttling, the installed app.
+
+## 2026-12-29 · v0.24.0 3,000 presets in the window {#formmaterials-v0240}
+- refers-to: src/patina/patina-window.ts :: load
+- Each shelf in the select box shows how many presets it has. The list is the same plain one: rows off screen are not laid out, and their pictures are not asked for.
+- Run: vitest, tsc, the build, and in Chrome 3,000 rows, a search, and a new preset put on a floor. The same window was measured in FormShot with the CPU slowed four times. Not run: a slowed network, the installed app.
