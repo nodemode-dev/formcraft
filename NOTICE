@@ -185,7 +185,9 @@ for the exact build an AppImage carries, by Ubuntu as the source package of the 
 version (https://packages.ubuntu.com). The versions are those of the build machine and are not
 recorded per release; LICENSES.md, sections 5 and 11, says so.
 
-Patina. formcraft does not contain Patina. When you press Download Patina, formcraft fetches
+FormMaterials and Patina. FormMaterials draws with Patina, which formcraft does not contain; the
+991 presets in backend/app/services/form_presets are the Form apps' own (Apache-2.0) and copy
+nothing from Patina. When you press Download FormMaterials, formcraft fetches
 Patina 1.1.0 by Kim2091 (https://github.com/Kim2091/patina-toolset, Apache-2.0), the uv program
 and the Python packages it needs from their own publishers, checks them against pinned SHA-256
 values and runs Patina as a separate program. Its Blender worker (GPL-3.0-or-later) is left out.

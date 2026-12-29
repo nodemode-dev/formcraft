@@ -100,7 +100,7 @@ frontend/
     │   ├── android-save.ts    the one module that calls the Android shell's save and saveFolder (v0.21.0)
     │   ├── typing.ts          the field being typed in, while the on-screen keyboard changes the height (v0.21.0)
     │   ├── finger.ts          reach of a finger and of a mouse, coarse(), pace() for motion by time (v0.21.0)
-    │   ├── scene/patina/      what formcraft does with a Patina material or shape; the family's window is src/patina/ (v0.22.0)
+    │   ├── scene/patina/      what formcraft does with a FormMaterials preset or shape; the family's window is src/patina/ (v0.22.0)
     │   ├── browser-menu.ts    keepsBrowserMenu, hideBrowserMenu: the browser's right-click menu only where text is typed (v0.20.1, the family module copied whole)
     │   ├── dom.ts             build-once and patch-in-place helpers, revealApp
     │   ├── icons.ts           inline currentColor SVG icons on a 24 grid, stroke 1.6; v0.2.0 adds sliders, frameStart, frameEnd, layers, timer, pbSend, pbFullscreen, deckSwap, libCover, libContain, loop, fit, volumeOff, help (own drawings); v0.3.0 adds star, starFilled, tag, pencil, folderPlus, folderMove, sidebar, palette, user, sort (library), gridFloor, skeleton, flipView (viewers), maskBrush, maskEraser, maskInvert, maskCompare (Remove a region), sbSkipStart, sbSkipEnd, sbStepBack, sbStepForward, sbPencil, sbEraser (Storyboard); v0.4.0 adds meshTools (Mesh tools tile), scMove, scRotate, scScale, scSnap, scWand, scCamera, scLens, scRatio (Scene chrome), outShutter, outRecord (output), spCamera, spLookThrough, spBulb, spFigure, spPaw, spWaves, spShapes (presets), tlCrosshair, tlKey, tlKeyAdd, tlBlend (timeline), poseFigure, motionClip (posing and animations), genCamera (Generate)
@@ -7537,3 +7537,11 @@ overflow-y: auto; overscroll-behavior: contain;
 - refers-to: src/engine/scene/material.ts :: MapRole, MAP_ROLES; src/ui/scene/materials/{binder,use,section}.ts :: wholeMaterial; src/automation/tools-scene-material.ts :: metalnessMapId
 - **Metalness maps.** three multiplies a map by the slider, so a whole material that brings one sets metalness and roughness to 1, and taking such a material away for one without puts metalness back to 0; else rust would leave plastic shining. A scene saved before has no `metalnessMap` and reads as it did. A scene with one opens in an older formcraft without it.
 - Run: vitest, tsc, the build, and in Chrome at normal speed a material on a box and a shape in the scene. Not run: CPU and network throttling, the installed app. The window is in English like the rest of formcraft.
+
+## 2026-12-29 · v0.23.0 FormMaterials and own presets {#formmaterials-v0230}
+- refers-to: src/patina/maker.ts :: knobsOf, coloursOf, applied, Maker; src/patina/patina-window.ts :: tuned, keep, share, take, filter; src/ui/scene/materials/section.ts; src/ui/scene/presets/{index,menu}.ts
+- **The maker.** The recipe's text stays the one truth: lines such as `rust = 0.3  # how much rust` become sliders, hex colours become swatches, and hue, strength, lightness, depth, width and shuffle are changes to the same text. So any recipe gets controls, also one a person wrote, and what is saved opens in every Form app. A control redraws when it is let go, and one drawing waits at most: the last one wanted.
+- **A list of a thousand.** Shelves in a select box, search over name, line and shelf, rows of a fixed height with `content-visibility: auto`, pictures loaded as they come into view. A small picture is the middle of the lit ball: the raking view is nearly black for dark glazes and metals.
+- The buttons, menus and texts say FormMaterials; the module folder keeps the name of the program it runs.
+- **Floors.** `src/ui/scene/patina/index.ts :: realTiling` counts repeats along x and z for a box or cylinder lower than it is wide and deep, because there the top is what people see. It counted the side: a round floor 8 m wide got 21 by 1.
+- Run: vitest, tsc, the build, and in Chrome a preset recoloured, saved, put on a floor and added to the library, and the four tools. Not run: CPU and network throttling, the installed app.

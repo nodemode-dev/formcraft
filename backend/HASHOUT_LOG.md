@@ -74,8 +74,9 @@ backend/
     └── services/
         ├── outbox.py              the Outbox of files that Android's own sheets place, swept at each start (0.21.0)
         ├── window_store.py        the kept copy of the window's settings and the script that puts it back (0.21.0)
-        ├── form_patina.py         the family's Patina: pinned download, runner, recipes, shapes; form_patina_routes.py its routes (0.22.0)
-        ├── patina.py              a Patina material or shape as library items (0.22.0)
+        ├── form_patina.py         the family's FormMaterials: pinned download, runner, presets, shapes; form_patina_routes.py its routes (0.22.0)
+        ├── form_presets/          991 presets of our own: one .pat and one .webp each, index.json with the shelves (0.23.0)
+        ├── patina.py              a FormMaterials preset or shape as library items (0.22.0)
         ├── secrets.py             keyring "formcraft" with a 0600 file fallback
         ├── settings.py            downloadDir, namingScheme, autoDownload, askLocation, strategy
         ├── events.py              in-process bus, bounded queues, SSE framing, heartbeat, collection helper for folder, tag, character and project changes (0.3.0)
@@ -2515,3 +2516,10 @@ From VERIFY_v0.8.0_E2E.md. A closed page's long poll could take a queued call: t
 - **Library items.** A material is one colour picture whose `meta.credit.maps` holds the ids of the others, the same shape a starter material has, so the scene, the materials list and `materialMediaId` take it as they are. A metalness map that is black throughout is left out: the slider at 0 says the same. Library imports are by content, so adding the same material twice gives the same items.
 - The window's own routes need no window key except install and remove, as the starter pack's do. Install is not offered to agents. The four tools are engine-direct: 56 with them, 116 in all.
 - Run on Linux with a software Vulkan driver: the install from nothing, a material on a box, a shape in the scene, the four tools with the owner's yes, the engine killed while drawing. Not run: Windows, macOS, a graphics card, the frozen engine.
+
+## 2026-12-29 · v0.23.0 FormMaterials, 991 presets and the person's own {#formmaterials-v0230}
+- refers-to: app/services/form_patina.py :: _ours, told, save_recipe, rename_recipe, share_recipe, take_recipe, preview; app/services/form_presets/index.json; app/services/patina.py :: _credit; app/services/mcp_tools.py :: formmaterials_info, formmaterials_preview, formmaterials_add, formmaterials_shape; ../setup/freeze_backend; ../setup/freeze_backend.bat
+- **The name.** The owner's name for it is FormMaterials, so every text, message, menu and tool says that. The program that draws is still Patina by Kim2091 under Apache-2.0, and its licence asks that the credit stays: one line at the bottom of the window, the download page, NOTICE, LICENSES.md and the first lines of a preset made from one of its own (`_credited`). File names, routes, recipe ids (`patina/...`) and the `FORM_PATINA_*` variables keep the old word, because libraries already hold the ids. The agent tools changed name before any release carried them.
+- **Presets.** `form_presets/` holds 991 recipes written for the Form apps, none a copy of Patina's 22; with those the window lists 1,013. A 448 px picture of each comes along (11.7 MB in all), because drawing a thousand on the person's computer would take most of an hour. `told("recipes")` answers ids by shelf above 60 and full lines only for words given in `name`: a thousand lines would fill an agent's context.
+- **The person's own.** A shared preset is one JSON file (`.formpreset`); `take_recipe` also reads the plain text of a recipe, checks both like any text and gives a taken name a number. `preview` now writes the picture of a saved preset when the drawing was in the cache too.
+- Every preset drawn at 512 px, exported and its join compared with the inside of the tile, and every slider drawn at both ends, on a software Vulkan driver: no failures, no seams. Not run: Windows, macOS, a graphics card, the frozen engine.

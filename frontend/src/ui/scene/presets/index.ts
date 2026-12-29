@@ -75,5 +75,5 @@ export function mountPresets(ctx: SceneContext): void {
   const patina = (id: string, label: string, tab: 'materials' | 'shapes'): Command => ({
     id, label: () => t(label), group: 'Edit', enabled: () => ctx.editor.mode === 'build', run: () => void import('../patina').then((m) => m.openPatina(tab)),
   });
-  registerOnce([patina('scene.patinaMaterials', 'Patina Materials...', 'materials'), patina('scene.patinaShapes', 'Patina Shapes...', 'shapes')]);
+  registerOnce([patina('scene.patinaMaterials', 'FormMaterials...', 'materials'), patina('scene.patinaShapes', 'FormMaterials Shapes...', 'shapes')]);
 }

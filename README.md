@@ -47,7 +47,7 @@
 <table>
   <tr>
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
-    <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, dress it in brick, wood, cloth or rust from <a href="https://github.com/Kim2091/patina-toolset">Patina</a> (by Kim2091, downloaded on request), then turn the camera's frame into a still and a still into a clip.</td>
+    <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, dress it in any of the 1,013 material presets of FormMaterials (brick, wood, cloth, metal and more, or one you made yourself; its drawing program is downloaded on request), then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
     <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 56 engine tools always available and 60 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
@@ -88,7 +88,7 @@
 
 ## Built for agents
 
-`./formcraft mcp` always serves 56 engine tools (generate, wait on jobs, search the library, manage projects, make Patina materials) and adds 60 studio tools while the window is open, 116 in all. An agent can build a scene, make, shape, dress, place, pose, animate and export characters, set keyframes, record, save and export it, and send it to FormShot without a selection or an open panel.
+`./formcraft mcp` always serves 56 engine tools (generate, wait on jobs, search the library, manage projects, make materials with FormMaterials) and adds 60 studio tools while the window is open, 116 in all. An agent can build a scene, make, shape, dress, place, pose, animate and export characters, set keyframes, record, save and export it, and send it to FormShot without a selection or an open panel.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use

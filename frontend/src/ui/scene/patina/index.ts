@@ -22,6 +22,8 @@ export function realTiling(o: Readonly<SceneObject>, wide: number): [number, num
   const [u, v] = AROUND[o.shape ?? 'cube'];
   const [x, y, z] = o.transform.scale;
   const times = (length: number): number => Math.min(100, Math.max(1, Math.round(length / wide)));
+  const flat = (o.shape === 'cube' || o.shape === 'cylinder' || o.shape === undefined) && v * Math.abs(y) < Math.min(Math.abs(x), Math.abs(z));
+  if (flat) return [times(Math.abs(x)), times(Math.abs(z))];
   return [times(u * Math.max(Math.abs(x), Math.abs(z))), times(v * Math.abs(y))];
 }
 

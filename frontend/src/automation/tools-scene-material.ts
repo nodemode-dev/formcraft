@@ -12,7 +12,7 @@ export const MATERIAL_PROPS: Record<string, Record<string, unknown>> = {
   normalMapId: mapArg('normal'),
   roughnessMapId: mapArg('roughness'),
   metalnessMapId: mapArg('metalness'),
-  materialMediaId: str('Library id of a material added from the starter library or with patina_add: sets all its maps together.'),
+  materialMediaId: str('Library id of a material added from the starter library or with formmaterials_add: sets all its maps together.'),
   tiling: arr({ type: 'number' }, 'Map repeat [x, y], 0.01 to 100 (default [1, 1]).', { minItems: 2, maxItems: 2 }),
   emissive: str('Glow colour as hex.'),
   emissiveStrength: num('Glow strength, 0 (off) to 20.', { minimum: 0, maximum: 20 }),
