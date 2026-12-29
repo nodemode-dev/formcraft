@@ -1,6 +1,6 @@
 # Third-party licences · formcraft
 
-Version v0.22.0 · 2026-12-28
+Version v0.24.0 · 2026-12-29
 
 formcraft is licensed under the Apache License, Version 2.0 (see `LICENSE`), Copyright 2026 NodeAgentc, Inc. This file lists every third-party item that ships with formcraft or is used to build it, with its version, licence, where it ships and what the licence asks of us. `NOTICE` carries the short list of obligations that travel with the app and points here.
 
@@ -249,7 +249,7 @@ Not bundled in any installer. The engine downloads them at first run (see sectio
 | AMF headers | commit 6277e35 | MIT | Headers compiled into libavcodec and libavutil of the Windows download only | Notice travels in `THIRD-PARTY-NOTICES.txt` |
 | winpthreads (mingw-w64) | not recorded | Expat (MIT) with BSD-3-Clause and public-domain files, as written in `THIRD-PARTY-NOTICES.txt` | Linked statically into `avcodec-61.dll` of the Windows download | Notice travels in `THIRD-PARTY-NOTICES.txt` |
 
-Patina, added in v0.22.0, is downloaded only when the person presses Download Patina. `backend/app/services/form_patina.py` fetches the items below from their own publishers into the Form apps' shared cache folder and runs Patina as a separate program; Remove Patina deletes them. Licences were read from the installed packages. formcraft's own code for it copies nothing from Patina.
+Patina, the program that draws the materials of FormMaterials since v0.22.0, is downloaded only when the person presses Download FormMaterials. `backend/app/services/form_patina.py` fetches the items below from their own publishers into the Form apps' shared cache folder and runs Patina as a separate program; Remove FormMaterials deletes them. Licences were read from the installed packages. formcraft's own code for it, and the 2,978 presets in `backend/app/services/form_presets/` (added in v0.23.0 and v0.24.0, Apache-2.0, written for the Form apps in Patina's recipe language), copy nothing from Patina. A preset a person makes from one of Patina's own 22 names it and its licence in its first lines.
 
 | Item | Version | Licence | Where it comes from | Obligation |
 | --- | --- | --- | --- | --- |

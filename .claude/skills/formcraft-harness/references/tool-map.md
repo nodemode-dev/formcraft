@@ -72,10 +72,10 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | `motions_list` | R | `services/bodies.motions` | the motion library, filtered; ids for `motionId` |
 | `poses_list` | R | `GET /api/bodies/poses` | the pose library by category; ids for `library` in `scene_character_pose` |
 | `base_meshes_list` | R | `GET /api/bodies/meshes` | heads, hands, feet, eyes, jaws, skull and skeleton; the child heads stand alone |
-| `patina_info` | R | `services/form_patina.told` | recipes, guide, nodes, shapes and whether Patina is here; never installs it |
-| `patina_preview` | R | `services/form_patina.preview` | a picture of a recipe, by id or as text; a mistake comes back with its line |
-| `patina_add` | W | `POST /api/patina/library` (`services/patina.add_material`) | colour, normal, roughness and metalness as one library material; its `mediaId` is `materialMediaId` in the scene tools |
-| `patina_shape` | W | `POST /api/patina/model` (`services/patina.add_shape`) | a model into the library, in metres |
+| `formmaterials_info` | R | `services/form_patina.told` | presets by shelf or by words, guide, nodes, shapes and whether FormMaterials is here; never installs it |
+| `formmaterials_preview` | R | `services/form_patina.preview` | a picture of a recipe, by id or as text; a mistake comes back with its line |
+| `formmaterials_add` | W | `POST /api/patina/library` (`services/patina.add_material`) | colour, normal, roughness and metalness as one library material; its `mediaId` is `materialMediaId` in the scene tools |
+| `formmaterials_shape` | W | `POST /api/patina/model` (`services/patina.add_shape`) | a model into the library, in metres |
 | `edit_capability` | R | `GET /api/edit/capability` | encoder and export capability |
 
 ## Window tools

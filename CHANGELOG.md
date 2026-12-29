@@ -2,6 +2,39 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.24.0 · 2026-12-29
+
+FormMaterials: 3,000 material presets, each a surface of its own. Checked on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.
+
+### Added
+
+- 1,987 new presets, for 3,000 in all, on 25 shelves: star tiles and mosaics, minerals and gems, figured woods and parquet, brick bonds and roofs of the world, dunes, ice and planets, barks, leaves and flowers, fur, feathers and shells, weaves and lace, wallpaper and quilts, cables, rugs and basketry, machined and corroded metal, paint, food, glass, pottery, and stylised worlds.
+- Six new shelves: Minerals and gems, Planets and space, Animals and shells, Prints and wallpaper, Basketry and rope, and Glass and ceramics. Every shelf shows how many presets it has.
+
+### Changed
+
+- 256 of the first presets were another one in a different colour. Each has a build of its own now: another bond, weave, profile or finish.
+- Agents: `formmaterials_info` answers the shelves and their numbers, and the presets that have the words you give it.
+
+## 0.23.0 · 2026-12-29
+
+FormMaterials in the Scene studio: 1,013 material presets, and a maker for your own. Checked in Chrome on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.
+
+### Added
+
+- 991 new presets, for 1,013 in all, on 19 shelves: tiles, stone, wood, roofs, brick, plaster, streets, ground, plants, cloth, knitwear, leather, metal, paint, art, plastic, food, sci-fi and the 22 classics. Each has its real size and repeats without a seam. Find one by shelf or by a few words.
+- Make your own. Every preset has sliders for what it is made of (rust, moss, depth of the joints), a swatch for each colour, hue, colour strength, lightness, depth and width, and Shuffle the pattern. Save it under a name, and it is in every Form app on the computer. Rename, delete or share yours: Share saves one file, and Add a file takes one from someone else.
+
+### Changed
+
+- Patina is now FormMaterials, in the Material section, the Add menu, the window, the messages and the manual. The program that draws is still Patina by Kim2091 (Apache License 2.0), as the line at the bottom of the window says.
+- The four agent tools are `formmaterials_info`, `formmaterials_preview`, `formmaterials_add` and `formmaterials_shape`. The first finds presets by words.
+
+### Fixed
+
+- A preset you saved after its last preview now has its picture in the list.
+- A material on a flat box or a flat cylinder, such as a floor, repeats evenly both ways. It was stretched one way.
+
 ## 0.22.0 · 2026-12-28
 
 Patina materials for the Scene studio: brick, boards, cloth, stone, rust and more, at their real size. Checked in Chrome on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.

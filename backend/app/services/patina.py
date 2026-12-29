@@ -11,11 +11,11 @@ ROLES = {"albedo": "color", "normal": "normal", "roughness": "roughness", "metal
 
 
 def unavailable() -> str:
-    return "Patina cannot be downloaded on Android." if config.is_android() else ""
+    return "FormMaterials cannot be downloaded on Android." if config.is_android() else ""
 
 
 def _credit(made: dict) -> dict:
-    return {"from": "patina", "author": "Made with Patina by Kim2091", "version": form_patina.VERSION, "sourceUrl": form_patina.HOMEPAGE, "recipe": made.get("recipe")}
+    return {"from": "patina", "author": "Made with FormMaterials", "version": form_patina.VERSION, "sourceUrl": form_patina.HOMEPAGE, "recipe": made.get("recipe")}
 
 
 def _keep(path: Path, name: str, credit: dict) -> dict:
