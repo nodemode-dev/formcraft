@@ -2,6 +2,14 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.24.1 · 2026-12-29
+
+A small release for Android. On macOS, Windows and Linux nothing changes.
+
+### Changed
+
+- On Android the engine answers only FormCraft's own window, and agents that have the token.
+
 ## 0.24.0 · 2026-12-29
 
 FormMaterials: 3,000 material presets, each a surface of its own. Checked on Linux with a software Vulkan driver, not on macOS, Windows or a graphics card.
