@@ -11,7 +11,7 @@
 
 ## Rules
 
-There are 52 engine-direct tools (always available) and 60 window tools (available while the window is open), 112 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
+There are 56 engine-direct tools (always available) and 60 window tools (available while the window is open), 116 in all, listed in `agents/manifest.json`. The tool names below are frozen from v0.8.0: never renamed, never reused for another meaning. A new capability gets a new name. Every tool carries `title`, a description and the four annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Names are snake_case.
 
 Hint letters in the tables: R reads only, W writes, D destructive (asks), $ spends money, N reaches a provider over the network.
 
@@ -72,6 +72,10 @@ These run in the engine and work with the window closed. Code: `backend/app/serv
 | `motions_list` | R | `services/bodies.motions` | the motion library, filtered; ids for `motionId` |
 | `poses_list` | R | `GET /api/bodies/poses` | the pose library by category; ids for `library` in `scene_character_pose` |
 | `base_meshes_list` | R | `GET /api/bodies/meshes` | heads, hands, feet, eyes, jaws, skull and skeleton; the child heads stand alone |
+| `patina_info` | R | `services/form_patina.told` | recipes, guide, nodes, shapes and whether Patina is here; never installs it |
+| `patina_preview` | R | `services/form_patina.preview` | a picture of a recipe, by id or as text; a mistake comes back with its line |
+| `patina_add` | W | `POST /api/patina/library` (`services/patina.add_material`) | colour, normal, roughness and metalness as one library material; its `mediaId` is `materialMediaId` in the scene tools |
+| `patina_shape` | W | `POST /api/patina/model` (`services/patina.add_shape`) | a model into the library, in metres |
 | `edit_capability` | R | `GET /api/edit/capability` | encoder and export capability |
 
 ## Window tools

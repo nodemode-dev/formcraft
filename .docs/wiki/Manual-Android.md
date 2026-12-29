@@ -1,6 +1,6 @@
 # formcraft on Android
 
-formcraft for Android (new in v0.14.0) is the same window and the same engine as the desktop app, inside one app. It needs Android 14 or later on a 64-bit Arm device. Get the APK from the release (`formcraft-0.21.1-android-arm64.apk`) through https://formai.tools/download/ or FormPortal, see [[Getting-Started]].
+formcraft for Android (new in v0.14.0) is the same window and the same engine as the desktop app, inside one app. It needs Android 14 or later on a 64-bit Arm device. Get the APK from the release (`formcraft-0.22.0-android-arm64.apk`) through https://formai.tools/download/ or FormPortal, see [[Getting-Started]].
 
 The Android app is in testing. It is built by the release pipeline, but the developers have not yet run it on a physical phone or tablet, so expect rough edges and please report what you find (Help, Report a Problem...).
 
@@ -22,7 +22,7 @@ The full menu row is at the top on every device and scrolls sideways when it doe
 | Generating with your fal and World Labs keys | the Terminal tabs and the desktop agent programs (Claude Code, Codex, Cursor, Antigravity as programs on the device) |
 | Video and audio work, with the FFmpeg the app carries (since v0.14.1) | the MCP launcher for outside agents |
 | The Assistant, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build inside Termux | an output folder that finished results are copied to by themselves |
-| Opening a `.fcrft` from a file manager or by sharing it to FormCraft | |
+| Opening a `.fcrft` from a file manager or by sharing it to FormCraft | making Patina materials and shapes; scenes that have them open as they are |
 | Saving, exporting and downloading to a place you choose (since v0.21.0) | |
 
 ## Opening projects

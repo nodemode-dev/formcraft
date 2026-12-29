@@ -1,5 +1,7 @@
 import '../../../styles/scene-presets.css';
 import { closeAnimationLibrary, openAnimationLibrary } from '../anims';
+import type { Command } from '../../../engine/commands';
+import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 import { createCharacter } from '../figure/bake';
 import { figureStore } from '../figure/state';
@@ -70,4 +72,8 @@ export function mountPresets(ctx: SceneContext): void {
     if (mode === 'record') closePresets();
   });
   registerOnce([sceneCommand(ctx, 'scene.presets', () => (presetsOpen() ? closePresets() : openPresets(ctx)))]);
+  const patina = (id: string, label: string, tab: 'materials' | 'shapes'): Command => ({
+    id, label: () => t(label), group: 'Edit', enabled: () => ctx.editor.mode === 'build', run: () => void import('../patina').then((m) => m.openPatina(tab)),
+  });
+  registerOnce([patina('scene.patinaMaterials', 'Patina Materials...', 'materials'), patina('scene.patinaShapes', 'Patina Shapes...', 'shapes')]);
 }

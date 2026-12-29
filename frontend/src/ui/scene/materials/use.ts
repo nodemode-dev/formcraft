@@ -1,9 +1,9 @@
-import type { MaterialPatch, MediaRef } from '../../../engine/scene/material';
+import type { MapRole, MaterialPatch, MediaRef, ObjectMaterial } from '../../../engine/scene/material';
 import type { Media } from '../../../io/api';
 import { t } from '../../i18n';
 import type { SceneContext } from '../context';
 
-const ROLE_OF: Record<string, 'colorMap' | 'normalMap' | 'roughnessMap'> = { color: 'colorMap', normal: 'normalMap', roughness: 'roughnessMap' };
+const ROLE_OF: Record<string, MapRole> = { color: 'colorMap', normal: 'normalMap', roughness: 'roughnessMap', metalness: 'metalnessMap' };
 
 export function mapsOfMedia(m: Media): MaterialPatch {
   const credit = (m as Media & { meta?: { credit?: { maps?: Record<string, unknown> } } }).meta?.credit;
@@ -36,7 +36,15 @@ export function applyMaterial(ctx: SceneContext, patch: MaterialPatch, label = '
   return ctx.store.update(o.id, { material: patch, ...(white ? { color: '#ffffff' } : {}) }, { label });
 }
 
-export function applyMaterialMedia(ctx: SceneContext, m: Media): boolean {
+/** A whole material in place of the one before: its maps, the others cleared, and metalness and roughness that let a
+ * map speak for itself. */
+export function wholeMaterial(m: Media, before?: Readonly<ObjectMaterial>): MaterialPatch {
   const maps = mapsOfMedia(m);
-  return applyMaterial(ctx, { colorMap: null, normalMap: null, roughnessMap: null, ...maps }, 'Apply material');
+  const metal = maps.metalnessMap ? { metalness: 1, roughness: 1 } : before?.metalnessMap ? { metalness: 0 } : {};
+  return { colorMap: null, normalMap: null, roughnessMap: null, metalnessMap: null, ...metal, ...maps };
+}
+
+export function applyMaterialMedia(ctx: SceneContext, m: Media, extra: MaterialPatch = {}): boolean {
+  const before = ctx.store.selected ? ctx.store.object(ctx.store.selected)?.material : undefined;
+  return applyMaterial(ctx, { ...wholeMaterial(m, before), ...extra }, 'Apply material');
 }

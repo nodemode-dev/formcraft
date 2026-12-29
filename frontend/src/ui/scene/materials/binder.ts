@@ -4,12 +4,13 @@ import { acquireTexture, type TexHandle } from './textures';
 
 type Std = THREE.MeshStandardMaterial;
 
-const SLOT: Record<MapRole, 'map' | 'normalMap' | 'roughnessMap'> = { colorMap: 'map', normalMap: 'normalMap', roughnessMap: 'roughnessMap' };
+const SLOT: Record<MapRole, 'map' | 'normalMap' | 'roughnessMap' | 'metalnessMap'> = { colorMap: 'map', normalMap: 'normalMap', roughnessMap: 'roughnessMap', metalnessMap: 'metalnessMap' };
 
 interface Original {
   map: THREE.Texture | null;
   normalMap: THREE.Texture | null;
   roughnessMap: THREE.Texture | null;
+  metalnessMap: THREE.Texture | null;
   emissive: THREE.Color;
   emissiveIntensity: number;
   opacity: number;
@@ -37,7 +38,7 @@ export class MaterialBinder {
   constructor(private readonly env: BinderEnv, private readonly targets: readonly Std[]) {
     for (const mat of targets) {
       this.originals.set(mat, {
-        map: mat.map, normalMap: mat.normalMap, roughnessMap: mat.roughnessMap,
+        map: mat.map, normalMap: mat.normalMap, roughnessMap: mat.roughnessMap, metalnessMap: mat.metalnessMap,
         emissive: mat.emissive.clone(), emissiveIntensity: mat.emissiveIntensity,
         opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite,
       });

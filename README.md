@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.21.1" src="https://img.shields.io/badge/version-v0.21.1-eef0f4?style=flat-square">
+  <img alt="version v0.22.0" src="https://img.shields.io/badge/version-v0.22.0-eef0f4?style=flat-square">
   <img alt="TypeScript, Vite and Three.js" src="https://img.shields.io/badge/TypeScript%20%C2%B7%20Vite%20%C2%B7%20Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%C2%B7%20FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.21.1" src="https://img.shields.io/badge/status-Live%20--%20v0.21.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.22.0" src="https://img.shields.io/badge/status-Live%20--%20v0.22.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -47,9 +47,9 @@
 <table>
   <tr>
     <td width="25%" valign="top"><h3>Every medium</h3>Generate images, video, music, sound, 3D meshes and explorable worlds from one prompt bar, with the options each model really has.</td>
-    <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, then turn the camera's frame into a still and a still into a clip.</td>
+    <td width="25%" valign="top"><h3>Stage the shot</h3>Block out a 3D scene with props and cameras, dress it in brick, wood, cloth or rust from <a href="https://github.com/Kim2091/patina-toolset">Patina</a> (by Kim2091, downloaded on request), then turn the camera's frame into a still and a still into a clip.</td>
     <td width="25%" valign="top"><h3>Your keys</h3>Generation runs on your own provider keys, kept in the system password store. No account, no credits.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 52 engine tools always available and 60 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine from the window and from an MCP server with 56 engine tools always available and 60 more when the window is open, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -88,7 +88,7 @@
 
 ## Built for agents
 
-`./formcraft mcp` always serves 52 engine tools (generate, wait on jobs, search the library, manage projects) and adds 60 studio tools while the window is open, 112 in all. An agent can build a scene, make, shape, dress, place, pose, animate and export characters, set keyframes, record, save and export it, and send it to FormShot without a selection or an open panel.
+`./formcraft mcp` always serves 56 engine tools (generate, wait on jobs, search the library, manage projects, make Patina materials) and adds 60 studio tools while the window is open, 116 in all. An agent can build a scene, make, shape, dress, place, pose, animate and export characters, set keyframes, record, save and export it, and send it to FormShot without a selection or an open panel.
 
 ```sh
 ./formcraft mcp --where                                   # print the data folder and engine it would use

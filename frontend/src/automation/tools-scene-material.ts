@@ -1,4 +1,4 @@
-import type { MaterialPatch } from '../engine/scene/material';
+import type { MaterialPatch, ObjectMaterial } from '../engine/scene/material';
 import { MAX_ENV_INTENSITY } from '../engine/scene/env-map';
 import type { SceneContext } from '../ui/scene/context';
 import { ToolError, arr, bool, num, str, type Args } from './tool';
@@ -6,12 +6,13 @@ import { ToolError, arr, bool, num, str, type Args } from './tool';
 const mapArg = (what: string): Record<string, unknown> => ({ type: ['string', 'null'], description: `Library image id for the ${what} map (library_search), or null to clear it.` });
 
 export const MATERIAL_PROPS: Record<string, Record<string, unknown>> = {
-  metalness: num('Shape or model material metalness, 0 to 1.', { minimum: 0, maximum: 1 }),
+  metalness: num('Shape or model material metalness, 0 to 1 (multiplies a metalness map).', { minimum: 0, maximum: 1 }),
   roughness: num('Shape or model material roughness, 0 to 1 (multiplies a roughness map).', { minimum: 0, maximum: 1 }),
   colorMapId: mapArg('colour (albedo)'),
   normalMapId: mapArg('normal'),
   roughnessMapId: mapArg('roughness'),
-  materialMediaId: str('Library id of a material added from the starter library: sets its colour, normal and roughness maps together.'),
+  metalnessMapId: mapArg('metalness'),
+  materialMediaId: str('Library id of a material added from the starter library or with patina_add: sets all its maps together.'),
   tiling: arr({ type: 'number' }, 'Map repeat [x, y], 0.01 to 100 (default [1, 1]).', { minItems: 2, maxItems: 2 }),
   emissive: str('Glow colour as hex.'),
   emissiveStrength: num('Glow strength, 0 (off) to 20.', { minimum: 0, maximum: 20 }),
@@ -59,20 +60,20 @@ export async function applyEnvMapArgs(ctx: SceneContext, a: Args): Promise<boole
   return changed;
 }
 
-export async function materialArgs(a: Args): Promise<MaterialPatch | null> {
+export async function materialArgs(a: Args, before?: Readonly<ObjectMaterial>): Promise<MaterialPatch | null> {
   const out: MaterialPatch = {};
   if (typeof a.materialMediaId === 'string') {
     const { getMedia } = await import('../io/api');
-    const { mapsOfMedia } = await import('../ui/scene/materials/use');
+    const { wholeMaterial } = await import('../ui/scene/materials/use');
     let m;
     try {
       m = await getMedia(a.materialMediaId);
     } catch {
       throw new ToolError('not_found', `No library item with id "${a.materialMediaId}". Use library_search for ids.`);
     }
-    Object.assign(out, { colorMap: null, normalMap: null, roughnessMap: null }, mapsOfMedia(m));
+    Object.assign(out, wholeMaterial(m, before));
   }
-  for (const [key, role] of [['colorMapId', 'colorMap'], ['normalMapId', 'normalMap'], ['roughnessMapId', 'roughnessMap']] as const) {
+  for (const [key, role] of [['colorMapId', 'colorMap'], ['normalMapId', 'normalMap'], ['roughnessMapId', 'roughnessMap'], ['metalnessMapId', 'metalnessMap']] as const) {
     const ref = mapRef(a[key], key);
     if (ref !== undefined) out[role] = ref;
   }

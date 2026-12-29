@@ -79,7 +79,19 @@ Parts, face shapes, poses, motions and things attached to a bone have their own 
 
 ## Materials and environment
 
-Select a shape or a model and open Material in the inspector. You can set colour, metalness, roughness, opacity and glow, pick quick materials, and choose texture maps (colour, normal, roughness) from your library or from the starter library with a tiling control. Under Environment you can choose an HDRI or a panorama picture to light the scene and, if you want, to show as the background, with strength and turn. An environment picture is saved in the scene. A `.hdr` or `.exr` lights it correctly. A tone-mapped picture lights it only approximately. A placed world sets the light itself, so the environment picture applies when the world is removed.
+Select a shape or a model and open Material in the inspector. You can set colour, metalness, roughness, opacity and glow, pick quick materials, and choose texture maps (colour, normal, roughness, metalness) from your library or from the starter library with a tiling control. Under Environment you can choose an HDRI or a panorama picture to light the scene and, if you want, to show as the background, with strength and turn. An environment picture is saved in the scene. A `.hdr` or `.exr` lights it correctly. A tone-mapped picture lights it only approximately. A placed world sets the light itself, so the environment picture applies when the world is removed.
+
+### Patina materials and shapes
+
+**Patina**, beside More materials in the Material section, opens [Patina](https://github.com/Kim2091/patina-toolset), a material maker by Kim2091 under the Apache License 2.0. It draws seamless bricks, boards, cloth, stone, rust and more from short text recipes.
+
+1. The first time, press **Download Patina** (about 170 MB). It is a separate program that every Form app on the computer shares, and it runs on your graphics card. **Remove Patina** at the bottom of the window takes it away again; your recipes stay.
+2. Choose a material. **Edit recipe** opens its text: Check finds mistakes, Preview draws it, and Save keeps it among your own. **From a picture** measures the colours and the layout of a photo and writes a recipe that starts from them.
+3. **Put on the selected object** gives it colour, normal, roughness and, where there is metal, metalness maps. On a shape it repeats so that it has its real size; **Repeats** sets the number yourself. **Add to the library** only keeps it, and it is then among your materials.
+
+Patina shapes..., in the Add menu, builds one of four detailed models, new or worn, puts it in the library and adds it to the scene. The first build can take a minute or more.
+
+A scene keeps the pictures, so it opens without Patina. Patina needs macOS, Windows or Linux; Windows and Linux need a Vulkan driver. It is not on Android.
 
 ## Capture and record
 
