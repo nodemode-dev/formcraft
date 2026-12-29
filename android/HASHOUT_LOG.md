@@ -2,6 +2,13 @@
 
 Rationale for the Android shell, newest first. Times are US Eastern.
 
+## 0.24.1 · 2026-12-29
+
+- **Own window only.** Every app on a device can reach 127.0.0.1. `OwnWindowOnly` in `backend/formcraft_android.py` wraps the whole app, so whatever is under `/api/` needs the window key, a route added later too. The desktop engine is untouched. `/mcp` keeps its own bearer token.
+- Pictures, downloads and the event stream cannot carry a header. The shell sets the key as a cookie (HttpOnly, SameSite=Strict) before it loads the page, and the check takes it for GET and HEAD only. A change still needs the header.
+- The terminal's socket asked for the key already.
+- Run: the engine started through `formcraft_android.start` on Linux, asked with and without the key, and the built window in Chrome with the cookie. No APK was built and no device was tried.
+
 ## 0.21.0 · 2026-12-25
 
 - **The start (issue 25).** "the engine stopped before it served: 3" was the engine refusing a lock left by an engine that Android had killed. The reason and the fix are in `backend/HASHOUT_LOG.md`. The shell's part: only a successful start is kept, so Try again and a new window really start the engine again. An engine that ended by itself is forgotten, and its held address is cleared through `stop` first, because `start` answers a held address.
