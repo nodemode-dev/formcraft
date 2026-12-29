@@ -4,7 +4,7 @@ There are three ways to get formcraft: install the desktop app that formcompiler
 
 ## Install the desktop app
 
-The current release is v0.24.0. Download it from https://formai.tools/download/ (the download index; it picks the file for your system on a computer) or from FormPortal, which lists formcraft, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). Each release carries:
+The current release is v0.24.1. Download it from https://formai.tools/download/ (the download index; it picks the file for your system on a computer) or from FormPortal, which lists formcraft, installs it, opens `.fcrft` files with it and can connect it to your coding agents (see [[Agents-and-MCP]]). Each release carries:
 
 | System | Files |
 | --- | --- |
