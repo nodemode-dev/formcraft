@@ -114,6 +114,21 @@ Agents are off until you allow them in Preferences, Agents. A request shows as a
 - **Rendering:** ffmpeg runs as a separate program, found through the Form family's formai-binaries; finished video can be sent to FormEncoder.
 - **CI:** typecheck, build, engine selfcheck, version agreement and a skills check.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formcraft/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formcraft/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formcraft/score.svg" alt="FormCraft's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormCraft compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formcraft](https://formai.tools/benchmarks/formcraft/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
