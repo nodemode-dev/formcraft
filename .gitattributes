@@ -7,3 +7,4 @@
 *.webp binary
 *.wav binary
 *.woff2 binary
+*.pat linguist-detectable=false
